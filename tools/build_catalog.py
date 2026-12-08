@@ -1,0 +1,371 @@
+"""Build docs/planner/blocks.json: the block picker catalogue for the web planner.
+
+    python tools/build_catalog.py MODS_DIR CLIENT_JAR [out.json]
+
+MODS_DIR is a GTNH 2.9.2 mods folder and CLIENT_JAR the Minecraft 1.7.10 client jar (for vanilla
+textures). Only names, ids, metas and one average colour per block are written: no textures are
+copied, so the output can be published.
+
+Sources, in order of quality:
+  * curated vanilla / Et Futurum families (hand-listed metas and labels)
+  * every Chisel carvable block, variants read from Chisel's own registration code
+  * every Ztones set (16 variants each)
+  * GregTech casings, glass, concrete and stone blocks, names from GregTech's lang file
+  * every other registered block (meta 0), named from its mod's lang file where possible
+"""
+import io, json, re, subprocess, sys, zipfile, glob, tempfile, os
+from collections import defaultdict
+from pathlib import Path
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+REG = ROOT / 'generator' / 'data' / 'gtnh-2.9.2-blocks.txt'
+DYES = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+        'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black']
+DYE_LABEL = [d.replace('_', ' ').title() for d in DYES]
+VAN_DYE = [d.replace('light_gray', 'silver') for d in DYES]   # 1.7.10 texture names
+
+GROUPS = ['Concrete & colour', 'Stone & brick', 'Glass', 'Light sources', 'Lab & tech',
+          'Metal & machine casings', 'Chisel', 'Ztones', 'Wood', 'Other']
+G = {g: i for i, g in enumerate(GROUPS)}
+TRANSP, APPROX, PARTIAL, FAKEGLOW = 1, 2, 4, 8
+
+
+def hue_name(hexc):
+    import colorsys
+    r, g, b = (int(hexc[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, sat = colorsys.rgb_to_hls(r, g, b)
+    if sat < .18 or l < .08 or l > .93:
+        return 'black' if l < .2 else 'white' if l > .8 else 'gray'
+    names = [(15, 'red'), (40, 'orange'), (65, 'yellow'), (90, 'lime'), (150, 'green'), (185, 'teal'),
+             (200, 'cyan'), (250, 'blue'), (280, 'indigo'), (300, 'purple'), (330, 'magenta'), (350, 'pink'), (361, 'red')]
+    hd = h * 360
+    n = next(nm for lim, nm in names if hd < lim)
+    return ('dark ' if l < .3 else 'light ' if l > .7 else '') + n
+
+
+LIGHT_OVERRIDE = {'chisel:lantern': 15, 'chisel:glowstone': 15, 'chisel:froglight': 15}
+
+
+def avg_color(data):
+    try:
+        im = Image.open(io.BytesIO(data)).convert('RGBA')
+    except Exception:
+        return None
+    w, h = im.size
+    if h > w:
+        im = im.crop((0, 0, w, w))          # animated strip: first frame
+    im = im.resize((16, 16)) if im.size != (16, 16) else im
+    px = [p for p in im.getdata() if p[3] > 20]
+    if not px:
+        return None
+    n = len(px)
+    return '%02x%02x%02x' % tuple(sum(p[i] for p in px) // n for i in range(3))
+
+
+class Jar:
+    def __init__(self, path):
+        self.z = zipfile.ZipFile(path)
+        self.names = self.z.namelist()
+        self.set = set(self.names)
+        self.tex = [n for n in self.names if '/textures/blocks/' in n and n.endswith('.png')]
+
+    def color(self, path):
+        return avg_color(self.z.read(path)) if path in self.set else None
+
+    def lang(self):
+        out = {}
+        for n in self.names:
+            if n.lower().endswith('lang/en_us.lang'):
+                for line in self.z.read(n).decode('utf-8', 'replace').splitlines():
+                    if '=' in line and not line.lstrip().startswith(('#', '//')):
+                        k, v = line.split('=', 1)
+                        out.setdefault(k.strip(), v.strip())
+        return out
+
+
+def javap_strings(classdir, cls):
+    r = subprocess.run(['javap', '-c', '-constants', str(cls)], capture_output=True, text=True, cwd=classdir)
+    return r.stdout.splitlines()
+
+
+def chisel_variants(jar_path, lang, registry):
+    """Parse Chisel's Features classes: addVariation(desc, meta, texture) ... registerAll(block, name)."""
+    tmp = tempfile.mkdtemp()
+    with zipfile.ZipFile(jar_path) as z:
+        cls = [n for n in z.namelist() if n.startswith('team/chisel/') and n.endswith('.class')]
+        z.extractall(tmp, cls)
+    out = defaultdict(list)          # name -> [(meta, label, tex)]
+    info = {}
+    files = [c for c in cls if 'Features' in c]
+    for c in files:
+        lines = javap_strings(tmp, c)
+        pend, light, glow, glass = [], None, False, False
+        consts = []
+        for ln in lines:
+            m = re.search(r'// (String|float|int) (.*)$', ln)
+            if m:
+                consts.append((m.group(1), m.group(2)))
+            m2 = re.search(r'\b(iconst_(\d)|bipush\s+(\d+)|sipush\s+(\d+))', ln)
+            if m2 and 'ldc' not in ln:
+                v = m2.group(2) or m2.group(3) or m2.group(4)
+                consts.append(('int', v))
+            if 'BlockCarvableGlowie' in ln:
+                glow = True
+            if re.search(r'Glass|Pane', ln) and 'invokespecial' in ln:
+                glass = True
+            if 'func_149715_a' in ln and consts and consts[-1][0] == 'float':   # setLightLevel(float)
+                light = round(float(consts[-1][1].rstrip('f')) * 15)
+            if 'addVariation:(Ljava/lang/String;ILjava/lang/String;)V' in ln and len(consts) >= 3:
+                (t1, desc), (t2, meta), (t3, tex) = consts[-3:]
+                if t1 == 'String' and t2 == 'int' and t3 == 'String':
+                    pend.append((int(meta), desc, tex))
+            if 'registerAll:(Lnet/minecraft/block/Block;Ljava/lang/String;)V' in ln:
+                s = [v for t, v in consts if t == 'String']
+                if s and pend:
+                    name = 'chisel:' + s[-1]
+                    if name in registry:
+                        out[name] += pend
+                        info[name] = (light, glow, glass)
+                pend, light, glow, glass = [], None, False, False
+            if 'areturn' in ln or 'return' == ln.strip().split(':')[-1].strip():
+                consts = consts[-6:]
+    return out, info
+
+
+def main(mods, client_jar, out_path):
+    registry = [l.strip() for l in REG.read_text().splitlines() if l.strip() and not l.startswith('#')]
+    regset = set(registry)
+    jars = {Path(p).name: Jar(p) for p in glob.glob(os.path.join(mods, '*.jar'))}
+    van = Jar(client_jar)
+
+    def J(prefix):
+        return next(j for n, j in jars.items() if n.lower().startswith(prefix.lower()))
+
+    rows, seen = [], set()
+
+    def add(bid, meta, label, grp, color, flags=0, light=0):
+        if bid not in regset or (bid, meta) in seen:
+            return
+        seen.add((bid, meta))
+        if not color:
+            flags |= APPROX
+            color = '8a8f94'
+        light = LIGHT_OVERRIDE.get(bid, light)
+        if light and grp not in ('Glass',):
+            grp = 'Light sources'
+        if 'variant' in label and not flags & APPROX:
+            label = f'{label} ({hue_name(color)})'
+        rows.append([bid, meta, label, G[grp], color, flags, light])
+
+    # ---------- vanilla ----------
+    vt = lambda n: van.color(f'assets/minecraft/textures/blocks/{n}.png')
+    for i, d in enumerate(VAN_DYE):
+        add('minecraft:stained_hardened_clay', i, f'{DYE_LABEL[i]} Hardened Clay', 'Concrete & colour', vt(f'hardened_clay_stained_{d}'))
+        add('minecraft:wool', i, f'{DYE_LABEL[i]} Wool', 'Concrete & colour', vt(f'wool_colored_{d}'))
+        add('minecraft:stained_glass', i, f'{DYE_LABEL[i]} Stained Glass', 'Glass', vt(f'glass_{d}'), TRANSP)
+    for bid, meta, label, grp, tex, fl, li in [
+        ('minecraft:stone', 0, 'Stone', 'Stone & brick', 'stone', 0, 0),
+        ('minecraft:stonebrick', 0, 'Stone Bricks', 'Stone & brick', 'stonebrick', 0, 0),
+        ('minecraft:stonebrick', 1, 'Mossy Stone Bricks', 'Stone & brick', 'stonebrick_mossy', 0, 0),
+        ('minecraft:stonebrick', 2, 'Cracked Stone Bricks', 'Stone & brick', 'stonebrick_cracked', 0, 0),
+        ('minecraft:stonebrick', 3, 'Chiseled Stone Bricks', 'Stone & brick', 'stonebrick_carved', 0, 0),
+        ('minecraft:double_stone_slab', 8, 'Smooth Stone (double slab)', 'Stone & brick', 'stone_slab_top', 0, 0),
+        ('minecraft:sandstone', 0, 'Sandstone', 'Stone & brick', 'sandstone_normal', 0, 0),
+        ('minecraft:sandstone', 1, 'Chiseled Sandstone', 'Stone & brick', 'sandstone_carved', 0, 0),
+        ('minecraft:sandstone', 2, 'Smooth Sandstone', 'Stone & brick', 'sandstone_smooth', 0, 0),
+        ('minecraft:quartz_block', 0, 'Block of Quartz', 'Stone & brick', 'quartz_block_side', 0, 0),
+        ('minecraft:quartz_block', 1, 'Chiseled Quartz Block', 'Stone & brick', 'quartz_block_chiseled', 0, 0),
+        ('minecraft:quartz_block', 2, 'Pillar Quartz Block', 'Stone & brick', 'quartz_block_lines', 0, 0),
+        ('minecraft:brick_block', 0, 'Bricks', 'Stone & brick', 'brick', 0, 0),
+        ('minecraft:nether_brick', 0, 'Nether Brick', 'Stone & brick', 'nether_brick', 0, 0),
+        ('minecraft:obsidian', 0, 'Obsidian', 'Stone & brick', 'obsidian', 0, 0),
+        ('minecraft:hardened_clay', 0, 'Hardened Clay', 'Concrete & colour', 'hardened_clay', 0, 0),
+        ('minecraft:snow', 0, 'Snow Block', 'Stone & brick', 'snow', 0, 0),
+        ('minecraft:end_stone', 0, 'End Stone', 'Stone & brick', 'end_stone', 0, 0),
+        ('minecraft:glass', 0, 'Glass', 'Glass', 'glass', TRANSP, 0),
+        ('minecraft:glowstone', 0, 'Glowstone', 'Light sources', 'glowstone', 0, 15),
+        ('minecraft:lit_pumpkin', 0, "Jack o'Lantern", 'Light sources', 'pumpkin_face_on', 0, 15),
+        ('minecraft:iron_block', 0, 'Block of Iron', 'Metal & machine casings', 'iron_block', 0, 0),
+        ('minecraft:gold_block', 0, 'Block of Gold', 'Metal & machine casings', 'gold_block', 0, 0),
+        ('minecraft:diamond_block', 0, 'Block of Diamond', 'Metal & machine casings', 'diamond_block', 0, 0),
+        ('minecraft:emerald_block', 0, 'Block of Emerald', 'Metal & machine casings', 'emerald_block', 0, 0),
+        ('minecraft:lapis_block', 0, 'Lapis Lazuli Block', 'Metal & machine casings', 'lapis_block', 0, 0),
+        ('minecraft:redstone_block', 0, 'Block of Redstone', 'Metal & machine casings', 'redstone_block', 0, 0),
+        ('minecraft:coal_block', 0, 'Block of Coal', 'Metal & machine casings', 'coal_block', 0, 0),
+        ('minecraft:water', 0, 'Water', 'Other', 'water_still', TRANSP, 0),
+    ]:
+        add(bid, meta, label, grp, vt(tex), fl, li)
+    for i, w in enumerate(['oak', 'spruce', 'birch', 'jungle', 'acacia', 'big_oak']):
+        add('minecraft:planks', i, f"{['Oak', 'Spruce', 'Birch', 'Jungle', 'Acacia', 'Dark Oak'][i]} Planks", 'Wood', vt(f'planks_{w}'))
+
+    # ---------- Et Futurum ----------
+    ef = J('etfuturum')
+    et = lambda n: ef.color(f'assets/minecraft/textures/blocks/{n}.png')
+    for i, d in enumerate(DYES):
+        add('etfuturum:concrete', i, f'{DYE_LABEL[i]} Concrete', 'Concrete & colour', et(f'{d}_concrete'))
+        add('etfuturum:concrete_powder', i, f'{DYE_LABEL[i]} Concrete Powder', 'Concrete & colour', et(f'{d}_concrete_powder'))
+        add(f'etfuturum:{d}_glazed_terracotta', 0, f'{DYE_LABEL[i]} Glazed Terracotta', 'Concrete & colour', et(f'{d}_glazed_terracotta'))
+    add('etfuturum:tinted_glass', 0, 'Tinted Glass', 'Glass', et('tinted_glass'), TRANSP)
+    for bid, label, tex, grp in [('deepslate', 'Deepslate', 'deepslate', 'Stone & brick'),
+                                 ('cobbled_deepslate', 'Cobbled Deepslate', 'cobbled_deepslate', 'Stone & brick'),
+                                 ('deepslate_bricks', 'Deepslate Bricks', 'deepslate_bricks', 'Stone & brick'),
+                                 ('blackstone', 'Blackstone', 'blackstone', 'Stone & brick'),
+                                 ('calcite', 'Calcite', 'calcite', 'Stone & brick'),
+                                 ('tuff', 'Tuff', 'tuff', 'Stone & brick'),
+                                 ('amethyst_block', 'Block of Amethyst', 'amethyst_block', 'Stone & brick'),
+                                 ('copper_block', 'Block of Copper', 'copper_block', 'Metal & machine casings'),
+                                 ('copper_grate', 'Copper Grate', 'copper_grate', 'Metal & machine casings'),
+                                 ('chiseled_copper', 'Chiseled Copper', 'chiseled_copper', 'Metal & machine casings'),
+                                 ('crying_obsidian', 'Crying Obsidian', 'crying_obsidian', 'Stone & brick'),
+                                 ('smooth_stone', 'Smooth Stone', 'smooth_stone', 'Stone & brick'),
+                                 ('smooth_quartz', 'Smooth Quartz', 'quartz_block_bottom', 'Stone & brick'),
+                                 ('sea_lantern', 'Sea Lantern', 'sea_lantern', 'Light sources'),
+                                 ('shroomlight', 'Shroomlight', 'shroomlight', 'Light sources'),
+                                 ('bamboo_block', 'Block of Bamboo', 'bamboo_block', 'Wood'),
+                                 ('cherry_planks', 'Cherry Planks', 'cherry_planks', 'Wood')]:
+        add('etfuturum:' + bid, 0, label, grp, et(tex), 0, 15 if grp == 'Light sources' else 0)
+
+    # ---------- Chisel ----------
+    cj_path = next(p for p in glob.glob(os.path.join(mods, 'chisel-*.jar')))
+    cj = jars[Path(cj_path).name]
+    clang = cj.lang()
+    variants, info = chisel_variants(cj_path, clang, regset)
+    lab_like = re.compile(r'laboratory|technical|tyrian|factory|futura|circuit|hexplating|valentines|warning|neonite|glotek|antiblock|lightstone|voidstone|energizedvoidstone', re.I)
+    for name in sorted(variants):
+        short = name.split(':')[1]
+        light, glow, glass = info.get(name, (None, False, False))
+        base = clang.get(f'tile.chisel.{short}.name') or clang.get(f'tile.{short}.name') or short.replace('_', ' ').title()
+        for meta, desc, tex in sorted(set(variants[name])):
+            label = clang.get(desc, desc.split('.')[-2] if desc.count('.') > 2 else desc)
+            col = None
+            for cand in (tex, tex + '-ctm', tex + '-side', tex + '-top', tex + '/0'):
+                col = cj.color(f'assets/chisel/textures/blocks/{cand}.png')
+                if col:
+                    break
+            fl = (TRANSP if glass or 'glass' in short.lower() else 0) | (FAKEGLOW if glow else 0)
+            li = light or 0
+            grp = 'Light sources' if li else ('Glass' if fl & TRANSP else ('Lab & tech' if lab_like.search(short) else 'Chisel'))
+            add(name, meta, f'{base} — {label}', grp, col, fl, li)
+    # numbered texture folders (neonite, froglight, ...) registered in loops
+    for name in sorted(n for n in regset if n.startswith('chisel:')):
+        short = name.split(':')[1]
+        folder = f'assets/chisel/textures/blocks/{short}/'
+        nums = sorted({int(m.group(1)) for n in cj.tex if n.startswith(folder) for m in [re.match(re.escape(folder) + r'(\d+)\.png$', n)] if m})
+        if not nums:
+            continue
+        base = clang.get(f'tile.chisel.{short}.name') or short.replace('_', ' ').title()
+        light = 15 if short == 'froglight' else 0
+        for i in nums:
+            if i < 16:
+                lbl = f'variant {i}'
+                add(name, i, f'{base} — {lbl}', 'Light sources' if light else 'Lab & tech',
+                    cj.color(f'{folder}{i}.png'), FAKEGLOW if short in ('neonite', 'glotek', 'antiBlock') else 0, light)
+
+    # ---------- Ztones ----------
+    zj = J('Ztones')
+    for name in sorted(n for n in regset if n.startswith('Ztones:tile.')):
+        s = name.split('tile.')[1].replace('Block', '')
+        if s in ('glaxx',):
+            fl = TRANSP
+        else:
+            fl = FAKEGLOW if s in ('zoea', 'korp', 'zion') else 0
+        for i in range(16):
+            add(name, i, f'Ztones {s.capitalize()} — variant {i}', 'Glass' if fl & TRANSP else 'Ztones',
+                zj.color(f'assets/ztones/textures/blocks/sets/{s}/{s}_ ({i}).png'), fl)
+
+    # ---------- GregTech ----------
+    gj = J('gregtech-')
+    glang = gj.lang()
+    icons = {Path(n).stem: n for n in gj.tex if '/iconsets/' in n}
+
+    def gt_color(label):
+        toks = [t for t in re.split(r'[^A-Z0-9]+', label.upper()) if t and t not in ('MACHINE', 'CASING', 'BLOCK', 'OF')]
+        best, score = None, 0
+        for stem, path in icons.items():
+            sc = sum(1 for t in toks if t in stem)
+            if sc > score or (sc == score and best and len(stem) < len(best)):
+                best, score = stem, sc
+        return gj.color(icons[best]) if best and score else None
+
+    for name in sorted(n for n in regset if n.startswith('gregtech:gt.block') and re.match(r'gregtech:gt\.block(casings|glass|concretes|stones|granites|metal|reinforced)', n)):
+        short = name.split(':')[1]
+        for i in range(16):
+            label = glang.get(f'{short}.{i}.name')
+            if not label:
+                continue
+            grp = 'Glass' if 'glass' in short else ('Stone & brick' if re.search('concrete|stone|granite', short) else 'Metal & machine casings')
+            add(name, i, label, grp, gt_color(label), TRANSP if 'glass' in short else 0)
+
+    # ---------- a few hand-picked extras ----------
+    xu = J('extrautilities')
+    for meta, label, tex in [(0, 'Thickened Glass', 'ConnectedTextures/glass1'), (1, 'Edged Glass', 'ConnectedTextures/glass2'),
+                             (2, 'Carved Glass', 'ConnectedTextures/glass3'), (3, 'Golden Edged Glass', 'ConnectedTextures/glass4'),
+                             (4, 'Obsidian Glass', 'ConnectedTextures/glass5'), (5, 'Swirling Glass', 'ConnectedTextures/glass6'),
+                             (6, 'Glowstone Glass', 'ConnectedTextures/glass7'), (7, 'Heart Glass', 'ConnectedTextures/glass8'),
+                             (8, 'Square Glass', 'ConnectedTextures/glass9'), (9, 'Dark Glass', 'ConnectedTextures/darkglass'),
+                             (11, 'Reinforced Dark Glass', 'ConnectedTextures/darkglass')]:
+        add('ExtraUtilities:decorativeBlock2', meta, label, 'Glass', xu.color(f'assets/extrautils/textures/blocks/{tex}.png'),
+            TRANSP, 15 if meta == 6 else 0)
+    ae = J('appliedenergistics2')
+    add('appliedenergistics2:tile.BlockQuartzGlass', 0, 'Quartz Glass', 'Glass', ae.color('assets/appliedenergistics2/textures/blocks/BlockQuartzGlass.png'), TRANSP)
+    add('appliedenergistics2:tile.BlockQuartzLamp', 0, 'Vibrant Quartz Glass', 'Light sources', ae.color('assets/appliedenergistics2/textures/blocks/BlockQuartzGlass.png'), TRANSP, 15)
+    add('appliedenergistics2:tile.BlockQuartz', 0, 'Certus Quartz Block', 'Stone & brick', ae.color('assets/appliedenergistics2/textures/blocks/BlockQuartz.png'))
+    add('appliedenergistics2:tile.BlockQuartzPillar', 0, 'Certus Quartz Pillar', 'Stone & brick', ae.color('assets/appliedenergistics2/textures/blocks/BlockQuartzPillarSide.png'))
+
+    # ---------- everything else in the registry ----------
+    domain_tex = defaultdict(list)
+    langs = {}
+    for jn, j in jars.items():
+        doms = {n.split('/')[1] for n in j.tex}
+        for d in doms:
+            domain_tex[d.lower()] += [(j, n) for n in j.tex if n.split('/')[1] == d]
+        langs[jn] = None
+    all_lang = {}
+    for jn, j in jars.items():
+        for k, v in j.lang().items():
+            all_lang.setdefault(k, v)
+    partial = re.compile(r'stair|slab|pane|fence|wall$|_wall|door|trapdoor|button|plate|torch|sign|ladder|rail|carpet|flower|sapling|leaves|grass|vine|crop|mushroom|bed|chest|banner|lever|wire|pipe|cable|frame', re.I)
+    for name in registry:
+        if any(r[0] == name for r in rows[-1:]) or (name, 0) in seen:
+            continue
+        mod, short = name.split(':', 1)
+        s = short.replace('tile.', '')
+        label = (all_lang.get(f'tile.{short}.name') or all_lang.get(f'{short}.name') or all_lang.get(f'tile.{s}.name')
+                 or all_lang.get(f'tile.{mod.lower()}.{s}.name') or all_lang.get(f'tile.{mod.lower()}:{s}.name'))
+        if not label:
+            label = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', s.split('.')[-1]).replace('_', ' ').strip().title()
+        key = re.sub(r'[^a-z0-9]', '', s.split('.')[-1].lower().replace('block', ''))
+        col = None
+        cands = domain_tex.get(mod.lower()) or []
+        if not cands:
+            for d, v in domain_tex.items():
+                if d.startswith(mod.lower()[:5]) or mod.lower().startswith(d[:5]):
+                    cands = v
+                    break
+        if key and cands:
+            for j, n in cands:
+                stem = re.sub(r'[^a-z0-9]', '', Path(n).stem.lower())
+                if stem == key or stem == key + 'side' or stem.startswith(key):
+                    col = j.color(n)
+                    if col:
+                        break
+        fl = PARTIAL if partial.search(s) else 0
+        if re.search('glass', s, re.I):
+            fl |= TRANSP
+        add(name, 0, label, 'Other', col, fl)
+
+    rows.sort(key=lambda r: (r[3], r[2].lower()))
+    data = {'version': 'GTNH 2.9.2', 'groups': GROUPS,
+            'flags': {'transparent': TRANSP, 'approx': APPROX, 'partial': PARTIAL, 'fakeglow': FAKEGLOW},
+            'fields': ['id', 'meta', 'label', 'group', 'color', 'flags', 'light'], 'blocks': rows}
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False))
+    from collections import Counter
+    print(len(rows), 'entries;', dict(Counter(GROUPS[r[3]] for r in rows)), '; approx colour:', sum(1 for r in rows if r[5] & APPROX))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else str(ROOT / 'docs' / 'planner' / 'blocks.json'))

@@ -2,7 +2,8 @@
 
 A generator for an 88 × 88 futuristic lab base for **GregTech New Horizons 2.9.2**, built from code into a Schematica `.schematic`. It's laid out for a lush glow-berry cave at seed `-674259541823572031` (world type RWG2 Continents).
 
-**Planner:** https://druidicdata.github.io/Base-Generator/ shows a layer-by-layer plan with world coordinates, renders, materials, site prep and light levels.
+**Build sheet:** https://druidicdata.github.io/Base-Generator/ shows a layer-by-layer plan with world coordinates, renders, materials, site prep and light levels.
+**Base planner:** https://druidicdata.github.io/Base-Generator/planner/ designs your own base in the browser and exports a schematic (see below).
 **Schematic:** [`schematics/lush_cave_lab_base.schematic`](schematics/lush_cave_lab_base.schematic). Load it in Schematica and set the origin to **X −1238, Y 62, Z −974**.
 
 ![Exterior render](docs/exterior.png)
@@ -13,6 +14,22 @@ A generator for an 88 × 88 futuristic lab base for **GregTech New Horizons 2.9.
 - 14-block clear ceilings, 17 layers in all (Y 62–78), with an entrance at each of the four arm tips.
 - Mostly Et Futurum concrete (white, gray, black), with a different accent colour per room (Core and links cyan; North blue, South red, West lime, East orange; NW purple, NE magenta, SE yellow, SW green; set in `ROOM_ACCENT` in `generator/build.py`), with Chisel laboratory tiles, Extra Utilities Thickened Glass and Et Futurum tinted glass.
 - Lighting: pale Chisel Froglights (full cubes, light 15) in a 5-block floor grid, the ceiling and the link corridors. The wall bars are neonite in each room's colour, cut into a Square on the Architect's Sawbench and made to glow with the Architect's Glowbrush. That makes them `ArchitectureCraft:shapeSE` blocks with light 15, and their shape and colour are stored as tile entities in the schematic. In a test build every floor cell measured light 9 or more and the roof top 8 or more. The middle of wide rooms 6 to 9 blocks up is still dim, so light the tops of tall machines.
+
+## Base planner
+
+`docs/planner/` is a static page, so it needs no build step. In it you can:
+
+- Choose a layout style (cross, ring, spine or grid), the overall footprint, the number of rooms, corridor and door widths, entrances and a seed. It then generates connected rooms and paths, with glass-roofed courtyards in any gaps.
+- Set ceiling, corridor and doorway heights, the floor style, windows, pillars and light spacing. Auto-lighting adds floor lights until no floor block is at light 7 or less.
+- Pick each role's block (walls, floor, accents, glass, lights, wall bars…) from about 6,300 GTNH 2.9.2 blocks, by search or group. You can also override the accent and name of each room.
+- View it layer by layer with world coordinates, or in 3D with rotation and a cutaway. The page also shows light by height and a materials list.
+- Export a `.schematic` (glowing blocks become ArchitectureCraft Square (Glow) tile entities), `/setblock` commands, a materials CSV, project files and a share link.
+
+The block list `docs/planner/blocks.json` is built from the pack's mod jars. The script stores only names and average texture colours, never the textures themselves:
+
+```bash
+python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-client.jar
+```
 
 ## Rebuilding after a change
 

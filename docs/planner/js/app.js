@@ -1,0 +1,499 @@
+import { generate, STYLES } from './layout.js';
+import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
+import { drawLayer, drawIso } from './render.js';
+import { schematicNBT, gzip, setblockCommands } from './schematic.js';
+
+const $ = id => document.getElementById(id);
+const STORE = 'gtnh-planner-v1';
+
+// ---------------------------------------------------------------- catalogue
+let CAT = null, BYKEY = new Map();
+const key = (id, meta) => `${id}|${meta | 0}`;
+async function loadCatalog() {
+  const d = await (await fetch('blocks.json')).json();
+  CAT = d;
+  CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6],
+    q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
+  for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
+}
+// full block info for a {id, meta, glow} reference
+function info(r) {
+  if (!r) return null;
+  const c = BYKEY.get(key(r.id, r.meta)) || BYKEY.get(key(r.id, 0));
+  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0 };
+  if (c && c.meta !== (r.meta | 0)) base.label = `${c.label} (meta ${r.meta | 0})`;
+  base.glow = !!r.glow;
+  if (r.glow) base.label = `Glowing ${base.label}`;
+  return base;
+}
+const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
+const byLabel = (label, fallback) => {
+  const r = CAT.rows.find(x => x.label === label);
+  return r ? B(r.id, r.meta) : fallback;
+};
+
+// ---------------------------------------------------------------- presets
+const CONCRETE = ['White', 'Orange', 'Magenta', 'Light Blue', 'Yellow', 'Lime', 'Pink', 'Gray', 'Light Gray', 'Cyan', 'Purple', 'Blue', 'Brown', 'Green', 'Red', 'Black'];
+const NEON_FOR = { 0: 3, 1: 1, 2: 13, 3: 7, 4: 2, 5: 4, 6: 14, 7: 8, 8: 3, 9: 6, 10: 12, 11: 7, 12: 1, 13: 5, 14: 0, 15: 10 };
+const ACCENT_SEQ = [11, 14, 5, 1, 10, 2, 4, 13, 3, 6, 12, 0, 8, 7, 15];
+const CROSS_ACCENT = { 'North Hall': 11, 'South Hall': 14, 'West Wing': 5, 'East Wing': 1, 'North-West Lab': 10, 'North-East Lab': 2, 'South-East Lab': 4, 'South-West Lab': 13 };
+
+function presets() {
+  return {
+    'White lab': {
+      wall: B('etfuturum:concrete', 0), base: B('etfuturum:concrete', 7), pillar: B('etfuturum:concrete', 7), skirting: B('etfuturum:concrete', 7),
+      accent: B('etfuturum:concrete', 9), frame: B('etfuturum:concrete', 15), floor: B('etfuturum:concrete', 8),
+      aisle: B('chisel:laboratoryblock', 7), ceiling: B('chisel:laboratoryblock', 5), light: B('chisel:froglight', 0),
+      bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
+    },
+    'Dark industrial': {
+      wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
+      skirting: B('etfuturum:concrete', 15), accent: B('etfuturum:concrete', 1), frame: B('etfuturum:concrete', 4),
+      floor: B('etfuturum:concrete', 7), aisle: B('chisel:technical', 0), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 9),
+      bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
+    },
+    'Stone and quartz': {
+      wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
+      accent: B('minecraft:quartz_block', 1), frame: B('minecraft:quartz_block', 0), floor: B('minecraft:double_stone_slab', 8),
+      aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
+      bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+    },
+  };
+}
+
+const DEFAULT = () => ({
+  style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
+  roomH: 14, hubH: 14, corrH: 14, doorH: 7,
+  floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
+  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
+  origin: [-1238, 62, -974],
+});
+
+let S = DEFAULT();
+let LAY = null, MODEL = null, STATS = null;
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true };
+
+// ---------------------------------------------------------------- persistence
+const b64u = {
+  enc: u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+};
+async function deflate(str) {
+  const s = new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function inflate(u8) {
+  const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new TextDecoder().decode(await new Response(s).arrayBuffer());
+}
+const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+function adopt(obj) { S = { ...DEFAULT(), ...obj }; if (!S.palette) S.palette = presets()[S.preset] || presets()['White lab']; }
+
+// ---------------------------------------------------------------- controls
+const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'roomH', 'hubH', 'corrH', 'doorH', 'lightSpacing'];
+const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
+const CHKS = ['autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom'];
+const HINTS = {
+  cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
+  ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
+  spine: 'One long corridor down the middle with rooms on both sides and a main hall across the centre.',
+  grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
+};
+
+function syncControls() {
+  const st = $('style');
+  if (!st.options.length) for (const [k, v] of Object.entries(STYLES)) st.add(new Option(v.label, k));
+  for (const k of NUMS) { $(k).value = S[k]; if ($(k + 'R')) $(k + 'R').value = S[k]; }
+  for (const k of SELS) $(k).value = S[k];
+  for (const k of CHKS) $(k).checked = !!S[k];
+  document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
+  $('seed').value = S.seed;
+  [$('ox').value, $('oy').value, $('oz').value] = S.origin;
+  $('styleHint').textContent = HINTS[S.style] || '';
+  $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
+  [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
+  renderRoles();
+}
+
+let timer = 0;
+function changed(rebuild = true) {
+  saveLocal();
+  if (!rebuild) return;
+  clearTimeout(timer);
+  $('busy').classList.add('on');
+  timer = setTimeout(run, 30);
+}
+
+function bindControls() {
+  for (const k of NUMS) {
+    const n = $(k), r = $(k + 'R');
+    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; changed(); };
+    n.addEventListener('change', () => set(n.value));
+    if (r) r.addEventListener('input', () => set(r.value));
+  }
+  for (const k of SELS) $(k).addEventListener('change', () => { S[k] = $(k).value; syncControls(); changed(); });
+  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; changed(); });
+  document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
+    S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
+  }));
+  $('seed').addEventListener('change', () => { S.seed = Math.max(1, +$('seed').value | 0); changed(); });
+  $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
+  for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); });
+  $('bRecolor').addEventListener('click', () => {
+    const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
+    S.accentShift = rot; S.roomOverrides = {}; changed();
+  });
+  $('bResetRooms').addEventListener('click', () => { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; changed(); });
+  // presets
+  const pr = $('presets');
+  for (const name of Object.keys(presets())) {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = name;
+    b.setAttribute('aria-pressed', String(S.preset === name));
+    b.addEventListener('click', () => { S.preset = name; S.palette = presets()[name]; pr.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); renderRoles(); changed(); });
+    pr.append(b);
+  }
+}
+
+function swatch(r, cls = 'sw') {
+  const i = info(r);
+  const d = document.createElement('span');
+  d.className = cls + (i && i.glow ? ' glow' : '') + (i && i.flags & 1 ? ' glass' : '');
+  d.style.background = `#${i ? i.color : '000'}`;
+  return d;
+}
+
+function renderRoles() {
+  const box = $('roles');
+  box.textContent = '';
+  for (const r of ROLES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
+    const i = info(S.palette[r.key]);
+    const t = document.createElement('span');
+    t.innerHTML = `<b></b><small></small>`;
+    t.querySelector('b').textContent = r.label;
+    t.querySelector('small').textContent = i ? i.label : '—';
+    b.append(swatch(S.palette[r.key]), t);
+    b.addEventListener('click', () => openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
+      S.palette[r.key] = ref; S.preset = null;
+      $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      renderRoles(); changed();
+    }));
+    box.append(b);
+  }
+}
+
+// per-room accents
+function roomAccents(lay) {
+  const out = [];
+  const hub = lay.spaces.find(s => s.kind === 'hub');
+  let seq = (S.accentShift || 0);
+  for (const s of lay.spaces) {
+    if (s.kind === 'corridor') continue;
+    let acc = null, bar = null;
+    if (S.perRoom && s.kind !== 'hub') {
+      const m = S.style === 'cross' && !S.accentShift && CROSS_ACCENT[s.origName] != null ? CROSS_ACCENT[s.origName] : ACCENT_SEQ[seq++ % ACCENT_SEQ.length];
+      acc = B('etfuturum:concrete', m);
+      const pbar = S.palette.bar;
+      bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
+    }
+    const ov = S.roomOverrides[s.name] || {};
+    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar };
+  }
+  // corridors share the core's accent
+  for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
+  return out;
+}
+
+function renderRooms(acc) {
+  const box = $('roomList');
+  box.textContent = '';
+  for (const s of LAY.spaces) {
+    if (s.kind === 'corridor') continue;
+    const row = document.createElement('div');
+    row.className = 'room';
+    const name = document.createElement('input');
+    name.value = s.name; name.setAttribute('aria-label', 'Room name');
+    const orig = s.origName || s.name;
+    name.addEventListener('change', () => {
+      const v = name.value.trim() || orig;
+      if (v === orig) delete S.roomNames[orig]; else S.roomNames[orig] = v;
+      const ov = S.roomOverrides[s.name]; if (ov) { delete S.roomOverrides[s.name]; S.roomOverrides[v] = ov; }
+      changed();
+    });
+    const sm = document.createElement('small');
+    const b = s.box;
+    sm.textContent = `${b.x1 - b.x0 + 1} × ${b.z1 - b.z0 + 1} inside${s.kind === 'hub' ? ' · core' : ''}`;
+    const a = acc[s.id] || {};
+    const mk = (which, current, title) => {
+      const btn = document.createElement('button');
+      btn.className = 'swb'; btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', `${title} for ${s.name}`);
+      btn.append(swatch(current || S.palette[which]));
+      btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current || S.palette[which], ref => {
+        S.roomOverrides[s.name] = { ...(S.roomOverrides[s.name] || {}), [which]: ref }; changed();
+      }));
+      return btn;
+    };
+    row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), sm);
+    box.append(row);
+  }
+}
+
+// ---------------------------------------------------------------- picker
+let pick = null;
+function openPicker(title, current, onPick) {
+  const dlg = $('picker');
+  pick = { onPick, group: -1, q: '', limit: 200, current };
+  $('pkTitle').textContent = title;
+  $('pkQ').value = '';
+  $('pkGlow').checked = !!(current && current.glow);
+  $('pkCustom').value = '';
+  const gc = $('pkGroups');
+  gc.textContent = '';
+  const groups = [[-1, 'All'], ...CAT.groups.map((g, i) => [i, g])];
+  for (const [i, g] of groups) {
+    const c = document.createElement('button');
+    c.className = 'chip'; c.type = 'button'; c.textContent = g;
+    c.setAttribute('aria-pressed', String(i === -1));
+    c.addEventListener('click', () => { pick.group = i; pick.limit = 200; gc.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c))); listPicker(); });
+    gc.append(c);
+  }
+  listPicker();
+  dlg.showModal();
+  $('pkQ').focus();
+}
+function listPicker() {
+  const q = $('pkQ').value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const res = CAT.rows.filter(r => (pick.group < 0 || r.group === pick.group) && words.every(w => r.q.includes(w)));
+  const list = $('pkList');
+  list.textContent = '';
+  $('pkCount').textContent = `${res.length.toLocaleString()} blocks`;
+  for (const r of res.slice(0, pick.limit)) {
+    const b = document.createElement('button');
+    b.className = 'pi'; b.type = 'button'; b.setAttribute('role', 'option');
+    const sel = pick.current && pick.current.id === r.id && (pick.current.meta | 0) === r.meta;
+    b.setAttribute('aria-selected', String(!!sel));
+    const sw = document.createElement('span');
+    sw.className = 'sw' + (r.flags & 1 ? ' glass' : ''); sw.style.background = '#' + r.color;
+    const t = document.createElement('span');
+    t.innerHTML = '<b></b><small></small>';
+    t.querySelector('b').textContent = r.label;
+    t.querySelector('small').textContent = `${r.id}:${r.meta}`;
+    const tags = document.createElement('span');
+    const tg = (txt, cls = '') => { const e = document.createElement('span'); e.className = 'tag ' + cls; e.textContent = txt; tags.append(e); };
+    if (r.light) tg(`light ${r.light}`, 'l');
+    if (r.flags & 1) tg('glass');
+    if (r.flags & 8) tg('looks lit, no light');
+    if (r.flags & 4) tg('not a full block');
+    if (r.flags & 2) tg('colour approx.');
+    b.append(sw, t, tags);
+    b.addEventListener('click', () => choose({ id: r.id, meta: r.meta, glow: $('pkGlow').checked && !r.light && !(r.flags & 1) }));
+    list.append(b);
+  }
+  if (res.length > pick.limit) {
+    const m = document.createElement('button');
+    m.className = 'more'; m.type = 'button'; m.textContent = `Show more (${(res.length - pick.limit).toLocaleString()} left)`;
+    m.addEventListener('click', () => { pick.limit += 400; listPicker(); });
+    list.append(m);
+  }
+}
+function choose(ref) { const p = pick; $('picker').close(); p.onPick(ref); }
+function bindPicker() {
+  let t = 0;
+  $('pkQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { pick.limit = 200; listPicker(); }, 120); });
+  $('pkClose').addEventListener('click', () => $('picker').close());
+  $('pkUse').addEventListener('click', () => {
+    const v = $('pkCustom').value.trim();
+    const m = v.match(/^(.+?):(.+?)(?::(\d+))?$/);
+    if (!m) { $('pkCustom').setCustomValidity('Use mod:block or mod:block:meta'); $('pkCustom').reportValidity(); return; }
+    $('pkCustom').setCustomValidity('');
+    choose({ id: `${m[1]}:${m[2]}`, meta: +(m[3] || 0), glow: $('pkGlow').checked });
+  });
+}
+
+// ---------------------------------------------------------------- run
+function run() {
+  const t0 = performance.now();
+  LAY = generate({ ...S });
+  for (const s of LAY.spaces) { s.origName = s.name; if (S.roomNames[s.name]) s.name = S.roomNames[s.name]; }
+  const pal = {};
+  for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
+  const acc = roomAccents(LAY);
+  const accInfo = acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null);
+  MODEL = build(LAY, { ...S }, pal, accInfo);
+  computeLight(MODEL);
+  MODEL.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(MODEL, LAY, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
+  STATS = lightStats(MODEL, LAY);
+  renderRooms(acc);
+  $('cut').max = MODEL.H; if (view.cut > MODEL.H) view.cut = MODEL.H;
+  $('cut').value = view.cut;
+  $('lv').max = MODEL.H - 1; view.level = Math.min(view.level, MODEL.H - 1); $('lv').value = view.level;
+  drawView();
+  renderResults();
+  $('busy').classList.remove('on');
+  console.debug(`plan built in ${Math.round(performance.now() - t0)} ms`);
+}
+
+function drawView() {
+  if (!MODEL) return;
+  if (view.tab === '3d') {
+    $('iso').hidden = false; $('plan').hidden = true;
+    const vb = $('view').getBoundingClientRect();
+    const fit = Math.max(1, Math.floor(Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
+    if (!view.scale) view.fit = fit;
+    drawIso($('iso'), MODEL, { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a' });
+    $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
+  } else {
+    $('iso').hidden = true; $('plan').hidden = false;
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && view.level <= 2, spaces: LAY.spaces });
+    $('lvName').innerHTML = `Layer ${view.level} <span>Y ${S.origin[1] + view.level} · ${layerName(view.level)}</span>`;
+  }
+}
+function layerName(y) {
+  if (y === 0) return 'floor';
+  if (y === S.roomH + 1) return 'room ceilings';
+  if (y === S.doorH + 1) return 'door headers';
+  if (y > Math.max(S.roomH, S.hubH, S.corrH) + 1) return 'parapet';
+  return y === 1 ? 'skirting' : 'walls';
+}
+
+function renderResults() {
+  const m = MODEL, st = STATS;
+  const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
+  const rooms = LAY.spaces.filter(s => s.kind !== 'corridor').length;
+  const fig = (n, l) => `<div><span class="fig-n">${n}</span><small>${l}</small></div>`;
+  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + fig(rooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
+    fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
+  const w = [];
+  if (LAY.unreachable.length) w.push(`Not connected: ${LAY.unreachable.join(', ')}. Try another seed or fewer rooms.`);
+  if (LAY.warnings.length) w.push(...LAY.warnings);
+  const asked = S.rooms, got = rooms;
+  if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
+  if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''} where the floor would otherwise be dark enough for mobs to spawn.`);
+  if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
+  $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
+  $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
+  $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
+  const rows = m.pal.map((p, i) => [p, m.counts[i]]).filter(([p, n]) => p && n).sort((a, b) => b[1] - a[1]);
+  const tb = $('mats');
+  tb.textContent = '';
+  for (const [p, n] of rows) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.append(swatch(p));
+    const lb = document.createElement('span'); lb.textContent = p.label; td.append(lb);
+    const code = document.createElement('div'); code.innerHTML = `<code></code>`; code.querySelector('code').textContent = p.glow ? `ArchitectureCraft:shapeSE · ${p.id}:${p.meta}` : `${p.id}:${p.meta}`;
+    td.append(code);
+    tr.append(td);
+    tr.insertAdjacentHTML('beforeend', `<td class="n">${n.toLocaleString()}</td><td class="n">${(n / 64).toFixed(1)}</td>`);
+    tb.append(tr);
+  }
+}
+
+// ---------------------------------------------------------------- view interaction
+function bindView() {
+  const tab = t => {
+    view.tab = t;
+    $('t3d').setAttribute('aria-selected', String(t === '3d')); $('tPlan').setAttribute('aria-selected', String(t !== '3d'));
+    $('tools3d').hidden = t !== '3d'; $('toolsPlan').hidden = t === '3d';
+    $('read').textContent = '';
+    drawView();
+  };
+  $('t3d').addEventListener('click', () => tab('3d'));
+  $('tPlan').addEventListener('click', () => tab('plan'));
+  $('rotL').addEventListener('click', () => { view.rot = (view.rot + 3) % 4; drawView(); });
+  $('rotR').addEventListener('click', () => { view.rot = (view.rot + 1) % 4; drawView(); });
+  $('zIn').addEventListener('click', () => { view.scale = Math.min(16, (view.scale || view.fit) + 1); drawView(); });
+  $('zOut').addEventListener('click', () => { view.scale = Math.max(1, (view.scale || view.fit) - 1); drawView(); });
+  $('cut').addEventListener('input', () => { view.cut = +$('cut').value; drawView(); });
+  const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawView(); };
+  $('lv').addEventListener('input', () => setLv(+$('lv').value));
+  $('lvUp').addEventListener('click', () => setLv(view.level + 1));
+  $('lvDn').addEventListener('click', () => setLv(view.level - 1));
+  $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
+  $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
+  const plan = $('plan');
+  const readAt = e => {
+    if (!MODEL) return;
+    const r = plan.getBoundingClientRect();
+    // the canvas is letterboxed by object-fit: contain
+    const sc = Math.min(r.width / plan.width, r.height / plan.height);
+    const offX = (r.width - plan.width * sc) / 2, offY = (r.height - plan.height * sc) / 2;
+    const cell = plan.width / MODEL.W;
+    const x = Math.floor((e.clientX - r.left - offX) / sc / cell), z = Math.floor((e.clientY - r.top - offY) / sc / cell);
+    if (x < 0 || z < 0 || x >= MODEL.W || z >= MODEL.L) { $('read').textContent = ''; return; }
+    const y = view.level;
+    const v = MODEL.vox[x + MODEL.W * (z + MODEL.L * y)];
+    const p = MODEL.pal[v];
+    const s = LAY.sid[x + z * MODEL.W];
+    const lv = MODEL.light[x + MODEL.W * (z + MODEL.L * y)];
+    const room = s >= 0 ? LAY.spaces[s].name : '';
+    $('read').textContent = `X ${S.origin[0] + x}  Y ${S.origin[1] + y}  Z ${S.origin[2] + z} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
+  };
+  plan.addEventListener('pointermove', readAt);
+  plan.addEventListener('pointerdown', readAt);
+  plan.addEventListener('pointerleave', () => $('read').textContent = '');
+  let rz = 0;
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawView, 150); });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,select,textarea,dialog')) return;
+    if (view.tab !== '3d' && (e.key === 'PageUp' || e.key === ']')) setLv(view.level + 1);
+    if (view.tab !== '3d' && (e.key === 'PageDown' || e.key === '[')) setLv(view.level - 1);
+  });
+}
+
+// ---------------------------------------------------------------- export
+function download(name, data, type) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAY.spaces.filter(s => s.kind !== 'corridor').length}rooms`;
+function bindExport() {
+  $('bSchem').addEventListener('click', async () => {
+    try { download(fileBase() + '.schematic', await gzip(schematicNBT(MODEL)), 'application/octet-stream'); }
+    catch (e) { alert(e.message); }
+  });
+  $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, ...S.origin).join('\n') + '\n', 'text/plain'));
+  $('bCsv').addEventListener('click', () => {
+    const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
+    MODEL.pal.forEach((p, i) => {
+      if (!p || !MODEL.counts[i]) return;
+      rows.push([p.label, p.glow ? 'ArchitectureCraft:shapeSE' : p.id, p.glow ? 0 : p.meta, MODEL.counts[i], (MODEL.counts[i] / 64).toFixed(1),
+        p.glow ? `Square (Glow) shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench, then glowbrushed` : '']);
+    });
+    download(fileBase() + '_materials.csv', rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n') + '\n', 'text/csv');
+  });
+  $('bSave').addEventListener('click', () => download(fileBase() + '.json', JSON.stringify(S, null, 1), 'application/json'));
+  $('bLoad').addEventListener('click', () => $('fileIn').click());
+  $('fileIn').addEventListener('change', async () => {
+    const f = $('fileIn').files[0];
+    if (!f) return;
+    try { adopt(JSON.parse(await f.text())); syncControls(); changed(); } catch (e) { alert('That file is not a planner project.'); }
+    $('fileIn').value = '';
+  });
+  $('bShare').addEventListener('click', async () => {
+    const h = b64u.enc(await deflate(JSON.stringify(S)));
+    const url = `${location.origin}${location.pathname}#p=${h}`;
+    history.replaceState(null, '', `#p=${h}`);
+    try { await navigator.clipboard.writeText(url); $('bShare').textContent = 'Link copied'; } catch (e) { $('bShare').textContent = 'Link in address bar'; }
+    setTimeout(() => $('bShare').textContent = 'Copy share link', 2200);
+  });
+}
+
+// ---------------------------------------------------------------- start
+(async function start() {
+  await loadCatalog();
+  let loaded = false;
+  const m = location.hash.match(/#p=([\w-]+)/);
+  if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
+  if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
+  if (!loaded) adopt({});
+  bindControls(); bindPicker(); bindView(); bindExport();
+  syncControls();
+  run();
+})();

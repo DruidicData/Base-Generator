@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTNH Base Planner</title>
+<meta name="description" content="Plan a base for GregTech New Horizons 2.9.2: pick a footprint, room count and layout style, choose blocks from the pack, check the lighting, and download a Schematica schematic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool: a drafting table for a base, open beside the game
+   COLOUR graphite panels, white concrete paper, cyan accent #15808f / glow #8fe6ef (same as the build sheet)
+   TYPE IBM Plex Sans Condensed for titles and figures, IBM Plex Sans for controls
+   LAYOUT laptop: controls left (360px), view right, results under the view; phone: view first, then controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3,.fig-n{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;letter-spacing:-.01em;line-height:1.1}
+h1{font-size:24px;margin:0}
+h2{font-size:20px;margin:0 0 10px}
+a{color:var(--cy)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{background:var(--band);color:#e6f1f2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-bottom:3px solid var(--glow)}
+.top .sub{color:#9fb3b7;font-size:14px}
+.top .grow{flex:1}
+.top a{color:#bfeff4}
+.tb{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #2c464c;background:#15282b;color:#e6f1f2;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:500}
+.btn:hover{border-color:var(--glow)}
+.btn.pri{background:var(--glow);color:#06100f;border-color:var(--glow);font-weight:600}
+.btn:focus-visible,.sbtn:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:calc(100vh - 64px)}
+.ctl{border-right:1px solid var(--rule);background:var(--panel);overflow:auto;max-height:calc(100vh - 64px);position:sticky;top:0}
+details{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;padding:12px 16px;font:700 17px "IBM Plex Sans Condensed",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:"+";color:var(--mute);font:500 20px "IBM Plex Sans"}
+details[open] summary::after{content:"–"}
+.sec{padding:0 16px 14px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.row label{font-size:14px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center}
+.rng input[type=range]{accent-color:var(--cy);width:100%;height:32px}
+.num{width:64px;padding:6px 6px;border:1px solid var(--rule);background:var(--bg);border-radius:5px;text-align:right;font-variant-numeric:tabular-nums}
+select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-radius:5px;width:100%}
+.fld{display:grid;gap:4px}
+.fld>span{font-size:13px;color:var(--mute)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:30px}
+.chk input{width:18px;height:18px;accent-color:var(--cy)}
+.dirs{display:flex;gap:10px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.roles{display:grid;gap:6px}
+.sbtn{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px 8px;min-height:44px}
+.sbtn:hover{border-color:var(--cy)}
+.sw{width:28px;height:28px;border-radius:4px;border:1px solid rgba(0,0,0,.25);position:relative}
+.sw.glow::after{content:"";position:absolute;inset:-3px;border-radius:6px;box-shadow:0 0 8px 2px var(--glow)}
+.sw.glass{background-image:linear-gradient(135deg,rgba(255,255,255,.55) 0 22%,transparent 22% 60%,rgba(255,255,255,.35) 60% 70%,transparent 70%)!important}
+.sbtn b{display:block;font-size:13px;font-weight:600}
+.sbtn small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;min-height:32px}
+.chip[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
+.rooms{display:grid;gap:6px}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:6px;align-items:center;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px}
+.room input{border:0;background:transparent;font-weight:600;font-size:14px;width:100%;padding:2px}
+.room small{grid-column:1;color:var(--mute);font-size:12px;padding-left:2px}
+.room .swb{grid-row:1/3;width:34px;height:34px;border:1px solid var(--rule);border-radius:5px;padding:2px;background:var(--bg)}
+.room .swb .sw{width:100%;height:100%}
+.main{display:flex;flex-direction:column;gap:0;min-width:0}
+.vbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.tabs{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.tabs button{border:0;background:var(--bg);padding:8px 14px;min-height:40px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--cy);color:#fff}
+.vtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vtools .ib{width:40px;height:40px;border:1px solid var(--rule);background:var(--panel);border-radius:6px;font-size:18px}
+.vtools input[type=range]{accent-color:var(--cy);width:180px}
+.vtools .lv{font:700 16px "IBM Plex Sans Condensed";min-width:9em}
+.vtools .lv span{font:500 13px "IBM Plex Sans";color:var(--mute)}
+.view{position:relative;background:#0f1d1f;height:min(72vh,820px);overflow:auto;touch-action:pan-x pan-y}
+.view canvas{display:block;margin:auto}
+#plan{image-rendering:pixelated;width:100%;height:100%;object-fit:contain;cursor:crosshair}
+.read{position:absolute;left:10px;bottom:10px;background:rgba(10,20,22,.88);color:#e6f1f2;border-left:3px solid var(--glow);padding:6px 10px;font-size:13px;max-width:min(420px,90%);pointer-events:none}
+.read:empty{display:none}
+.busy{position:absolute;inset:0;display:none;place-items:center;color:#bfeff4;background:rgba(15,29,31,.55);font-weight:600}
+.busy.on{display:grid}
+.res{padding:16px;display:grid;gap:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.figs div{background:var(--bg);padding:10px 12px}
+.fig-n{font-size:24px;font-weight:700}
+.figs small{display:block;color:var(--mute);font-size:13px}
+.warn{border-left:3px solid var(--warn);padding:6px 12px;background:var(--panel)}
+.warn:empty{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:6px 6px 5px}
+td{border-bottom:1px solid var(--rule);padding:5px 6px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sw{width:18px;height:18px;display:inline-block;vertical-align:middle;margin-right:8px}
+code{font-size:12.5px;background:var(--panel);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.bars div{display:grid;grid-template-columns:3em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:13px;margin:2px 0}
+.bars i{display:block;height:12px;background:var(--cy)}
+.bars i.lo{background:color-mix(in srgb,var(--cy) 40%,transparent)}
+.bars span{text-align:right;font-variant-numeric:tabular-nums}
+dialog{border:1px solid var(--rule);border-radius:10px;padding:0;width:min(760px,96vw);max-height:90vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,12,14,.6)}
+.pk{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:88vh}
+.pk header{padding:14px 16px 8px;display:grid;gap:10px}
+.pk header .row{grid-template-columns:minmax(0,1fr) auto}
+.pk input[type=search]{width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);font-size:16px}
+.gchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}
+.plist{overflow:auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);min-height:200px}
+.pi{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:var(--bg);padding:7px 16px;min-height:44px}
+.pi:hover,.pi:focus-visible{background:var(--panel)}
+.pi[aria-selected=true]{background:color-mix(in srgb,var(--cy) 18%,var(--bg))}
+.pi .sw{width:30px;height:30px}
+.pi b{display:block;font-weight:500;font-size:14px}
+.pi small{color:var(--mute);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:1px 5px;margin-left:4px;color:var(--mute);white-space:nowrap}
+.tag.l{border-color:#e0b04a;color:#b8860b}
+.pk footer{padding:12px 16px;display:grid;gap:10px}
+.pk footer .row{grid-template-columns:minmax(0,1fr) auto auto}
+.more{width:100%;border:0;background:var(--panel);padding:10px;min-height:44px}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.ctl{order:2;max-height:none;position:static;border-right:0;border-top:1px solid var(--rule)}.main{order:1}.view{height:62vh}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 · rooms, paths, blocks, lighting, schematic</div></div>
+  <div class="grow"></div>
+  <div class="tb">
+    <button class="btn" id="bShare" title="Copy a link that opens this exact plan">Copy share link</button>
+    <button class="btn" id="bSave">Save project</button>
+    <button class="btn" id="bLoad">Open project</button>
+    <button class="btn pri" id="bSchem">Download schematic</button>
+  </div>
+  <a href="../">Lush Cave Lab build sheet</a>
+</header>
+<div class="app">
+  <aside class="ctl" aria-label="Plan settings">
+    <details open><summary>Layout</summary><div class="sec">
+      <label class="fld"><span>Style</span><select id="style"></select></label>
+      <div class="fld"><span>Footprint width (X)</span><div class="rng"><input type="range" id="widthR" min="32" max="192" step="1"><input class="num" id="width" type="number" min="24" max="256"></div></div>
+      <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
+      <div class="fld"><span>Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
+      <div class="fld"><span>Corridor width</span><div class="rng"><input type="range" id="corridorR" min="2" max="8"><input class="num" id="corridor" type="number" min="2" max="9"></div></div>
+      <div class="fld"><span>Doorway width</span><div class="rng"><input type="range" id="doorR" min="1" max="8"><input class="num" id="door" type="number" min="1" max="9"></div></div>
+      <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
+      <div class="fld"><span>Outside entrances</span><div class="dirs">
+        <label class="chk"><input type="checkbox" data-dir="N">North</label><label class="chk"><input type="checkbox" data-dir="S">South</label>
+        <label class="chk"><input type="checkbox" data-dir="W">West</label><label class="chk"><input type="checkbox" data-dir="E">East</label></div></div>
+      <div class="row"><label for="seed">Variation (seed)</label><span><input class="num" id="seed" type="number" min="1" max="99999"> <button class="chip" id="bShuffle" type="button">Shuffle</button></span></div>
+      <p class="hint" id="styleHint"></p>
+    </div></details>
+    <details open><summary>Heights</summary><div class="sec">
+      <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
+      <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
+      <div class="fld"><span>Corridor height</span><div class="rng"><input type="range" id="corrHR" min="3" max="30"><input class="num" id="corrH" type="number" min="3" max="40"></div></div>
+      <div class="fld"><span>Doorway height</span><div class="rng"><input type="range" id="doorHR" min="2" max="12"><input class="num" id="doorH" type="number" min="2" max="20"></div></div>
+    </div></details>
+    <details><summary>Details and lighting</summary><div class="sec">
+      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
+      <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
+      <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
+      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open to the cave</option></select></label>
+      <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
+      <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
+      <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
+      <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
+      <label class="chk"><input type="checkbox" id="wallBars">Vertical light bars on walls</label>
+      <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
+      <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
+      <label class="chk"><input type="checkbox" id="courtLights">Lights in courtyard roofs</label>
+      <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
+    </div></details>
+    <details open><summary>Blocks</summary><div class="sec">
+      <div class="presets" id="presets"></div>
+      <div class="roles" id="roles"></div>
+      <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
+    </div></details>
+    <details open><summary>Rooms</summary><div class="sec">
+      <label class="chk"><input type="checkbox" id="perRoom">Each room gets its own accent colour</label>
+      <div class="presets"><button class="chip" id="bRecolor" type="button">Reassign colours</button><button class="chip" id="bResetRooms" type="button">Reset names and colours</button></div>
+      <div class="rooms" id="roomList"></div>
+      <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
+    </div></details>
+    <details><summary>Placement</summary><div class="sec">
+      <p class="hint">World position of the schematic's north-west bottom corner. Used for coordinates in the layer view and for the command export.</p>
+      <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
+      <div class="row"><label for="oy">Y (floor)</label><input class="num" id="oy" type="number"></div>
+      <div class="row"><label for="oz">Z</label><input class="num" id="oz" type="number"></div>
+      <div class="presets"><button class="chip" id="bCmds" type="button">Download setblock commands</button><button class="chip" id="bCsv" type="button">Download materials list</button></div>
+    </div></details>
+  </aside>
+  <main class="main">
+    <div class="vbar">
+      <div class="tabs" role="tablist"><button role="tab" id="t3d" aria-selected="true">3D view</button><button role="tab" id="tPlan" aria-selected="false">Layers</button></div>
+      <div class="vtools" id="tools3d">
+        <button class="ib" id="rotL" title="Rotate left" aria-label="Rotate left">⟲</button>
+        <button class="ib" id="rotR" title="Rotate right" aria-label="Rotate right">⟳</button>
+        <label class="chk">Cut at <input type="range" id="cut" min="1" max="20"> <span id="cutV"></span></label>
+        <button class="ib" id="zOut" aria-label="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in">+</button>
+      </div>
+      <div class="vtools" id="toolsPlan" hidden>
+        <button class="ib" id="lvDn" aria-label="Layer down">−</button>
+        <input type="range" id="lv" min="0" max="16" aria-label="Layer">
+        <button class="ib" id="lvUp" aria-label="Layer up">+</button>
+        <div class="lv" id="lvName"></div>
+        <label class="chk"><input type="checkbox" id="showLight">Dark spots</label>
+        <label class="chk"><input type="checkbox" id="showLabels" checked>Room names</label>
+      </div>
+    </div>
+    <div class="view" id="view">
+      <canvas id="iso"></canvas>
+      <canvas id="plan" hidden></canvas>
+      <div class="read" id="read"></div>
+      <div class="busy" id="busy">Building…</div>
+    </div>
+    <div class="res">
+      <div class="figs" id="figs"></div>
+      <div class="warn" id="warn"></div>
+      <div class="two">
+        <div><h2>Lighting</h2><p class="hint" id="lightNote"></p><div class="bars" id="bars"></div></div>
+        <div><h2>Materials</h2><div style="max-height:420px;overflow:auto"><table><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody id="mats"></tbody></table></div></div>
+      </div>
+      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes. Cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. The schematic stores each one's material, but Schematica's printer in survival matches items without NBT, so it may place the wrong colour: place those by hand, or print in creative.</p>
+    </div>
+  </main>
+</div>
+
+<dialog id="picker" aria-labelledby="pkTitle">
+  <div class="pk">
+    <header>
+      <div class="row"><h2 id="pkTitle" style="margin:0">Choose a block</h2><button class="btn" id="pkClose" style="background:var(--panel);color:var(--ink);border-color:var(--rule)">Close</button></div>
+      <input type="search" id="pkQ" placeholder="Search by name, mod or id: concrete, neonite, laboratory, casing…" autocomplete="off">
+    </header>
+    <div class="gchips" id="pkGroups"></div>
+    <div class="plist" id="pkList" role="listbox" aria-label="Blocks"></div>
+    <footer>
+      <label class="chk"><input type="checkbox" id="pkGlow">Glowing (Architect's Glowbrush): emits light 15 and keeps the block's look</label>
+      <div class="row"><input type="text" id="pkCustom" class="num" style="width:100%;text-align:left" placeholder="Or type any id:meta, e.g. IC2:blockAlloy:0"><button class="btn" id="pkUse" style="background:var(--panel);color:var(--ink);border-color:var(--rule)">Use id</button><span class="hint" id="pkCount"></span></div>
+    </footer>
+  </div>
+</dialog>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
