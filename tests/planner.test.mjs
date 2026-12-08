@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, FLOOR, VOID, OUT, COURT } from '../docs/js/layout.js';
+import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
 import { solidAt, SHAPE } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
@@ -614,5 +614,28 @@ test('circular rooms: flat roofs when asked, and under an upper floor; stairs st
       const i = [...l.sid.keys()].find(i => l.sid[i] === s.id && l.type[i] === FLOOR && up.type[i] === FLOOR);
       assert.ok(m.vox[i % m.W + m.W * (((i / m.W) | 0) + m.L * m.storeys[1].y)], 'covered round room has a flat ceiling');
     }
+  }
+});
+
+test('roof edges never overhang: every shaped block stands only on solid parts of the block below it', () => {
+  for (const style of ['cross', 'ring', 'grid', 'pavilion']) for (const roomShape of ['rect', 'round']) {
+    const S = { ...base, style, roomShape, roundRoof: 'flat', floors: 1, shapes: true, roofSlope: true, chamfer: true, bevel: true, origin: [0, 64, 0] };
+    const { lays, m } = candidate(S);
+    const l = lays[0];
+    const solid = (v, x, y, z) => { const p = m.pal[v]; return !!p && (p.shape == null || solidAt(p, x, y, z)); };
+    const pts = [-0.4, -0.15, 0.15, 0.4];
+    let checked = 0;
+    for (let i = 0; i < l.type.length; i++) {
+      if (l.type[i] !== WALL && l.type[i] !== DOOR) continue;
+      const x = i % m.W, z = (i / m.W) | 0;
+      for (let y = 1; y < m.H; y++) {
+        const v = m.vox[x + m.W * (z + m.L * y)], below = m.vox[x + m.W * (z + m.L * (y - 1))];
+        if (!v || m.pal[v].shape == null || !below) continue;
+        checked++;
+        for (const a of pts) for (const b of pts)
+          if (solid(v, a, -0.45, b)) assert.ok(solid(below, a, 0.45, b), `${style}/${roomShape}: shaped block at ${x},${y},${z} overhangs the block below`);
+      }
+    }
+    assert.ok(checked > 50, 'roof edges were checked');
   }
 });
