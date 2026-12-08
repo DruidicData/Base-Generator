@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
+import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, GROUND, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
 import { solidAt, SHAPE, wedgeVertical } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
@@ -141,13 +141,17 @@ for (const style of Object.keys(STYLES)) for (const [floors, basement] of [[2, f
     const F = basement ? 5 : 0;
     m.storeys.forEach((st, k) => assert.equal(st.y, F + k * 7));
     // one two-wide flight per pair of floors (and one to the basement), a step on every layer
-    const st = m.pal.findIndex(p => p && /stairs/.test(p.id));
+    const isStair = m.pal.map(p => !!p && /stairs/.test(p.id));
     const perLayer = new Map();
-    for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === st) { const y = Math.floor(i / (m.W * m.L)); perLayer.set(y, (perLayer.get(y) || 0) + 1); }
+    for (let i = 0; i < m.vox.length; i++) if (isStair[m.vox[i]]) { const y = Math.floor(i / (m.W * m.L)); perLayer.set(y, (perLayer.get(y) || 0) + 1); }
     const top = m.storeys[floors - 1].y;
+    // (a district's buildings each have their own stairs: straight flights, or spirals with a step on
+    // every layer between two floors)
+    const many = !!STYLES[style].district, floorYs = new Set(m.storeys.map(s => s.y));
     for (let y = 1; y <= top; y++) {
-      const flights = (basement && y <= F ? 1 : 0) + (y > F ? 1 : 0);
-      assert.equal(perLayer.get(y) || 0, 2 * flights, `stairs on layer ${y}`);
+      const flights = (basement && y <= F ? 1 : 0) + (y > F ? 1 : 0), got = perLayer.get(y) || 0;
+      if (many && y > F) { if (!floorYs.has(y)) assert.ok(got >= 1, `stairs on layer ${y}: ${got}`); }
+      else assert.equal(got, 2 * flights, `stairs on layer ${y}`);
     }
     // outside doors only on the ground floor
     const [ex, ez] = lay.entrances[0].cells[0];
@@ -954,4 +958,67 @@ test('capitals meet the ceiling: a full block over every capital block, and a cu
     }
   }
   assert.ok(caps > 0, 'some capitals');
+});
+
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
+  test(`districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along roads and paths`, () => {
+    const S = { ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra };
+    const { lays } = floorLays(S);
+    const g = lays[0], m = build(lays, S, palette, []);
+    const { W, L } = m, F = m.floorY;
+    const v = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : m.vox[x + W * (z + L * y)];
+    assert.ok(g.district && g.ground, 'a district plan with outdoor ground');
+    assert.equal(g.courts.length, 0, 'no enclosed courtyards between buildings');
+    lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
+    assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
+    // each building has its own door out, onto paving
+    const blds = new Map();
+    for (const sp of g.spaces) if (sp.area > 0 && sp.kind !== 'corridor') blds.set(sp.bld, (blds.get(sp.bld) || []).concat(sp.id));
+    assert.ok(blds.size >= 2, `${blds.size} buildings`);
+    for (const [b, ids] of blds) {
+      const e = g.entrances.find(en => ids.includes(en.space));
+      assert.ok(e, `building ${b} has a door`);
+    }
+    // every outdoor cell is paved (or holds a light pole)
+    for (let i = 0; i < W * L; i++) if (g.type[i] === OUT) assert.ok(v(i % W, F, (i / W) | 0), `outdoor cell ${i % W},${(i / W) | 0} paved`);
+    // light poles line the curbs and the paths
+    const pb = palette.lampPost || palette.frame, post = m.pal.findIndex(p => p && p.id === pb.id && p.meta === pb.meta);
+    const poles = [];
+    for (let i = 0; i < W * L; i++) if (g.type[i] === OUT && m.vox[i + W * L * (F + 1)] === post && m.pal[m.vox[i + W * L * (F + 3)]]?.light) poles.push([i % W, (i / W) | 0]);
+    assert.equal(poles.length, m.poles, 'every pole stands on the paving, with its lamp on top');
+    assert.ok(poles.length > 0, 'light poles');
+    const G = GROUND, gr = i => g.ground[i];
+    const nearDoor = (x, z) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (g.type[(x + dx) + (z + dz) * W] === DOOR) return true; return false; };
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const i = x + z * W, n4 = [i - 1, i + 1, i - W, i + W];
+      const curb = gr(i) === G.WALK && n4.some(j => gr(j) === G.ROAD || gr(j) === G.LINE);
+      const edge = gr(i) === G.PATH && n4.some(j => gr(j) !== G.PATH);
+      if (!(curb || edge) || nearDoor(x, z)) continue;
+      assert.ok(poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 7), `${curb ? 'curb' : 'path edge'} at ${x},${z} has a light pole nearby`);
+    }
+    // every room on every floor can be walked to, from one building to the next over the paving
+    const can = walk(m, g);
+    m.storeys.forEach((st, k) => {
+      for (const sp of st.lay.spaces) {
+        if (!sp.area) continue;
+        let ok = false;
+        for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
+        assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+      }
+    });
+    assert.deepEqual(fallHazards(m, g).slice(0, 5), [], 'no unguarded drops (spiral stairs are railed)');
+    // nothing indoors or out is dark enough for mobs once auto-lighting has run
+    computeLight(m);
+    fixDarkSpots(m, g, palette.light);
+    const ls = lightStats(m, g);
+    assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
+  });
+}
+
+test('only districts have outdoor ground and light poles', () => {
+  for (const style of Object.keys(STYLES)) {
+    const g = generate({ ...base, style });
+    assert.equal(!!g.ground, !!STYLES[style].district, style);
+    if (!STYLES[style].district) assert.equal(build(g, base, palette, []).poles, 0);
+  }
 });

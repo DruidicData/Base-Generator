@@ -51,6 +51,7 @@ function presets() {
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
       slope: B('etfuturum:concrete', 0), trim: B('chisel:neonite', 6, true), support: B('etfuturum:concrete', 7), supportCap: B('etfuturum:concrete', 0),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 8), sidewalk: B('etfuturum:concrete', 8), yard: B('chisel:concrete', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:quartz_block', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
     },
     // dark concrete, angled ceilings and bright neon edges
     'Neo lab': {
@@ -60,6 +61,7 @@ function presets() {
       bar: B('chisel:neonite', 13, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:concrete', 7), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
       slope: B('etfuturum:concrete', 7), trim: B('chisel:neonite', 5, true), support: B('etfuturum:concrete', 15), supportCap: B('etfuturum:concrete', 7),
+      road: B('chisel:concrete', 10), roadLine: B('chisel:road', 8), sidewalk: B('etfuturum:concrete', 7), yard: B('chisel:nucrete', 3), green: B('minecraft:grass', 0), path: B('etfuturum:concrete', 8), plaza: B('etfuturum:concrete', 15), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 3),
     },
     'Dark industrial': {
       wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
@@ -68,6 +70,7 @@ function presets() {
       bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('etfuturum:concrete', 15), trim: B('chisel:neonite', 1, true), support: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)), supportCap: B('gregtech:gt.blockcasings2', 0),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('chisel:nucrete', 3), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('gregtech:gt.blockcasings2', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 1),
     },
     'Stone and quartz': {
       wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
@@ -76,6 +79,7 @@ function presets() {
       bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
       subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:glass', 0),
       slope: B('minecraft:quartz_block', 0), trim: B('minecraft:quartz_block', 0, true), support: B('minecraft:quartz_block', 2), supportCap: B('minecraft:quartz_block', 1),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 8), sidewalk: B('minecraft:double_stone_slab', 8), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:quartz_block', 0), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('minecraft:glowstone', 0),
     },
     // ---- themes: each one only uses blocks from the GTNH 2.9.2 pack
     // GregTech casings, rusty plate and hazard stripes
@@ -86,6 +90,7 @@ function presets() {
       bar: B('chisel:neonite', 1, true), glass: B('gregtech:gt.blockglass1', 10), window: B('gregtech:gt.blockglass1', 10),
       subFloor: B('chisel:technical', 5), subWall: B('chisel:nucrete', 1), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('chisel:sheetmetal', 2), trim: B('chisel:neonite', 1, true), support: B('gregtech:gt.blockcasings2', 13), supportCap: B('gregtech:gt.blockcasings2', 0),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('chisel:concrete', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('chisel:factoryblock', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 1),
     },
     // enamelled lab panels and tiles, quartz lamps
     'Research lab': {
@@ -95,6 +100,7 @@ function presets() {
       bar: B('chisel:neonite', 7, true), glass: B('appliedenergistics2:tile.BlockQuartzGlass', 0), window: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       subFloor: B('chisel:laboratoryblock', 12), subWall: B('chisel:laboratoryblock', 11), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       slope: B('chisel:laboratoryblock', 2), trim: B('chisel:neonite', 7, true), support: B('chisel:laboratoryblock', 0), supportCap: B('chisel:laboratoryblock', 11),
+      road: B('chisel:concrete', 10), roadLine: B('chisel:road', 8), sidewalk: B('etfuturum:concrete', 8), yard: B('chisel:concrete', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:laboratoryblock', 3), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
     },
     // armour plating, dark glass and cold blue light
     'Space station': {
@@ -104,6 +110,7 @@ function presets() {
       bar: B('chisel:neonite', 7, true), glass: B('ExtraUtilities:decorativeBlock2', 11), window: B('ExtraUtilities:decorativeBlock2', 11),
       subFloor: B('chisel:tyrian', 8), subWall: B('chisel:tyrian', 12), stairs: B('etfuturum:deepslate_tile_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 11),
       slope: B('chisel:tyrian', 10), trim: B('chisel:neonite', 7, true), support: B('chisel:tyrian', 15), supportCap: B('chisel:tyrian', 12),
+      road: B('chisel:concrete', 10), roadLine: B('chisel:road', 8), sidewalk: B('chisel:tyrian', 0), yard: B('chisel:sheetmetal', 0), green: B('minecraft:grass', 0), path: B('chisel:tyrian', 0), plaza: B('chisel:tyrian', 12), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 3),
     },
     // brick, bronze and copper, warm lamps and wooden floors
     'Steam era': {
@@ -113,6 +120,7 @@ function presets() {
       bar: B('etfuturum:copper_grate', 0, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 7),
       subFloor: B('chisel:brickCustom', 13), subWall: B('minecraft:brick_block', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('etfuturum:copper_block', 0), trim: B('chisel:froglight', 9), support: B('gregtech:gt.blockcasings2', 12), supportCap: B('gregtech:gt.blockcasings', 10),
+      road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:brick_block', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('minecraft:stonebrick', 0), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('minecraft:glowstone', 0),
     },
     // cement towers, asphalt streets and street lights
     'Cityscape': {
@@ -122,6 +130,7 @@ function presets() {
       bar: B('chisel:neonite', 2, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 13),
       subFloor: B('chisel:road', 0), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('chisel:iron_bars', 6),
       slope: B('chisel:brutalism', 0), trim: B('chisel:neonite', 2, true), support: B('chisel:brutalism', 8), supportCap: B('chisel:nucrete', 3),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 8), sidewalk: B('chisel:brutalism', 0), yard: B('chisel:nucrete', 3), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:double_stone_slab', 8), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
     },
     // sheet metal sheds, hazard-striped columns and plain concrete floors
     'Warehouse': {
@@ -131,6 +140,7 @@ function presets() {
       bar: B('chisel:neonite', 1, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 13),
       subFloor: B('chisel:nucrete', 4), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('chisel:sheetmetal', 0), trim: B('chisel:neonite', 1, true), support: B('chisel:factoryblock', 15), supportCap: B('chisel:nucrete', 3),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('chisel:concrete', 0), yard: B('chisel:nucrete', 3), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('chisel:concrete', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 1),
     },
     // white quartz and porcelain, planted walkways and soft green light
     'Utopia': {
@@ -140,6 +150,7 @@ function presets() {
       bar: B('chisel:neonite', 5, true), glass: B('appliedenergistics2:tile.BlockQuartzGlass', 0), window: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       subFloor: B('etfuturum:calcite', 0), subWall: B('minecraft:quartz_block', 0), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       slope: B('minecraft:quartz_block', 0), trim: B('chisel:neonite', 4, true), support: B('appliedenergistics2:tile.BlockQuartzPillar', 0), supportCap: B('minecraft:quartz_block', 1),
+      road: B('etfuturum:concrete', 8), roadLine: B('etfuturum:concrete', 0), sidewalk: B('minecraft:quartz_block', 0), yard: B('minecraft:sandstone', 2), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:quartz_block', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
     },
     // tungstensteel and radiation-proof casings, warning signs, green glow
     'Reactor': {
@@ -149,6 +160,7 @@ function presets() {
       bar: B('chisel:neonite', 5, true), glass: B('gregtech:gt.blockglass1', 10), window: B('gregtech:gt.blockglass1', 10),
       subFloor: B('gregtech:gt.blockcasings3', 10), subWall: B('gregtech:gt.blockcasings3', 12), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('gregtech:gt.blockcasings4', 0), trim: B('chisel:neonite', 5, true), support: B('gregtech:gt.blockcasings2', 15), supportCap: B('gregtech:gt.blockcasings3', 12),
+      road: B('chisel:concrete', 10), roadLine: B('etfuturum:concrete', 4), sidewalk: B('gregtech:gt.blockconcretes', 8), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('gregtech:gt.blockcasings2', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 3),
     },
     // deepslate and blackstone vaults lit by lanterns
     'Deep bunker': {
@@ -158,6 +170,7 @@ function presets() {
       bar: B('chisel:lantern', 3), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:cobbled_deepslate', 0), subWall: B('etfuturum:blackstone', 0), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('chisel:iron_bars', 5),
       slope: B('etfuturum:deepslate_bricks', 0), trim: B('chisel:lantern', 3), support: B('chisel:stonebricksmooth', 11), supportCap: B('etfuturum:blackstone', 0),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('etfuturum:blackstone', 0), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('chisel:lantern', 1),
     },
   };
 }
@@ -208,7 +221,15 @@ const HINTS = {
   spine: 'One long corridor down the middle with rooms on both sides and a main hall across the centre.',
   grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
   pavilion: 'Separate room blocks with open ground between them, joined by hallways. The core sits in the middle; Shuffle changes which blocks the hallways join. Longer hallways leave fewer, smaller blocks in the same footprint.',
+  warehouse: 'Rows of long warehouses, each with an office and a wide loading door onto a concrete yard, facing service roads; a cross road links the roads at one end. Every building has its own door and stairs, and light poles line the roads.',
+  industrial: 'A wide main road with plots on both sides: factory halls (control room, assembly, storage) behind gravel yards, storage yards behind them, and spur roads between plots.',
+  city: 'A street grid with sidewalks and centre lines. Each block holds one to four buildings with alleys between them, or a parking lot, a park or a paved plaza. Light poles line every curb.',
+  village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. Light poles line the paths.',
+  town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
+  suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
 };
+// districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
+// number of rooms sets roughly how many buildings
 
 // ---------------------------------------------------------------- per-floor plans
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
@@ -236,7 +257,8 @@ function renderFloorPlans() {
     if (fp.own) {
       const row = (label, el) => { const g = document.createElement('div'); g.className = 'fpg'; const l = document.createElement('label'); l.textContent = label; g.append(l, el); return g; };
       const st = document.createElement('select');
-      for (const key of Object.keys(STYLES)) st.add(new Option(styleName(key), key));
+      // a district's streets are on the ground, so upper floors take a district style only to follow the ground floor's
+      for (const key of Object.keys(STYLES)) if (!STYLES[key].district || key === S.style) st.add(new Option(styleName(key), key));
       st.value = fp.style; st.setAttribute('aria-label', `Style for floor ${k + 1}`);
       st.addEventListener('change', () => set({ style: st.value }));
       st.style.width = '120px';
@@ -276,6 +298,10 @@ function syncControls() {
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
+  const district = !!STYLES[S.style]?.district;
+  $('entrF').hidden = district;                     // every building has its own front door
+  $('roomsLbl').textContent = district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)';
+  $('corridorLbl').textContent = district ? 'Road width (asphalt is one wider)' : 'Corridor width';
   $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
   $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
@@ -492,6 +518,7 @@ function renderRoles() {
     if (r.stairs && !S.basement && S.floors < 2) continue;
     if (r.shapes && !S.shapes) continue;
     if (r.overhang && (S.floors < 2 || !S.overhang)) continue;
+    if (r.ground && !STYLES[S.style]?.district) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);

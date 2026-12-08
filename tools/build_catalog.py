@@ -46,6 +46,8 @@ def hue_name(hexc):
     return ('dark ' if l < .3 else 'light ' if l > .7 else '') + n
 
 
+# blocks the game tints by biome (their textures are grey) or that have no plain texture to sample
+COLOR_OVERRIDE = {'minecraft:grass': '6c9a3f', 'etfuturum:grass_path': '94794a', 'minecraft:leaves': '4f7a2a'}
 LIGHT_OVERRIDE = {'chisel:lantern': 15, 'chisel:glowstone': 15, 'chisel:froglight': 15}
 
 
@@ -191,6 +193,8 @@ def main(mods, client_jar, out_path):
                 except Exception:
                     tile_of[key] = -1
             t = tile_of[key]
+        if bid in COLOR_OVERRIDE:
+            color = COLOR_OVERRIDE[bid]
         if not color:
             flags |= APPROX
             color = '8a8f94'

@@ -24,20 +24,22 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 **Getting between floors**
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
 <!-- check: There is no way into the basement. Make rooms larger or lower the basement. -->
-<!-- check: ${sp.name} had no space for stairs, so a ladder leads up from it. -->
-<!-- check: ${sp.name} has no way up to floor 2. -->
+<!-- check: ${grp[0].name} had no space for stairs, so a ladder leads up from it. -->
+<!-- check: ${grp[0].name} has no way up to floor ${k + 2}. -->
 <!-- check: No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them. -->
 <!-- check: Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}. -->
 <!-- check: a floor is reached only by ladder -->
 <!-- check: No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it. -->
 - The basement has a way in (stairs, or a ladder if there's no room for stairs).
-- Every floor connects to the next one up.
+- Every floor connects to the next one up. Where a straight flight doesn't fit, a railed 3×3 spiral stair is used before falling back to a ladder.
+- In district layouts (warehouse, industrial, city, village, town, suburb), every building gets its own stairs to each of its floors.
 - No floor is reachable only by ladder.
 - Each service floor has a ladder up to it.
 
 **Lighting**
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
 - No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner adds extra floor lights where needed and tells you how many.
+- In district layouts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass. Light poles line the roads and paths, and auto-lighting covers any spot they miss.
 
 **World fit**
 <!-- check: the build runs from Y ${bottom} to Y ${top}, outside the world's height -->
@@ -130,6 +132,20 @@ Run them with `npm test` (needs Node 20 or newer).
 - The separate blocks are joined by hallways of the set length, with open ground between.
 - On upper floors, bridges between blocks float (nothing holds them up from below).
 - Every block has a door out and stairs up.
+
+**Districts (warehouse, industrial, city, village, town, suburb; several sizes, 1 to 3 floors, with service floors or a basement)**
+<!-- test: districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along roads and paths -->
+<!-- test: only districts have outdoor ground and light poles -->
+- There are at least two buildings, and each one has its own door out onto the paving.
+- No courtyards are closed in between buildings.
+- Every building has stairs to each of its floors, with no ladders and no warnings.
+- Every outdoor spot is paved (road, sidewalk, path, yard, plaza or grass).
+- Every light pole stands on the paving and has its lamp on top.
+- Every curb and path edge has a light pole within 7 blocks, except right by a door.
+- Every room on every floor can be walked to, crossing between buildings outdoors.
+- There are no unguarded drops. Spiral stairs are railed.
+- After auto-lighting, nothing indoors or outdoors is at light 7 or less.
+- Only district layouts have outdoor ground and light poles.
 
 **Randomizer**
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->

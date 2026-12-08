@@ -19,10 +19,11 @@ export function randomSettings(rand, presets, fixed = {}) {
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
   const style = v('style', () => pick(Object.keys(STYLES)));
-  const width = v('width', () => int(6, 18) * 8);                                       // 48 … 144
-  const length = v('length', () => Math.max(48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
-  // about one room per 650–1100 square blocks; pavilions need space for hallways
-  const per = style === 'pavilion' ? int(900, 1400) : int(650, 1100);
+  const district = !!(STYLES[style] && STYLES[style].district);
+  const width = v('width', () => int(district ? 9 : 6, 18) * 8);                      // 48 (districts 72) … 144
+  const length = v('length', () => Math.max(district ? 64 : 48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
+  // about one room per 650–1100 square blocks; pavilions need space for hallways; districts: one building per 500–900
+  const per = style === 'pavilion' ? int(900, 1400) : district ? int(500, 900) : int(650, 1100);
   const rooms = v('rooms', () => Math.max(3, Math.min(20, Math.round(width * length / per))));
   const minDoor = has('door') ? Math.min(fixed.door, 9) : 0;
   const corridor = v('corridor', () => int(Math.max(3, minDoor), Math.max(6, minDoor)));

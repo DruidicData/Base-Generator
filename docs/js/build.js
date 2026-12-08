@@ -1,5 +1,5 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID, segDist } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist } from './layout.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -24,9 +24,19 @@ export const ROLES = [
   { key: 'trim', label: 'Neon trim', hint: 'Glowing strip under the ceiling chamfers and along the edge of atrium galleries', shapes: true },
   { key: 'support', label: 'Support pillars', hint: 'Shaft of the pillars under parts of an upper floor that overhang the floor below', overhang: true },
   { key: 'supportCap', label: 'Pillar bases and capitals', hint: 'The wider plinth at the foot of each support pillar and the capital at its top (and their slopes)', overhang: true },
+  { key: 'road', label: 'Roads and parking lots', hint: 'Asphalt of the streets, service roads and parking lots in district layouts', ground: true },
+  { key: 'roadLine', label: 'Road markings', hint: 'Dashed centre lines and parking bay lines', ground: true },
+  { key: 'sidewalk', label: 'Sidewalks and driveways', hint: 'Paving beside the roads, alleys and driveways', ground: true },
+  { key: 'yard', label: 'Yards', hint: 'Loading and storage yards of warehouses and factories', ground: true },
+  { key: 'green', label: 'Lawns and gardens', hint: 'Grass of parks, gardens, lawns and the village green', ground: true },
+  { key: 'path', label: 'Paths', hint: 'Footpaths through villages and parks', ground: true },
+  { key: 'plaza', label: 'Plazas and squares', hint: 'Paved squares, plazas and the middle of parks', ground: true },
+  { key: 'lampPost', label: 'Light pole posts', hint: 'The post of each light pole along the roads and paths', ground: true },
+  { key: 'streetLight', label: 'Light pole lamps', hint: 'The lamp on top of each light pole', ground: true },
 ];
 // a palette saved before a role existed falls back to a similar role
-const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base' };
+const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
+  road: 'base', roadLine: 'wall', sidewalk: 'floor', yard: 'subFloor', green: 'aisle', path: 'floor', plaza: 'floor', lampPost: 'frame', streetLight: 'light' };
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -143,6 +153,8 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   const warnings = [];
   const used = new Map();                          // floor layer -> cells taken by a stairwell
+  const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];   // a spiral's steps, clockwise
+  const spirals = new Map();                       // building -> the spiral shaft that its next floor carries on up
   const services = G ? storeys.slice(0, -1).map(serviceFloor) : [];
   const sub = F ? basement() : null;
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
@@ -152,17 +164,22 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   for (let k = 0; k < N - 1; k++) {
     curAcc = accs[k];
-    if (k === 0 && lay.noHalls) {
-      // floating bridges: the blocks only meet upstairs, so every block gets its own stairs up
-      for (const sp of spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor')) {
-        if (plans[1].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) === OUT) continue;
-        if (flight(storeys[0].y, rise, plans[0], plans[1], s2 => role('wall', s2.id), null, sp.id)) continue;
-        if (ladder(storeys[0].y, rise, plans[0], plans[1], null, sp.id)) { ladders.push(0); warnings.push(`${sp.name} had no space for stairs, so a ladder leads up from it.`); }
-        else warnings.push(`${sp.name} has no way up to floor 2.`);
+    if (storeys[k].lay.noHalls) {
+      // separate buildings (floating bridges, districts) only meet upstairs or not at all, so every
+      // building that carries on up gets its own stairs, in whichever of its rooms they fit
+      for (const grp of buildingsOf(storeys[k].lay)) {
+        if (grp.every(sp => plans[k + 1].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) === OUT)) continue;
+        const bk = grp[0].bld != null ? `b${grp[0].bld}` : `s${grp[0].id}`;
+        if (!spirals.has(bk) && grp.some(sp => flight(storeys[k].y, rise, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id))) continue;
+        if (grp.some(sp => spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, bk))) continue;
+        if (grp.some(sp => flight(storeys[k].y, rise, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id))) continue;
+        if (grp.some(sp => ladder(storeys[k].y, rise, plans[k], plans[k + 1], null, sp.id))) { ladders.push(k); warnings.push(`${grp[0].name} had no space for stairs, so a ladder leads up from it.`); }
+        else warnings.push(`${grp[0].name} has no way up to floor ${k + 2}.`);
       }
       continue;
     }
     if (flight(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
+    if (spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
     if (ladder(storeys[k].y, rise, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
     else warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`);
   }
@@ -182,9 +199,14 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
     }
   }
-  for (const sv of services) if (!hatch(sv)) warnings.push(`No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it.`);
+  // a ladder up to each service floor; separate buildings each get their own
+  for (const sv of services) {
+    const groups = storeys[sv.k].lay.noHalls ? buildingsOf(storeys[sv.k].lay).filter(g => g.some(sp => anyWalk(sv, sp.id))) : [null];
+    if (!groups.length || groups.some(g => !hatch(sv, g && g.map(sp => sp.id)))) warnings.push(`No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it.`);
+  }
 
   const supports = cfg.overhang > 0 ? pillars() : 0;
+  const outdoor = lay.ground ? outdoors() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   curAcc = accs[0];
 
@@ -193,10 +215,70 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports,
+    outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
+
+  // ------------------------------------------------ outdoor ground (district layouts)
+  // Paves every outdoor cell of the ground floor at floor level, flush with the floors indoors, and puts up
+  // light poles: first along the curb of every sidewalk and the edge of every path, then wherever paving
+  // is still out of their reach (never in the roadway). Returns the paved cells and the pole count.
+  function outdoors() {
+    const g = lay.ground, P0 = plans[0];
+    const ROLE = [null, 'road', 'roadLine', 'sidewalk', 'yard', 'green', 'path', 'plaza'];
+    const paved = new Uint8Array(W * L);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (!g[i] || P0.T(x, z) !== OUT || vox[idx(x, F, z)] || vox[idx(x, F + 1, z)]) continue;
+      setAbs(x, F, z, role(ROLE[g[i]]));
+      paved[i] = 1;
+    }
+    const G = GROUND, post = role('lampPost'), lamp = role('streetLight');
+    const isRoad = i => g[i] === G.ROAD || g[i] === G.LINE;
+    const hard = i => paved[i] && g[i] !== G.GREEN;             // paving the poles should light
+    const poles = [];
+    const nearDoor = (x, z) => { for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (P0.T(x + dx, z + dz) === DOOR) return true; return false; };
+    const clear = (x, z, gap) => {
+      const i = at(x, z);
+      if (!inb(x, z) || !paved[i] || isRoad(i) || nearDoor(x, z)) return false;
+      for (let y = F + 1; y <= F + 3; y++) if (vox[idx(x, y, z)]) return false;
+      return !poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) < gap);
+    };
+    const put = (x, z) => { setAbs(x, F + 1, z, post); setAbs(x, F + 2, z, post); setAbs(x, F + 3, z, lamp); poles.push([x, z]); };
+    // lining: curbs (sidewalk beside the road) and path edges, about five apart
+    const n4 = (x, z, f) => D4.some(([, dx, dz]) => inb(x + dx, z + dz) && f(at(x + dx, z + dz)));
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (!paved[i]) continue;
+      const curb = g[i] === G.WALK && n4(x, z, isRoad);
+      const edge = g[i] === G.PATH && n4(x, z, j => g[j] !== G.PATH);
+      if ((curb || edge) && clear(x, z, 5)) put(x, z);
+    }
+    // filling in: a lamp three up lights the ground to 8 or more within five steps (estimated; walls can
+    // shade it, and auto-lighting covers what is left)
+    const R5 = [];
+    for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) if (Math.abs(dx) + Math.abs(dz) <= 5) R5.push([dx, dz]);
+    const lit = new Uint8Array(W * L);
+    const mark = (x, z) => { for (const [dx, dz] of R5) if (inb(x + dx, z + dz)) lit[at(x + dx, z + dz)] = 1; };
+    for (const [x, z] of poles) mark(x, z);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (!hard(i) || isRoad(i) || lit[i]) continue;
+      let best = null, bestN = 0;
+      for (const [dx, dz] of R5) {
+        const cx = x + dx, cz = z + dz;
+        if (!clear(cx, cz, 3)) continue;
+        let gain = 0;
+        for (const [ex, ez] of R5) { const j = at(cx + ex, cz + ez); if (inb(cx + ex, cz + ez) && hard(j) && !isRoad(j) && !lit[j]) gain++; }
+        if (gain > bestN) { bestN = gain; best = [cx, cz]; }
+      }
+      if (best) { put(...best); mark(...best); }
+    }
+    for (const [x, z] of poles) paved[at(x, z)] = 0;           // nobody stands on a pole
+    return { paved, poles: poles.length };
+  }
 
   // ------------------------------------------------ one floor of the plan
   function storey(st) {
@@ -618,19 +700,31 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // A ladder from floor k up through its ceiling into the service floor, against an inside wall (solid
   // and opaque all the way up, so the ladder holds), in the core or the largest room it fits in.
-  function hatch(sv) {
+  // the rooms of a plan grouped by building (a room on its own is its own building), largest first
+  function buildingsOf(l) {
+    const groups = new Map();
+    for (const sp of l.spaces) if (sp.box && sp.area > 0 && sp.kind !== 'corridor') {
+      const g = sp.bld != null ? `b${sp.bld}` : `s${sp.id}`;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(sp);
+    }
+    return [...groups.values()].map(g => g.sort((a, b) => b.area - a.area));
+  }
+  function anyWalk(sv, id) { const P = plans[sv.k]; for (let i = 0; i < W * L; i++) if (sv.walk[i] && P.SID(i % W, (i / W) | 0) === id) return true; return false; }
+  function hatch(sv, only = null) {
     const P = plans[sv.k], yL = storeys[sv.k].y, yU = sv.y;
     if (!used.has(yL)) used.set(yL, new Uint8Array(W * L));
     const occ = used.get(yL), occU = used.get(storeys[sv.k + 1].y);
     const dirs = [[0, 1, 2], [0, -1, 3], [1, 0, 4], [-1, 0, 5]];   // wall at (dx, dz) -> ladder meta
     const inner = (x, z) => !D4.some(([, dx, dz]) => { const t = P.T(x + dx, z + dz); return t === OUT || t === COURT || t === VOID; });
-    const order = P.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
-    for (const sp of order) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const order = P.spaces.filter(s => s.area > 0 && s.kind !== 'corridor' && (!only || only.includes(s.id))).sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
+    // against an inner wall where there is one; a building of one room has only outer walls
+    for (const anyWall of only ? [false, true] : [false]) for (const sp of order) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
       const c = at(x, z);
       if (P.T(x, z) !== FLOOR || P.SID(x, z) !== sp.id || !sv.walk[c] || occ[c] || (occU && occU[c])) continue;
       if (D4.some(([, dx, dz]) => P.T(x + dx, z + dz) === DOOR) || byVoid(P, x, z)) continue;
       for (const [dx, dz, meta] of dirs) {
-        if (P.T(x + dx, z + dz) !== WALL || !inner(x + dx, z + dz)) continue;
+        if (P.T(x + dx, z + dz) !== WALL || (!anyWall && !inner(x + dx, z + dz))) continue;
         let ok = true;
         for (let y = yL + 1; y <= yU && ok; y++) { const v = vox[idx(x + dx, y, z + dz)]; if (!v || pal[v].flags & 5 || pal[v].shape != null) ok = false; }
         for (let y = yL + 1; y < yU && ok; y++) if (vox[idx(x, y, z)]) ok = false;
@@ -639,7 +733,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         pal[lv].fixed = true;
         for (let y = yL + 1; y <= yU; y++) setAbs(x, y, z, lv);
         occ[c] = 1; sv.walk[c] = 0;
-        sv.hatch = [x, z];
+        if (!sv.hatch) sv.hatch = [x, z];
+        (sv.hatches = sv.hatches || []).push([x, z]);
         return true;
       }
     }
@@ -747,6 +842,81 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // Last resort when no flight fits: a ladder against a wall, through a one-block opening with a
   // railing on its other sides upstairs. Needs open floor on both floors and a wall below to climb.
+  // A spiral stair in a 3×3 shaft: a post in the middle and a step on each of the eight cells round it,
+  // one block up each, turning clockwise; the last step comes up beside a landing on the floor above. The
+  // shaft is railed round wherever it is not against a wall, open only where you step in and out. A
+  // spiral on the floor above carries on up the same shaft from that landing. Used where a straight
+  // flight does not fit. key: the building (spirals of one building stack).
+  function spiral(yL, n, P, Up, only = null, key = 'all') {
+    const yU = yL + n;
+    const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
+    const occL = take(yL), occU = take(yU);
+    const prev = spirals.get(key);
+    const stack = prev && prev.y === yL ? prev : null;
+    const outer = [];
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) outer.push([dx, dz]);
+    // the cell outside ring cell i you step through (a corner has two)
+    const gaps = i => { const [ox, oz] = RING[i]; return ox && oz ? [[ox * 2, oz], [ox, oz * 2]] : [[ox * 2, oz * 2]]; };
+    const try1 = (cx, cz, starts, fresh) => {
+      const roomOk = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && (only == null || P.SID(x, z) === only) && Up.T(x, z) === FLOOR;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const x = cx + dx, z = cz + dz;
+        if (!roomOk(x, z) || byVoid(P, x, z) || byVoid(Up, x, z)) return null;
+        if (fresh && (occL[at(x, z)] || occU[at(x, z)])) return null;
+      }
+      let walls = 0;
+      for (const [dx, dz] of outer) {
+        const x = cx + dx, z = cz + dz;
+        if (!inb(x, z)) return null;
+        const a = P.T(x, z), b = Up.T(x, z);
+        if (a === DOOR || b === DOOR || (a !== FLOOR && a !== WALL) || (b !== FLOOR && b !== WALL)) return null;
+        if (a === WALL) walls++;
+      }
+      for (const s0 of starts) {
+        const e = (s0 + n - 1) % 8, inn = (s0 + 7) % 8;
+        const gi = gaps(inn).find(([dx, dz]) => P.T(cx + dx, cz + dz) === FLOOR && !occL[at(cx + dx, cz + dz)]);
+        const go = gaps(e).find(([dx, dz]) => Up.T(cx + dx, cz + dz) === FLOOR && !occU[at(cx + dx, cz + dz)]);
+        if ((gi || stack) && go) return { cx, cz, s0, e, gi, go, walls };
+      }
+      return null;
+    };
+    let best = null;
+    if (stack) best = try1(stack.cx, stack.cz, [(stack.e + 1) % 8], false);
+    if (!best) {
+      const rooms = P.spaces.filter(sp => sp.box && sp.area > 0 && sp.kind !== 'corridor' && (only == null || sp.id === only));
+      for (const sp of rooms) for (let cz = sp.box.z0 + 1; cz <= sp.box.z1 - 1; cz++) for (let cx = sp.box.x0 + 1; cx <= sp.box.x1 - 1; cx++) {
+        const c = try1(cx, cz, [0, 1, 2, 3, 4, 5, 6, 7], true);
+        if (c && (!best || c.walls > best.walls)) best = c;
+      }
+    }
+    if (!best) return false;
+    const { cx, cz, s0, e, gi, go } = best;
+    const stb = palette.stairs || palette.frame, rail = ref(palette.rail || palette.glass), post = role('pillar');
+    const metaOf = (dx, dz) => dx > 0 ? 0 : dx < 0 ? 1 : dz > 0 ? 2 : 3;   // the way a step rises
+    // clear the shaft, from the floor below up to the floor above (but the landing)
+    for (let y = yL + 1; y <= yU; y++) for (const [dx, dz] of RING) setAbs(cx + dx, y, cz + dz, 0);
+    setAbs(cx + RING[e][0], yU, cz + RING[e][1], role('floor'));
+    for (let y = yL + 1; y <= yU; y++) setAbs(cx, y, cz, post);   // up through the floor above, capped with a railing
+    for (let i = 0; i < n - 1; i++) {
+      const k = (s0 + i) % 8, [dx, dz] = RING[k], [nx, nz] = RING[(k + 1) % 8];
+      const sv = ref({ ...stb, meta: /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | metaOf(nx - dx, nz - dz) : stb.meta | 0 });
+      pal[sv].fixed = true;
+      setAbs(cx + dx, yL + 1 + i, cz + dz, sv);
+    }
+    // railing round the shaft below and round the opening above, open where you step in and out
+    for (const [dx, dz] of outer) {
+      const x = cx + dx, z = cz + dz;
+      if (P.T(x, z) === FLOOR) for (let y = yL + 1; y < yU; y++) if (!(gi && dx === gi[0] && dz === gi[1] && y <= yL + 2)) setAbs(x, y, z, rail);
+      if (Up.T(x, z) === FLOOR && !(dx === go[0] && dz === go[1])) setAbs(x, yU + 1, z, rail);
+    }
+    const [ax, az] = RING[(e + 1) % 8];                // past the landing: railed until a spiral above goes on up
+    setAbs(cx + ax, yU + 1, cz + az, rail);
+    setAbs(cx, yU + 1, cz, rail);
+    for (const [dx, dz] of [[0, 0], ...RING, ...outer]) { occL[at(cx + dx, cz + dz)] = 1; occU[at(cx + dx, cz + dz)] = 1; }
+    spirals.set(key, { cx, cz, e, y: yU });
+    return true;
+  }
+
   function ladder(yL, n, P, Up, sub, only = null) {
     const yU = yL + n;
     const occL = used.get(yL) || new Uint8Array(W * L), occU = used.get(yU) || new Uint8Array(W * L);
@@ -863,6 +1033,7 @@ function walkLevels(model, lay, doors) {
   const lv = floors.map(st => { const t = (st.lay || lay).type; return { y: st.y, main: st.k === 0 || st.k == null, sub: false, ok: i => t[i] === FLOOR || (doors && t[i] === DOOR) }; });
   if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
   for (const sv of model.services || []) lv.push({ y: sv.y, main: false, sub: false, ok: i => sv.walk[i] === 1 });
+  if (model.outdoor) lv.push({ y: model.floorY | 0, main: false, sub: false, outdoor: true, ok: i => model.outdoor[i] === 1 });
   return lv;
 }
 

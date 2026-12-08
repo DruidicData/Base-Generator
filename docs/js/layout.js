@@ -398,12 +398,429 @@ function genPavilions(W, L, n, o, rand) {
   return p;
 }
 
+// ---------------------------------------------------------------- districts
+// Outdoor layouts: separate buildings, each with its own door, standing on outdoor ground (roads,
+// sidewalks, yards, lawns, paths, plazas) that the builder paves. ground[] holds a GROUND code for each
+// outdoor cell; buildings take their cells back when the plan is rasterized.
+
+export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7 };
+const G = GROUND;
+
+function district(W, L) {
+  const p = new Plan(W, L);
+  p.ground = new Uint8Array(W * L);
+  p.occ = new Uint8Array(W * L);                 // cells taken by a building or its walls
+  p.roads = [];
+  p.doorEach = p.noHalls = p.frontDoors = p.noCourts = p.district = true;
+  p.entranceSides = [];
+  p.bld = 0;
+  return p;
+}
+const gIn = (p, x, z) => x >= 0 && z >= 0 && x < p.W && z < p.L;
+function paint(p, r, g, only = null) {
+  for (let z = Math.max(0, r.z0); z <= Math.min(p.L - 1, r.z1); z++) for (let x = Math.max(0, r.x0); x <= Math.min(p.W - 1, r.x1); x++) {
+    const i = x + z * p.W;
+    if (!only || only(p.ground[i])) p.ground[i] = g;
+  }
+}
+function disc(p, cx, cz, rad, g, only = null) {
+  for (let z = Math.floor(cz - rad); z <= Math.ceil(cz + rad); z++) for (let x = Math.floor(cx - rad); x <= Math.ceil(cx + rad); x++)
+    if (gIn(p, x, z) && Math.hypot(x - cx, z - cz) <= rad + 0.3 && (!only || only(p.ground[x + z * p.W]))) p.ground[x + z * p.W] = g;
+}
+// asphalt plus a sidewalk of wk cells along both long sides; axis 'x' runs east-west. Roads are painted
+// together by paveRoads, so crossings stay clear of sidewalks and centre lines.
+const road = (p, r, axis, wk = 1, line = true) => { if (valid(r)) p.roads.push({ r, axis, wk, line }); };
+function paveRoads(p) {
+  const { W } = p, cover = new Uint8Array(W * p.L);
+  const asphalt = ({ r, axis, wk }) => axis === 'x' ? R(r.x0, r.z0 + wk, r.x1, r.z1 - wk) : R(r.x0 + wk, r.z0, r.x1 - wk, r.z1);
+  for (const rd of p.roads) paint(p, rd.r, G.WALK, g => g !== G.ROAD && g !== G.LINE);
+  for (const rd of p.roads) { const a = asphalt(rd); paint(p, a, G.ROAD);
+    for (let z = Math.max(0, a.z0); z <= Math.min(p.L - 1, a.z1); z++) for (let x = Math.max(0, a.x0); x <= Math.min(W - 1, a.x1); x++) cover[x + z * W]++; }
+  for (const rd of p.roads) {                    // a dashed centre line, broken where another road crosses
+    const a = asphalt(rd), across = rd.axis === 'x' ? rl(a) : rw(a);
+    if (!rd.line || across < 5) continue;
+    if (rd.axis === 'x') { const zc = a.z0 + (across >> 1); for (let x = a.x0; x <= a.x1; x++) if (gIn(p, x, zc) && cover[x + zc * W] === 1 && ((x - a.x0) & 3) < 2) p.ground[x + zc * W] = G.LINE; }
+    else { const xc = a.x0 + (across >> 1); for (let z = a.z0; z <= a.z1; z++) if (gIn(p, xc, z) && cover[xc + z * W] === 1 && ((z - a.z0) & 3) < 2) p.ground[xc + z * W] = G.LINE; }
+  }
+}
+// a parking lot: asphalt with painted bays in rows along its long side
+function lot(p, r) {
+  paint(p, r, G.ROAD);
+  const horiz = rw(r) >= rl(r), depth = horiz ? rl(r) : rw(r), len = horiz ? rw(r) : rl(r);
+  if (depth < 7 || len < 4) return;
+  const rows = depth >= 14 ? [0, depth - 5] : [0];
+  for (const o0 of rows) for (let t = 1; t < len - 1; t += 3) for (let d = 0; d < 4; d++) {
+    const off = o0 === 0 ? d : depth - 1 - d;
+    if (horiz) paint(p, R(r.x0 + t, r.z0 + off, r.x0 + t, r.z0 + off), G.LINE); else paint(p, R(r.x0 + off, r.z0 + t, r.x0 + off, r.z0 + t), G.LINE);
+  }
+}
+// a park: lawn crossed by paths, with a paved square in the middle
+function park(p, r) {
+  paint(p, r, G.GREEN);
+  const cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1;
+  paint(p, R(cx - 1, r.z0, cx, r.z1), G.PATH); paint(p, R(r.x0, cz - 1, r.x1, cz), G.PATH);
+  if (rw(r) >= 9 && rl(r) >= 9) paint(p, R(cx - 2, cz - 2, cx + 2, cz + 2), G.PLAZA);
+}
+// the interior rect r, with its walls and m more cells around them, is inside the grid, clear of other
+// buildings and on open ground (lawn and yard may be built over, paving may not)
+function canBuild(p, r, m = 1) {
+  if (r.x0 < 1 || r.z0 < 1 || r.x1 > p.W - 2 || r.z1 > p.L - 2 || rw(r) < 5 || rl(r) < 5) return false;
+  for (let z = r.z0 - 1 - m; z <= r.z1 + 1 + m; z++) for (let x = r.x0 - 1 - m; x <= r.x1 + 1 + m; x++) {
+    if (!gIn(p, x, z)) continue;
+    const i = x + z * p.W;
+    if (p.occ[i]) return false;
+    const wall = x >= r.x0 - 1 && x <= r.x1 + 1 && z >= r.z0 - 1 && z <= r.z1 + 1;
+    if (wall && p.ground[i] && p.ground[i] !== G.GREEN && p.ground[i] !== G.YARD) return false;
+  }
+  return true;
+}
+// One building: interior rect r, split side by side along its front into rooms. The largest room has the
+// door, on side `front`, and the others open off their neighbours. opt: names (main first, then the
+// others), parts (most rooms), office (a small room at one end instead), doorWidth.
+function building(p, r, front, rand, o, opt = {}) {
+  if (!canBuild(p, r, 0)) return null;
+  const along = front === 'N' || front === 'S' ? 'x' : 'z';
+  const len = along === 'x' ? rw(r) : rl(r);
+  let lens;
+  if (opt.office && len >= 18) { const ow = 5 + Math.floor(rand() * 3); lens = rand() < 0.5 ? [len - ow - 1, ow] : [ow, len - ow - 1]; }
+  else {
+    let k = Math.max(1, Math.min(opt.parts ?? 2, Math.floor((len + 1) / 6)));
+    k = 1 + Math.floor(rand() * k);
+    lens = k > 1 ? splitLen(len, k, rand, 0.35) : [len];
+    if (lens.some(v => v < 5)) lens = [len];
+    // with floors to join, the room with the door keeps a wall long enough for the stairs
+    const deep = along === 'x' ? rl(r) : rw(r);
+    if (o.run && lens.length > 1 && (Math.max(Math.max(...lens), deep) < o.run || o.deep && Math.max(...lens) < o.deep)) lens = [len];
+  }
+  const bld = ++p.bld, names = opt.names || ['Building'];
+  const main = lens.indexOf(Math.max(...lens));
+  const spaces = [];
+  let t = along === 'x' ? r.x0 : r.z0, other = 0;
+  for (let k = 0; k < lens.length; k++) {
+    const rect = along === 'x' ? R(t, r.z0, t + lens[k] - 1, r.z1) : R(r.x0, t, r.x1, t + lens[k] - 1);
+    const name = k === main ? names[0] : names[1 + (other++ % Math.max(1, names.length - 1))] || names[0];
+    spaces.push(p.add('room', name, [rect], { bld, ...(k === main ? { door: [front], doorWidth: opt.doorWidth } : {}) }));
+    t += lens[k] + 1;
+  }
+  for (let k = 1; k < spaces.length; k++) p.link(spaces[k - 1], spaces[k], dw(o, along === 'x' ? rl(r) : rw(r)));
+  for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (gIn(p, x, z)) p.occ[x + z * p.W] = 1;
+  return spaces[main];
+}
+// split [a, b] into m runs of at least min, gap cells apart; fewer runs when they do not fit
+function runs(a, b, m, gap, min, rand) {
+  const len = b - a + 1;
+  m = Math.max(0, Math.min(m, Math.floor((len + gap) / (min + gap))));
+  if (!m) return [];
+  const free = len - gap * (m - 1), w = [];
+  for (let i = 0; i < m; i++) w.push(1 + (rand() * 2 - 1) * 0.3);
+  const sum = w.reduce((s, v) => s + v, 0);
+  let parts = w.map(v => Math.max(min, Math.floor(free * v / sum)));
+  let left = free - parts.reduce((s, v) => s + v, 0);
+  for (let i = 0; left > 0; i = (i + 1) % m, left--) parts[i]++;
+  while (left < 0) { const i = parts.indexOf(Math.max(...parts)); parts[i]--; left++; }
+  const out = [];
+  for (let i = 0, s = a; i < m; i++) { out.push([s, s + parts[i] - 1]); s += parts[i] + gap; }
+  return out;
+}
+const roadW = o => clamp(o.corridor + 1, 4, 9);  // asphalt width, from the corridor setting
+const pick = (a, rand) => a[Math.floor(rand() * a.length)];
+// rect in road-aligned coordinates (u along the roads, v across) to x/z
+const uv = (horiz, u0, v0, u1, v1) => horiz ? R(u0, v0, u1, v1) : R(v0, u0, v1, u1);
+const sideOf = (horiz, towardLowV) => horiz ? (towardLowV ? 'N' : 'S') : (towardLowV ? 'W' : 'E');
+
+// Warehouse district: long warehouses in rows facing service roads, each with a concrete loading yard
+// in front and wide loading doors; back-to-back rows share an alley, and a cross road links the roads.
+function genWarehouse(W, L, n, o, rand) {
+  const p = district(W, L);
+  const horiz = W >= L, U = horiz ? W : L, V = horiz ? L : W;
+  const RD = roadW(o) + 2, YD = 4 + Math.floor(rand() * 3), ALLEY = 3;
+  let D = clamp(Math.round(V * 0.16), 7, 14);
+  // the cross road at one end
+  const cw = RD, east = rand() < 0.5, c0 = east ? U - cw : 0;
+  road(p, uv(horiz, c0, 0, c0 + cw - 1, V - 1), horiz ? 'z' : 'x');
+  const ua = east ? 1 : cw + 1, ub = east ? U - cw - 2 : U - 2;
+  const rows = [];                                 // { v0, v1, front }
+  let v = 1;
+  for (let guard = 0; guard < 20; guard++) {
+    const need2 = D + 1 + YD + RD + YD + 1 + D;
+    if (v + need2 - 1 <= V - 2) {
+      const rv = v + D + 1 + YD;
+      road(p, uv(horiz, 0, rv, U - 1, rv + RD - 1), horiz ? 'x' : 'z');
+      paint(p, uv(horiz, ua - 1, v + D + 1, ub + 1, rv - 1), G.YARD);
+      paint(p, uv(horiz, ua - 1, rv + RD, ub + 1, rv + RD + YD - 1), G.YARD);
+      rows.push({ v0: v, v1: v + D - 1, front: sideOf(horiz, false) }, { v0: rv + RD + YD + 1, v1: rv + RD + YD + D, front: sideOf(horiz, true) });
+      v += need2 + 1 + ALLEY + 1;
+      continue;
+    }
+    const need1 = D + 1 + YD + RD;
+    if (v + need1 - 1 <= V - 1) {
+      const rv = v + D + 1 + YD;
+      road(p, uv(horiz, 0, rv, U - 1, Math.min(V - 1, rv + RD - 1)), horiz ? 'x' : 'z');
+      paint(p, uv(horiz, ua - 1, v + D + 1, ub + 1, rv - 1), G.YARD);
+      rows.push({ v0: v, v1: v + D - 1, front: sideOf(horiz, false) });
+    } else if (!rows.length && D > 5) { D--; continue; }
+    break;
+  }
+  const per = Math.max(1, Math.round(n / Math.max(1, rows.length)));
+  for (const row of rows) for (const [a, b] of runs(ua, ub, per, 4, 9, rand))
+    building(p, uv(horiz, a, row.v0, b, row.v1), row.front, rand, o, { office: true, names: ['Warehouse', 'Office'], doorWidth: clamp(Math.max(o.door, 4), 2, 6) });
+  paveRoads(p);
+  return p;
+}
+
+// Industrial zone: a wide main road with plots on both sides. Each plot has a factory hall (control
+// room, assembly, storage...) behind a gravel yard on the road, a storage yard behind, and spur roads
+// between some plots run back from the main road.
+function genIndustrial(W, L, n, o, rand) {
+  const p = district(W, L);
+  const horiz = W >= L, U = horiz ? W : L, V = horiz ? L : W;
+  const RD = roadW(o) + 4, SP = roadW(o);
+  const two = V >= 2 * 16 + RD + 2;
+  const r0 = two ? Math.floor((V - RD) / 2) : V - RD - 1;
+  road(p, uv(horiz, 0, r0, U - 1, r0 + RD - 1), horiz ? 'x' : 'z', 2);
+  const sides = two ? [[1, r0 - 1, false], [r0 + RD, V - 2, true]] : [[1, r0 - 1, false]];
+  const plots = Math.max(1, Math.round(n / sides.length / 1.5));
+  for (const [s0, s1, far] of sides) {
+    // plots along the road, with a spur road after every other plot
+    const spans = runs(1, U - 2, plots, SP + 2, 14, rand);
+    spans.forEach(([a, b], k) => {
+      if (k < spans.length - 1 && k % 2 === 0) { const sa = b + 2; road(p, far ? uv(horiz, sa, r0 + RD, sa + SP - 1, V - 1) : uv(horiz, sa, 0, sa + SP - 1, r0 - 1), horiz ? 'z' : 'x', 0, false); }
+      const depth = s1 - s0 + 1, yd = 4 + Math.floor(rand() * 4);
+      const bd = clamp(Math.floor((depth - yd - 2) * (0.6 + rand() * 0.35)), 6, 22);
+      // nearest the road first: yard, then the hall, then a storage yard
+      const yv0 = far ? s0 : s1 - yd + 1, yv1 = far ? s0 + yd - 1 : s1;
+      paint(p, uv(horiz, a, yv0, b, yv1), G.YARD);
+      const hv0 = far ? yv1 + 2 : yv0 - 1 - bd, hv1 = hv0 + bd - 1;
+      const twin = b - a + 1 >= 26 && rand() < 0.4;
+      const fr = sideOf(horiz, far);
+      for (const [x0, x1] of twin ? runs(a + 1, b - 1, 2, 4, 9, rand) : [[a + 1, b - 1]])
+        building(p, uv(horiz, x0, hv0, x1, hv1), fr, rand, o, twin ? { names: ['Workshop', 'Store'] } : { parts: 3, names: ['Factory Hall', 'Control Room', 'Assembly', 'Storage', 'Boiler House'] });
+      const bv0 = far ? hv1 + 2 : s0, bv1 = far ? s1 : hv0 - 2;
+      if (bv1 - bv0 >= 3) paint(p, uv(horiz, a, bv0, b, bv1), G.YARD);
+    });
+  }
+  paveRoads(p);
+  return p;
+}
+
+// Cityscape: a street grid with sidewalks and centre lines. Each block holds one to four buildings with
+// alleys between them, or is a parking lot, a park or a paved plaza.
+function genCity(W, L, n, o, rand) {
+  const p = district(W, L);
+  const RD = roadW(o) + 2;
+  const fit = len => { let best = 1; for (let c = 1; c < 12; c++) { const b = (len - (c + 1) * RD) / c; if (b >= 15) best = c; } return best; };
+  const lines = (len, c) => { const rs = runs(RD, len - RD - 1, c, RD, 12, rand); return rs; };
+  const xs = lines(W, fit(W)), zs = lines(L, fit(L));
+  // streets round every block
+  const xr = [[0, RD - 1], ...xs.map(([, b]) => [b + 1, b + RD])], zr = [[0, RD - 1], ...zs.map(([, b]) => [b + 1, b + RD])];
+  for (const [a, b] of xr) road(p, R(a, 0, Math.min(W - 1, b), L - 1), 'z');
+  for (const [a, b] of zr) road(p, R(0, a, W - 1, Math.min(L - 1, b)), 'x');
+  const blocks = [];
+  for (const [z0, z1] of zs) for (const [x0, x1] of xs) blocks.push({ x0, z0, x1, z1 });
+  // uses: mostly buildings, enough of them for the rooms asked for; a few lots, parks and plazas
+  const order = blocks.map((b, i) => ({ b, d: Math.hypot((b.x0 + b.x1) / 2 - W / 2, (b.z0 + b.z1) / 2 - L / 2) + rand() * 4 })).sort((a, b) => a.d - b.d);
+  let built = 0, blocksBuilt = 0;
+  order.forEach(({ b }, k) => {
+    const want = n - built, roll = rand();
+    // at least every other block holds buildings, so a small city is not all parks and parking
+    const use = k === 0 || want > 0 && roll < 0.68 || blocksBuilt < Math.ceil((k + 1) / 2) ? 'build' : roll < 0.8 ? 'lot' : roll < 0.93 ? 'park' : 'plaza';
+    if (use === 'lot') return lot(p, b);
+    if (use === 'park') return park(p, b);
+    if (use === 'plaza') { paint(p, b, G.PLAZA); return; }
+    blocksBuilt++;
+    const inner = R(b.x0 + 1, b.z0 + 1, b.x1 - 1, b.z1 - 1);
+    const cs = runs(inner.x0, inner.x1, rw(inner) >= 26 && rand() < 0.7 ? 2 : 1, 4, 9, rand);
+    const rs = runs(inner.z0, inner.z1, rl(inner) >= 26 && rand() < 0.7 ? 2 : 1, 4, 9, rand);
+    for (const [z0, z1] of rs) for (const [x0, x1] of cs) {
+      // the front faces a street: one of the sides on the edge of the block
+      const fronts = [z0 === inner.z0 && 'N', z1 === inner.z1 && 'S', x0 === inner.x0 && 'W', x1 === inner.x1 && 'E'].filter(Boolean);
+      const r = R(x0, z0, x1, z1);
+      if (building(p, r, pick(fronts, rand), rand, o, { parts: 3, names: [pick(['Tower', 'Office Block', 'Apartments', 'Department Store', 'Hotel'], rand), 'Lobby', 'Shop', 'Cafe', 'Office'] })) built++;
+    }
+    paint(p, b, G.WALK, g => !g);                  // alleys between the buildings are paved
+  });
+  paveRoads(p);
+  return p;
+}
+
+// a path of width w along axis-aligned segments through pts
+function stroke(p, pts, w, g) {
+  const h = (w - 1) >> 1;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    paint(p, R(Math.min(ax, bx) - h, Math.min(az, bz) - h, Math.max(ax, bx) - h + w - 1, Math.max(az, bz) - h + w - 1), g);
+  }
+}
+// cottages along a path: every few cells, try a house on each side, its door facing the path
+function lineHouses(p, path, w, rand, o, count, opt) {
+  let placed = 0;
+  for (let i = 1; i < path.length && placed < count; i++) {
+    const [ax, az] = path[i - 1], [bx, bz] = path[i];
+    const horiz = az === bz, len = Math.abs(horiz ? bx - ax : bz - az), dir = Math.sign(horiz ? bx - ax : bz - az);
+    const h = (w - 1) >> 1;
+    for (let t = 3; t < len - 3 && placed < count; t += opt.step()) {
+      const cx = horiz ? ax + dir * t : ax, cz = horiz ? az : az + dir * t;
+      for (const side of rand() < 0.5 ? [-1, 1] : [1, -1]) {
+        const fw = Math.max(opt.width(), o.run), d = Math.max(opt.depth(), o.deep), set = opt.setback;
+        let r, front;
+        if (horiz) {
+          const zEdge = side < 0 ? cz - h - 1 - set - 1 : cz - h + w + set + 1;
+          r = side < 0 ? R(cx - (fw >> 1), zEdge - d + 1, cx - (fw >> 1) + fw - 1, zEdge) : R(cx - (fw >> 1), zEdge, cx - (fw >> 1) + fw - 1, zEdge + d - 1);
+          front = side < 0 ? 'S' : 'N';
+        } else {
+          const xEdge = side < 0 ? cx - h - 1 - set - 1 : cx - h + w + set + 1;
+          r = side < 0 ? R(xEdge - d + 1, cz - (fw >> 1), xEdge, cz - (fw >> 1) + fw - 1) : R(xEdge, cz - (fw >> 1), xEdge + d - 1, cz - (fw >> 1) + fw - 1);
+          front = side < 0 ? 'E' : 'W';
+        }
+        if (!canBuild(p, r, 1)) continue;
+        const s = building(p, r, front, rand, o, opt.build());
+        if (!s) continue;
+        placed++;
+        if (opt.yard) opt.yard(r, front, s.rects[0]);
+        break;
+      }
+    }
+  }
+  return placed;
+}
+
+// Village: a green with a well in the middle, a hall facing it, and dirt paths wandering out to the
+// edges with cottages along them, each with a garden behind.
+function genVillage(W, L, n, o, rand) {
+  const p = district(W, L);
+  const cx = W >> 1, cz = L >> 1, gr = clamp(Math.round(Math.min(W, L) * 0.1), 4, 10);
+  disc(p, cx, cz, gr + 2, G.PATH);
+  disc(p, cx, cz, gr, G.GREEN);
+  disc(p, cx, cz, 1.5, G.PLAZA);
+  // paths out to each edge, with a jog part way
+  const paths = [];
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const end = dx ? (dx > 0 ? W - 1 : 0) : (dz > 0 ? L - 1 : 0);
+    const start = dx ? cx + dx * (gr + 1) : cz + dz * (gr + 1);
+    const mid = Math.round(start + (end - start) * (0.35 + rand() * 0.3)), jog = Math.round((rand() * 2 - 1) * Math.min(W, L) * 0.12);
+    const pts = dx ? [[start, cz], [mid, cz], [mid, cz + jog], [end, cz + jog]] : [[cx, start], [cx, mid], [cx + jog, mid], [cx + jog, end]];
+    stroke(p, pts, 3, G.PATH);
+    paths.push(pts);
+  }
+  // the hall, on the green's north side
+  const hw = Math.max(clamp(Math.round(gr * 1.6), 7, 15), o.run), hd = Math.max(clamp(Math.round(gr * 0.9), 5, 9), o.deep);
+  const hz1 = cz - gr - 4;
+  building(p, R(cx - (hw >> 1) - (hw >> 2) - 3, hz1 - hd + 1, cx - (hw >> 1) - (hw >> 2) - 3 + hw - 1, hz1), 'S', rand, o, { parts: 2, names: ['Village Hall', 'Kitchen'] }) ||
+    building(p, R(cx + 4, hz1 - hd + 1, cx + 3 + hw, hz1), 'S', rand, o, { parts: 2, names: ['Village Hall', 'Kitchen'] });
+  const garden = (r, front) => {
+    const back = { N: R(r.x0, r.z1 + 2, r.x1, r.z1 + 4), S: R(r.x0, r.z0 - 4, r.x1, r.z0 - 2), W: R(r.x1 + 2, r.z0, r.x1 + 4, r.z1), E: R(r.x0 - 4, r.z0, r.x0 - 2, r.z1) }[front];
+    paint(p, back, G.GREEN, g => !g);
+  };
+  const per = Math.max(2, Math.ceil((n - 1) / paths.length) + 1);
+  for (const pts of paths) lineHouses(p, pts, 3, rand, o, per, {
+    step: () => 7 + Math.floor(rand() * 4), width: () => 5 + Math.floor(rand() * 4), depth: () => 5 + Math.floor(rand() * 3), setback: 1,
+    build: () => ({ parts: 2, names: [pick(['Cottage', 'House', 'Smithy', 'Bakery', 'Inn', 'Workshop'], rand), 'Bedroom', 'Store'] }), yard: garden });
+  paveRoads(p);
+  return p;
+}
+
+// Town square: a paved square in the middle with a market hall, streets leaving from the middle of each
+// side, and rows of buildings facing the square and the streets, with gardens behind.
+function genTown(W, L, n, o, rand) {
+  const p = district(W, L);
+  const RD = roadW(o) + 2;
+  paint(p, R(0, 0, W - 1, L - 1), G.GREEN);         // gardens wherever nothing else goes
+  const sw = Math.max(11, Math.round(W * (W < 70 ? 0.28 : 0.34))), sl = Math.max(11, Math.round(L * (L < 70 ? 0.28 : 0.34)));
+  const px0 = (W - sw) >> 1, pz0 = (L - sl) >> 1, px1 = px0 + sw - 1, pz1 = pz0 + sl - 1;
+  const nx0 = (W - RD) >> 1, nz0 = (L - RD) >> 1;
+  road(p, R(nx0, 0, nx0 + RD - 1, pz0 - 1), 'z'); road(p, R(nx0, pz1 + 1, nx0 + RD - 1, L - 1), 'z');
+  road(p, R(0, nz0, px0 - 1, nz0 + RD - 1), 'x'); road(p, R(px1 + 1, nz0, W - 1, nz0 + RD - 1), 'x');
+  paveRoads(p);
+  if (sw >= 25 && sl >= 25) building(p, R(px0 + 8, pz0 + 8, px1 - 8, pz1 - 8), rand() < 0.5 ? 'N' : 'S', rand, o, { parts: 1, names: ['Market Hall'] });
+  paint(p, R(px0, pz0, px1, pz1), G.PLAZA);        // (after the hall, which may not stand on paving)
+  const D = Math.max(clamp(Math.round(Math.min(W, L) * 0.09), 6, 10), o.deep);
+  const names = () => ({ parts: 2, names: [pick(['Town Hall', 'Shop', 'Tavern', 'Bank', 'Guildhall', 'Townhouse', 'Library'], rand), 'Back Room', 'Store'] });
+  const row = (a, b, v0, v1, front, axis) => { for (const [s, e] of runs(a, b, Math.max(1, Math.round((b - a + 1) / Math.max(11, o.run + 2))), 3, Math.max(6, o.run), rand))
+    building(p, axis === 'x' ? R(s, v0, e, v1) : R(v0, s, v1, e), front, rand, o, names()); };
+  // facing the square, either side of each street (the north and south rows wrap round its corners)
+  row(px0 - 1 - D, nx0 - 2, pz0 - 1 - D, pz0 - 2, 'S', 'x'); row(nx0 + RD + 1, px1 + 1 + D, pz0 - 1 - D, pz0 - 2, 'S', 'x');
+  row(px0 - 1 - D, nx0 - 2, pz1 + 2, pz1 + 1 + D, 'N', 'x'); row(nx0 + RD + 1, px1 + 1 + D, pz1 + 2, pz1 + 1 + D, 'N', 'x');
+  row(pz0 + 2, nz0 - 2, px0 - 1 - D, px0 - 2, 'E', 'z'); row(nz0 + RD + 1, pz1 - 2, px0 - 1 - D, px0 - 2, 'E', 'z');
+  row(pz0 + 2, nz0 - 2, px1 + 2, px1 + 1 + D, 'W', 'z'); row(nz0 + RD + 1, pz1 - 2, px1 + 2, px1 + 1 + D, 'W', 'z');
+  // along the streets, out to the edges
+  row(1, pz0 - D - 4, nx0 - 1 - D, nx0 - 2, 'E', 'z'); row(1, pz0 - D - 4, nx0 + RD + 1, nx0 + RD + D, 'W', 'z');
+  row(pz1 + D + 4, L - 2, nx0 - 1 - D, nx0 - 2, 'E', 'z'); row(pz1 + D + 4, L - 2, nx0 + RD + 1, nx0 + RD + D, 'W', 'z');
+  row(1, px0 - D - 4, nz0 - 1 - D, nz0 - 2, 'S', 'x'); row(1, px0 - D - 4, nz0 + RD + 1, nz0 + RD + D, 'N', 'x');
+  row(px1 + D + 4, W - 2, nz0 - 1 - D, nz0 - 2, 'S', 'x'); row(px1 + D + 4, W - 2, nz0 + RD + 1, nz0 + RD + D, 'N', 'x');
+  return p;
+}
+
+// Suburb: a main road with cul-de-sacs off both sides, each ending in a turning circle. Houses line the
+// streets behind front lawns, with a driveway from the street to the front door.
+function genSuburb(W, L, n, o, rand) {
+  const p = district(W, L);
+  const horiz = W >= L, U = horiz ? W : L, V = horiz ? L : W;
+  const RD = roadW(o) + 2, SW = roadW(o);
+  const r0 = (V - RD) >> 1;
+  road(p, uv(horiz, 0, r0, U - 1, r0 + RD - 1), horiz ? 'x' : 'z');
+  const streets = [[horiz ? [0, r0 - 1] : [r0 - 1, 0], horiz ? [U - 1, r0 - 1] : [r0 - 1, U - 1]], [horiz ? [0, r0 + RD] : [r0 + RD, 0], horiz ? [U - 1, r0 + RD] : [r0 + RD, U - 1]]];
+  const lanes = [];
+  const gap = 30 + Math.floor(rand() * 6);
+  for (let u = 14 + Math.floor(rand() * 6), k = 0; u < U - 14; u += gap, k++) for (const up of [true, false]) {
+    if ((k + (up ? 0 : 1)) % 2 && V < 70) continue;
+    const reach = up ? r0 - 1 : V - 1 - (r0 + RD), endV = up ? 6 : V - 7;
+    if (reach < 22) continue;
+    const a = up ? endV : r0 + RD, b = up ? r0 - 1 : endV;
+    road(p, uv(horiz, u, a, u + SW - 1, b), horiz ? 'z' : 'x', 0, false);
+    const cu = u + (SW >> 1), cv = endV;
+    lanes.push({ cu, cv, up, a, b });
+    const [cx, cz] = horiz ? [cu, cv] : [cv, cu];
+    disc(p, cx, cz, 4.5, G.ROAD);
+  }
+  paveRoads(p);
+  for (const l of lanes) { const [cx, cz] = horiz ? [l.cu, l.cv] : [l.cv, l.cu]; disc(p, cx, cz, 4.5, G.ROAD); disc(p, cx, cz, 1, G.GREEN); }
+  // lawns and driveways: the lawn fills the setback, the driveway runs from the street to the door
+  const yard = (r, front, dr = r) => {
+    const lawn = { N: R(r.x0 - 1, r.z0 - 3, r.x1 + 1, r.z0 - 2), S: R(r.x0 - 1, r.z1 + 2, r.x1 + 1, r.z1 + 3), W: R(r.x0 - 3, r.z0 - 1, r.x0 - 2, r.z1 + 1), E: R(r.x1 + 2, r.z0 - 1, r.x1 + 3, r.z1 + 1) }[front];
+    paint(p, lawn, G.GREEN, g => !g);
+    const w = Math.min(dw(o, o.corridor), front === 'N' || front === 'S' ? rw(dr) : rl(dr)), mx = (dr.x0 + dr.x1 - w + 1) >> 1, mz = (dr.z0 + dr.z1 - w + 1) >> 1;
+    const drive = { N: R(mx, r.z0 - 3, mx + w - 1, r.z0 - 2), S: R(mx, r.z1 + 2, mx + w - 1, r.z1 + 3), W: R(r.x0 - 3, mz, r.x0 - 2, mz + w - 1), E: R(r.x1 + 2, mz, r.x1 + 3, mz + w - 1) }[front];
+    paint(p, drive, G.WALK, g => !g || g === G.GREEN);
+    const back = { N: R(r.x0, r.z1 + 2, r.x1, r.z1 + 4), S: R(r.x0, r.z0 - 4, r.x1, r.z0 - 2), W: R(r.x1 + 2, r.z0, r.x1 + 4, r.z1), E: R(r.x0 - 4, r.z0, r.x0 - 2, r.z1) }[front];
+    paint(p, back, G.GREEN, g => !g);
+  };
+  const house = { step: () => 11 + Math.floor(rand() * 3), width: () => 7 + Math.floor(rand() * 3), depth: () => 6 + Math.floor(rand() * 3), setback: 2,
+    build: () => ({ parts: 3, names: ['House', 'Kitchen', 'Bedroom', 'Garage'] }), yard };
+  // a community centre on the main road, big enough for stairs and a hall
+  const cwu = clamp(Math.round(U * 0.16), 12, 18), cdv = clamp(Math.round(V * 0.14), 9, 12);
+  for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    const u0 = Math.round(U * t - cwu / 2);
+    const up = rand() < 0.5;
+    const cands = [up ? uv(horiz, u0, r0 - 4 - cdv, u0 + cwu - 1, r0 - 5) : uv(horiz, u0, r0 + RD + 4, u0 + cwu - 1, r0 + RD + 3 + cdv),
+      up ? uv(horiz, u0, r0 + RD + 4, u0 + cwu - 1, r0 + RD + 3 + cdv) : uv(horiz, u0, r0 - 4 - cdv, u0 + cwu - 1, r0 - 5)];
+    const fronts = up ? [sideOf(horiz, false), sideOf(horiz, true)] : [sideOf(horiz, true), sideOf(horiz, false)];
+    const k = cands.findIndex(r => canBuild(p, r, 1));
+    if (k < 0) continue;
+    const cc = building(p, cands[k], fronts[k], rand, o, { parts: 2, names: ['Community Centre', 'Kitchen', 'Office'] });
+    if (cc) yard(cands[k], fronts[k], cc.rects[0]);
+    break;
+  }
+  let left = Math.max(2, n - 1);
+  for (const l of lanes) {
+    const pts = horiz ? [[l.cu, l.a], [l.cu, l.b]] : [[l.a, l.cu], [l.b, l.cu]];
+    left -= lineHouses(p, pts, SW, rand, o, Math.max(2, Math.ceil(left / 2)), house);
+  }
+  for (const pts of streets) if (left > 0) left -= lineHouses(p, pts, 1, rand, o, left, house);
+  return p;
+}
+
 export const STYLES = {
   cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross },
   ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing },
   spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine },
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
+  warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
+  industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
+  city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true },
+  village: { label: 'Village (cottages along paths round a green)', gen: genVillage, district: true },
+  town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true },
+  suburb: { label: 'Suburb (houses with lawns along cul-de-sacs)', gen: genSuburb, district: true },
 };
 
 // ---------------------------------------------------------------- rasterize
@@ -414,6 +831,12 @@ export const STYLES = {
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
   const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
+  // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
+  const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
+  const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
+  o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
+  // two or more flights stacked in one building take separate walls: then it is that deep as well
+  o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
@@ -456,13 +879,14 @@ export function padLay(lay, d) {
   const W = lay.W + 2 * d, L = lay.L + 2 * d, N = W * L;
   const type = new Uint8Array(N), sid = new Int16Array(N).fill(-1);
   const mv = i => (i % lay.W + d) + ((i / lay.W | 0) + d) * W;
-  for (let i = 0; i < lay.W * lay.L; i++) { type[mv(i)] = lay.type[i]; sid[mv(i)] = lay.sid[i]; }
+  const ground = lay.ground ? new Uint8Array(N) : null;
+  for (let i = 0; i < lay.W * lay.L; i++) { type[mv(i)] = lay.type[i]; sid[mv(i)] = lay.sid[i]; if (ground) ground[mv(i)] = lay.ground[i]; }
   const shift = c => [c[0] + d, c[1] + d];
   const spaces = lay.spaces.map(s => ({ ...s,
     rects: (s.rects || []).map(r => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 + d, z1: r.z1 + d })),
     box: s.box && { x0: s.box.x0 + d, z0: s.box.z0 + d, x1: s.box.x1 + d, z1: s.box.z1 + d },
     round: s.round && { ...s.round, ax: s.round.ax + d, az: s.round.az + d, bx: s.round.bx + d, bz: s.round.bz + d } }));
-  return { ...lay, W, L, type, sid, spaces, pad: d,
+  return { ...lay, W, L, type, sid, spaces, pad: d, ground,
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
     courts: lay.courts.map(cs => cs.map(mv)) };
@@ -633,7 +1057,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   const q = [];
   for (let x = 0; x < W; x++) { q.push(at(x, 0), at(x, L - 1)); }
   for (let z = 0; z < L; z++) { q.push(at(0, z), at(W - 1, z)); }
-  for (const i of q) seen[i] = type[i] === OUT ? 1 : 0;
+  for (const i of q) seen[i] = type[i] === OUT || plan.noCourts ? 1 : 0;
   const q2 = q.filter(i => seen[i]);
   while (q2.length) {
     const i = q2.pop(), x = i % W, z = (i / W) | 0;
@@ -641,7 +1065,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const nx = x + dx, nz = z + dz;
       if (!inb(nx, nz)) continue;
       const j = at(nx, nz);
-      if (!seen[j] && type[j] === OUT) { seen[j] = 1; q2.push(j); }
+      if (!seen[j] && (type[j] === OUT || plan.noCourts && type[j] !== FLOOR)) { seen[j] = 1; q2.push(j); }
     }
   }
   const courts = [];
@@ -700,17 +1124,20 @@ function rasterize(plan, o, mask = null, atrium = null) {
   }
   // blocks standing on their own: a doorway to the outside in each one still without, on the side
   // nearest the edge of the footprint (centred on that wall)
+  // (in a district, only each building's front room, on its front side first)
   if (plan.doorEach) for (const s of plan.spaces) {
     if (!s.area || s.kind === 'corridor' || entrances.some(e => e.space === s.id)) continue;
+    if (plan.frontDoors && !s.door) continue;
     const b = s.rects[0];
-    const sides = [['N', b.z0], ['S', L - 1 - b.z1], ['W', b.x0], ['E', W - 1 - b.x1]].sort((p, q) => p[1] - q[1]);
+    let sides = [['N', b.z0], ['S', L - 1 - b.z1], ['W', b.x0], ['E', W - 1 - b.x1]].sort((p, q) => p[1] - q[1]);
+    if (s.door) sides = [...s.door.map(d => [d]), ...sides.filter(([d]) => !s.door.includes(d))];
     let placed = false;
     for (let shrink = 0; shrink < 4 && !placed; shrink++) for (const [side] of sides) {
       const ns = side === 'N' || side === 'S';
       const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
       const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
-      const w = Math.min(dw(o, o.corridor) - shrink, hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
-      if (w < 2) continue;
+      const w = Math.min((s.doorWidth || dw(o, o.corridor)) - shrink, hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
+      if (w < Math.min(2, s.doorWidth || dw(o, o.corridor))) continue;   // never narrower than the doorway setting asks
       const cells = [];
       for (let t = t0; t < t0 + w; t++) cells.push(ns ? [t, line] : [line, t]);
       const outward = ([x, z]) => ns ? [x, z + (side === 'N' ? -1 : 1)] : [x + (side === 'W' ? -1 : 1), z];
@@ -728,8 +1155,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
   const reach = new Set();
   if (start) {
     const vis = new Uint8Array(N);
-    const st = [sid.indexOf(start.id)];
-    vis[st[0]] = 1;
+    // a district's buildings each stand on their own: start from every one with a door (upstairs, from
+    // every front room, as the stairs come up inside each building)
+    const firsts = [start.id, ...(plan.doorEach ? entrances.map(e => e.space) : []), ...(plan.district && mask ? plan.spaces.filter(s => s.door).map(s => s.id) : [])];
+    const st = [];
+    for (const id of new Set(firsts)) { const c = sid.findIndex((v, i) => v === id && type[i] === FLOOR); if (c >= 0 && !vis[c]) { vis[c] = 1; st.push(c); } }
     while (st.length) {
       const i = st.pop(), x = i % W, z = (i / W) | 0;
       if (sid[i] >= 0) reach.add(sid[i]);
@@ -750,7 +1180,10 @@ function rasterize(plan, o, mask = null, atrium = null) {
     s.box = x1 >= 0 ? { x0, z0, x1, z1 } : null;
   }
   dedupeNames(plan.spaces);
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls };
+  // outdoor ground stays only on outdoor cells
+  let ground = null;
+  if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground };
 
 
   // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle

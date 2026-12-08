@@ -1,14 +1,14 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, STYLES } from './layout.js';
 
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
 export function floorPlan(S, k) {
   const fp = (S.floorPlans || [])[k - 1];
-  // pavilions: upper floors use the same blocks and hallways by default, so each block rises as a tower
-  const pav = S.style === 'pavilion';
+  // pavilions and districts: upper floors use the same blocks by default, so each building rises as a tower
+  const pav = S.style === 'pavilion' || !!(STYLES[S.style] && STYLES[S.style].district);
   return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
 }
 
