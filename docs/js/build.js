@@ -98,6 +98,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const bridge = sp => !!(sp && sp.bridge) && cfg.skybridge !== false;   // pavilion hallways as glass skybridges
   const D4 = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
   const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
+  // the four upright diagonal cuts (outside corners of the building)
+  const VERTICAL = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']].map(([a, b]) => wedgeVertical(a, b));
   // lookups for one floor's plan
   const plans = lays.map(l => {
     const P = { lay: l, spaces: l.spaces, type: l.type, sid: l.sid };
@@ -456,8 +458,12 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       const place = c => {
         const x = c % W, z = (c / W) | 0;
+        // under a corner cut on the diagonal, the pillar is cut the same way, so it carries the cut down
+        const held = pal[vox[idx(x, st.y, z)]];
+        const cut = held && held.shape === SHAPE.roof && VERTICAL.find(w => w.side === held.side && w.turn === held.turn);
+        const v = cut ? shaped('support', cut) : pv;
         let y = st.y - 1;
-        while (y >= F && !vox[idx(x, y, z)]) { setAbs(x, y, z, pv); y--; }
+        while (y >= F && !vox[idx(x, y, z)]) { setAbs(x, y, z, v); y--; }
         stamp(c); count++;
       };
       for (const c of cand[0]) place(c);

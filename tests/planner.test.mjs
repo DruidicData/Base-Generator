@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
-import { solidAt, SHAPE } from '../docs/js/shapes.js';
+import { solidAt, SHAPE, wedgeVertical } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
@@ -238,6 +238,8 @@ for (const [s0, s1] of [['cross', 'grid'], ['grid', 'spine'], ['spine', 'ring'],
   });
 }
 
+let cutPillars = 0;
+const VERT = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']].map(([a, b]) => wedgeVertical(a, b));
 for (const style of ['cross', 'ring']) {
   test(`${style}: upper floors overhang by up to 3 and stand on pillars`, () => {
     const { lays, m } = stack(style, 'grid', 3, { atrium: 1, overhang: 3 });
@@ -269,6 +271,18 @@ for (const style of ['cross', 'ring']) {
     }
     assert.ok(over > 0 && m.supports > 0, 'some overhang and pillars');
     assert.ok(!m.pal.some(p => p && p.shape === SHAPE.pillar), 'support pillars are full blocks, not round ArchitectureCraft pillars');
+    // a pillar under a corner cut on the diagonal is cut the same way, all the way down
+    for (let k = 1; k < 3; k++) for (let i = 0; i < W * L; i++) {
+      const x = i % W, z = (i / W) | 0, st = m.storeys[k];
+      const held = m.pal[m.vox[x + W * (z + L * st.y)]], below = m.pal[m.vox[x + W * (z + L * (st.y - 1))]];
+      if (!below || below.id !== palette.support.id || built(lays[k - 1].type[i]) || !held || held.shape !== SHAPE.roof || !VERT.some(w => w.side === held.side && w.turn === held.turn)) continue;
+      for (let y = st.y - 1; y >= 0 && !built(lays[0].type[i]); y--) {
+        const p = m.pal[m.vox[x + W * (z + L * y)]];
+        if (!p || p.id !== palette.support.id) break;
+        assert.ok(p.shape === held.shape && p.side === held.side && p.turn === held.turn, `pillar at ${x},${y},${z} matches the cut corner above`);
+      }
+      cutPillars++;
+    }
     // pillars reach the ground
     const sup = m.pal.findIndex(p => p && p.id === palette.support.id);
     for (let i = 0; i < W * L; i++) {
@@ -277,6 +291,10 @@ for (const style of ['cross', 'ring']) {
     }
   });
 }
+
+test('pillars under cut outside corners carry the 45° cut down (seen in the overhang cases above)', () => {
+  assert.ok(cutPillars > 0, 'some pillar stands under a cut corner');
+});
 
 for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, false], ['ring', 2, 3, true, false], ['grid', 3, 2, false, true], ['spine', 2, 4, false, false], ['pavilion', 3, 2, false, false]]) {
   test(`service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through`, () => {
