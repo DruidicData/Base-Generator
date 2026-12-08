@@ -528,3 +528,19 @@ test('usability check catches bad bases: too many rooms for the footprint, and a
   const ok = { ...base, style: 'cross', floors: 1, origin: [0, 64, 0] };
   assert.deepEqual(candidate(ok).list, [], 'the default base passes');
 });
+
+test('randomizer keeps locked settings, and fits the other picks around them', () => {
+  const rand = seeded(424242);
+  const fixed = { style: 'ring', width: 96, door: 6, hubH: 8, atrium: 3, preset: 'Neo lab', floorPlans: [], palette: { x: 1 } };
+  for (let i = 0; i < 40; i++) {
+    const r = randomSettings(rand, ['White lab', 'Neo lab', 'Dark industrial'], fixed);
+    for (const [k, val] of Object.entries(fixed)) assert.deepEqual(r[k], val, `${k} stays locked`);
+    assert.ok(r.corridor >= 6, 'corridors at least as wide as the locked doorway');
+    assert.ok(r.roomH <= 8, 'rooms no taller than the locked core');
+    assert.ok(r.floors >= 3, 'enough floors for the locked atrium');
+  }
+  // with a locked footprint and style the app still finds a usable base
+  let found = false;
+  for (let t = 0; t < 15 && !found; t++) found = !candidate({ ...base, ...randomSettings(rand, ['White lab'], { style: 'pavilion', width: 112, length: 96 }), origin: [0, 64, 0] }).list.length;
+  assert.ok(found, 'usable base with locked footprint and style');
+});

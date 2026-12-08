@@ -1,26 +1,41 @@
 // Random settings for a new, unique base. Values stay inside ranges that make sense together (rooms
 // that fit the footprint, doorways no wider than corridors, heights that leave headroom); the app then
 // builds each candidate and keeps the first that passes check.js.
+//
+// `fixed` holds the settings the user has locked, with their current values. They are kept as they are,
+// and the random picks that depend on them are made to fit around them: a locked doorway width gets
+// corridors at least as wide, a locked core height gets rooms no taller, a locked atrium enough floors.
 import { STYLES } from './layout.js';
 
-export function randomSettings(rand, presets) {
+// settings that are locked together with another: floor plans go with the floor count, room names
+// and colours with the per-room colour switch, the block choices with the preset
+export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
+
+export function randomSettings(rand, presets, fixed = {}) {
   const pick = a => a[Math.floor(rand() * a.length)];
-  const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  const int = (a, b) => a + Math.floor(rand() * (Math.max(a, b) - a + 1));
   const chance = p => rand() < p;
-  const style = pick(Object.keys(STYLES));
-  const width = int(6, 18) * 8;                                             // 48 … 144
-  const length = Math.max(48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8));
+  const has = k => fixed[k] !== undefined;
+  const v = (k, gen) => has(k) ? fixed[k] : gen();
+
+  const style = v('style', () => pick(Object.keys(STYLES)));
+  const width = v('width', () => int(6, 18) * 8);                                       // 48 … 144
+  const length = v('length', () => Math.max(48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
   // about one room per 650–1100 square blocks; pavilions need space for hallways
   const per = style === 'pavilion' ? int(900, 1400) : int(650, 1100);
-  const rooms = Math.max(3, Math.min(20, Math.round(width * length / per)));
-  const corridor = int(3, 6);
-  const floors = pick([1, 1, 2, 2, 2, 3, 3, 4]);
-  const roomH = int(6, 14), corrH = int(5, roomH), hubH = int(roomH, roomH + 6);
+  const rooms = v('rooms', () => Math.max(3, Math.min(20, Math.round(width * length / per))));
+  const minDoor = has('door') ? Math.min(fixed.door, 9) : 0;
+  const corridor = v('corridor', () => int(Math.max(3, minDoor), Math.max(6, minDoor)));
+  const door = v('door', () => int(2, Math.min(corridor, 5)));
+  // a locked atrium needs at least that many floors
+  const floors = v('floors', () => Math.max(pick([1, 1, 2, 2, 2, 3, 3, 4]), has('atrium') ? fixed.atrium | 0 : 1));
+  const lockedHub = has('hubH') ? fixed.hubH : null;
+  const roomH = v('roomH', () => int(6, lockedHub ? Math.min(14, lockedHub) : 14));
+  const corrH = v('corrH', () => int(5, roomH));
   const centers = style === 'ring' ? ['hub', 'courtyard'] : style === 'spine' ? ['hub', 'none'] : ['hub'];
   const dirs = ['N', 'S', 'E', 'W'].filter(() => chance(0.7));
-  return {
-    style, width, length, rooms, corridor,
-    door: int(2, Math.min(corridor, 5)),
+  const out = {
+    style, width, length, rooms, corridor, door,
     hall: int(4, 14), skybridge: chance(0.85), floatBridges: style === 'pavilion' && floors > 1 && chance(0.4),
     center: pick(centers),
     entrances: dirs.length >= 2 ? dirs : ['N', 'S'],
@@ -28,7 +43,7 @@ export function randomSettings(rand, presets) {
     floors, storeyH: int(5, 8), floorPlans: [],
     atrium: floors > 1 && chance(0.6) ? int(2, floors) : 1,
     overhang: floors > 1 && chance(0.3) ? int(1, 3) : 0,
-    roomH, hubH, corrH, doorH: int(3, Math.max(3, Math.min(6, corrH - 1))),
+    roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick(['aisle', 'border', 'plain']), corridorEdges: pick(['light', 'accent', 'none']),
     windows: pick(['slots', 'tall', 'none']), courtyard: chance(0.75) ? 'glass' : 'open',
@@ -40,4 +55,8 @@ export function randomSettings(rand, presets) {
     preset: pick(presets), perRoom: chance(0.8), accentShift: int(0, 14),
     roomOverrides: {}, roomNames: {},
   };
+  // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
+  // style, say), the usability check decides whether the base still works
+  for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;
+  return out;
 }

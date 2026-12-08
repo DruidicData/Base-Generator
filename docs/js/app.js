@@ -1,7 +1,7 @@
 import { STYLES } from './layout.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems } from './check.js';
-import { randomSettings } from './randomize.js';
+import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso } from './render.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
@@ -85,7 +85,7 @@ const DEFAULT = () => ({
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
-  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
+  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [],
   origin: [0, 64, 0],
 });
 
@@ -195,6 +195,7 @@ function syncControls() {
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
   summarize();
+  syncLocks();
 }
 
 // short summary of each section's settings, shown in its header so closed sections still say what they hold
@@ -219,6 +220,66 @@ function summarize() {
 // ---------------------------------------------------------------- randomizer
 // try random settings until a candidate passes check.js, so every random base is usable
 let undoStack = [];
+// the locked settings and the ones locked with them, with their current values
+function lockedValues(st) {
+  const fixed = {};
+  for (const k of st.locks || []) for (const key of [k, ...(LOCK_WITH[k] || [])]) fixed[key] = JSON.parse(JSON.stringify(st[key] ?? null));
+  return fixed;
+}
+
+// ---------------------------------------------------------------- locks
+// a padlock beside every setting Randomize changes; a locked setting keeps its value
+const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset'];
+const PADLOCK = open => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="${open ? 'M5 7V5a3 3 0 0 1 5.8-1' : 'M5 7V5a3 3 0 0 1 6 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+function lockHost(k) {
+  if (k === 'entrances') return document.querySelector('.dirs').closest('.fld').querySelector(':scope>span');
+  if (k === 'seed') return document.querySelector('label[for=seed]');
+  if (k === 'preset') return $('presetLbl');
+  const el = $(k);
+  return el.type === 'checkbox' ? el.closest('label') : el.closest('.fld').querySelector(':scope>span');
+}
+function addLocks() {
+  for (const k of LOCKABLE) {
+    const host = lockHost(k);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lk'; b.dataset.lock = k;
+    b.setAttribute('aria-label', `Lock "${host.textContent.trim()}" when randomizing`);
+    b.title = 'Lock: Randomize keeps this setting';
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks([k]); });
+    host.classList.add('haslk'); host.append(b);
+  }
+  // a padlock in each section header locks or unlocks every setting in it
+  document.querySelectorAll('.ctl details').forEach(d => {
+    const keys = [...d.querySelectorAll('.sec .lk')].map(b => b.dataset.lock);
+    if (!keys.length) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lk sect'; b.dataset.keys = keys.join(' ');
+    b.setAttribute('aria-label', `Lock every setting in ${d.querySelector('summary span').textContent.replace(/^\d+ · /, '')} when randomizing`);
+    b.title = 'Lock or unlock this whole section';
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks(keys); });
+    d.querySelector('summary').append(b);
+  });
+  $('bUnlock').addEventListener('click', () => { S.locks = []; syncLocks(); saveLocal(); });
+}
+// lock all of keys, or unlock them if they are all locked already
+function toggleLocks(keys) {
+  const all = keys.every(k => S.locks.includes(k));
+  S.locks = all ? S.locks.filter(k => !keys.includes(k)) : [...new Set([...S.locks, ...keys])];
+  syncLocks(); saveLocal();
+}
+function syncLocks() {
+  S.locks = (S.locks || []).filter(k => LOCKABLE.includes(k));
+  document.querySelectorAll('.lk').forEach(b => {
+    const keys = b.dataset.lock ? [b.dataset.lock] : b.dataset.keys.split(' ');
+    const n = keys.filter(k => S.locks.includes(k)).length;
+    const state = n === keys.length ? 'true' : n ? 'mixed' : 'false';
+    b.setAttribute('aria-pressed', state);
+    b.innerHTML = PADLOCK(state === 'false');
+  });
+  const n = S.locks.length;
+  $('lockNote').hidden = !n;
+  $('lockCount').textContent = `${n} setting${n === 1 ? '' : 's'} locked`;
+}
 function randomize() {
   const before = JSON.parse(JSON.stringify(S));
   const names = Object.keys(presets());
@@ -226,8 +287,8 @@ function randomize() {
   setTimeout(() => {
     let tried = 0, found = null, last = [];
     for (; tried < 15 && !found; tried++) {
-      S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names) };
-      S.palette = { ...presets()[S.preset] };
+      S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before)) };
+      if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
       try {
         const r = compute();
         last = problems(r.plan.lays, r.model, r.stats, S.origin);
@@ -249,7 +310,7 @@ function randomize() {
 }
 function undo() {
   if (!undoStack.length) return;
-  S = undoStack.pop();
+  S = { ...undoStack.pop(), locks: S.locks };                       // undo changes settings, not locks
   $('bUndo').disabled = !undoStack.length;
   $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
   syncControls(); changed();
@@ -266,6 +327,7 @@ function changed(rebuild = true) {
 }
 
 function bindControls() {
+  addLocks();
   for (const k of NUMS) {
     const n = $(k), r = $(k + 'R');
     const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang') syncControls(); changed(); };

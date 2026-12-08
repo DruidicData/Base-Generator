@@ -25,6 +25,13 @@ The Randomize button at the top of the panel picks random values for every setti
 
 It tries up to 15 candidates and keeps the first one that passes; about nine in ten pass. **Undo** goes back to your earlier settings, up to 20 steps.
 
+**Locks:** every setting Randomize changes has a padlock beside it. A locked setting keeps its value, and the random picks around it are made to fit it. For example, a locked doorway width gets corridors at least as wide, a locked core height gets rooms no taller, and a locked atrium gets enough floors. Some settings lock together with others:
+- the floor count locks the per-floor plans with it;
+- the block preset locks every block choice;
+- the per-room colour switch locks room names and colours.
+
+The padlock in a section header locks or unlocks the whole section; it shows an outline when only part of the section is locked. Locks are saved with the plan. Undo doesn't change them.
+
 **Layout**
 - Four styles:
   - **Cross:** a central hub with four arms and corner rooms.
