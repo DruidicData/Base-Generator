@@ -515,7 +515,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           const outs = D4.filter(([, dx, dz]) => !inZ(x + dx, z + dz) && P.T(x + dx, z + dz) === OUT).map(([d]) => d);
           if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {
             const v = shaped('slope', wedgeVertical(OPP[outs[0]], OPP[outs[1]]));
-            for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, v);
+            for (let y = y0; y <= top; y++) setAbs(x, y, z, v);     // from the wall top of the floor below
             continue;
           }
         }
