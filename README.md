@@ -69,8 +69,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
   - **Neon trim:** a glowing strip runs just under the chamfers, on the outside walls too.
   - **Angled room corners:** a full-height slope across each corner, so rooms read as octagons.
   - **Cut outside edges:** the top block of every outside wall is a slope in the wall's own column, level with the roof, so the edge runs at 45° from the wall face to the roof with no overhang. The building's outside corners are cut on the diagonal from the ground to the roof; the top of each cut corner is an ArchitectureCraft Bevelled Outer Corner (one block cuts three on the Sawbench). It stands on the cut and rises to a point, meeting both edge slopes face to face. Inside corners of the outline get a valley piece. Courtyard walls keep square edges so their glass roofs still meet them.
-  - **Round pillars:** the supports under overhangs.
-- Slopes and support pillars each have their own block, and each piece is turned to face the right way. Each option can be switched off, or you can turn ArchitectureCraft shapes off altogether.
+- Slopes have their own block (support pillars under overhangs are full blocks of their own block), and each piece is turned to face the right way. Each option can be switched off, or you can turn ArchitectureCraft shapes off altogether.
 - Light passes through slopes in the lighting simulation, as it does in game.
 
 **Service basement (optional)**

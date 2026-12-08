@@ -243,7 +243,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="bevel">Angled room corners</label>
       <label class="chk"><input type="checkbox" id="roofSlope">Cut outside edges: sloped roof edges and angled outside corners</label>
       </div>
-      <p class="hint">Slopes, corner pieces and round pillars are ArchitectureCraft shapes cut from the <b>Slopes</b> and <b>Support pillars</b> blocks. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
+      <p class="hint">Slopes and corner pieces are ArchitectureCraft shapes cut from the <b>Slopes</b> block. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
     </div></details>
 
     <details><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
@@ -314,7 +314,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
         <div><h2>Lighting</h2><p class="hint" id="lightNote"></p><div class="bars" id="bars"></div></div>
         <div><h2>Materials</h2><div style="max-height:420px;overflow:auto"><table><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody id="mats"></tbody></table></div></div>
       </div>
-      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes and round pillars are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
+      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
     </div>
   </main>
 </div>
@@ -335,7 +335,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=1ce58221ee","./js/build.js":"./js/build.js?v=31df38f8a3","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=55ce4b84ef","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=1ce58221ee","./js/build.js":"./js/build.js?v=0a6e3d644e","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=55ce4b84ef","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
 <script type="module" src="js/app.js?v=1ce58221ee"></script>
 <!-- /modules -->
 </body>

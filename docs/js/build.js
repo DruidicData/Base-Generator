@@ -423,7 +423,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // no unsupported part is more than a few blocks from a pillar or the floor below.
   function pillars() {
     const reach = Math.max(2, Math.ceil(S * 0.75));
-    const pv = AC ? shaped('support', { shape: SHAPE.pillar, side: 0, turn: 0 }) : role('support');
+    const pv = role('support');                      // full blocks, not ArchitectureCraft round pillars
     let count = 0;
     for (const st of storeys) {
       if (!st.k) continue;

@@ -268,6 +268,7 @@ for (const style of ['cross', 'ring']) {
       }
     }
     assert.ok(over > 0 && m.supports > 0, 'some overhang and pillars');
+    assert.ok(!m.pal.some(p => p && p.shape === SHAPE.pillar), 'support pillars are full blocks, not round ArchitectureCraft pillars');
     // pillars reach the ground
     const sup = m.pal.findIndex(p => p && p.id === palette.support.id);
     for (let i = 0; i < W * L; i++) {
