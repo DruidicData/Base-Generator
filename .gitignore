@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+tex-real/
+cmds.txt
