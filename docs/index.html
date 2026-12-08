@@ -77,7 +77,8 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .sbtn:hover{border-color:var(--cy)}
 .sw{width:28px;height:28px;border-radius:4px;border:1px solid rgba(0,0,0,.25);position:relative}
 .sw.glow::after{content:"";position:absolute;inset:-3px;border-radius:6px;box-shadow:0 0 8px 2px var(--glow)}
-.sw.glass{background-image:linear-gradient(135deg,rgba(255,255,255,.55) 0 22%,transparent 22% 60%,rgba(255,255,255,.35) 60% 70%,transparent 70%)!important}
+.sw{image-rendering:pixelated}
+.sw.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.55) 0 22%,transparent 22% 60%,rgba(255,255,255,.35) 60% 70%,transparent 70%)}
 .sbtn b{display:block;font-size:13px;font-weight:600}
 .sbtn small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .presets{display:flex;gap:6px;flex-wrap:wrap}
@@ -285,6 +286,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
         <button class="ib" id="rotL" title="Rotate left" aria-label="Rotate left">⟲</button>
         <button class="ib" id="rotR" title="Rotate right" aria-label="Rotate right">⟳</button>
         <label class="chk">Cut at <input type="range" id="cut" min="1" max="20"> <span id="cutV"></span></label>
+        <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex" checked>Textures</label>
         <button class="ib" id="zOut" aria-label="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in">+</button>
       </div>
       <div class="vtools" id="toolsPlan" hidden>
@@ -292,6 +294,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
         <input type="range" id="lv" min="0" max="16" aria-label="Layer">
         <button class="ib" id="lvUp" aria-label="Layer up">+</button>
         <div class="lv" id="lvName"></div>
+        <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex2" checked>Textures</label>
         <label class="chk"><input type="checkbox" id="showLight">Dark spots</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked>Room names</label>
       </div>
@@ -330,8 +333,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=1ef86b5346","./js/build.js":"./js/build.js?v=ae4c1c86ee","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=4be9db0283","./js/render.js":"./js/render.js?v=c39b31c9c6","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
-<script type="module" src="js/app.js?v=1ef86b5346"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=89f8a96062","./js/build.js":"./js/build.js?v=8b56e27e5a","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=4be9db0283","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
+<script type="module" src="js/app.js?v=89f8a96062"></script>
 <!-- /modules -->
 </body>
 </html>

@@ -3,8 +3,10 @@
     python tools/build_catalog.py MODS_DIR CLIENT_JAR [out.json]
 
 MODS_DIR is a GTNH 2.9.2 mods folder and CLIENT_JAR the Minecraft 1.7.10 client jar (for vanilla
-textures). Only names, ids, metas and one average colour per block are written: no textures are
-copied, so the output can be published.
+textures). Writes names, ids, metas and one average colour per block, and the texture each colour
+came from into a 16 x 16-per-block atlas (docs/textures.png) for the 3D preview. The textures belong
+to Mojang and the mod authors: the jar each one came from is recorded, and the credits list in
+README.md (between the texture-credits markers) is rewritten from it.
 
 Sources, in order of quality:
   * curated vanilla / Et Futurum families (hand-listed metas and labels)
@@ -63,15 +65,42 @@ def avg_color(data):
     return '%02x%02x%02x' % tuple(sum(p[i] for p in px) // n for i in range(3))
 
 
+LAST = None          # (jar, path) of the texture the last colour was read from
+
+
+def tile(data):
+    """A texture as one 16 x 16 RGBA tile: the first frame of an animation, scaled with nearest pixels."""
+    im = Image.open(io.BytesIO(data)).convert('RGBA')
+    w, h = im.size
+    if h > w:
+        im = im.crop((0, 0, w, w))
+    return im.resize((16, 16), Image.NEAREST) if im.size != (16, 16) else im
+
+
 class Jar:
     def __init__(self, path):
+        self.path = path
         self.z = zipfile.ZipFile(path)
         self.names = self.z.namelist()
         self.set = set(self.names)
         self.tex = [n for n in self.names if '/textures/blocks/' in n and n.endswith('.png')]
 
     def color(self, path):
-        return avg_color(self.z.read(path)) if path in self.set else None
+        global LAST
+        c = avg_color(self.z.read(path)) if path in self.set else None
+        LAST = (self, path) if c else None
+        return c
+
+    def modinfo(self):
+        """name, url and authors from mcmod.info, where the jar has one"""
+        if 'mcmod.info' not in self.set:
+            return {}
+        try:
+            d = json.loads(self.z.read('mcmod.info').decode('utf-8', 'replace'), strict=False)
+        except Exception:
+            return {}
+        lst = d.get('modList', d) if isinstance(d, dict) else d
+        return lst[0] if lst else {}
 
     def lang(self):
         out = {}
@@ -143,11 +172,25 @@ def main(mods, client_jar, out_path):
         return next(j for n, j in jars.items() if n.lower().startswith(prefix.lower()))
 
     rows, seen = [], set()
+    tiles, tile_of, tex_jar = [], {}, []          # atlas tiles; (jar, path) -> tile index; jar of each tile
 
     def add(bid, meta, label, grp, color, flags=0, light=0):
+        global LAST
+        src, LAST = (LAST if color else None), None
         if bid not in regset or (bid, meta) in seen:
             return
         seen.add((bid, meta))
+        t = -1
+        if src:
+            key = (src[0].path, src[1])
+            if key not in tile_of:
+                try:
+                    tiles.append(tile(src[0].z.read(src[1])))
+                    tile_of[key] = len(tiles) - 1
+                    tex_jar.append(src[0])
+                except Exception:
+                    tile_of[key] = -1
+            t = tile_of[key]
         if not color:
             flags |= APPROX
             color = '8a8f94'
@@ -156,7 +199,7 @@ def main(mods, client_jar, out_path):
             grp = 'Light sources'
         if 'variant' in label and not flags & APPROX:
             label = f'{label} ({hue_name(color)})'
-        rows.append([bid, meta, label, G[grp], color, flags, light])
+        rows.append([bid, meta, label, G[grp], color, flags, light, t])
 
     # ---------- vanilla ----------
     vt = lambda n: van.color(f'assets/minecraft/textures/blocks/{n}.png')
@@ -358,11 +401,58 @@ def main(mods, client_jar, out_path):
     rows.sort(key=lambda r: (r[3], r[2].lower()))
     data = {'version': 'GTNH 2.9.2', 'groups': GROUPS,
             'flags': {'transparent': TRANSP, 'approx': APPROX, 'partial': PARTIAL, 'fakeglow': FAKEGLOW},
-            'fields': ['id', 'meta', 'label', 'group', 'color', 'flags', 'light'], 'blocks': rows}
+            'fields': ['id', 'meta', 'label', 'group', 'color', 'flags', 'light', 'tile'], 'tiles': len(tiles), 'blocks': rows}
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     Path(out_path).write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False))
+    # the atlas: 64 tiles a row
+    cols = 64
+    atlas = Image.new('RGBA', (cols * 16, max(1, -(-len(tiles) // cols)) * 16))
+    for i, im in enumerate(tiles):
+        atlas.paste(im, ((i % cols) * 16, (i // cols) * 16))
+    atlas.save(Path(out_path).parent / 'textures.png', optimize=True)
+    write_credits(tex_jar, van)
     from collections import Counter
-    print(len(rows), 'entries;', dict(Counter(GROUPS[r[3]] for r in rows)), '; approx colour:', sum(1 for r in rows if r[5] & APPROX))
+    print(len(tiles), 'textures;', len(rows), 'entries;', dict(Counter(GROUPS[r[3]] for r in rows)), '; approx colour:', sum(1 for r in rows if r[5] & APPROX))
+
+
+# where each mod's source lives, for mods whose mcmod.info gives no link (or an old one)
+SOURCE = {
+    'chisel': 'https://github.com/GTNewHorizons/Chisel',
+    'etfuturum': 'https://github.com/Roadhog360/Et-Futurum-Requiem',
+    'ztones': 'https://github.com/GTNewHorizons/Ztones',
+    'gregtech': 'https://github.com/GTNewHorizons/GT5-Unofficial',
+    'extrautilities': 'https://github.com/GTNewHorizons/ExtraUtilities',
+    'appliedenergistics2': 'https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial',
+}
+
+
+def write_credits(tex_jar, van):
+    """Rewrite the texture credits in README.md: one line per mod (or Minecraft) whose textures are in the atlas."""
+    from collections import Counter
+    count = Counter(id(j) for j in tex_jar)
+    jars = {id(j): j for j in tex_jar}
+    lines = []
+    for k, n in sorted(count.items(), key=lambda kv: -kv[1]):
+        j = jars[k]
+        if j is van:
+            lines.append(f'- **Minecraft** by Mojang Studios ({n} textures): [minecraft.net](https://www.minecraft.net/), used under the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [usage guidelines](https://www.minecraft.net/en-us/usage-guidelines)')
+            continue
+        info = j.modinfo()
+        name = info.get('name') or Path(j.path).stem
+        authors = ', '.join(a for a in (info.get('authorList') or info.get('authors') or []) if a)
+        jn = Path(j.path).name.lower()
+        url = next((u for pre, u in SOURCE.items() if jn.startswith(pre)), None) or info.get('url') or ''
+        if url and not url.startswith('http'):
+            url = 'https://' + url
+        link = f'[{url.split("//", 1)[-1].rstrip("/")}]({url})' if url else f'`{Path(j.path).name}`'
+        lines.append(f'- **{name}**{f" by {authors}" if authors else ""} ({n} texture{"s" if n != 1 else ""}): {link}')
+    readme = ROOT / 'README.md'
+    text = readme.read_text()
+    a, b = '<!-- texture-credits -->', '<!-- /texture-credits -->'
+    if a in text and b in text:
+        text = text[:text.index(a) + len(a)] + '\n' + '\n'.join(lines) + '\n' + text[text.index(b):]
+        readme.write_text(text)
+    print('\n'.join(lines))
 
 
 if __name__ == '__main__':

@@ -141,7 +141,8 @@ The slope directions come from ArchitectureCraft's own rotation tables and model
 | `docs/js/check.js` | Usability check for a built base, used by Randomize and the tests |
 | `docs/js/app.js` | Controls, block picker, palettes, randomizer, saving and sharing |
 | `docs/blocks.json` | Block list for the picker. It is generated, so don't edit it by hand. |
-| `tools/build_catalog.py` | Builds `docs/blocks.json` from the pack's mod jars |
+| `docs/textures.png` | One 16×16 texture per block for the preview (generated; the textures belong to Mojang and the mod authors, see [Textures](#textures)) |
+| `tools/build_catalog.py` | Builds `docs/blocks.json`, `docs/textures.png` and the texture credits from the pack's mod jars |
 | `data/gtnh-2.9.2-blocks.txt` | Every block id registered on a GTNH 2.9.2 server |
 | `tests/` | Tests for the generator, lighting and export |
 
@@ -195,9 +196,88 @@ pip install -r requirements.txt
 python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-client.jar
 ```
 
-The script writes names, ids and one average texture colour per block. It copies no textures, so the output is safe to publish. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.
+The script writes names, ids and one average texture colour per block, copies the texture each colour came from into `docs/textures.png`, and rewrites the credits list under [Textures](#textures) from the jars those textures came from. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.
 
 ## Credits
 
 ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](https://github.com/GTNewHorizons/ArchitectureCraft) by gcewing (MIT licence, © 2016 gcewing). The licence text is in `docs/js/acmodels.js`.
+
+### Textures
+
+**We don't own the block textures.** The 3D preview, layer view and block picker show textures taken from the GTNH 2.9.2 pack (`docs/textures.png`). They belong to Mojang Studios and to the authors of each mod below, and are used here only to show blocks as they look in game. All credit goes to them; follow each link for the source. If you are an author and want your textures removed, please open an issue.
+
+<!-- texture-credits -->
+- **Chisel** by tterrag, Drullkus, minecreatr (1180 textures): [github.com/GTNewHorizons/Chisel](https://github.com/GTNewHorizons/Chisel)
+- **Ztones** by riciJak (551 textures): [github.com/GTNewHorizons/Ztones](https://github.com/GTNewHorizons/Ztones)
+- **GregTech** by Gregorius Techneticies, Blood Asp (266 textures): [github.com/GTNewHorizons/GT5-Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)
+- **Minecraft** by Mojang Studios (83 textures): [minecraft.net](https://www.minecraft.net/), used under the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [usage guidelines](https://www.minecraft.net/en-us/usage-guidelines)
+- **Et Futurum Requiem** by ganymedes01, Roadhog360, embeddedt, jss2a98aj, makamys, KryptonCaptain (72 textures): [github.com/Roadhog360/Et-Futurum-Requiem](https://github.com/Roadhog360/Et-Futurum-Requiem)
+- **Botania** by Vazkii (68 textures): [www.botaniamod.net](http://www.botaniamod.net)
+- **Witchery** by Emoniph (51 textures): [sites.google.com/site/witcherymod](http://sites.google.com/site/witcherymod/)
+- **GalaxySpace** by BlesseNtumble, glowredman (43 textures): [www.minecraftforum.net/forums/mapping-and-modding-java-edition/minecraft-mods/2412548-1-12-2-1-7-10-galaxy-space-addon-for-galacticraft](https://www.minecraftforum.net/forums/mapping-and-modding-java-edition/minecraft-mods/2412548-1-12-2-1-7-10-galaxy-space-addon-for-galacticraft)
+- **Malisis' Doors** by Ordinastie (41 textures): [github.com/Ordinastie/MalisisDoors](https://github.com/Ordinastie/MalisisDoors)
+- **Pam's HarvestCraft** by Pamela Collins (35 textures): [minecraft.curseforge.com/members/MatrexsVigil/projects](http://minecraft.curseforge.com/members/MatrexsVigil/projects)
+- **Extra Utilities** by RWTema (33 textures): [github.com/GTNewHorizons/ExtraUtilities](https://github.com/GTNewHorizons/ExtraUtilities)
+- **OpenBlocks** by Mikee, NeverCast, boq, Lyqyd (32 textures): [openmods.info](http://openmods.info/)
+- **Open Modular Turrets** by Poenjabiesous, UntouchedWagons, Keridos (31 textures): `OpenModularTurrets-2.4.8.jar`
+- **Biomes O' Plenty** by Adubbz, Amnet, Forstride, ted80 (27 textures): [www.minecraftforum.net/topic/1495041-](https://www.minecraftforum.net/topic/1495041-)
+- **Hardcore Ender Expansion** by Programmed by chylex | https://hee.chylex.com/authors (27 textures): [hee.chylex.com](https://hee.chylex.com)
+- **Ender IO** by CrazyPants, tterrag (26 textures): [enderio.com](http://enderio.com)
+- **OpenComputers** by Florian 'Sangar' Nuecke, Johannes 'Lord Joda' Lohrer, Everyone who contributed to the mod on Github - thank you! (23 textures): [oc.cil.li](https://oc.cil.li/)
+- **The Twilight Forest** by Benimatic (Ben Mazur) (22 textures): [www.minecraftforum.net/topic/561673-](http://www.minecraftforum.net/topic/561673-)
+- **Natura** by mDiyo, Slime Knights (20 textures): [www.minecraftforum.net/topic/1753754-natura](https://www.minecraftforum.net/topic/1753754-natura/)
+- **Galacticraft Core** by micdoodle8, radfast, fishtaco, SinTh0r4s, GTNH-Team (17 textures): [github.com/GTNewHorizons/Galacticraft](https://github.com/GTNewHorizons/Galacticraft)
+- **Cooking For Blockheads** by BlayTheNinth, ZeroTheShinigami, GTNH Team (17 textures): [github.com/GTNewHorizons/CookingForBlockheads](https://github.com/GTNewHorizons/CookingForBlockheads)
+- **Blood Arsenal** by Arcratus (16 textures): [github.com/GTNewHorizons/BloodArsenal](https://github.com/GTNewHorizons/BloodArsenal)
+- **Draconic Evolution** by brandon3055 (16 textures): [www.brandon3055.com](http://www.brandon3055.com/)
+- **RandomThings** by Lumien (15 textures): [minecraft.curseforge.com/mc-mods/59816-random-things](http://minecraft.curseforge.com/mc-mods/59816-random-things)
+- **Thaumcraft** by Azanor (15 textures): [www.minecraftforum.net/topic/2011841-thaumcraft](http://www.minecraftforum.net/topic/2011841-thaumcraft)
+- **Forestry** by SirSengir (13 textures): [forestry.sengir.net](http://forestry.sengir.net/)
+- **Railcraft** by CovertJaguar (12 textures): [railcraft.info](http://railcraft.info/)
+- **Fether** by glowredman (12 textures): [github.com/GTNewHorizons/Nood](https://github.com/GTNewHorizons/Nood)
+- **AE2 Fluid Crafting** by GlodBlock (11 textures): [github.com/GlodBlock/AE2FluidCraft-Rework](https://github.com/GlodBlock/AE2FluidCraft-Rework)
+- **Thaumic Bases** by Modbder, KryptonCaptain (11 textures): `Thaumic-Based-1.9.22.jar`
+- **Computronics** by asiekierka, Techokami, Vexatos (10 textures): `Computronics-1.9.13-GTNH.jar`
+- **Binnie Core** by Binnie (9 textures): [minecraft.curseforge.com/mc-mods/223525-binnies-mods](http://minecraft.curseforge.com/mc-mods/223525-binnies-mods)
+- **Tinkers Defense** by Sir Lance (9 textures): `tinkersdefense-1.3.5.jar`
+- **SG Craft** by Greg Ewing (8 textures): [www.cosc.canterbury.ac.nz/greg.ewing/minecraft/mods/SGCraft](http://www.cosc.canterbury.ac.nz/greg.ewing/minecraft/mods/SGCraft/)
+- **Steve's Carts 2** by Vswe (6 textures): `StevesCarts-2.3.15.jar`
+- **OpenSecurity** by Michiyo (6 textures): `opensecurity-1.2.2-GTNH.jar`
+- **Applied Energistics 2** by AlgorithmX2 (5 textures): [github.com/GTNewHorizons/Applied-Energistics-2-Unofficial](https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial)
+- **Avaritia** by SpitefulFox, TTFTCUTS (5 textures): `Avaritia-1.100.jar`
+- **Flood Lights** by Keridos (5 textures): [github.com/SinTh0r4s/MyMod](https://github.com/SinTh0r4s/MyMod)
+- **Storage Drawers** by jaquadro (5 textures): [www.jaquadro.com](http://www.jaquadro.com/)
+- **Thaumic Exploration** by Flaxbeard, GTNH Team, KryptonCaptain (5 textures): [github.com/KryptonCaptain/Thaumic_Exploration](https://github.com/KryptonCaptain/Thaumic_Exploration)
+- **ThaumicHorizons** by Kentington (5 textures): `ThaumicHorizons-1.8.28.jar`
+- **Forbidden Magic** by SpitefulFox (4 textures): [www.minecraftforum.net/topic/2305054-](http://www.minecraftforum.net/topic/2305054-/)
+- **Electro-Magic Tools** by fewizz, TheSilentium, The GTNH Team, bartimaeusnek (3 textures): [www.minecraftforum.net/topic/2196652-](http://www.minecraftforum.net/topic/2196652-)
+- **Magic Bees** by MysteriousAges (3 textures): [bit.ly/XFDvLY](http://bit.ly/XFDvLY)
+- **Village Names** by AstroTibs (3 textures): [modrinth.com/mod/village-names](https://modrinth.com/mod/village-names)
+- **LootGames** by Namikon, TimeConqueror (3 textures): `lootgames-2.2.14.jar`
+- **Thaumic Insurgence** by Alastor (3 textures): [github.com/GTNewHorizons/thaumicinsurgence](https://github.com/GTNewHorizons/thaumicinsurgence)
+- **Steve's Addons** by hilburn (2 textures): [github.com/hilburn/StevesAddons](https://github.com/hilburn/StevesAddons)
+- **Tinkers Mechworks** by mDiyo, fuj1n, ProgWML6, Sunstrike, Pillbox (2 textures): `TMechworks-0.4.2.jar`
+- **Thaumic Machina** by jcm2606, HuggableCreep (2 textures): `ThaumicMachina-0.2.6-GTNH.jar`
+- **Adventure Backpack** by Darkona, runescapejon, Ugachaga (2 textures): [github.com/runescapejon/AdventureBackpack2/releases](https://github.com/runescapejon/AdventureBackpack2/releases)
+- **BetterQuesting** by Funwayguy (2 textures): `BetterQuesting-3.8.94-GTNH.jar`
+- **Crops NH** by C0bra5, GTNH Team (2 textures): [github.com/GTNewHorizons/CropsNH](https://github.com/GTNewHorizons/CropsNH)
+- **OpenPrinter** by Michiyo (2 textures): `openprinter-0.3.1-GTNH.jar`
+- **AFSU Mod** by xbony2 (1 texture): [github.com/GTNewHorizons/AFSU](https://github.com/GTNewHorizons/AFSU)
+- **ArchitectureCraft** by Greg Ewing (1 texture): [www.cosc.canterbury.ac.nz/greg.ewing/minecraft/mods/ArchitectureCraft](http://www.cosc.canterbury.ac.nz/greg.ewing/minecraft/mods/ArchitectureCraft/)
+- **Automagy** by Tuhljin (programming, art), Draanor (art) (1 texture): `Automagy-0.29.8-GTNH.jar`
+- **BuildCraft** by SpaceToad, BuildCraft Team (1 texture): [www.mod-buildcraft.com](http://www.mod-buildcraft.com/)
+- **Carpenter's Blocks** by Mineshopper (1 texture): [www.carpentersblocks.com](https://www.carpentersblocks.com/)
+- **JABBA** by ProfMobius, Taelnia (1 texture): [mobiusstrip.eu/wiki/Jabba](http://mobiusstrip.eu/wiki/Jabba)
+- **ForgeRelocation** by MrTJP (1 texture): `ForgeRelocation-0.3.8.jar`
+- **Translocator** by ChickenBones (1 texture): [www.minecraftforum.net/topic/909223](http://www.minecraftforum.net/topic/909223)
+- **Alchemical Grate** by TechnicianLP (1 texture): `alchgrate-1.3.2-GTNH.jar`
+- **Amazing Trophies** by glowredman (1 texture): `amazingtrophies-1.4.10.jar`
+- **Avaritiaddons** by WanionCane (1 texture): [minecraft.curseforge.com/projects/avaritiaddons](http://minecraft.curseforge.com/projects/avaritiaddons)
+- **Catwalks Mod** by TheCodeWarrior (1 texture): `catwalks-2.4.2-GTNH.jar`
+- **LittleTiles** (1 texture): `littletiles-1.6.67.jar`
+- **BugTorch** by jss2a98aj (1 texture): [github.com/jss2a98aj/BugTorch](https://github.com/jss2a98aj/BugTorch)
+- **NotEnoughEnergistics** by vfyjxf (1 texture): `NotEnoughEnergistics-1.8.0.jar`
+- **Sleeping Bag** by npo6ka (1 texture): [github.com/GTNewHorizons/SleepingBags](https://github.com/GTNewHorizons/SleepingBags)
+- **StructureLib** by glee8e (1 texture): `structurelib-1.4.47.jar`
+<!-- /texture-credits -->
 

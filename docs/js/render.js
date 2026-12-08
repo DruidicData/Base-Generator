@@ -7,6 +7,33 @@ export const shade = (rgb, k) => `rgb(${Math.round(rgb[0] * k)},${Math.round(rgb
 
 export function palRGB(pal) { return pal.map(p => p ? hexRGB(p.color || '8a8f94') : null); }
 
+// ---------------------------------------------------------------- block textures
+// One 16 x 16 tile per block in textures.png (64 a row); a palette entry's `tile` is its index, -1 for none.
+// The textures belong to Mojang and the mod authors: see README.md.
+const ATLAS = { img: null, px: null, cols: 64, on: true };
+export function loadAtlas(url) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0);
+      ATLAS.img = c; ATLAS.px = x.getImageData(0, 0, c.width, c.height).data; ATLAS.w = c.width;
+      res(true);
+    };
+    img.onerror = () => res(false);
+    img.src = url;
+  });
+}
+export function useTextures(on) { ATLAS.on = !!on; }
+const texOf = p => ATLAS.on && ATLAS.img && p && p.tile >= 0 ? p.tile : -1;
+// the RGBA of pixel (u, v) of a tile, u and v in 0..15
+const texel = (t, u, v) => {
+  const o = (((t / ATLAS.cols | 0) * 16 + v) * ATLAS.w + (t % ATLAS.cols) * 16 + u) * 4;
+  return [ATLAS.px[o], ATLAS.px[o + 1], ATLAS.px[o + 2], ATLAS.px[o + 3]];
+};
+
 // ---------------------------------------------------------------- layer view
 
 export function drawLayer(cv, model, y, opt = {}) {
@@ -20,10 +47,16 @@ export function drawLayer(cv, model, y, opt = {}) {
   const img = ctx.createImageData(W * cell, L * cell);
   const d = img.data;
   const bg = opt.bg || [22, 48, 47];
-  const put = (x, z, c, a = 1) => {
+  const tex = cell >= 6 ? pal.map(texOf) : pal.map(() => -1);   // textures once a block is big enough to show one
+  const put = (x, z, c, a = 1, t = -1) => {
     for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
       const o = ((z * cell + py) * W * cell + x * cell + px) * 4;
-      d[o] = d[o] * (1 - a) + c[0] * a; d[o + 1] = d[o + 1] * (1 - a) + c[1] * a; d[o + 2] = d[o + 2] * (1 - a) + c[2] * a; d[o + 3] = 255;
+      let cc = c, aa = a;
+      if (t >= 0) {
+        const q = texel(t, px * 16 / cell | 0, py * 16 / cell | 0);
+        if (q[3] > 0) { cc = q; aa = a * (q[3] / 255); } else aa = a * 0.15;
+      }
+      d[o] = d[o] * (1 - aa) + cc[0] * aa; d[o + 1] = d[o + 1] * (1 - aa) + cc[1] * aa; d[o + 2] = d[o + 2] * (1 - aa) + cc[2] * aa; d[o + 3] = 255;
     }
   };
   for (let i = 0; i < d.length; i += 4) { d[i] = bg[0]; d[i + 1] = bg[1]; d[i + 2] = bg[2]; d[i + 3] = 255; }
@@ -37,13 +70,14 @@ export function drawLayer(cv, model, y, opt = {}) {
         for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
           const solid = solidAt(p, (px + 0.5) / cell - 0.5, 0, (py + 0.5) / cell - 0.5);
           const o = ((z * cell + py) * W * cell + x * cell + px) * 4;
-          const cc = solid ? rgb[v] : vb ? [bg[0] * 0.72 + rgb[vb][0] * 0.28, bg[1] * 0.72 + rgb[vb][1] * 0.28, bg[2] * 0.72 + rgb[vb][2] * 0.28] : bg;
+          const tq = solid && tex[v] >= 0 ? texel(tex[v], px * 16 / cell | 0, py * 16 / cell | 0) : null;
+          const cc = solid ? (tq && tq[3] ? tq : rgb[v]) : vb ? [bg[0] * 0.72 + rgb[vb][0] * 0.28, bg[1] * 0.72 + rgb[vb][1] * 0.28, bg[2] * 0.72 + rgb[vb][2] * 0.28] : bg;
           d[o] = cc[0]; d[o + 1] = cc[1]; d[o + 2] = cc[2]; d[o + 3] = 255;
         }
         continue;
       }
-      put(x, z, rgb[v], 1);
-      if (p.flags & 1 && p.shape == null) put(x, z, [255, 255, 255], 0.25);
+      put(x, z, rgb[v], 1, tex[v]);
+      if (p.flags & 1 && p.shape == null && tex[v] < 0) put(x, z, [255, 255, 255], 0.25);
       if (cell >= 6) {                                   // tile edge for readability
         const e = [0, 0, 0];
         for (let k = 0; k < cell; k++) {
@@ -55,7 +89,7 @@ export function drawLayer(cv, model, y, opt = {}) {
       }
     } else if (y > 0) {
       const vb = vox[x + W * (z + L * (y - 1))];
-      if (vb) put(x, z, rgb[vb], 0.28);
+      if (vb) put(x, z, rgb[vb], 0.28, tex[vb]);
       if (opt.light && model.light && vb && !(pal[vb].flags & 1)) {
         const lv = model.light[x + W * (z + L * y)];
         if (lv <= 7) put(x, z, [235, 55, 55], 0.85);
@@ -99,6 +133,42 @@ for (const [id, m] of Object.entries(MODELS)) {
   CENTRE[id] = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length);
 }
 const sub3 = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+// a sprite: the faces of one palette entry drawn once at this zoom, every block of it is then one drawImage.
+// polys: [{pts: screen points relative to the block's P(0,0,0), uv: [[u,v]...] in 0..16, k: shade}]
+function sprite(t, polys, alpha) {
+  const all = polys.flatMap(f => f.pts);
+  const x0 = Math.floor(Math.min(...all.map(q => q[0]))), y0 = Math.floor(Math.min(...all.map(q => q[1])));
+  const x1 = Math.ceil(Math.max(...all.map(q => q[0]))), y1 = Math.ceil(Math.max(...all.map(q => q[1])));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, x1 - x0); cv.height = Math.max(1, y1 - y0);
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(-x0, -y0);
+  for (const f of polys) {
+    const path = () => { ctx.beginPath(); f.pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
+    ctx.save();
+    path(); ctx.clip();
+    // the affine map from texture (u, v) to screen through the face's first three corners
+    const [A, B, C] = [0, 1, 2].map(i => f.uv[i]), [a, b, c] = [0, 1, 2].map(i => f.pts[i]);
+    const det = (B[0] - A[0]) * (C[1] - A[1]) - (C[0] - A[0]) * (B[1] - A[1]);
+    if (Math.abs(det) > 1e-6) {
+      const m = i => {           // screen axis i as p = A' + du * U + dv * V
+        const U = ((b[i] - a[i]) * (C[1] - A[1]) - (c[i] - a[i]) * (B[1] - A[1])) / det;
+        const V = ((c[i] - a[i]) * (B[0] - A[0]) - (b[i] - a[i]) * (C[0] - A[0])) / det;
+        return [U, V, a[i] - U * A[0] - V * A[1]];
+      };
+      const mx = m(0), my = m(1);
+      ctx.transform(mx[0], my[0], mx[1], my[1], mx[2], my[2]);
+      ctx.drawImage(ATLAS.img, (t % ATLAS.cols) * 16, (t / ATLAS.cols | 0) * 16, 16, 16, 0, 0, 16, 16);
+      ctx.setTransform(1, 0, 0, 1, -x0, -y0);
+    }
+    if (f.k < 1) { path(); ctx.fillStyle = `rgba(0,0,0,${(1 - f.k).toFixed(3)})`; ctx.globalCompositeOperation = 'source-atop'; ctx.fill(); }
+    else if (f.k > 1) { path(); ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, (f.k - 1) * 1.5).toFixed(3)})`; ctx.globalCompositeOperation = 'source-atop'; ctx.fill(); }
+    ctx.restore();
+  }
+  return { cv, x0, y0, alpha };
+}
+
 const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
 
@@ -155,6 +225,48 @@ export function drawIso(cv, model, opt = {}) {
   const open = v => !v || transp[v] || shapedV[v];
   const facesOf = pal.map(p => p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1];
+  // textured sprites, once a block face is big enough (a >= 3) to show its texture
+  const tex = a >= 3 ? pal.map(texOf) : pal.map(() => -1);
+  // block corners relative to the block's P(0,0,0); with an odd zoom half the blocks sit half a pixel down,
+  // so each sprite comes in two versions (fy 0 or 0.5) and is always drawn at a whole pixel
+  let fy = 0;
+  const R = (x, z, y) => [(x - z) * a, (x + z) * a / 2 - y * b + fy];
+  const sprites = new Map();
+  const cubeSprite = (v, mask) => {
+    const k = (v * 8 + mask) * 2 + (fy ? 1 : 0);
+    if (!sprites.has(k)) {
+      const br = bright[v], polys = [];
+      const uv = [[0, 0], [16, 0], [16, 16], [0, 16]];
+      if (mask & 1) polys.push({ pts: [R(0, 0, 1), R(1, 0, 1), R(1, 1, 1), R(0, 1, 1)], uv, k: br ? 1.1 : 1 });
+      if (mask & 2) polys.push({ pts: [R(1, 0, 1), R(1, 1, 1), R(1, 1, 0), R(1, 0, 0)], uv, k: br ? 1 : 0.78 });
+      if (mask & 4) polys.push({ pts: [R(0, 1, 1), R(1, 1, 1), R(1, 1, 0), R(0, 1, 0)], uv, k: br ? 0.95 : 0.62 });
+      sprites.set(k, sprite(tex[v], polys, transp[v] ? 0.75 : 1));
+    }
+    return sprites.get(k);
+  };
+  const shapeSprite = v => {
+    const k = -(v * 2 + (fy ? 1 : 0)) - 1;
+    if (!sprites.has(k)) {
+      const br = bright[v], polys = [];
+      for (const f of facesOf[v]) {
+        if (dot3(f.n, EYE) <= 0.01) continue;
+        const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
+        const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
+        const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk });
+      }
+      sprites.set(k, polys.length ? sprite(tex[v], polys, 1) : null);
+    }
+    return sprites.get(k);
+  };
+  const blit = (make, x, z, y) => {
+    const o = P(x, z, y);
+    fy = o[1] - Math.floor(o[1]);
+    const sp = make();
+    if (!sp) return;
+    ctx.globalAlpha = sp.alpha;
+    ctx.drawImage(sp.cv, Math.round(o[0]) + sp.x0, Math.floor(o[1]) + sp.y0);
+  };
   if (opt.ground) {
     ctx.fillStyle = opt.ground;
     const g = Math.min(opt.groundY | 0, cut);       // ground level: the main floor, above any basement
@@ -168,6 +280,10 @@ export function drawIso(cv, model, opt = {}) {
         const z = s - x;
         const v = get(x, z, y);
         if (!v) continue;
+        if (facesOf[v] && tex[v] >= 0) {
+          blit(() => shapeSprite(v), x, z, y);
+          continue;
+        }
         if (facesOf[v]) {
           const c = rgb[v], br = bright[v];
           ctx.globalAlpha = 1;
@@ -185,6 +301,7 @@ export function drawIso(cv, model, opt = {}) {
         const right = open(get(x + 1, z, y)) && get(x + 1, z, y) !== v;
         const left = open(get(x, z + 1, y)) && get(x, z + 1, y) !== v;
         if (!top && !right && !left) continue;
+        if (tex[v] >= 0) { blit(() => cubeSprite(v, (top ? 1 : 0) | (right ? 2 : 0) | (left ? 4 : 0)), x, z, y); continue; }
         const c = rgb[v], tr = transp[v], br = bright[v];
         ctx.globalAlpha = tr ? 0.38 : 1;
         if (top) {

@@ -3,7 +3,7 @@ import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
-import { drawLayer, drawIso } from './render.js';
+import { drawLayer, drawIso, loadAtlas, useTextures } from './render.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
 
 const $ = id => document.getElementById(id);
@@ -15,7 +15,7 @@ const key = (id, meta) => `${id}|${meta | 0}`;
 async function loadCatalog() {
   const d = await (await fetch('blocks.json')).json();
   CAT = d;
-  CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6],
+  CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
     q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
 }
@@ -23,7 +23,7 @@ async function loadCatalog() {
 function info(r) {
   if (!r) return null;
   const c = BYKEY.get(key(r.id, r.meta)) || BYKEY.get(key(r.id, 0));
-  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0 };
+  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0, tile: -1 };
   if (c && c.meta !== (r.meta | 0)) base.label = `${c.label} (meta ${r.meta | 0})`;
   base.glow = !!r.glow;
   if (r.glow) base.label = `Glowing ${base.label}`;
@@ -91,7 +91,7 @@ const DEFAULT = () => ({
 
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
-const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true };
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, tex: localStorage.getItem('gtnh-tex') !== '0' };
 
 // ---------------------------------------------------------------- persistence
 const b64u = {
@@ -375,8 +375,17 @@ function swatch(r, cls = 'sw') {
   const i = info(r);
   const d = document.createElement('span');
   d.className = cls + (i && i.glow ? ' glow' : '') + (i && i.flags & 1 ? ' glass' : '');
-  d.style.background = `#${i ? i.color : '000'}`;
+  paint(d, i);
   return d;
+}
+// a swatch's look: the block's texture over its average colour
+function paint(el, r) {
+  el.style.background = `#${r ? r.color : '000'}`;
+  if (!r || !(r.tile >= 0)) return;
+  const rows = Math.ceil((CAT.tiles || 1) / 64);
+  el.style.backgroundImage = 'url(textures.png)';
+  el.style.backgroundSize = `6400% ${rows * 100}%`;
+  el.style.backgroundPosition = `${(r.tile % 64) / 63 * 100}% ${rows > 1 ? Math.floor(r.tile / 64) / (rows - 1) * 100 : 0}%`;
 }
 
 function renderRoles() {
@@ -526,7 +535,7 @@ function listPicker() {
     const sel = pick.current && pick.current.id === r.id && (pick.current.meta | 0) === r.meta;
     b.setAttribute('aria-selected', String(!!sel));
     const sw = document.createElement('span');
-    sw.className = 'sw' + (r.flags & 1 ? ' glass' : ''); sw.style.background = '#' + r.color;
+    sw.className = 'sw' + (r.flags & 1 ? ' glass' : ''); paint(sw, r);
     const t = document.createElement('span');
     t.innerHTML = '<b></b><small></small>';
     t.querySelector('b').textContent = r.label;
@@ -714,6 +723,11 @@ function bindView() {
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));
   $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
   $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
+  for (const id of ['showTex', 'showTex2']) $(id).addEventListener('change', () => {
+    view.tex = $(id).checked; $('showTex').checked = $('showTex2').checked = view.tex;
+    try { localStorage.setItem('gtnh-tex', view.tex ? '1' : '0'); } catch (e) { /* ignore */ }
+    useTextures(view.tex); drawView();
+  });
   const plan = $('plan');
   const readAt = e => {
     if (!MODEL) return;
@@ -805,5 +819,8 @@ function bindExport() {
   if (!loaded) adopt({});
   bindControls(); bindPicker(); bindView(); bindExport();
   syncControls();
+  $('showTex').checked = $('showTex2').checked = view.tex;
+  useTextures(view.tex);
   run();
+  if (await loadAtlas('textures.png')) drawView();      // the textures arrive after the first, plain-colour draw
 })();

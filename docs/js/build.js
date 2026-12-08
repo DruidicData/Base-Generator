@@ -66,7 +66,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}`;
     if (!palKey.has(k)) {
       palKey.set(k, pal.length);
-      const p = { id: r.id, meta: r.meta | 0, glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0 };
+      const p = { id: r.id, meta: r.meta | 0, glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1 };
       if (shape != null) {
         // shapes are not full blocks: light passes them (transparent) and they are partial
         Object.assign(p, { shape, side: sh.side, turn: sh.turn, flags: (p.flags | 1 | 4) & ~2, fixed: true,
