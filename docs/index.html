@@ -184,6 +184,9 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="fld"><span>Footprint width (X)</span><div class="rng"><input type="range" id="widthR" min="32" max="192" step="1"><input class="num" id="width" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
+      <label class="fld"><span>Room shape</span><select id="roomShape"><option value="rect">Rectangular</option><option value="round">Circular</option><option value="mixed">Mix of circular and rectangular</option><option value="hub">Circular core only</option></select></label>
+      <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="flat">Flat</option></select></label>
+      <p class="hint" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof.</p>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="grp" id="pavF">
         <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
@@ -327,8 +330,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=acccc1d629","./js/build.js":"./js/build.js?v=068a3df307","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=689a8e0230","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=b68a79e3d9","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
-<script type="module" src="js/app.js?v=acccc1d629"></script>
+<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=3658636cbe","./js/build.js":"./js/build.js?v=d293e611c0","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=4be9db0283","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
+<script type="module" src="js/app.js?v=3658636cbe"></script>
 <!-- /modules -->
 </body>
 </html>

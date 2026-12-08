@@ -1,5 +1,5 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, segDist } from './layout.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerOutUp, cornerInUp, cornerInDown } from './shapes.js';
 
 export const ROLES = [
@@ -48,7 +48,11 @@ export function build(layIn, cfg, palette, roomAccent) {
   // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
   const storeys = [];
   for (let k = 0, y = F; k < N; k++, y += lowH + 1) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
-  const H = storeys[N - 1].y + maxTop + 3;
+  // domes over round rooms rise above the roof: room for the tallest
+  const domes = cfg.roundRoof === 'dome';
+  const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
+  const maxRise = domes ? Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.round && s.area > 0).map(domeRise))) : 0;
+  const H = storeys[N - 1].y + maxTop + 3 + maxRise;
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -190,6 +194,33 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       return [...out];
     };
+    // round rooms with nothing built above them get a dome instead of a flat ceiling
+    const domeTop = new Int16Array(W * L).fill(-1), domeOf = new Int16Array(W * L).fill(-1), domed = new Set();
+    if (domes) for (const sp of spaces) {
+      if (!sp.round || !sp.area) continue;
+      const cells = [];
+      for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
+      if (up && cells.some(i => isB(up.type[i]) || up.type[i] === VOID)) continue;
+      const R = sp.round.r + 0.5, rise = domeRise(sp);
+      for (const i of cells) {
+        const d = segDist(i % W + 0.5, ((i / W) | 0) + 0.5, sp.round);
+        domeTop[i] = Math.max(1, Math.round(rise * Math.sqrt(Math.max(0, 1 - (d / R) ** 2))));
+        domeOf[i] = sp.id;
+      }
+      domed.add(sp.id);
+    }
+    // one column of a dome's shell: from the lowest neighbouring part of the dome (or the wall top) up to
+    // this column's top, so the shell has no gaps; a glass oculus at the crown, lights on the grid
+    const dome = (x, z, h, s) => {
+      const i = at(x, z), top = domeTop[i];
+      let lo = top;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) lo = Math.min(lo, inb(x + dx, z + dz) && domeOf[at(x + dx, z + dz)] === s ? domeTop[at(x + dx, z + dz)] : 0);
+      const sp = spaces[s], crown = segDist(x + 0.5, z + 0.5, sp.round) < sp.round.r * 0.28;
+      for (let y = Math.max(0, lo); y <= top; y++) {
+        const v = y === top && crown ? ref(palette.glass) : y === top && cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
+        set(x, h + 1 + y, z, v);
+      }
+    };
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const t = Tk(x, z);
       if (t === OUT || t === COURT) continue;
@@ -206,6 +237,11 @@ export function build(layIn, cfg, palette, roomAccent) {
         const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => Tk(x + dx, z + dz) === WALL || Tk(x + dx, z + dz) === DOOR);
         if (sp.kind === 'corridor') {
           f = nearWall && cfg.corridorEdges !== 'none' ? role(cfg.corridorEdges === 'light' ? 'light' : 'accent', s) : role('aisle', s);
+        } else if (sp.round && (sp.kind === 'hub' || cfg.floorStyle === 'border')) {
+          // round rooms: rings instead of squares, a light at the centre of the core
+          const d = segDist(x + 0.5, z + 0.5, sp.round), r = sp.round.r;
+          if (sp.kind === 'hub') f = d < 1 ? role('light', s) : (Math.floor(d) % 4 === 0 ? role('accent', s) : role('floor', s));
+          else if (d >= r - 2 && d < r - 1) f = role('accent', s);
         } else if (sp.kind === 'hub') {
           const hx = (b.x0 + b.x1) / 2, hz = (b.z0 + b.z1) / 2;
           const d = Math.floor(Math.max(Math.abs(x - hx), Math.abs(z - hz)));
@@ -233,7 +269,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         // no ceiling under an atrium well: it stays open to the floors above
         // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
         const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
-        if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
+        if (domeOf[at(x, z)] >= 0) dome(x, z, h, s);
+        else if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
         continue;
       }
       // walls and doors
@@ -248,7 +285,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       wallTop[at(x, z)] = Y + h + 1;
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
       const open = st.top || !isB(up.type[at(x, z)]);
-      const roofEdge = cfg.parapet && open;
+      const roofEdge = cfg.parapet && open && !near.some(s => domed.has(s));
       // outside edges cut at 45°: the top block of an outside wall and the outside corners
       const cut = AC && cfg.roofSlope !== false ? outline(x, z) : null;
       const topCut = cut && open ? cut.top : null;
@@ -454,10 +491,12 @@ export function build(layIn, cfg, palette, roomAccent) {
       .sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
     for (const sp of order) {
       const b = sp.box;
-      for (const side of ['W', 'E', 'N', 'S']) {
+      // a round room has little straight wall: there the flight may also stand further in, clear of it
+      const insets = sp.round ? Array.from({ length: Math.max(1, Math.floor(sp.round.r) - 3) }, (_, k) => k) : [0];
+      for (const side of ['W', 'E', 'N', 'S']) for (const k of insets) {
         const ns = side === 'W' || side === 'E';
         const [ua, ub] = ns ? [b.z0, b.z1] : [b.x0, b.x1];
-        const map = (u, v) => side === 'W' ? [b.x0 + v, u] : side === 'E' ? [b.x1 - v, u] : side === 'N' ? [u, b.z0 + v] : [u, b.z1 - v];
+        const map = (u, v) => side === 'W' ? [b.x0 + v + k, u] : side === 'E' ? [b.x1 - v - k, u] : side === 'N' ? [u, b.z0 + v + k] : [u, b.z1 - v - k];
         // open floor of this room below, open floor (any room) above, not used by another flight
         const ok = (u, v) => {
           const [x, z] = map(u, v);
@@ -480,7 +519,7 @@ export function build(layIn, cfg, palette, roomAccent) {
             // a solid wall below along the flight, and no doorway opening onto it on either floor
             let bad = false;
             for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR || Up.T(x, z) === DOOR) bad = true; }
-            for (const u of run) { const [x, z] = map(u, -1); if (T(x, z) !== WALL) bad = true; }
+            for (const u of run) { const [x, z] = map(u, -1); if (T(x, z) !== WALL && !(sp.round && T(x, z) === FLOOR && SID(x, z) === sp.id)) bad = true; }
             // the opening upstairs: anything walkable beside it gets a railing, so no doorway may open there
             const hole = new Set(), flightCells = new Set();
             run.forEach((u, i) => [0, 1].forEach(v => { const c = at(...map(u, v)); flightCells.add(c); if (i) hole.add(c); }));

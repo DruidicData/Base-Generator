@@ -544,3 +544,75 @@ test('randomizer keeps locked settings, and fits the other picks around them', (
   for (let t = 0; t < 15 && !found; t++) found = !candidate({ ...base, ...randomSettings(rand, ['White lab'], { style: 'pavilion', width: 112, length: 96 }), origin: [0, 64, 0] }).list.length;
   assert.ok(found, 'usable base with locked footprint and style');
 });
+
+// ---------------------------------------------------------------- circular rooms
+for (const style of ['cross', 'ring', 'spine', 'grid', 'pavilion']) {
+  test(`circular rooms (${style}): round, reachable, domed where open above, and usable`, () => {
+    const S = { ...base, style, roomShape: 'round', roundRoof: 'dome', floors: 1, origin: [0, 64, 0] };
+    const { lays, m, list } = candidate(S);
+    const l = lays[0];
+    const round = l.spaces.filter(s => s.round && s.area > 0);
+    assert.ok(round.length >= 2, 'several rooms are round');
+    for (const s of round) {
+      // the box corners are no longer floor, the middle still is
+      const b = s.box, cell = (x, z) => l.type[x + z * l.W] === FLOOR && l.sid[x + z * l.W] === s.id;
+      assert.ok(!cell(b.x0, b.z0) && !cell(b.x1, b.z1), `${s.name}: corners cut`);
+      assert.ok(cell((b.x0 + b.x1) >> 1, (b.z0 + b.z1) >> 1), `${s.name}: middle is floor`);
+      assert.ok(usable(l, s), `${s.name}: usable`);
+    }
+    assert.deepEqual(list, [], list.join('; '));
+    // every floor cell of a domed room is roofed, and the dome rises above the walls
+    const top = m.storeys[0];
+    for (const s of round) {
+      let highest = 0;
+      for (let i = 0; i < l.sid.length; i++) {
+        if (l.sid[i] !== s.id || l.type[i] !== FLOOR) continue;
+        const x = i % m.W, z = (i / m.W) | 0;
+        let y = top.y + 2;
+        while (y < m.H && !m.vox[x + m.W * (z + m.L * y)]) y++;
+        assert.ok(y < m.H, `${s.name}: roofed at ${x},${z}`);
+        highest = Math.max(highest, y);
+      }
+      assert.ok(highest > top.y + S.roomH + 2, `${s.name}: domed`);
+    }
+    // the dome shell is closed: no open air in a dome column touches the sky through a gap beside it
+    const sky = new Uint8Array(m.W * m.L * m.H);
+    const q = [];
+    for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) { const i = x + m.W * (z + m.L * (m.H - 1)); if (!m.vox[i]) { sky[i] = 1; q.push([x, m.H - 1, z]); } }
+    while (q.length) {
+      const [x, y, z] = q.pop();
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        const nx = x + dx, ny = y + dy, nz = z + dz;
+        if (nx < 0 || nz < 0 || ny < 0 || nx >= m.W || nz >= m.L || ny >= m.H) continue;
+        const j = nx + m.W * (nz + m.L * ny);
+        if (sky[j] || m.vox[j]) continue;
+        // outside doorways let the sky in at floor level; only look above the walls
+        if (ny <= top.y + S.roomH + 1 && l.type[nx + nz * m.W] !== OUT && l.type[nx + nz * m.W] !== COURT) continue;
+        sky[j] = 1; q.push([nx, ny, nz]);
+      }
+    }
+    for (const s of round) for (let i = 0; i < l.sid.length; i++) {
+      if (l.sid[i] !== s.id || l.type[i] !== FLOOR) continue;
+      const x = i % m.W, z = (i / m.W) | 0;
+      assert.ok(!sky[x + m.W * (z + m.L * (top.y + S.roomH + 1))], `${s.name}: dome closed above ${x},${z}`);
+    }
+  });
+}
+
+test('circular rooms: flat roofs when asked, and under an upper floor; stairs still join the floors', () => {
+  const flat = candidate({ ...base, style: 'cross', roomShape: 'round', roundRoof: 'flat', floors: 1, origin: [0, 64, 0] });
+  assert.ok(flat.m.H <= 3 + base.roomH + 1 + 2, 'no dome rises above a flat roof');
+  for (const style of ['cross', 'grid']) {
+    const S = { ...base, style, roomShape: 'round', roundRoof: 'dome', floors: 2, storeyH: 6, origin: [0, 64, 0] };
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], `${style}: ${list.join('; ')}`);
+    assert.ok(!m.ladders.length, 'stairs, not ladders');
+    // a round ground-floor room under floor 2 keeps a flat ceiling at floor 2's level
+    const l = lays[0], up = lays[1];
+    const s = l.spaces.find(s => s.round && s.area && [...l.sid.keys()].some(i => l.sid[i] === s.id && up.type[i] !== OUT && up.type[i] !== COURT));
+    if (s) {
+      const i = [...l.sid.keys()].find(i => l.sid[i] === s.id && l.type[i] === FLOOR && up.type[i] === FLOOR);
+      assert.ok(m.vox[i % m.W + m.W * (((i / m.W) | 0) + m.L * m.storeys[1].y)], 'covered round room has a flat ceiling');
+    }
+  }
+});

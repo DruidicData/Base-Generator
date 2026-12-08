@@ -85,7 +85,7 @@ const DEFAULT = () => ({
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
-  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [],
+  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
   origin: [0, 64, 0],
 });
 
@@ -117,7 +117,7 @@ function adopt(obj) {
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
+const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
@@ -191,6 +191,7 @@ function syncControls() {
   $('upperF').hidden = S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
+  $('roundRoofF').hidden = $('roundHint').hidden = S.roomShape === 'rect';
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
@@ -203,7 +204,7 @@ function summarize() {
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} rooms`,
+    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
     sumFloors: S.floors < 2 ? '1 floor' : [`${S.floors} floors`, ...((S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.overhang ? [`overhang ${S.overhang}`] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBasement: S.basement ? `${S.basementH} high` : 'none',

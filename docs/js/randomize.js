@@ -36,6 +36,7 @@ export function randomSettings(rand, presets, fixed = {}) {
   const dirs = ['N', 'S', 'E', 'W'].filter(() => chance(0.7));
   const out = {
     style, width, length, rooms, corridor, door,
+    roomShape: pick(['rect', 'rect', 'rect', 'round', 'mixed', 'mixed', 'hub']), roundRoof: chance(0.7) ? 'dome' : 'flat',
     hall: int(4, 14), skybridge: chance(0.85), floatBridges: style === 'pavilion' && floors > 1 && chance(0.4),
     center: pick(centers),
     entrances: dirs.length >= 2 ? dirs : ['N', 'S'],

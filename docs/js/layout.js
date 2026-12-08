@@ -413,7 +413,7 @@ export const STYLES = {
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
@@ -460,7 +460,8 @@ export function padLay(lay, d) {
   const shift = c => [c[0] + d, c[1] + d];
   const spaces = lay.spaces.map(s => ({ ...s,
     rects: (s.rects || []).map(r => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 + d, z1: r.z1 + d })),
-    box: s.box && { x0: s.box.x0 + d, z0: s.box.z0 + d, x1: s.box.x1 + d, z1: s.box.z1 + d } }));
+    box: s.box && { x0: s.box.x0 + d, z0: s.box.z0 + d, x1: s.box.x1 + d, z1: s.box.z1 + d },
+    round: s.round && { ...s.round, ax: s.round.ax + d, az: s.round.az + d, bx: s.round.bx + d, bz: s.round.bz + d } }));
   return { ...lay, W, L, type, sid, spaces, pad: d,
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
@@ -626,6 +627,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
   if (mask) reconnect();
+  if (o.roomShape !== 'rect') roundRooms();
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
   const q = [];
@@ -702,11 +704,13 @@ function rasterize(plan, o, mask = null, atrium = null) {
     if (!s.area || s.kind === 'corridor' || entrances.some(e => e.space === s.id)) continue;
     const b = s.rects[0];
     const sides = [['N', b.z0], ['S', L - 1 - b.z1], ['W', b.x0], ['E', W - 1 - b.x1]].sort((p, q) => p[1] - q[1]);
-    for (const [side] of sides) {
+    let placed = false;
+    for (let shrink = 0; shrink < 4 && !placed; shrink++) for (const [side] of sides) {
       const ns = side === 'N' || side === 'S';
       const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
       const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
-      const w = Math.min(dw(o, o.corridor), hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
+      const w = Math.min(dw(o, o.corridor) - shrink, hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
+      if (w < 2) continue;
       const cells = [];
       for (let t = t0; t < t0 + w; t++) cells.push(ns ? [t, line] : [line, t]);
       const outward = ([x, z]) => ns ? [x, z + (side === 'N' ? -1 : 1)] : [x + (side === 'W' ? -1 : 1), z];
@@ -714,6 +718,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       if (!ok) continue;
       for (const c of cells) type[at(...c)] = DOOR;
       entrances.push({ side, cells, space: s.id });
+      placed = true;
       break;
     }
   }
@@ -747,6 +752,52 @@ function rasterize(plan, o, mask = null, atrium = null) {
   dedupeNames(plan.spaces);
   return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls };
 
+
+  // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle
+  // that fits it, or a stadium (straight sides, round ends) when it is longer than wide. Each doorway
+  // keeps a straight passage through to the round part. The cut-off corners become outside, or
+  // courtyards where they are enclosed. s.round holds the centre line and radius, for domes.
+  function roundRooms() {
+    const doorsOf = id => doors.filter(dr => dr.a === id || dr.b === id);
+    for (const s of plan.spaces) {
+      if (s.kind === 'corridor' || !s.area) continue;
+      if (o.roomShape === 'hub' && s.kind !== 'hub') continue;
+      if (o.roomShape === 'mixed' && !roundPick(o.seed, s)) continue;
+      let x0 = W, z0 = L, x1 = -1, z1 = -1;
+      for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === s.id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      const w = x1 - x0 + 1, l = z1 - z0 + 1;
+      if (x1 < 0 || w * l !== s.area || Math.min(w, l) < 7) continue;
+      const r = Math.min(w, l) / 2;
+      // centre line, in block coordinates (a block's centre is at +0.5)
+      const ln = w >= l ? { ax: x0 + r, az: z0 + r, bx: x1 + 1 - r, bz: z0 + r } : { ax: x0 + r, az: z0 + r, bx: x0 + r, bz: z1 + 1 - r };
+      const keep = new Uint8Array(N);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (segDist(x + 0.5, z + 0.5, ln) <= r + 0.2) keep[at(x, z)] = 1;
+      // passages from each doorway in to the round part
+      for (const dr of doorsOf(s.id)) for (const [x, z] of dr.cells) {
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          let nx = x + dx, nz = z + dz;
+          if (!inb(nx, nz) || type[at(nx, nz)] !== FLOOR || sid[at(nx, nz)] !== s.id) continue;
+          while (inb(nx, nz) && sid[at(nx, nz)] === s.id && !keep[at(nx, nz)]) { keep[at(nx, nz)] = 1; nx += dx; nz += dz; }
+        }
+      }
+      let area = 0;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const i = at(x, z);
+        if (keep[i]) { area++; continue; }
+        type[i] = OUT; sid[i] = -1;
+      }
+      s.area = area;
+      s.round = { ...ln, r };
+    }
+    // walls again: around what is left, and none where nothing is left beside them
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (type[i] === FLOOR || type[i] === VOID || type[i] === DOOR) continue;
+      let near = false;
+      for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === FLOOR) { near = true; break; }
+      type[i] = near ? WALL : OUT;
+    }
+  }
 
   // after clipping: rooms (not corridors) grow into the floor the mask leaves free, one ring of cells at a
   // time, as long as the cell touches no other space (so a wall still stands between two spaces)
@@ -921,6 +972,23 @@ function rasterize(plan, o, mask = null, atrium = null) {
       else s.area = cells.length;
     }
   }
+}
+
+// Mix of shapes: about half the rooms are round, picked from the seed and the room's position (so a
+// room keeps its shape on upper floors that repeat the plan). The core is always round.
+function roundPick(seed, s) {
+  if (s.kind === 'hub') return true;
+  const r = s.rects[0] || { x0: 0, z0: 0 };
+  let h = Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(r.x0 + 1, 0xc2b2ae35) ^ Math.imul(r.z0 + 7, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 12;
+  return (h >>> 0) % 2 === 0;
+}
+
+// distance from (x, z) to the segment a–b of a round room's centre line
+export function segDist(x, z, ln) {
+  const vx = ln.bx - ln.ax, vz = ln.bz - ln.az, len = vx * vx + vz * vz;
+  const t = len ? Math.max(0, Math.min(1, ((x - ln.ax) * vx + (z - ln.az) * vz) / len)) : 0;
+  return Math.hypot(x - ln.ax - t * vx, z - ln.az - t * vz);
 }
 
 function dedupeNames(spaces) {
