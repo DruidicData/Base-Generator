@@ -17,12 +17,12 @@ P = {
     'ceiling': ('chisel:laboratoryblock', 5),   # large white lab tile
     'aisle':   ('chisel:laboratoryblock', 7),   # lab floor tile
     'vent':    ('chisel:laboratoryblock', 4),   # wall vents
-    'lamp':    ('Ztones:lampf', 0),             # flat white light panel, light 15
-    'glow':    ('chisel:froglight', 0),         # pale cyan glow block, light 15
+    'glow':    ('chisel:froglight', 0),         # pale glow block: full cube, light 15 (floor grid, ceiling lamps, link lines)
+    'neon':    ('chisel:neonite', 6),           # teal neonite: glowing look, emits no light (wall bars)
     'glass':   ('ExtraUtilities:decorativeBlock2', 0),  # Thickened Glass
     'tinted':  ('etfuturum:tinted_glass', 0),
 }
-LIGHT = {'lamp', 'glow'}
+LIGHT = {'glow'}
 # atrium roof light accents (NW quadrant; mirrored to all four)
 _q = [(33, 38), (38, 33), (35, 35), (29, 35), (35, 29)]
 ATRIUM_GLOW = set()
@@ -97,7 +97,7 @@ def build():
                         B[16, r, c] = 'gray'
                 else:
                     grid = r % 5 == 1 and c % 5 == 1
-                    B[15, r, c] = 'lamp' if (grid or (link and f == 'glow')) else 'ceiling'
+                    B[15, r, c] = 'glow' if (grid or (link and f == 'glow')) else 'ceiling'
                 continue
 
             # ---------- wall ----------
@@ -120,7 +120,7 @@ def build():
                 elif jamb and h <= 8:
                     blk = 'black'                                  # door frame
                 elif strip and 1 <= h <= 13:
-                    blk = 'lamp'                                   # vertical light bar
+                    blk = 'neon'                                   # vertical neon bar (decorative)
                 elif h == 1:
                     blk = 'gray'                                   # skirting
                 elif h in (2, 13):
@@ -137,15 +137,6 @@ def build():
             B[15, r, c] = 'gray'
             if exterior:
                 B[16, r, c] = 'gray'
-    # Ztones flat lamps pop off when a glass block next to them updates: never let them touch glass
-    for h in range(HGT):
-        for r in range(N):
-            for c in range(N):
-                if B[h, r, c] == 'lamp':
-                    for dh, dr, dc in [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)]:
-                        hh, rr, cc = h+dh, r+dr, c+dc
-                        if 0 <= hh < HGT and 0 <= rr < N and 0 <= cc < N:
-                            assert B[hh, rr, cc] not in ('glass', 'tinted'), ('lamp touches glass', h, r, c)
     return g, room, B
 
 

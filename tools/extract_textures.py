@@ -19,7 +19,7 @@ SRC = {  # key: (jar glob, path inside jar)
     'aisle':   ('chisel-*.jar', 'assets/chisel/textures/blocks/laboratory/floortile.png'),
     'vent':    ('chisel-*.jar', 'assets/chisel/textures/blocks/laboratory/wallvents-top.png'),
     'glow':    ('chisel-*.jar', 'assets/chisel/textures/blocks/froglight/0.png'),
-    'lamp':    ('Ztones-*.jar', 'assets/ztones/textures/blocks/lampf.png'),
+    'neon':    ('chisel-*.jar', 'assets/chisel/textures/blocks/neonite/6.png'),
     'glass':   ('extrautilities-*.jar', 'assets/extrautils/textures/blocks/ConnectedTextures/glass1.png'),
 }
 

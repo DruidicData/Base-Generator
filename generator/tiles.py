@@ -37,9 +37,8 @@ def tile(key):
             elif key == 'vent':         # wall panel with three slots
                 slot = 2 <= x <= 13 and y in (4, 5, 8, 9, 12) and y != 12
                 px[x, y] = (196, 202, 205, 255) if edge else ((70, 78, 82, 255) if slot else (228, 232, 234, 255))
-            elif key == 'lamp':         # flat white light panel
-                ring = x in (0, 1, 14, 15) or y in (0, 1, 14, 15)
-                px[x, y] = (205, 211, 215, 255) if ring else (252, 254, 255, 255)
+            elif key == 'neon':         # teal neonite: flat saturated glow
+                px[x, y] = (38, 168, 130, 255) if edge else (52, 190, 150, 255)
             elif key == 'glow':         # pale cyan glow block
                 d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5 / 10.6
                 px[x, y] = (int(236 - 80 * d), int(252 - 30 * d), int(255 - 12 * d), 255)

@@ -87,8 +87,8 @@ footer{color:var(--mute);font-size:14px}
     <div class="figs">
       <div><span class="fig-n">88 &times; 88</span><small>footprint, your plan 1:1</small></div>
       <div><span class="fig-n">14</span><small>clear ceiling height</small></div>
-      <div><span class="fig-n">16,544</span><small>blocks, 12 types, 4 mods</small></div>
-      <div><span class="fig-n">9+</span><small>light on every floor cell</small></div>
+      <div><span class="fig-n">16,544</span><small>blocks, 12 types, 3 mods</small></div>
+      <div><span class="fig-n">8+</span><small>light on every floor cell</small></div>
       <div><span class="fig-n">&minus;1238 62 &minus;974</span><small>Schematica origin X Y Z</small></div>
     </div>
     <p class="dl"><a class="btn" href="https://github.com/DruidicData/Base-Generator/raw/main/schematics/lush_cave_lab_base.schematic">Download the .schematic</a> <a href="https://github.com/DruidicData/Base-Generator">Generator source on GitHub</a></p>
@@ -116,9 +116,9 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band alt" id="renders">
   <div class="wrap">
-    <h2>White concrete shell, cyan bands, light bars every five blocks</h2>
+    <h2>White concrete shell, cyan bands, teal neon bars every five blocks</h2>
     <div class="renders">
-      <figure><img src="exterior.png" alt="Isometric render of the cross-shaped base from the south-east, white walls with vertical light bars and cyan bands, gray parapets, standing on the cave water"><figcaption>Exterior from the south-east. Entrances sit at all four arm tips.</figcaption></figure>
+      <figure><img src="exterior.png" alt="Isometric render of the cross-shaped base from the south-east, white walls with vertical teal neon bars and cyan bands, gray parapets, standing on the cave water"><figcaption>Exterior from the south-east. Entrances sit at all four arm tips.</figcaption></figure>
       <figure><img src="cutaway.png" alt="The same base cut away at five blocks high, showing light-gray floors with a glowing grid, cyan aisle lines and the plus-shaped atriums"><figcaption>Cut at 5 blocks: glowing floor grid, cyan aisle lines, Core rings, glass atriums.</figcaption></figure>
     </div>
   </div>
@@ -134,7 +134,7 @@ footer{color:var(--mute);font-size:14px}
         <li>Clear the four areas in the table. Schematica's printer does not replace natural blocks.</li>
         <li>Build. The floor floats on the water (bottom is around Y 46), which Minecraft allows without supports.</li>
       </ol>
-      <p class="note">Never put a Flat Lamp next to glass. In testing, placing Thickened or Tinted Glass beside a Ztones Flat Lamp made the lamp drop. The design keeps them apart; keep that in mind if you add windows later.</p>
+      <p class="note">The teal wall bars are Chisel neonite, which glows but gives off no light. All the light comes from the pale Froglights in the floor grid, the ceiling and the link corridors, so don't swap those out.</p>
     </div>
     <div>
       <div class="scroll"><table class="stack">
@@ -162,15 +162,15 @@ footer{color:var(--mute);font-size:14px}
 <section class="band" id="light">
   <div class="wrap two">
     <div>
-      <h2>No floor cell drops below light 9</h2>
+      <h2>No floor cell drops below light 8</h2>
       <p>Measured in the test build: block light at standing height on all 2,744 walkable cells. Mobs need 7 or less to spawn, so every floor and the whole roof top (minimum 8) are spawn-proof.</p>
       <div class="scroll"><table class="stack">
         <thead><tr><th>Area</th><th class="n">Min</th><th class="n">Mean</th></tr></thead>
         <tbody>
           <tr><td>Core</td><td class="n">10</td><td class="n">11.8</td></tr>
-          <tr><td>North and South Halls</td><td class="n">9</td><td class="n">11.6</td></tr>
-          <tr><td>East and West Wings</td><td class="n">9</td><td class="n">11.6</td></tr>
-          <tr><td>Four corner labs</td><td class="n">10</td><td class="n">11.9</td></tr>
+          <tr><td>North and South Halls</td><td class="n">8</td><td class="n">11.1</td></tr>
+          <tr><td>East and West Wings</td><td class="n">8</td><td class="n">11.1</td></tr>
+          <tr><td>Four corner labs</td><td class="n">10</td><td class="n">11.8</td></tr>
           <tr><td>Links and doorways</td><td class="n">13</td><td class="n">13.5</td></tr>
           <tr><td>Roof top</td><td class="n">8</td><td class="n">11.4</td></tr>
         </tbody>
@@ -178,7 +178,7 @@ footer{color:var(--mute);font-size:14px}
     </div>
     <div>
       <h2>Mid-height air is dimmer</h2>
-      <p>Share of open room air at light 8 or more, by height above the floor. Lights in the floor and ceiling can't reach the middle of a 14-high room, so a machine top at 5 to 10 blocks up in the middle of a hall can still spawn mobs. A lamp on top of tall multiblocks fixes it.</p>
+      <p>Share of open room air at light 8 or more, by height above the floor. Lights in the floor and ceiling can't reach the middle of a 14-high room, and the neon wall bars give no light, so machine tops 5 to 10 blocks up can spawn mobs. Put a Froglight or other light on top of tall multiblocks.</p>
       <div class="bars" id="bars"></div>
     </div>
   </div>
@@ -197,7 +197,7 @@ footer{color:var(--mute);font-size:14px}
         <tr><td>Four atriums</td><td>plus-shaped, open water</td><td>Glass roofs and windows from the rooms around them; no doors</td></tr>
       </tbody>
     </table></div>
-    <p style="margin-top:14px">Walls are 1 block thick. Light bars sit on a 5-block rhythm matching the floor lamp grid, and the glowing floor lines lead along each hall into the Core.</p>
+    <p style="margin-top:14px">Walls are 1 block thick. Teal neon bars sit on a 5-block rhythm matching the floor lamp grid, and the glowing floor lines lead along each hall into the Core.</p>
   </div>
 </section>
 
@@ -206,7 +206,7 @@ footer{color:var(--mute);font-size:14px}
 <script>
 {
 const LV=[['Floor','Y 62'],['Skirting','Y 63'],['Cyan band','Y 64'],['Wall','Y 65'],['Windows','Y 66'],['Windows','Y 67'],['Windows','Y 68'],['Windows','Y 69'],['Door headers','Y 70'],['Windows','Y 71'],['Windows','Y 72'],['Windows and vents','Y 73'],['Wall','Y 74'],['Cyan band','Y 75'],['Wall top','Y 76'],['Ceiling and roof','Y 77'],['Parapet','Y 78']];
-const HB=[[1,100],[2,99.7],[3,98.5],[4,93.1],[5,79.8],[6,69.6],[7,63.3],[8,63.1],[9,68],[10,75.1],[11,86.3],[12,93.4],[13,96.4],[14,98.6]];
+const HB=[[1,100],[2,97.9],[3,91.8],[4,76.7],[5,50.2],[6,21.8],[7,5.4],[8,5.1],[9,19],[10,42.7],[11,68.7],[12,84.9],[13,93.7],[14,98.6]];
 document.getElementById('bars').innerHTML=HB.map(([h,p])=>`<div><span style="text-align:left">+${h}</span><i class="${p<80?'lo':''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
 const cv=document.getElementById('cv'),box=document.getElementById('planbox'),ctx=cv.getContext('2d');
 const lv=document.getElementById('lv'),gh=document.getElementById('ghost'),rd=document.getElementById('read');

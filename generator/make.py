@@ -15,7 +15,7 @@ NAMES = {
     'white': 'White Concrete', 'lgray': 'Light Gray Concrete', 'gray': 'Gray Concrete',
     'cyan': 'Cyan Concrete', 'black': 'Black Concrete',
     'ceiling': 'Laboratory Block (large tile)', 'aisle': 'Laboratory Block (floor tile)',
-    'vent': 'Laboratory Block (wall vents)', 'lamp': 'Flat Lamp', 'glow': 'Froglight (pale)',
+    'vent': 'Laboratory Block (wall vents)', 'glow': 'Froglight (pale)', 'neon': 'Neonite (teal)',
     'glass': 'Thickened Glass', 'tinted': 'Tinted Glass',
 }
 MODS = {'etfuturum': 'Et Futurum Requiem', 'chisel': 'Chisel', 'Ztones': 'Ztones',

@@ -12,7 +12,7 @@ A generator for an 88 × 88 futuristic lab base for **GregTech New Horizons 2.9.
 - Your cross floorplan at 1:1, made symmetric on all four sides: a 14×14 Core, four 14×30 halls and wings, four 13×13 corner labs, and plus-shaped atriums with glass roofs over open water.
 - 14-block clear ceilings, 17 layers in all (Y 62–78), with an entrance at each of the four arm tips.
 - Mostly Et Futurum concrete (white, gray, cyan, black), with Chisel laboratory tiles, Extra Utilities Thickened Glass and Et Futurum tinted glass.
-- Even lighting: Ztones Flat Lamp light bars every 5 blocks, a Chisel froglight floor grid and ceiling lamps. In a test build every floor cell measured light 9 or more, and the roof top 8 or more.
+- Lighting: pale Chisel Froglights (full cubes, light 15) in a 5-block floor grid, the ceiling and the link corridors. Teal Chisel neonite bars on the walls are decorative: neonite glows but emits no light. In a test build every floor cell and the roof top measured light 8 or more; mid-height air is dim, so light the tops of tall machines.
 
 ## Rebuilding after a change
 
@@ -37,7 +37,7 @@ That one command validates the palette, writes the schematic, and refreshes `doc
 
 Easy edits are block choices (the `P` table), accent colors, light-bar spacing and window placement. The room layout and the 14-block height are written into the rules as fixed numbers, so resizing rooms means editing several lines.
 
-**Rule to keep:** never put a Ztones Flat Lamp next to glass. Placing Thickened or Tinted Glass beside one makes the lamp drop. `build.py` fails if the design breaks this rule.
+**Lighting note:** only the Froglights give light. Neonite and most "glowing" Chisel/Ztones blocks only look lit, and Ztones Flat Lamps are thin panels, not full blocks, so keep Froglights (or another full-cube light-15 block) as the light sources.
 
 ## Textures
 
