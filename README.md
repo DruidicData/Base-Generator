@@ -6,7 +6,7 @@ A browser tool for designing bases in **GregTech New Horizons 2.9.2** and export
 
 It runs entirely in the browser, with no server, account or install.
 
-Every base is checked before you get it: rooms reachable, floors joined, no spot dark enough for mobs, pillars grounded, and more. See [all checks and tests](CHECKS.md).
+Randomized bases are checked before you get them (every room reachable, every floor joined, no spot dark enough for mobs, the build within the world's height), and an automated test suite checks the generator itself. See [all checks and tests](CHECKS.md).
 
 ## What it does
 
