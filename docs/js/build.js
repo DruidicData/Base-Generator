@@ -45,9 +45,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the ground floor
+  // service floors: a crawl space for cables and pipes between each floor and the next, G layers
+  // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
+  const G = cfg.service && N > 1 ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
+  const rise = lowH + 1 + G;                                           // floor to floor
   // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
   const storeys = [];
-  for (let k = 0, y = F; k < N; k++, y += lowH + 1) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
+  for (let k = 0, y = F; k < N; k++, y += rise) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
   // domes over round rooms rise above the roof: room for the tallest
   const domes = cfg.roundRoof === 'dome';
   const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
@@ -136,6 +140,7 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   const warnings = [];
   const used = new Map();                          // floor layer -> cells taken by a stairwell
+  const services = G ? storeys.slice(0, -1).map(serviceFloor) : [];
   const sub = F ? basement() : null;
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   if (F && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
@@ -148,17 +153,33 @@ export function build(layIn, cfg, palette, roomAccent) {
       // floating bridges: the blocks only meet upstairs, so every block gets its own stairs up
       for (const sp of spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor')) {
         if (plans[1].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) === OUT) continue;
-        if (flight(storeys[0].y, lowH + 1, plans[0], plans[1], s2 => role('wall', s2.id), null, sp.id)) continue;
-        if (ladder(storeys[0].y, lowH + 1, plans[0], plans[1], null, sp.id)) { ladders.push(0); warnings.push(`${sp.name} had no space for stairs, so a ladder leads up from it.`); }
+        if (flight(storeys[0].y, rise, plans[0], plans[1], s2 => role('wall', s2.id), null, sp.id)) continue;
+        if (ladder(storeys[0].y, rise, plans[0], plans[1], null, sp.id)) { ladders.push(0); warnings.push(`${sp.name} had no space for stairs, so a ladder leads up from it.`); }
         else warnings.push(`${sp.name} has no way up to floor 2.`);
       }
       continue;
     }
-    if (flight(storeys[k].y, lowH + 1, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
-    if (ladder(storeys[k].y, lowH + 1, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
+    if (flight(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
+    if (ladder(storeys[k].y, rise, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
     else warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`);
   }
   curAcc = accs[0];
+  for (const sv of services) {
+    // where a stairwell cuts through the service floor, rail its edge
+    const rail = ref(palette.rail || palette.glass);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!sv.walk[at(x, z)]) continue;
+      const well = (x2, z2) => { const b = vox[idx(x2, sv.y, z2)]; return !b || pal[b].fixed; };   // open, or a step
+      if (well(x, z)) { sv.walk[at(x, z)] = 0; continue; }   // the stairwell
+      let full = false;                            // stair railings stand here
+      for (let y = sv.y + 1; y <= sv.y + sv.h; y++) if (vox[idx(x, y, z)]) full = true;
+      if (full) { sv.walk[at(x, z)] = 0; continue; }
+      if (D4.some(([, dx, dz]) => inb(x + dx, z + dz) && well(x + dx, z + dz) && !vox[idx(x + dx, sv.y + 1, z + dz)] && isB(plans[sv.k].type[at(x + dx, z + dz)]))) {
+        setAbs(x, sv.y + 1, z, rail); sv.walk[at(x, z)] = 0;
+      }
+    }
+  }
+  for (const sv of services) if (!hatch(sv)) warnings.push(`No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it.`);
 
   const supports = cfg.overhang > 0 ? pillars() : 0;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
@@ -169,7 +190,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings, ladders, supports };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
@@ -475,6 +496,66 @@ export function build(layIn, cfg, palette, roomAccent) {
     return sub;
   }
 
+  // ------------------------------------------------ service floors
+  // The crawl space between floor k and the one above, wherever both floors are built: closed by a wall
+  // round its edge (lamps in it on the light grid), pillars under the wall junctions below, the ceiling of
+  // floor k as its floor with lights on the grid (they light the rooms below too).
+  function serviceFloor(st) {
+    const P = plans[st.k], Up = plans[st.k + 1];
+    const y0 = st.y + lowH + 1, top = storeys[st.k + 1].y - 1;
+    const inZ = (x, z) => inb(x, z) && isB(P.type[at(x, z)]) && isB(Up.type[at(x, z)]);
+    const wl = t => t === WALL || t === DOOR;
+    const walk = new Uint8Array(W * L);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!inZ(x, z)) continue;
+      const out = D4.filter(([, dx, dz]) => !inZ(x + dx, z + dz)).length;
+      if (out) {
+        const lamp = out === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
+        for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, lamp && y === top ? role('light') : role('subWall'));
+        continue;
+      }
+      const t = P.T(x, z);
+      if (t === WALL && (wl(P.T(x + 1, z)) || wl(P.T(x - 1, z))) && (wl(P.T(x, z + 1)) || wl(P.T(x, z - 1)))) {
+        for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, role('subWall'));
+        continue;
+      }
+      if (onGrid(x, z)) setAbs(x, y0, z, role('light'));
+      else if (!vox[idx(x, y0, z)]) setAbs(x, y0, z, role('ceiling'));
+      walk[at(x, z)] = 1;
+    }
+    return { k: st.k, y: y0, h: top - y0, walk };
+  }
+
+  // A ladder from floor k up through its ceiling into the service floor, against an inside wall (solid
+  // and opaque all the way up, so the ladder holds), in the core or the largest room it fits in.
+  function hatch(sv) {
+    const P = plans[sv.k], yL = storeys[sv.k].y, yU = sv.y;
+    if (!used.has(yL)) used.set(yL, new Uint8Array(W * L));
+    const occ = used.get(yL), occU = used.get(storeys[sv.k + 1].y);
+    const dirs = [[0, 1, 2], [0, -1, 3], [1, 0, 4], [-1, 0, 5]];   // wall at (dx, dz) -> ladder meta
+    const inner = (x, z) => !D4.some(([, dx, dz]) => { const t = P.T(x + dx, z + dz); return t === OUT || t === COURT || t === VOID; });
+    const order = P.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
+    for (const sp of order) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const c = at(x, z);
+      if (P.T(x, z) !== FLOOR || P.SID(x, z) !== sp.id || !sv.walk[c] || occ[c] || (occU && occU[c])) continue;
+      if (D4.some(([, dx, dz]) => P.T(x + dx, z + dz) === DOOR) || byVoid(P, x, z)) continue;
+      for (const [dx, dz, meta] of dirs) {
+        if (P.T(x + dx, z + dz) !== WALL || !inner(x + dx, z + dz)) continue;
+        let ok = true;
+        for (let y = yL + 1; y <= yU && ok; y++) { const v = vox[idx(x + dx, y, z + dz)]; if (!v || pal[v].flags & 5 || pal[v].shape != null) ok = false; }
+        for (let y = yL + 1; y < yU && ok; y++) if (vox[idx(x, y, z)]) ok = false;
+        if (!ok) continue;
+        const lv = ref({ id: 'minecraft:ladder', meta, label: 'Ladder', color: '8a6a3e', flags: 1 | 4 });
+        pal[lv].fixed = true;
+        for (let y = yL + 1; y <= yU; y++) setAbs(x, y, z, lv);
+        occ[c] = 1; sv.walk[c] = 0;
+        sv.hatch = [x, z];
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ------------------------------------------------ stairs
   // A two-wide straight flight along a room wall, from the floor at layer yL up n layers to the next.
   // The open side has a railing that follows the steps, and the opening upstairs is railed on its
@@ -546,7 +627,7 @@ export function build(layIn, cfg, palette, roomAccent) {
               const sy = yU - i;
               for (const v of [0, 1]) {
                 const [x, z] = map(u, v);
-                setAbs(x, yU, z, 0);
+                for (let y = sy + 1; y <= yU; y++) setAbs(x, y, z, 0);   // headroom, through any service floor
                 setAbs(x, sy, z, sv);
                 for (let y = yL + 1; y < sy; y++) setAbs(x, y, z, fill(sp));
                 if (sub) sub[at(x, z)] = 0;
@@ -691,6 +772,7 @@ function walkLevels(model, lay, doors) {
   const floors = model.storeys || [{ y: model.floorY | 0, lay }];
   const lv = floors.map(st => { const t = (st.lay || lay).type; return { y: st.y, main: st.k === 0 || st.k == null, sub: false, ok: i => t[i] === FLOOR || (doors && t[i] === DOOR) }; });
   if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
+  for (const sv of model.services || []) lv.push({ y: sv.y, main: false, sub: false, ok: i => sv.walk[i] === 1 });
   return lv;
 }
 
@@ -724,7 +806,7 @@ export function lightStats(model, lay) {
   const floors = model.storeys || [{ y: F, lay }];
   const tally = new Map();
   floors.forEach((st, k) => {
-    const end = k + 1 < floors.length ? floors[k + 1].y : H;
+    const end = k + 1 < floors.length ? Math.min(floors[k + 1].y, st.y + st.h + 1) : H;   // not the service floor above
     const type = (st.lay || lay).type;
     for (let y = 1; st.y + y < end; y++) {
       const e = tally.get(y) || [0, 0];

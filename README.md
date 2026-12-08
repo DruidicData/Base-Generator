@@ -15,7 +15,7 @@ The sidebar runs in the order you would decide things: 1 Layout, 2 Floors, 3 Cei
 The Auto / Light / Dark switch at the top of the page picks the colour theme. Auto follows your device's setting. Your choice is kept in this browser; it isn't saved with plans or share links.
 
 **Randomize**
-The Randomize button at the top of the panel picks random values for every setting: style, footprint, rooms, corridors, floors, atrium, overhang, heights, basement, details, lighting, slopes and block preset. Values are picked within sensible ranges that fit together. For example, the room count suits the footprint, doorways are no wider than corridors, and the core is at least as tall as the rooms. Each candidate is then built and checked (`docs/js/check.js`), and it is rejected if any of these is true:
+The Randomize button at the top of the panel picks random values for every setting: style, footprint, rooms, corridors, floors, atrium, overhang, service floors, heights, basement, details, lighting, slopes and block preset. Values are picked within sensible ranges that fit together. For example, the room count suits the footprint, doorways are no wider than corridors, and the core is at least as tall as the rooms. Each candidate is then built and checked (`docs/js/check.js`), and it is rejected if any of these is true:
 - a room cannot be reached;
 - a room is too small to use, or a floor has no rooms;
 - a floor is reached only by ladder;
@@ -79,6 +79,13 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 - Walkways (in the aisle block) run under the corridors, and lights sit on the same floor grid as upstairs. Auto-lighting covers the basement too.
 - A two-wide staircase runs down from the ground floor, railed the same way as the stairs between floors. If no room can fit the stairs, the planner warns you, so you can add a ladder by hand.
 - It has its own blocks for the floor, and the walls and pillars.
+
+**Service floors between floors (optional, two or more floors)**
+- A crawl space for cables and pipes between each floor and the next, wherever both floors are built. You set its clear height (2–6 blocks). The ceiling of the floor below is its floor, and the floor above is its ceiling.
+- It is walled round its edge in the basement wall block, with lamps set into that wall on the light grid, and pillars stand under the wall junctions below. Lights in its floor on the light grid light both the crawl space and the room below, so it stays above light 7 without extra lights.
+- A ladder runs up into each one from the floor below, against an inside wall in the core or the largest room it fits in.
+- The stairs between floors pass straight through it; where the stairwell cuts through, its edge is railed.
+- The Layers view names these layers "service floor between floors 1 and 2", and so on.
 
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
@@ -183,7 +190,7 @@ To run the tests (needs Node 20 or newer):
 npm test
 ```
 
-The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. With an atrium, they check that the well is open from the ground floor to a skylight, that every gallery edge is railed, and that every room stays reachable. With overhangs, they check that no part reaches more than 3 past the ground floor or sits far from a pillar, and that pillars reach the ground. They check that every upper-floor room is a usable size, and that every ceiling chamfer is solid against its wall and open away from it. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. They also check that the schematic has one tile entity per glowing or shaped block and that the block list is well formed.
+The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. With an atrium, they check that the well is open from the ground floor to a skylight, that every gallery edge is railed, and that every room stays reachable. With overhangs, they check that no part reaches more than 3 past the ground floor or sits far from a pillar, and that pillars reach the ground. They check that every upper-floor room is a usable size, and that every ceiling chamfer is solid against its wall and open away from it. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. With service floors, they check that each crawl space is closed round its edge, clear to its set height, reachable by its ladder, lit, and that the stairs still join every floor. They also check that the schematic has one tile entity per glowing or shaped block and that the block list is well formed.
 
 ### Rebuilding the ArchitectureCraft shapes
 

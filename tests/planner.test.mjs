@@ -277,6 +277,54 @@ for (const style of ['cross', 'ring']) {
   });
 }
 
+for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, false], ['ring', 2, 3, true, false], ['grid', 3, 2, false, true], ['spine', 2, 4, false, false], ['pavilion', 3, 2, false, false]]) {
+  test(`service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through`, () => {
+    const cfg = { ...base, style, floors, storeyH: 6, service: true, serviceH, basement, basementH: 4 };
+    const g = generate(cfg);
+    const lays = [g];
+    for (let k = 1; k < floors; k++) lays.push(own ? generateUpper({ ...cfg, style: 'ring', seed: 3 + k }, lays[k - 1]) : g);
+    const m = build(lays, cfg, palette, []);
+    assert.deepEqual(m.warnings, []);
+    assert.equal(m.ladders.length, 0, 'stairs, not ladders, between floors');
+    const F = basement ? 5 : 0;
+    m.storeys.forEach((st, k) => assert.equal(st.y, F + k * (6 + 1 + serviceH + 1)));
+    assert.equal(m.services.length, floors - 1);
+    const { W, L, vox } = m;
+    const v = (x, y, z) => vox[x + W * (z + L * y)];
+    const can = walk(m, g);
+    for (const sv of m.services) {
+      assert.equal(sv.y, m.storeys[sv.k].y + 7);
+      assert.equal(sv.h, serviceH);
+      assert.ok(sv.hatch, 'a ladder up from the floor below');
+      let n = 0, reach = 0;
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        if (!sv.walk[x + z * W]) continue;
+        n++;
+        assert.ok(v(x, sv.y, z), 'floor under the crawl space');
+        for (let y = sv.y + 1; y <= sv.y + serviceH; y++) assert.equal(v(x, y, z), 0, 'clear crawl space');
+        assert.ok(v(x, sv.y + serviceH + 1, z), 'the floor above closes it');
+        // sealed: beside every crawl space cell is crawl space, solid, a rail or the hatch
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, nz = z + dz;
+          assert.ok(sv.walk[nx + nz * W] || v(nx, sv.y + 1, nz) || (sv.hatch[0] === nx && sv.hatch[1] === nz) || v(nx, sv.y, nz), `open edge at ${nx},${sv.y + 1},${nz}`);
+        }
+        if (can(x, sv.y + 1, z)) reach++;
+      }
+      assert.ok(n > 500, 'a crawl space under most of the floor');
+      assert.ok(reach / n > 0.97, `crawl space reachable through the hatch (${reach} of ${n})`);
+    }
+    for (let k = 1; k < floors; k++) {
+      const st = m.storeys[k], l = lays[k];
+      let n = 0, r = 0;
+      for (let i = 0; i < W * L; i++) if (l.type[i] === FLOOR && !v(i % W, st.y + 1, (i / W) | 0)) { n++; if (can(i % W, st.y + 1, (i / W) | 0)) r++; }
+      assert.ok(r / n > 0.97, `floor ${k + 1} reachable (${r} of ${n})`);
+    }
+    assert.deepEqual(fallHazards(m, g).slice(0, 5), [], 'no unguarded drops');
+    computeLight(m);
+    assert.equal(lightStats(m, g).dark, 0, 'crawl spaces and floors lit without extra lights');
+  });
+}
+
 test('upper-floor rooms are a usable size (a 4×4 square and 20 cells at least)', () => {
   let rooms = 0;
   for (const style of Object.keys(STYLES)) for (const up of Object.keys(STYLES)) for (const seed of [7, 11]) {

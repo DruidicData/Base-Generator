@@ -164,7 +164,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
+  hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
@@ -199,9 +199,9 @@ function adopt(obj) {
 }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges'];
+const CHKS = ['basement', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -272,6 +272,7 @@ function syncControls() {
   $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   $('upperF').hidden = S.floors < 2;
+  $('serviceF').hidden = $('serviceHint').hidden = !S.service;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
   $('roundRoofF').hidden = $('roundHint').hidden = S.roomShape === 'rect';
@@ -288,7 +289,7 @@ function summarize() {
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
     sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
-    sumFloors: S.floors < 2 ? '1 floor' : [`${S.floors} floors`, ...((S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.overhang ? [`overhang ${S.overhang}`] : [])].join(', '),
+    sumFloors: S.floors < 2 ? '1 floor' : [`${S.floors} floors`, ...((S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBasement: S.basement ? `${S.basementH} high` : 'none',
     sumBlocks: S.preset || 'custom',
@@ -737,7 +738,10 @@ function layerName(y) {
   const sts = MODEL.storeys, many = sts.length > 1;
   let k = sts.length - 1;
   while (k > 0 && y < sts[k].y) k--;
+  const sv = (MODEL.services || []).find(s => y > s.y && y <= s.y + s.h);
+  if (sv) return `service floor between floors ${sv.k + 1} and ${sv.k + 2}`;
   const st = sts[k], r = y - st.y, pre = many ? `floor ${k + 1}, ` : '';
+  if (!st.top && MODEL.services?.length && r === st.h + 1) return `${pre}ceiling (service floor below floor ${k + 2})`;
   if (r === 0) return k === 0 ? (F ? `${pre}floor (basement ceiling)` : `${pre}floor`) : `${pre}floor (ceiling of floor ${k})`;
   if (st.top && r === S.roomH + 1) return pre + 'room ceilings';
   if (r === S.doorH + 1) return pre + 'door headers';
