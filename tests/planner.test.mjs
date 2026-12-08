@@ -899,8 +899,19 @@ test('pillars keep the set spacing, and a base or capital is whole and wholly un
         if (at(x, top, z).shape != null) continue;   // cut corner pillars keep their half capital
         const ring = [];
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) ring.push([x + dx, z + dz]);
+        // the foot of the shaft stands on the ground (y 0) or on a block, and so does its plinth
+        let y0 = top;
+        const inShaft = p => isSup(p) || (!!p && p.id === palette.bar.id && p.meta === palette.bar.meta);   // the lamp band is part of the shaft
+        while (y0 > 0 && inShaft(at(x, y0 - 1, z))) y0--;
+        assert.ok(y0 === 0 || at(x, y0 - 1, z), `${style}: pillar at ${x},${z} stands on something`);
+        for (const [rx, rz] of ring) {
+          if (isCap(at(rx, y0, rz))) assert.ok(y0 === 0 || at(rx, y0 - 1, rz), `${style}: plinth at ${rx},${y0},${rz} stands on something`);
+          const above = at(rx, y0 + 1, rz);
+          if (isCap(above) && above.shape == null) assert.ok(isCap(at(rx, y0, rz)), `${style}: plinth beside ${x},${z} is at the foot of the shaft, not a block up`);
+        }
         const caps = ring.filter(([rx, rz]) => isCap(at(rx, top, rz))).length;
         if (!caps) continue;
+        for (const [rx, rz] of ring) assert.ok(isCap(at(rx, y0, rz)), `${style}: a dressed pillar at ${x},${z} has its whole plinth at its foot`);
         assert.equal(caps, 8, `${style}: capital at ${x},${z} is whole`);
         for (const [rx, rz] of ring) assert.ok(built(lays[k].type[rx + rz * W]), `${style}: capital at ${x},${z} is wholly under floor ${k + 1}`);
         dressed++;

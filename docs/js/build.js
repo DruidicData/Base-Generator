@@ -507,7 +507,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     return ring;
   }
   function dirName(dx, dz) { return dx > 0 ? 'E' : dx < 0 ? 'W' : dz > 0 ? 'S' : 'N'; }
-  function pillarSpan(top, low) { const base = Math.max(low, F + 1); return { base, h: top - base + 1 }; }
+  function pillarSpan(top, low) { return { base: low, h: top - low + 1 }; }   // the plinth sits at the foot of the shaft
   // a ring cell the plinth or capital may take: inside the build, empty, under the floor the pillar
   // carries, outside every floor below it, and not beside a doorway
   function ringFree(cx, cz, y, k) {
@@ -520,7 +520,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     const { base, h } = pillarSpan(top, low);
     if (h < 4) return false;
     const slopes = AC && h >= 6 && !cut;
-    return ringOf(cut).every(({ dx, dz }) => ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
+    // nothing hangs in the air: on the ground, or with a block under every plinth cell
+    return ringOf(cut).every(({ dx, dz }) => (base <= F || vox[idx(x + dx, base - 1, z + dz)]) && ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
       && (!slopes || (ringFree(x + dx, z + dz, base + 1, k) && ringFree(x + dx, z + dz, top - 1, k))));
   }
 
