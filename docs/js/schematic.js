@@ -1,4 +1,8 @@
-// Schematica .schematic writer (Alpha format + SchematicaMapping), gzip via the browser's CompressionStream.
+// .schematic writer (MCEdit Alpha format), gzip via the browser's CompressionStream. One file works in both
+// Schematica and GTNH's WorldEdit (worldedit-gtnh): block ids in the file are local (1..255) and both mods map
+// them to this world's blocks by name, Schematica through SchematicaMapping and WorldEdit through BlockMapping
+// (same layout: name -> short). Tile entities (ArchitectureCraft shapes) are pasted by both. WEOffset makes
+// //paste put the north-west corner of the main floor in place of the block under the player's feet.
 
 import { GLOW_OF } from './shapes.js';
 
@@ -83,6 +87,9 @@ export function schematicNBT(model) {
     Entities: ['list', ['compound', []]],
     TileEntities: ['list', ['compound', tes]],
     SchematicaMapping: ['compound', mapping],
+    BlockMapping: ['compound', mapping],
+    // WorldEdit: origin = -WEOffset, and //paste puts the origin at the player. Layer floorY is the main floor.
+    WEOffsetX: ['int', 0], WEOffsetY: ['int', -((model.floorY | 0) + 1)], WEOffsetZ: ['int', 0],
   });
 }
 

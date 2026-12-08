@@ -667,3 +667,53 @@ test('cut outside corners are capped with a bevelled corner piece that meets bot
   }
   assert.ok(caps >= 4, `outside corners capped (${caps})`);
 });
+
+// ---------------------------------------------------------------- schematic read back
+// a small NBT reader (uncompressed): {type, value}; compounds are plain objects of those
+function readNBT(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let o = 0;
+  const str = () => { const n = dv.getUint16(o); o += 2; const s = Buffer.from(buf.subarray(o, o + n)).toString('utf8'); o += n; return s; };
+  const val = t => {
+    switch (t) {
+      case 1: return dv.getInt8(o++);
+      case 2: { const v = dv.getInt16(o); o += 2; return v; }
+      case 3: { const v = dv.getInt32(o); o += 4; return v; }
+      case 7: { const n = dv.getInt32(o); o += 4; const v = buf.subarray(o, o + n); o += n; return v; }
+      case 8: return str();
+      case 9: { const et = dv.getInt8(o++), n = dv.getInt32(o); o += 4; return Array.from({ length: n }, () => ({ type: et, value: val(et) })); }
+      case 10: { const c = {}; for (;;) { const ct = dv.getInt8(o++); if (!ct) return c; const k = str(); c[k] = { type: ct, value: val(ct) }; } }
+      default: throw new Error(`NBT type ${t} not handled`);
+    }
+  };
+  const t = dv.getInt8(o++); str();
+  return val(t);
+}
+
+test('schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset', () => {
+  for (const basement of [false, true]) {
+    const S = { ...base, style: 'cross', floors: 1, basement, basementH: 4, shapes: true, roofSlope: true, origin: [0, 64, 0] };
+    const { m } = candidate(S);
+    const s = readNBT(schematicNBT(m));
+    assert.equal(s.Materials.value, 'Alpha');
+    // worldedit-gtnh SchematicReader reads BlockMapping (name -> short); Schematica reads SchematicaMapping
+    assert.deepEqual(s.BlockMapping, s.SchematicaMapping);
+    const ids = Object.values(s.BlockMapping.value);
+    assert.ok(ids.length > 3 && ids.every(e => e.type === 2 && e.value >= 1 && e.value <= 255), 'local ids as shorts');
+    assert.ok(Object.keys(s.BlockMapping.value).includes('ArchitectureCraft:shape'));
+    // every id used in Blocks has a name
+    const used = new Set(s.Blocks.value); used.delete(0);
+    for (const id of used) assert.ok(ids.some(e => e.value === id), `block id ${id} is named`);
+    // //paste: origin = -WEOffset; the main floor (layer floorY) lands on the block under the player's feet
+    assert.deepEqual([s.WEOffsetX, s.WEOffsetY, s.WEOffsetZ].map(e => [e.type, e.value]), [[3, 0], [3, -(m.floorY + 1)], [3, 0]]);
+    // shape tile entities carry the fields and types TileShape/TileArchitecture.writeToNBT write
+    const tes = s.TileEntities.value.map(e => e.value).filter(t => t.id.value === 'gcewing.shape');
+    assert.ok(tes.length > 20);
+    for (const t of tes) {
+      assert.equal(t.Shape.type, 3); assert.equal(t.BaseName.type, 8); assert.equal(t.BaseData.type, 3);
+      if (t.side) assert.equal(t.side.type, 1);
+      if (t.turn) assert.equal(t.turn.type, 1);
+      for (const k of ['x', 'y', 'z']) assert.equal(t[k].type, 3);
+    }
+  }
+});

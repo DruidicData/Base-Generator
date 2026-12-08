@@ -107,11 +107,19 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 
 ### Placing a schematic
 
-1. Put the downloaded `.schematic` in the `schematics` folder of your GTNH instance.
+The downloaded `.schematic` works in both Schematica and GTNH's WorldEdit. Both map the file's blocks to your world's blocks by name: Schematica through `SchematicaMapping`, WorldEdit through `BlockMapping`.
+
+**Schematica**
+1. Put the file in the `schematics` folder of your GTNH instance.
 2. Load it with Schematica.
 3. Move it to your site. Under **Placement**, enter the north-west corner of the main floor. The layer view then shows real world coordinates, and the setblock commands go to the right place. With a basement, the schematic's bottom corner is lower than the main floor, and the planner tells you its Y.
 
-Glowing blocks and slopes are saved as ArchitectureCraft blocks (`shapeSE` and `shape`). Each one stores its shape, material and direction in a tile entity. In survival, Schematica's printer picks items without checking that stored data, so these may come out as the wrong shape, colour or direction. Place them by hand, use the setblock commands, or print in creative.
+**WorldEdit (server or single player with WorldEdit)**
+1. Put the file in `config/worldedit/schematics/`.
+2. Stand on the ground where the north-west corner of the main floor goes.
+3. Run `//schem load <name>`, then `//paste`. The main floor replaces the block under your feet, and a basement goes below it. `//paste` also clears the terrain inside the building; add `-a` to skip air and keep it.
+
+**ArchitectureCraft blocks:** glowing blocks and slopes are saved as ArchitectureCraft blocks (`shapeSE` and `shape`). Each one stores its shape, material and direction in a tile entity, written with the same fields and types ArchitectureCraft saves. WorldEdit pastes these as they are. Stock Schematica's survival printer picks items without checking that data, so these may come out as the wrong shape, colour or direction. A Schematica fork with an ArchitectureCraft-aware printer, [philipxjm/Schematica](https://github.com/philipxjm/Schematica/tree/microblock-printer) (branch `microblock-printer`), reads exactly these fields; its author notes shape printing isn't tested in game yet. Otherwise place them by hand, use the setblock commands, or print in creative.
 
 The slope directions come from ArchitectureCraft's own rotation tables and models, but they have not been checked in game yet. If a slope faces the wrong way, please report it.
 
