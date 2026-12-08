@@ -28,17 +28,22 @@ export function gridOffset(n, S) {
   return Math.floor(((n - 1) % S) / 2);
 }
 
-export function build(lay, cfg, palette, roomAccent) {
-  const { W, L, type, sid, spaces } = lay;
+// layIn: one plan for every floor, or an array with one plan per floor (ground first).
+// roomAccent: per-space accents, or (with an array of plans) an array of those, one per floor.
+export function build(layIn, cfg, palette, roomAccent) {
+  const N = Math.max(1, Math.min(8, Array.isArray(layIn) ? layIn.length : (cfg.floors | 0 || 1)));   // floors, counting the ground floor
+  const lays = Array.isArray(layIn) ? layIn : Array(N).fill(layIn);
+  const accs = Array.isArray(layIn) ? (roomAccent || []) : Array(N).fill(roomAccent);
+  const lay = lays[0];
+  const { W, L } = lay;
   const S = Math.max(2, cfg.lightSpacing | 0);
   const topH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
-  const maxTop = Math.max(...spaces.map(topH), 3);
-  const N = Math.max(1, Math.min(8, cfg.floors | 0 || 1));          // floors above ground, counting the ground floor
+  const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the ground floor
   // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
   const storeys = [];
-  for (let k = 0, y = F; k < N; k++, y += lowH + 1) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH });
+  for (let k = 0, y = F; k < N; k++, y += lowH + 1) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
   const H = storeys[N - 1].y + maxTop + 3;
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -51,10 +56,11 @@ export function build(lay, cfg, palette, roomAccent) {
     if (!palKey.has(k)) { palKey.set(k, pal.length); pal.push({ id: r.id, meta: r.meta | 0, glow: !!r.glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0 }); }
     return palKey.get(k);
   };
+  let curAcc = accs[0];                            // accents of the floor being built
   const role = (name, s) => {
-    if (s != null && roomAccent && roomAccent[s]) {
-      if (name === 'accent' && roomAccent[s].accent) return ref(roomAccent[s].accent);
-      if (name === 'bar' && roomAccent[s].bar) return ref(roomAccent[s].bar);
+    if (s != null && curAcc && curAcc[s]) {
+      if (name === 'accent' && curAcc[s].accent) return ref(curAcc[s].accent);
+      if (name === 'bar' && curAcc[s].bar) return ref(curAcc[s].bar);
     }
     return ref(palette[name] || palette[FALLBACK[name]]);
   };
@@ -62,27 +68,43 @@ export function build(lay, cfg, palette, roomAccent) {
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   const prio = { hub: 3, room: 2, corridor: 1 };
-  const T = (x, z) => inb(x, z) ? type[at(x, z)] : OUT;
-  const SID = (x, z) => inb(x, z) ? sid[at(x, z)] : -1;
-  const owner = list => list.slice().sort((a, b) => (prio[spaces[b].kind] - prio[spaces[a].kind]) || a - b)[0];
-  const entrance = new Uint8Array(W * L);
-  for (const e of lay.entrances) for (const [x, z] of e.cells) entrance[at(x, z)] = 1;
-  const wallTop = new Int16Array(W * L).fill(-1);    // absolute top of the top floor's walls
+  const isB = t => t === FLOOR || t === WALL || t === DOOR;
+  // lookups for one floor's plan
+  const plans = lays.map(l => {
+    const P = { lay: l, spaces: l.spaces, type: l.type, sid: l.sid };
+    P.T = (x, z) => inb(x, z) ? l.type[at(x, z)] : OUT;
+    P.SID = (x, z) => inb(x, z) ? l.sid[at(x, z)] : -1;
+    P.owner = list => list.slice().sort((a, b) => (prio[l.spaces[b].kind] - prio[l.spaces[a].kind]) || a - b)[0];
+    P.entrance = new Uint8Array(W * L);
+    for (const e of l.entrances) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 1;
+    return P;
+  });
+  // the ground floor's plan, used by the basement
+  const { T, SID } = plans[0];
+  const spaces = lay.spaces;
 
-  for (const st of storeys) storey(st);
+  const wallTops = [];
+  for (const st of storeys) { curAcc = accs[st.k]; wallTops[st.k] = storey(st); }
+  curAcc = accs[0];
 
-  // courtyards: glass roof level with the surrounding wall tops
+  // courtyards: glass roof level with the surrounding wall tops, unless the floor above covers the
+  // courtyard (its floor is the roof) or carries it on up (its own courtyard roof is higher)
   if (cfg.courtyard === 'glass') {
-    for (const cells of lay.courts) {
-      let top = 0;
-      for (const c of cells) {
-        const x = c % W, z = (c / W) | 0;
-        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inb(x + dx, z + dz)) top = Math.max(top, wallTop[at(x + dx, z + dz)]);
-      }
-      if (top <= 0) continue;
-      for (const c of cells) {
-        const x = c % W, z = (c / W) | 0;
-        setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass));
+    for (const st of storeys) {
+      const up = plans[st.k + 1], wallTop = wallTops[st.k];
+      for (const cells of st.lay.courts) {
+        const open = cells.filter(c => !up || up.type[c] === OUT);
+        if (!open.length) continue;
+        let top = 0;
+        for (const c of cells) {
+          const x = c % W, z = (c / W) | 0;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inb(x + dx, z + dz)) top = Math.max(top, wallTop[at(x + dx, z + dz)]);
+        }
+        if (top <= 0) continue;
+        for (const c of open) {
+          const x = c % W, z = (c / W) | 0;
+          setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass));
+        }
       }
     }
   }
@@ -90,18 +112,25 @@ export function build(lay, cfg, palette, roomAccent) {
   const warnings = [];
   const used = new Map();                          // floor layer -> cells taken by a stairwell
   const sub = F ? basement() : null;
-  if (F && !flight(0, F, sp => role('subWall', sp.id), sub))
-    warnings.push('No room had space for the basement stairs, so the basement has no way in. Make rooms larger, lower the basement, or add a ladder by hand.');
-  for (let k = 0; k < N - 1; k++)
-    if (!flight(storeys[k].y, lowH + 1, sp => role('wall', sp.id), null))
-      warnings.push(`No room had space for stairs from floor ${k + 1} to floor ${k + 2}. Make rooms larger or lower the floor height.`);
+  const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
+  if (F && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
+    if (ladder(0, F, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
+    else warnings.push('There is no way into the basement. Make rooms larger or lower the basement.');
+  }
+  for (let k = 0; k < N - 1; k++) {
+    curAcc = accs[k];
+    if (flight(storeys[k].y, lowH + 1, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
+    if (ladder(storeys[k].y, lowH + 1, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
+    else warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`);
+  }
+  curAcc = accs[0];
 
   // trim empty top layers
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings, ladders };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
@@ -109,6 +138,9 @@ export function build(lay, cfg, palette, roomAccent) {
   // ------------------------------------------------ one floor of the plan
   function storey(st) {
     const Y = st.y, ground = st.k === 0;
+    const P = plans[st.k], up = plans[st.k + 1];
+    const { SID, owner, entrance, sid, spaces } = P, T = P.T;
+    const wallTop = new Int16Array(W * L).fill(-1);
     // outside doors exist only on the ground floor; above it they are wall
     const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && entrance[at(x, z)] ? WALL : t; };
     const spaceH = sp => st.top ? topH(sp) : lowH;
@@ -161,8 +193,9 @@ export function build(lay, cfg, palette, roomAccent) {
       const own = near.length ? owner(near) : null;
       const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Tk(x + dx, z + dz));
       const exterior = n4.includes(OUT), court = n4.includes(COURT);
-      if (st.top) wallTop[at(x, z)] = Y + h + 1;
-      const roofEdge = st.top && cfg.parapet;
+      wallTop[at(x, z)] = Y + h + 1;
+      // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
+      const roofEdge = cfg.parapet && (st.top || !isB(up.type[at(x, z)]));
       if (t === DOOR) {
         const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
         const corr = near.find(s => spaces[s].kind === 'corridor');
@@ -200,6 +233,7 @@ export function build(lay, cfg, palette, roomAccent) {
       set(x, h + 1, z, role('base', own));
       if ((exterior || court) && roofEdge) set(x, h + 2, z, role('base', own));
     }
+    return wallTop;
   }
 
   // ------------------------------------------------ service basement
@@ -235,8 +269,9 @@ export function build(lay, cfg, palette, roomAccent) {
   // A two-wide straight flight along a room wall, from the floor at layer yL up n layers to the next.
   // The open side has a railing that follows the steps, and the opening upstairs is railed on its
   // other two sides. Flights never share cells, so stacked floors get separate stairwells.
-  function flight(yL, n, fill, sub) {
+  function flight(yL, n, P, Up, fill, sub) {
     const yU = yL + n;
+    const { T, SID, spaces } = P;
     const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
     const occL = take(yL), occU = take(yU);
     const rail = ref(palette.rail || palette.glass);
@@ -248,9 +283,10 @@ export function build(lay, cfg, palette, roomAccent) {
         const ns = side === 'W' || side === 'E';
         const [ua, ub] = ns ? [b.z0, b.z1] : [b.x0, b.x1];
         const map = (u, v) => side === 'W' ? [b.x0 + v, u] : side === 'E' ? [b.x1 - v, u] : side === 'N' ? [u, b.z0 + v] : [u, b.z1 - v];
+        // open floor of this room below, open floor (any room) above, not used by another flight
         const ok = (u, v) => {
           const [x, z] = map(u, v);
-          return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id && !occL[at(x, z)] && !occU[at(x, z)];
+          return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)];
         };
         const mid = Math.round((ua + ub) / 2);
         for (const d of [1, -1]) {
@@ -265,9 +301,25 @@ export function build(lay, cfg, palette, roomAccent) {
             const foot = [[u0 - d, 0], [u0 - d, 1], ...run.flatMap(u => [[u, 0], [u, 1], [u, 2], [u, 3]]), [land, 0], [land, 1], [land, 2]];
             if (!foot.every(([u, v]) => ok(u, v))) continue;
             if (sub && ![0, 1].every(v => sub[at(...map(land, v))])) continue;
-            let door = false;
-            for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR) door = true; }
-            if (door) continue;
+            // a solid wall below along the flight, and no doorway opening onto it on either floor
+            let bad = false;
+            for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR || Up.T(x, z) === DOOR) bad = true; }
+            for (const u of run) { const [x, z] = map(u, -1); if (T(x, z) !== WALL) bad = true; }
+            // the opening upstairs: anything walkable beside it gets a railing, so no doorway may open there
+            const hole = new Set(), flightCells = new Set();
+            run.forEach((u, i) => [0, 1].forEach(v => { const c = at(...map(u, v)); flightCells.add(c); if (i) hole.add(c); }));
+            const edge = new Set();
+            for (const c of hole) {
+              const x = c % W, z = (c / W) | 0;
+              for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const nx = x + dx, nz = z + dz, j = at(nx, nz);
+                if (!inb(nx, nz) || flightCells.has(j)) continue;
+                const ut = Up.T(nx, nz);
+                if (ut === DOOR) bad = true;
+                if (ut === FLOOR) edge.add(j);
+              }
+            }
+            if (bad) continue;
             // place it: steps rise towards the top of the run (u0)
             const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);
             const stb = palette.stairs || palette.frame;
@@ -290,10 +342,46 @@ export function build(lay, cfg, palette, roomAccent) {
               setAbs(rx, yU + 1, rz, rail);
             });
             for (const v of [0, 1, 2]) { const [x, z] = map(land, v); setAbs(x, yU + 1, z, rail); }
+            for (const c of edge) setAbs(c % W, yU + 1, (c / W) | 0, rail);
+            // the wall side of the flight: where nothing solid stands beside a step (an open basement
+            // under an inner wall), rail it too
+            run.forEach((u, i) => {
+              const sy = yU - i, [wx, wz] = map(u, -1);
+              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) if (!vox[idx(wx, y, wz)]) setAbs(wx, y, wz, rail);
+            });
             for (const [u, v] of foot) { const c = at(...map(u, v)); occL[c] = occU[c] = 1; }
             return true;
           }
         }
+      }
+    }
+    return false;
+  }
+
+  // Last resort when no flight fits: a ladder against a wall, through a one-block opening with a
+  // railing on its other sides upstairs. Needs open floor on both floors and a wall below to climb.
+  function ladder(yL, n, P, Up, sub) {
+    const yU = yL + n;
+    const occL = used.get(yL) || new Uint8Array(W * L), occU = used.get(yU) || new Uint8Array(W * L);
+    const dirs = [[0, 1, 2], [0, -1, 3], [1, 0, 4], [-1, 0, 5]];   // wall at (dx, dz) -> ladder meta
+    const floorBoth = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)] && (!sub || sub[at(x, z)]);
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      if (!floorBoth(x, z)) continue;
+      for (const [dx, dz, meta] of dirs) {
+        // wall to climb on below (solid all the way up), open floor to step off from on the other side
+        if (P.T(x + dx, z + dz) !== WALL || !floorBoth(x - dx, z - dz)) continue;
+        let solid = true;
+        for (let y = yL + 1; y < yU; y++) if (!vox[idx(x + dx, y, z + dz)]) solid = false;
+        if (!solid) continue;
+        const lv = ref({ id: 'minecraft:ladder', meta, label: 'Ladder', color: '8a6a3e', flags: 1 | 4 });
+        pal[lv].fixed = true;
+        for (let y = yL + 1; y <= yU; y++) setAbs(x, y, z, lv);
+        for (const [ex, ez] of [[dz, dx], [-dz, -dx], [dx, dz]]) {      // the two sides and the wall side upstairs
+          if (Up.T(x + ex, z + ez) === FLOOR) setAbs(x + ex, yU + 1, z + ez, ref(palette.rail || palette.glass));
+        }
+        if (sub) sub[at(x, z)] = 0;
+        occL[at(x, z)] = occU[at(x, z)] = 1;
+        return true;
       }
     }
     return false;
@@ -384,10 +472,9 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
 
 // floor levels people walk on: the main floor, and the basement floor when there is one
 function walkLevels(model, lay, doors) {
-  const ok = i => lay.type[i] === FLOOR || (doors && lay.type[i] === DOOR);
-  const floors = model.storeys || [{ y: model.floorY | 0 }];
-  const lv = floors.map(st => ({ y: st.y, main: true, ok }));
-  if (model.sub) lv.push({ y: 0, main: false, ok: i => model.sub[i] === 1 });
+  const floors = model.storeys || [{ y: model.floorY | 0, lay }];
+  const lv = floors.map(st => { const t = (st.lay || lay).type; return { y: st.y, main: st.k === 0 || st.k == null, sub: false, ok: i => t[i] === FLOOR || (doors && t[i] === DOOR) }; });
+  if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
   return lv;
 }
 
@@ -399,14 +486,15 @@ export function lightStats(model, lay) {
   let dark = 0, total = 0, min = 15, sum = 0;
   let subN = 0, subMin = 15, subDark = 0;
   const darkCells = [];
-  for (const { y, main, ok } of walkLevels(model, lay, true)) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+  for (const { y, main, sub, ok } of walkLevels(model, lay, true)) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     if (!ok(x + z * W) || y + 1 >= H) continue;
     const i1 = x + W * (z + L * (y + 1));
     if (vox[i1] || !vox[i1 - W * L]) continue;
     const lv = light[i1];
     total++; sum += lv; min = Math.min(min, lv);
     if (lv <= 7) { dark++; darkCells.push([x, z, y + 1]); }
-    if (!main) { subN++; subMin = Math.min(subMin, lv); if (lv <= 7) subDark++; continue; }
+    if (sub) { subN++; subMin = Math.min(subMin, lv); if (lv <= 7) subDark++; continue; }
+    if (!main) continue;                         // per-room figures are for the ground floor
     const s = lay.sid[x + z * W];
     if (s >= 0) {
       const e = per.get(s) || { min: 15, sum: 0, n: 0, dark: 0 };
@@ -417,14 +505,15 @@ export function lightStats(model, lay) {
   // share of open air at light >= 8 by height above the floor
   // (all floors together, counted from each floor's own floor)
   const byHeight = [];
-  const floors = model.storeys || [{ y: F }];
+  const floors = model.storeys || [{ y: F, lay }];
   const tally = new Map();
   floors.forEach((st, k) => {
     const end = k + 1 < floors.length ? floors[k + 1].y : H;
+    const type = (st.lay || lay).type;
     for (let y = 1; st.y + y < end; y++) {
       const e = tally.get(y) || [0, 0];
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-        if (lay.type[x + z * W] !== FLOOR) continue;
+        if (type[x + z * W] !== FLOOR) continue;
         const i = x + W * (z + L * (st.y + y));
         if (vox[i]) continue;
         // only count air that is inside (below this column's ceiling)

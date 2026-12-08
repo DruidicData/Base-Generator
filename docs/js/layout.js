@@ -338,16 +338,49 @@ export const STYLES = {
 
 // ---------------------------------------------------------------- rasterize
 
-export function generate(cfg) {
+// mask (optional): cells the floor may use. Upper floors pass the inside of the floor below, so they
+// never overhang it; rooms are clipped to the mask and slivers left by clipping are dropped.
+export function generate(cfg, mask = null) {
   const W = clamp(cfg.width | 0, 24, 256), L = clamp(cfg.length | 0, 24, 256);
   const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
-  return rasterize(plan, o);
+  return rasterize(plan, o, mask);
 }
 
-function rasterize(plan, o) {
+// cells an upper floor may use above `below`: building cells whose whole 3×3 neighbourhood is building,
+// so the upper floor's walls also stand on the floor below
+export function insideOf(below) {
+  const { W, L, type } = below;
+  const b = i => type[i] === FLOOR || type[i] === WALL || type[i] === DOOR;
+  const m = new Uint8Array(W * L);
+  for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    let ok = true;
+    for (let dz = -1; dz <= 1 && ok; dz++) for (let dx = -1; dx <= 1; dx++) if (!b(x + dx + (z + dz) * W)) { ok = false; break; }
+    m[x + z * W] = ok ? 1 : 0;
+  }
+  return m;
+}
+
+// An upper floor with its own plan, inside the floor below. Clipping can cut a plan apart, so try a few
+// variations of the seed and keep the first whose rooms all connect (else the one with fewest cut off).
+export function generateUpper(cfg, below, tries = 12) {
+  const mask = insideOf(below);
+  let best = null;
+  for (let t = 0; t < tries; t++) {
+    const seed = (cfg.seed | 0) + t * 7919;
+    const g = generate({ ...cfg, seed }, mask);
+    const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
+    g.seedUsed = seed;
+    const score = g.unreachable.length * 1000 - rooms;
+    if (!best || score < best.score) best = { g, score };
+    if (!g.unreachable.length && rooms > 0) break;
+  }
+  return best.g;
+}
+
+function rasterize(plan, o, mask = null) {
   const { W, L } = plan;
   const N = W * L;
   const type = new Uint8Array(N), sid = new Int16Array(N).fill(-1);
@@ -359,6 +392,7 @@ function rasterize(plan, o) {
     for (const r of s.rects) {
       for (let z = Math.max(1, r.z0); z <= Math.min(L - 2, r.z1); z++) for (let x = Math.max(1, r.x0); x <= Math.min(W - 2, r.x1); x++) {
         const i = at(x, z);
+        if (mask && !mask[i]) continue;
         if (type[i] === FLOOR && sid[i] !== s.id) {
           const other = plan.spaces[sid[i]];
           if (!(other.kind === 'corridor' && s.kind === 'corridor')) continue;   // first space keeps contested cells
@@ -368,6 +402,7 @@ function rasterize(plan, o) {
     }
     s.area = area;
   }
+  if (mask) clipCleanup();
   // walls: any non-floor cell touching floor (8-neighbourhood)
   for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const i = at(x, z);
@@ -406,12 +441,14 @@ function rasterize(plan, o) {
         }
       }
     }
+    if (!best.length && mask) continue;   // clipped apart; reconnect() joins the pieces up again
     if (!best.length) { warnings.push(`No shared wall between ${plan.spaces[lk.a].name} and ${plan.spaces[lk.b].name}`); continue; }
     const w = Math.min(lk.width, best.length);
     const st = Math.floor((best.length - w) / 2);
     for (let j = st; j < st + w; j++) { const [x, z] = best[j]; type[at(x, z)] = DOOR; }
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
+  if (mask) reconnect();
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
   const q = [];
@@ -483,12 +520,12 @@ function rasterize(plan, o) {
     entrances.push({ side, cells, space: c0.s.id });
   }
   // reachability from the hub (or the first space)
-  const start = plan.spaces.find(s => s.kind === 'hub') || plan.spaces[0];
+  const live = plan.spaces.filter(s => s.area > 0);
+  const start = live.find(s => s.kind === 'hub') || live.slice().sort((a, b) => b.area - a.area)[0];
   const reach = new Set();
   if (start) {
     const vis = new Uint8Array(N);
-    const r0 = start.rects[0];
-    const st = [at(Math.min(Math.max(r0.x0, 1), W - 2), Math.min(Math.max(r0.z0, 1), L - 2))];
+    const st = [sid.indexOf(start.id)];
     vis[st[0]] = 1;
     while (st.length) {
       const i = st.pop(), x = i % W, z = (i / W) | 0;
@@ -503,11 +540,104 @@ function rasterize(plan, o) {
   // bounding boxes and display data
   for (const s of plan.spaces) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1;
-    for (const r of s.rects) { x0 = Math.min(x0, r.x0); z0 = Math.min(z0, r.z0); x1 = Math.max(x1, r.x1); z1 = Math.max(z1, r.z1); }
-    s.box = { x0, z0, x1, z1 };
+    if (mask) {           // clipped: the box of the cells that are left
+      for (let i = 0; i < N; i++) if (sid[i] === s.id && type[i] === FLOOR) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    } else for (const r of s.rects) { x0 = Math.min(x0, r.x0); z0 = Math.min(z0, r.z0); x1 = Math.max(x1, r.x1); z1 = Math.max(z1, r.z1); }
+    s.box = x1 >= 0 ? { x0, z0, x1, z1 } : null;
   }
   dedupeNames(plan.spaces);
   return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings };
+
+  // after clipping, corridors may be cut: join the largest connected part to each other part through
+  // the longest straight stretch of wall they share, until one part is left; drop parts that touch none
+  function reconnect() {
+    for (let guard = 0; guard < 60; guard++) {
+      const comp = new Int32Array(N).fill(-1), size = [];
+      for (let i = 0; i < N; i++) {
+        if (comp[i] >= 0 || (type[i] !== FLOOR && type[i] !== DOOR)) continue;
+        const c = size.length, st = [i]; comp[i] = c; let n = 0;
+        while (st.length) {
+          const j = st.pop(); n++;
+          const x = j % W, z = (j / W) | 0;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const k = at(x + dx, z + dz);
+            if (inb(x + dx, z + dz) && comp[k] < 0 && (type[k] === FLOOR || type[k] === DOOR)) { comp[k] = c; st.push(k); }
+          }
+        }
+        size.push(n);
+      }
+      if (size.length <= 1) return;
+      const main = size.indexOf(Math.max(...size));
+      // wall cells between the main part and another part, grouped into straight runs
+      const runs = new Map();
+      for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+        const i = at(x, z);
+        if (type[i] !== WALL) continue;
+        for (const [ax, a, b] of [['x', at(x - 1, z), at(x + 1, z)], ['z', at(x, z - 1), at(x, z + 1)]]) {
+          if (type[a] !== FLOOR || type[b] !== FLOOR) continue;
+          const ca = comp[a], cb = comp[b];
+          if (ca === cb || (ca !== main && cb !== main)) continue;
+          const other = ca === main ? cb : ca;
+          const key = `${ax}|${ax === 'x' ? x : z}|${other}`;
+          if (!runs.has(key)) runs.set(key, []);
+          runs.get(key).push(ax === 'x' ? z : x);
+        }
+      }
+      let best = null;
+      for (const [key, ts] of runs) {
+        ts.sort((p, q) => p - q);
+        let st = 0;
+        for (let j = 1; j <= ts.length; j++) {
+          if (j < ts.length && ts[j] === ts[j - 1] + 1) continue;
+          if (!best || j - st > best.len) best = { key, from: ts[st], len: j - st };
+          st = j;
+        }
+      }
+      if (!best) {      // nothing touches the main part: drop the rest
+        for (let i = 0; i < N; i++) if (comp[i] >= 0 && comp[i] !== main) { type[i] = type[i] === DOOR ? WALL : OUT; if (sid[i] >= 0) plan.spaces[sid[i]].area = 0; sid[i] = -1; }
+        return;
+      }
+      const [ax, line] = best.key.split('|');
+      const w = Math.min(o.door, best.len), t0 = best.from + Math.floor((best.len - w) / 2);
+      for (let t = t0; t < t0 + w; t++) type[ax === 'x' ? at(+line, t) : at(t, +line)] = DOOR;
+    }
+  }
+
+  // after clipping: keep only parts of each space at least 3 wide (cells inside some 3×3 square of the
+  // space), then only its largest connected piece; spaces left under 9 cells are dropped
+  function clipCleanup() {
+    const keep = new Uint8Array(N);
+    for (let z = 0; z < L - 2; z++) for (let x = 0; x < W - 2; x++) {
+      const s0 = sid[at(x, z)];
+      if (s0 < 0 || type[at(x, z)] !== FLOOR) continue;
+      let full = true;
+      for (let dz = 0; dz < 3 && full; dz++) for (let dx = 0; dx < 3; dx++) { const j = at(x + dx, z + dz); if (type[j] !== FLOOR || sid[j] !== s0) { full = false; break; } }
+      if (full) for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) keep[at(x + dx, z + dz)] = 1;
+    }
+    for (let i = 0; i < N; i++) if (type[i] === FLOOR && !keep[i]) { type[i] = OUT; sid[i] = -1; }
+    const seen = new Uint8Array(N);
+    const pieces = new Map();
+    for (let i = 0; i < N; i++) {
+      if (type[i] !== FLOOR || seen[i]) continue;
+      const s0 = sid[i], cells = [i]; seen[i] = 1;
+      for (let k = 0; k < cells.length; k++) {
+        const c = cells[k], x = c % W, z = (c / W) | 0;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const j = at(x + dx, z + dz);
+          if (inb(x + dx, z + dz) && !seen[j] && type[j] === FLOOR && sid[j] === s0) { seen[j] = 1; cells.push(j); }
+        }
+      }
+      if (!pieces.has(s0) || pieces.get(s0).length < cells.length) {
+        if (pieces.has(s0)) for (const c of pieces.get(s0)) { type[c] = OUT; sid[c] = -1; }
+        pieces.set(s0, cells);
+      } else for (const c of cells) { type[c] = OUT; sid[c] = -1; }
+    }
+    for (const s of plan.spaces) {
+      const cells = pieces.get(s.id) || [];
+      if (cells.length < 9) { for (const c of cells) { type[c] = OUT; sid[c] = -1; } s.area = 0; }
+      else s.area = cells.length;
+    }
+  }
 }
 
 function dedupeNames(spaces) {

@@ -1,4 +1,4 @@
-import { generate, STYLES } from './layout.js';
+import { generate, generateUpper, STYLES } from './layout.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso } from './render.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
@@ -66,7 +66,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6,
+  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
@@ -74,7 +74,7 @@ const DEFAULT = () => ({
 });
 
 let S = DEFAULT();
-let LAY = null, MODEL = null, STATS = null;
+let LAY = null, LAYS = [], MODEL = null, STATS = null;
 const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true };
 
 // ---------------------------------------------------------------- persistence
@@ -110,6 +110,54 @@ const HINTS = {
   grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
 };
 
+// ---------------------------------------------------------------- per-floor plans
+// floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
+function floorPlan(k) {
+  const fp = S.floorPlans[k - 1];
+  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: Math.max(3, S.rooms - 2 * k), seed: (S.seed | 0) + 1000 * k, ...(fp || {}) };
+}
+const styleName = k => k[0].toUpperCase() + k.slice(1);
+function renderFloorPlans() {
+  const box = $('floorPlans');
+  box.textContent = '';
+  for (let k = 1; k < S.floors; k++) {
+    const fp = floorPlan(k);
+    const set = patch => { S.floorPlans[k - 1] = { ...floorPlan(k), ...patch }; renderFloorPlans(); changed(); };
+    const card = document.createElement('div');
+    card.className = 'fp';
+    const head = document.createElement('div');
+    head.className = 'fph';
+    const b = document.createElement('b'); b.textContent = `Floor ${k + 1}`;
+    const mode = document.createElement('select');
+    mode.setAttribute('aria-label', `Plan for floor ${k + 1}`);
+    mode.add(new Option('Own plan', 'own')); mode.add(new Option(`Same as floor ${k}`, 'same'));
+    mode.value = fp.own ? 'own' : 'same';
+    mode.addEventListener('change', () => set({ own: mode.value === 'own' }));
+    head.append(b, mode);
+    card.append(head);
+    if (fp.own) {
+      const row = (label, el) => { const g = document.createElement('div'); g.className = 'fpg'; const l = document.createElement('label'); l.textContent = label; g.append(l, el); return g; };
+      const st = document.createElement('select');
+      for (const key of Object.keys(STYLES)) st.add(new Option(styleName(key), key));
+      st.value = fp.style; st.setAttribute('aria-label', `Style for floor ${k + 1}`);
+      st.addEventListener('change', () => set({ style: st.value }));
+      st.style.width = '120px';
+      const rooms = document.createElement('input');
+      rooms.className = 'num'; rooms.type = 'number'; rooms.min = 1; rooms.max = 40; rooms.value = fp.rooms;
+      rooms.setAttribute('aria-label', `Rooms on floor ${k + 1}`);
+      rooms.addEventListener('change', () => set({ rooms: Math.max(1, Math.min(40, +rooms.value | 0)) }));
+      const shuffle = document.createElement('button');
+      shuffle.className = 'chip'; shuffle.type = 'button'; shuffle.textContent = 'Shuffle';
+      shuffle.addEventListener('click', () => set({ seed: 1 + Math.floor(Math.random() * 99999) }));
+      const sr = row('Layout', st); sr.style.gridTemplateColumns = 'minmax(0,1fr) auto';
+      const rr = row('Rooms', rooms);
+      const vr = row('Variation', shuffle); vr.style.gridTemplateColumns = 'minmax(0,1fr) auto';
+      card.append(sr, rr, vr);
+    }
+    box.append(card);
+  }
+}
+
 function syncControls() {
   const st = $('style');
   if (!st.options.length) for (const [k, v] of Object.entries(STYLES)) st.add(new Option(v.label, k));
@@ -123,6 +171,7 @@ function syncControls() {
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
   $('storeyHF').hidden = $('floorsHint').hidden = S.floors < 2;
+  renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
 }
@@ -198,21 +247,42 @@ function renderRoles() {
   }
 }
 
+// room names and colours are keyed by name; on floors with their own plan the key carries the floor
+const rk = (f, name) => f ? `F${f + 1}|${name}` : name;
+let FLOORACC = [];
+
+// plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
+function makeFloors(bump) {
+  const lays = [], accs = [], accInfo = [];
+  for (let k = 0; k < S.floors; k++) {
+    const fp = k ? floorPlan(k) : null;
+    if (k && !fp.own) { lays.push(lays[k - 1]); accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); continue; }
+    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, lays[k - 1]) : generate({ ...S });
+    l.floor = k;
+    for (const s of l.spaces) { s.origName = s.name; const n = S.roomNames[rk(k, s.name)]; if (n) s.name = n; }
+    const acc = roomAccents(l, k);
+    lays.push(l); accs.push(acc);
+    accInfo.push(acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null));
+  }
+  return { lays, accs, accInfo };
+}
+
 // per-room accents
-function roomAccents(lay) {
+function roomAccents(lay, f = 0) {
   const out = [];
-  const hub = lay.spaces.find(s => s.kind === 'hub');
-  let seq = (S.accentShift || 0);
+  const hub = lay.spaces.find(s => s.kind === 'hub' && s.area > 0);
+  let seq = (S.accentShift || 0) + 4 * f;                 // each floor starts further along the colour list
+  const style = f ? floorPlan(f).style : S.style;
   for (const s of lay.spaces) {
     if (s.kind === 'corridor') continue;
     let acc = null, bar = null;
     if (S.perRoom && s.kind !== 'hub') {
-      const m = S.style === 'cross' && !S.accentShift && CROSS_ACCENT[s.origName] != null ? CROSS_ACCENT[s.origName] : ACCENT_SEQ[seq++ % ACCENT_SEQ.length];
+      const m = style === 'cross' && !f && !S.accentShift && CROSS_ACCENT[s.origName] != null ? CROSS_ACCENT[s.origName] : ACCENT_SEQ[seq++ % ACCENT_SEQ.length];
       acc = B('etfuturum:concrete', m);
       const pbar = S.palette.bar;
       bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
     }
-    const ov = S.roomOverrides[s.name] || {};
+    const ov = S.roomOverrides[rk(f, s.name)] || {};
     out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar };
   }
   // corridors share the core's accent
@@ -220,38 +290,49 @@ function roomAccents(lay) {
   return out;
 }
 
-function renderRooms(acc) {
+function renderRooms() {
   const box = $('roomList');
   box.textContent = '';
-  for (const s of LAY.spaces) {
-    if (s.kind === 'corridor') continue;
-    const row = document.createElement('div');
-    row.className = 'room';
-    const name = document.createElement('input');
-    name.value = s.name; name.setAttribute('aria-label', 'Room name');
-    const orig = s.origName || s.name;
-    name.addEventListener('change', () => {
-      const v = name.value.trim() || orig;
-      if (v === orig) delete S.roomNames[orig]; else S.roomNames[orig] = v;
-      const ov = S.roomOverrides[s.name]; if (ov) { delete S.roomOverrides[s.name]; S.roomOverrides[v] = ov; }
-      changed();
-    });
-    const sm = document.createElement('small');
-    const b = s.box;
-    sm.textContent = `${b.x1 - b.x0 + 1} × ${b.z1 - b.z0 + 1} inside${s.kind === 'hub' ? ' · core' : ''}`;
-    const a = acc[s.id] || {};
-    const mk = (which, current, title) => {
-      const btn = document.createElement('button');
-      btn.className = 'swb'; btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', `${title} for ${s.name}`);
-      btn.append(swatch(current || S.palette[which]));
-      btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current || S.palette[which], ref => {
-        S.roomOverrides[s.name] = { ...(S.roomOverrides[s.name] || {}), [which]: ref }; changed();
-      }));
-      return btn;
-    };
-    row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), sm);
-    box.append(row);
-  }
+  LAYS.forEach((lay, f) => {
+    if (f && lay === LAYS[f - 1]) return;                  // repeats the floor below
+    if (LAYS.length > 1) {
+      const h = document.createElement('div');
+      h.className = 'flr';
+      let last = f; while (last + 1 < LAYS.length && LAYS[last + 1] === lay) last++;
+      h.textContent = last > f ? `Floors ${f + 1}–${last + 1}` : `Floor ${f + 1}`;
+      box.append(h);
+    }
+    const acc = FLOORACC[f] || [];
+    for (const s of lay.spaces) {
+      if (s.kind === 'corridor' || !s.area) continue;
+      const row = document.createElement('div');
+      row.className = 'room';
+      const name = document.createElement('input');
+      name.value = s.name; name.setAttribute('aria-label', 'Room name');
+      const orig = s.origName || s.name;
+      name.addEventListener('change', () => {
+        const v = name.value.trim() || orig;
+        if (v === orig) delete S.roomNames[rk(f, orig)]; else S.roomNames[rk(f, orig)] = v;
+        const ov = S.roomOverrides[rk(f, s.name)]; if (ov) { delete S.roomOverrides[rk(f, s.name)]; S.roomOverrides[rk(f, v)] = ov; }
+        changed();
+      });
+      const sm = document.createElement('small');
+      const b = s.box;
+      sm.textContent = `${b.x1 - b.x0 + 1} × ${b.z1 - b.z0 + 1} inside${s.kind === 'hub' ? ' · core' : ''}`;
+      const a = acc[s.id] || {};
+      const mk = (which, current, title) => {
+        const btn = document.createElement('button');
+        btn.className = 'swb'; btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', `${title} for ${s.name}`);
+        btn.append(swatch(current || S.palette[which]));
+        btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current || S.palette[which], ref => {
+          S.roomOverrides[rk(f, s.name)] = { ...(S.roomOverrides[rk(f, s.name)] || {}), [which]: ref }; changed();
+        }));
+        return btn;
+      };
+      row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), sm);
+      box.append(row);
+    }
+  });
 }
 
 // ---------------------------------------------------------------- picker
@@ -330,20 +411,34 @@ function bindPicker() {
 // ---------------------------------------------------------------- run
 function run() {
   const t0 = performance.now();
-  LAY = generate({ ...S });
-  for (const s of LAY.spaces) { s.origName = s.name; if (S.roomNames[s.name]) s.name = S.roomNames[s.name]; }
   const pal = {};
   for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
-  const acc = roomAccents(LAY);
-  const accInfo = acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null);
   const oldF = MODEL ? MODEL.floorY : 0;
   const cutWasFull = !MODEL || view.cut >= MODEL.H;
-  MODEL = build(LAY, { ...S }, pal, accInfo);
+  // plans for every floor; if two floors can only be joined by a ladder, try other variations of the
+  // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
+  const bump = new Array(S.floors).fill(0);
+  let best = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const plan = makeFloors(bump);
+    const model = build(plan.lays, { ...S }, pal, plan.accInfo);
+    const score = model.ladders.filter(k => k >= 0).length;
+    if (!best || score < best.score) best = { plan, model, score };
+    if (!score) break;
+    const k = model.ladders.find(k => k >= 0);
+    let f = k + 1;
+    while (f > 0 && !floorPlan(f).own) f--;                       // the nearest floor with its own plan
+    if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
+    bump[f] += 1;
+  }
+  ({ lays: LAYS, accs: FLOORACC } = best.plan);
+  LAY = LAYS[0];
+  MODEL = best.model;
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   computeLight(MODEL);
   MODEL.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(MODEL, LAY, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
   STATS = lightStats(MODEL, LAY);
-  renderRooms(acc);
+  renderRooms();
   $('cut').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
   $('cut').value = view.cut;
   $('lv').max = MODEL.H - 1; view.level = Math.min(view.level, MODEL.H - 1); $('lv').value = view.level;
@@ -364,9 +459,16 @@ function drawView() {
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: LAY.spaces });
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
     $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
+}
+// the plan of the floor a layer belongs to
+function storeyAt(y) {
+  const sts = MODEL.storeys;
+  let k = sts.length - 1;
+  while (k > 0 && y < sts[k].y) k--;
+  return sts[k];
 }
 // model layer → world Y. The Placement Y is the main floor, so a basement sits below it.
 const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;
@@ -390,13 +492,18 @@ function renderResults() {
   $('cornerNote').hidden = !m.floorY;
   $('cornerNote').textContent = m.floorY ? `With the basement, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
-  const rooms = LAY.spaces.filter(s => s.kind !== 'corridor').length;
+  const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
+  const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
   const fig = (n, l) => `<div><span class="fig-n">${n}</span><small>${l}</small></div>`;
-  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + fig(m.storeys.length > 1 ? `${rooms} × ${m.storeys.length}` : rooms, m.storeys.length > 1 ? 'rooms × floors' : 'rooms') + fig(total.toLocaleString(), 'blocks') +
+  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
   const w = [];
-  if (LAY.unreachable.length) w.push(`Not connected: ${LAY.unreachable.join(', ')}. Try another seed or fewer rooms.`);
-  if (LAY.warnings.length) w.push(...LAY.warnings);
+  LAYS.forEach((l, k) => {
+    if (k && l === LAYS[k - 1]) return;
+    const on = LAYS.length > 1 ? ` on floor ${k + 1}` : '';
+    if (l.unreachable.length) w.push(`Not connected${on}: ${l.unreachable.join(', ')}. Try another variation or fewer rooms.`);
+    for (const x of l.warnings) w.push(x + on);
+  });
   if (m.warnings && m.warnings.length) w.push(...m.warnings);
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
@@ -456,9 +563,10 @@ function bindView() {
     const y = view.level;
     const v = MODEL.vox[x + MODEL.W * (z + MODEL.L * y)];
     const p = MODEL.pal[v];
-    const s = LAY.sid[x + z * MODEL.W];
+    const sl = storeyAt(y).lay;
+    const s = sl.sid[x + z * MODEL.W];
     const lv = MODEL.light[x + MODEL.W * (z + MODEL.L * y)];
-    const room = s >= 0 ? LAY.spaces[s].name : '';
+    const room = s >= 0 ? sl.spaces[s].name + (MODEL.storeys.length > 1 && y >= MODEL.floorY ? ` (floor ${storeyAt(y).k + 1})` : '') : '';
     $('read').textContent = `X ${S.origin[0] + x}  Y ${worldY(y)}  Z ${S.origin[2] + z} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
   };
   plan.addEventListener('pointermove', readAt);
@@ -480,7 +588,7 @@ function download(name, data, type) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAY.spaces.filter(s => s.kind !== 'corridor').length}rooms`;
+const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAYS.reduce((n, l) => n + l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length, 0)}rooms${MODEL.storeys.length > 1 ? `_${MODEL.storeys.length}floors` : ''}`;
 function bindExport() {
   $('bSchem').addEventListener('click', async () => {
     try { download(fileBase() + '.schematic', await gzip(schematicNBT(MODEL)), 'application/octet-stream'); }

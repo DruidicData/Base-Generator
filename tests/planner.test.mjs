@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, STYLES, FLOOR } from '../docs/js/layout.js';
+import { generate, generateUpper, STYLES, FLOOR } from '../docs/js/layout.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
@@ -25,10 +25,38 @@ const palette = {
 };
 
 // indoor places where a player could step off an edge and fall two or more blocks
+// Every place a player can reach from the ground floor, walking (stepping or jumping up one block,
+// dropping up to three) and climbing ladders. Returns a function (x, y, z) -> reachable.
+function walk(m, lay) {
+  const { W, L, H, vox, pal } = m;
+  const lad = pal.findIndex(p => p && p.id === 'minecraft:ladder');
+  const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
+  const open = (x, y, z) => { const b = v(x, y, z); return b === 0 || b === lad; };
+  const stand = (x, y, z) => open(x, y, z) && open(x, y + 1, z) && (v(x, y, z) === lad || (v(x, y - 1, z) && v(x, y - 1, z) !== lad) || v(x, y - 1, z) === lad);
+  const key = (x, y, z) => x + W * (z + L * y);
+  const seen = new Uint8Array(W * L * H);
+  const F = m.floorY | 0, q = [];
+  const c0 = lay.sid.findIndex((s, i) => s >= 0 && lay.type[i] === FLOOR);
+  q.push([c0 % W, F + 1, (c0 / W) | 0]); seen[key(...q[0])] = 1;
+  while (q.length) {
+    const [x, y, z] = q.pop();
+    const next = [];
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const dy of [1, 0, -1, -2, -3]) {
+      if (dy === 1 && !open(x, y + 2, z)) continue;              // room to jump
+      if (dy < 0 && !(open(x + dx, y, z + dz) && open(x + dx, y + 1, z + dz))) continue;
+      next.push([x + dx, y + dy, z + dz]);
+    }
+    if (v(x, y, z) === lad || v(x, y - 1, z) === lad) next.push([x, y + 1, z], [x, y - 1, z]);
+    for (const n of next) if (n[1] > 0 && n[1] < H - 1 && stand(...n) && !seen[key(...n)]) { seen[key(...n)] = 1; q.push(n); }
+  }
+  return (x, y, z) => !!seen[key(x, y, z)];
+}
+
 function fallHazards(m, lay) {
   const { W, L, H, vox } = m;
   const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
-  const inside = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lay.type[x + z * W] === FLOOR;
+  const lays = m.storeys.map(st => st.lay || lay);
+  const inside = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lays.some(l => l.type[x + z * W] === FLOOR);
   const roofed = (x, y, z) => { for (let yy = y; yy < H; yy++) if (v(x, yy, z)) return true; return false; };
   const rail = m.pal.findIndex(p => p && p.id === palette.rail.id);   // you don't stand on railings
   const out = [];
@@ -123,6 +151,35 @@ for (const style of Object.keys(STYLES)) for (const [floors, basement] of [[2, f
     computeLight(m);
     fixDarkSpots(m, lay, palette.light);
     assert.ok(lightStats(m, lay).min >= 8);
+  });
+}
+
+for (const [s0, s1, s2] of [['cross', 'grid', 'spine'], ['grid', 'cross', 'ring'], ['ring', 'spine', 'grid'], ['spine', 'ring', 'cross']]) for (const basement of [false, true]) {
+  test(`own plan per floor: ${s0}, ${s1}, ${s2}${basement ? ', basement' : ''}: every room on every floor can be walked to`, () => {
+    const cfg = { ...base, style: s0, storeyH: 6, basement, basementH: 4 };
+    const lays = [generate(cfg)];
+    lays.push(generateUpper({ ...cfg, style: s1, rooms: 7, seed: 21 }, lays[0]));
+    lays.push(generateUpper({ ...cfg, style: s2, rooms: 5, seed: 33 }, lays[1]));
+    const m = build(lays, cfg, palette, []);
+    assert.ok(!m.warnings.some(w => /could not be joined|no way into/i.test(w)), m.warnings.join(' '));
+    lays.forEach((l, k) => assert.deepEqual(l.unreachable, [], `floor ${k + 1} rooms connected`));
+    // upper floors stay inside the floor below
+    for (let k = 1; k < lays.length; k++) for (let i = 0; i < m.W * m.L; i++)
+      if (lays[k].type[i] !== 0 && lays[k].type[i] !== 4) assert.ok([1, 2, 3].includes(lays[k - 1].type[i]), `floor ${k + 1} overhangs at ${i}`);
+    const can = walk(m, lays[0]);
+    m.storeys.forEach((st, k) => {
+      for (const sp of st.lay.spaces) {
+        if (!sp.area) continue;
+        let ok = false;
+        for (let i = 0; i < m.W * m.L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % m.W, st.y + 1, (i / m.W) | 0)) ok = true;
+        assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+      }
+    });
+    if (basement) { let ok = false; for (let i = 0; i < m.W * m.L && !ok; i++) if (m.sub[i] && can(i % m.W, 1, (i / m.W) | 0)) ok = true; assert.ok(ok, 'basement reached'); }
+    assert.deepEqual(fallHazards(m, lays[0]).slice(0, 5), [], 'no unguarded drops');
+    computeLight(m);
+    fixDarkSpots(m, lays[0], palette.light);
+    assert.ok(lightStats(m, lays[0]).min >= 8);
   });
 }
 
