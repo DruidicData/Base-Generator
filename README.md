@@ -9,7 +9,7 @@ It runs entirely in the browser, with no server, account or install.
 ## What it does
 
 **Settings panel**
-The sidebar runs in the order you would decide things: 1 Layout, 2 Floors, 3 Ceiling heights, 4 Basement, 5 Blocks, 6 Angles, 7 Details, 8 Lighting, 9 Rooms, 10 Placement and export. Each section header shows a short summary of its settings, so you can see them with the section closed. Options that don't apply are hidden: for example, the hallway settings only appear for Pavilions, and the atrium and overhang only with two or more floors.
+The sidebar runs in the order you would decide things: 1 Layout, 2 Floors (with the service basement and service floors), 3 Ceiling heights, 4 Blocks, 5 Angles, 6 Details, 7 Lighting, 8 Rooms, 9 Placement and export. Each section header shows a short summary of its settings, so you can see them with the section closed. Options that don't apply are hidden: for example, the hallway settings only appear for Pavilions, and the atrium and overhang only with two or more floors.
 
 **Light and dark mode**
 The Auto / Light / Dark switch at the top of the page picks the colour theme. Auto follows your device's setting. Your choice is kept in this browser; it isn't saved with plans or share links.

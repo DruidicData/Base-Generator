@@ -204,11 +204,16 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 
     <details open><summary><span>2 · Floors</span><small class="sum" id="sumFloors"></small></summary><div class="sec">
       <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
-      <div class="grp" id="upperF">
-        <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
+      <div class="grp" id="serviceG">
+        <label class="chk"><input type="checkbox" id="basement">Service basement under the building</label>
+        <div class="fld" id="basementF"><span>Basement height (clear blocks)</span><div class="rng"><input type="range" id="basementHR" min="2" max="12"><input class="num" id="basementH" type="number" min="2" max="16"></div></div>
+        <p class="hint" id="basementHint">An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling.</p>
         <label class="chk" id="serviceC"><input type="checkbox" id="service">Service floor between floors for cables and pipes</label>
         <div class="fld" id="serviceF"><span>Service floor height (clear blocks)</span><div class="rng"><input type="range" id="serviceHR" min="2" max="6"><input class="num" id="serviceH" type="number" min="2" max="6"></div></div>
         <p class="hint" id="serviceHint">A crawl space between each floor and the next, wherever both are built: walled round its edge, lit on the light grid, a ladder up into it from the floor below, and the stairs pass through it.</p>
+      </div>
+      <div class="grp" id="upperF">
+        <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
         <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
         <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
         <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars.</p>
@@ -224,19 +229,13 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="fld"><span>Doorway height</span><div class="rng"><input type="range" id="doorHR" min="2" max="12"><input class="num" id="doorH" type="number" min="2" max="20"></div></div>
     </div></details>
 
-    <details><summary><span>4 · Basement</span><small class="sum" id="sumBasement"></small></summary><div class="sec">
-      <label class="chk"><input type="checkbox" id="basement">Service basement for cables and pipes</label>
-      <div class="fld" id="basementF"><span>Basement height (clear blocks)</span><div class="rng"><input type="range" id="basementHR" min="2" max="12"><input class="num" id="basementH" type="number" min="2" max="16"></div></div>
-      <p class="hint" id="basementHint">An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling.</p>
-    </div></details>
-
-    <details open><summary><span>5 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
+    <details open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
       <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets" id="presets"></div></div>
       <div class="roles" id="roles"></div>
       <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
     </div></details>
 
-    <details><summary><span>6 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
+    <details><summary><span>5 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="shapes">Use ArchitectureCraft slopes</label>
       <div class="grp" id="shapesF">
       <label class="chk"><input type="checkbox" id="chamfer">Chamfered ceilings along every wall</label>
@@ -247,7 +246,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <p class="hint">Slopes, corner pieces and round pillars are ArchitectureCraft shapes cut from the <b>Slopes</b> and <b>Support pillars</b> blocks. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
     </div></details>
 
-    <details><summary><span>7 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
+    <details><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
       <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
       <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
       <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
@@ -257,7 +256,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
     </div></details>
 
-    <details><summary><span>8 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
+    <details><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
       <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
       <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
       <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
@@ -266,14 +265,14 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
     </div></details>
 
-    <details><summary><span>9 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
+    <details><summary><span>8 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="perRoom">Each room gets its own accent colour</label>
       <div class="presets"><button class="chip" id="bRecolor" type="button">Reassign colours</button><button class="chip" id="bResetRooms" type="button">Reset names and colours</button></div>
       <div class="rooms" id="roomList"></div>
       <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
     </div></details>
 
-    <details><summary><span>10 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
+    <details><summary><span>9 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
       <p class="hint">Where you will build: the world position of the north-west corner of the main floor. Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
       <p class="hint" id="cornerNote" hidden></p>
       <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
@@ -336,8 +335,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=1b1268a6a7","./js/build.js":"./js/build.js?v=89448cc9fc","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=55ce4b84ef","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
-<script type="module" src="js/app.js?v=1b1268a6a7"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=1ce58221ee","./js/build.js":"./js/build.js?v=89448cc9fc","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=0896b9e713","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=55ce4b84ef","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=2942969449"}}</script>
+<script type="module" src="js/app.js?v=1ce58221ee"></script>
 <!-- /modules -->
 </body>
 </html>

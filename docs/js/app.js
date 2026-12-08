@@ -272,7 +272,8 @@ function syncControls() {
   $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   $('upperF').hidden = S.floors < 2;
-  $('serviceF').hidden = $('serviceHint').hidden = !S.service;
+  $('serviceC').hidden = S.floors < 2;
+  $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
   $('roundRoofF').hidden = $('roundHint').hidden = S.roomShape === 'rect';
@@ -289,9 +290,8 @@ function summarize() {
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
     sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
-    sumFloors: S.floors < 2 ? '1 floor' : [`${S.floors} floors`, ...((S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.service ? ['service floors'] : [])].join(', '),
+    sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
-    sumBasement: S.basement ? `${S.basementH} high` : 'none',
     sumBlocks: S.preset || 'custom',
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
     sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
@@ -420,7 +420,7 @@ function bindControls() {
     if (r) r.addEventListener('input', () => set(r.value));
   }
   for (const k of SELS) $(k).addEventListener('change', () => { S[k] = $(k).value; syncControls(); changed(); });
-  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement' || k === 'shapes') syncControls(); changed(); });
+  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement' || k === 'service' || k === 'shapes') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
