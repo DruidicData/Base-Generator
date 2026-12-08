@@ -78,7 +78,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  hall: 8, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
+  hall: 8, skybridge: true, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
@@ -115,7 +115,7 @@ function adopt(obj) {
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope'];
+const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -185,7 +185,7 @@ function syncControls() {
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
-  $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
+  $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('atriumHint').hidden = S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;

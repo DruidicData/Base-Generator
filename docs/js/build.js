@@ -87,6 +87,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   const prio = { hub: 3, room: 2, corridor: 1 };
   const isB = t => t === FLOOR || t === WALL || t === DOOR;
+  const bridge = sp => !!(sp && sp.bridge) && cfg.skybridge !== false;   // pavilion hallways as glass skybridges
   const D4 = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
   const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
   // lookups for one floor's plan
@@ -220,11 +221,15 @@ export function build(layIn, cfg, palette, roomAccent) {
           set(x, 1, z, ref(palette.rail || palette.glass));
         } else set(x, 0, z, f);
         // no ceiling under an atrium well: it stays open to the floors above
-        if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s));
+        // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
+        const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
+        if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
         continue;
       }
       // walls and doors
       const near = adj(x, z);
+      // a side wall of a skybridge (it touches no other space): glass between the corner posts
+      const glassWall = near.length > 0 && near.every(s => bridge(spaces[s]));
       const hs = near.map(s => spaceH(spaces[s]));
       const h = hs.length ? Math.max(...hs) : spaceH({ kind: 'room' });
       const own = near.length ? owner(near) : null;
@@ -262,6 +267,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         let r;
         if (cut && cut.side) r = shaped('slope', cut.side);
         else if (corner) r = role('pillar', own);
+        else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
         else if (isBar && y <= h - 1) r = role('bar', own);
         else if (y === 1) r = role('skirting', own);
@@ -312,6 +318,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const c = at(x, z);
       if (busy && busy[c]) continue;
       const sp = P.spaces[P.sid[c]];
+      if (bridge(sp)) continue;                     // skybridges stay clear glass
       const h = st.top ? topH(sp) : lowH;
       if (h < 4) continue;
       const walls = D4.filter(([, dx, dz]) => wallish(Tk(x + dx, z + dz))).map(([d]) => d);

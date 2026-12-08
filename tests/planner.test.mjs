@@ -375,6 +375,26 @@ test('pavilions: separate blocks joined by hallways of the set length, open grou
   const m = build(lays, cfg, palette, []);
   assert.ok(!m.warnings.some(w => /could not be joined|ladder/i.test(w)), m.warnings.join(' '));
   assert.deepEqual(fallHazards(m, lays[0]).slice(0, 5), []);
+  // skybridges: glass side walls on every floor, glass (or lights) overhead on the top one
+  const glassShare = model => {
+    let glass = 0, all = 0, roof = 0, roofAll = 0;
+    model.storeys.forEach((st, k) => st.lay.spaces.filter(sp => sp.bridge && sp.area).forEach(sp => {
+      const b = sp.box, ew = st.lay.type[b.x0 - 2 + b.z0 * model.W] === FLOOR && st.lay.type[b.x1 + 2 + b.z0 * model.W] === FLOOR;
+      const side = ew ? [[b.x0, b.z0 - 1], [b.x1, b.z1 + 1]] : [[b.x0 - 1, b.z0], [b.x1 + 1, b.z1]];
+      for (const [x, z] of side) for (let y = st.y + 2; y < st.y + 5; y++) { all++; if (model.pal[model.vox[x + model.W * (z + model.L * y)]]?.id === palette.glass.id) glass++; }
+      if (k === model.storeys.length - 1) for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
+        roofAll++; let y = st.y + 1; while (y < model.H && !model.vox[x + model.W * (z + model.L * y)]) y++;
+        const q = model.pal[model.vox[x + model.W * (z + model.L * y)]];
+        if (q && q.shape == null && (q.id === palette.glass.id || q.light)) roof++;
+      }
+    }));
+    return { glass: glass / all, roof: roof / roofAll };
+  };
+  const gs = glassShare(m);
+  assert.equal(gs.glass, 1, 'bridge side walls are glass');
+  assert.equal(gs.roof, 1, 'bridge roofs are glass');
+  const solid = glassShare(build(lays, { ...cfg, skybridge: false }, palette, []));
+  assert.ok(solid.glass === 0 && solid.roof < 0.5, 'switched off: solid walls and roof');
   computeLight(m); fixDarkSpots(m, lays[0], palette.light);
   assert.ok(lightStats(m, lays[0]).min >= 8);
 });

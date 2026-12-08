@@ -386,7 +386,7 @@ function genPavilions(W, L, n, o, rand) {
         const [x0, x1] = xs[a.i], w = Math.min(o.corridor, x1 - x0 + 1), xc = Math.floor((x0 + x1 - w + 1) / 2);
         rect = R(xc, zs[a.j][1] + 2, xc + w - 1, zs[b.j][0] - 2);
       }
-      const hall = p.add('corridor', 'Hallway', [rect]);
+      const hall = p.add('corridor', 'Hallway', [rect], { bridge: true });
       p.link(a.s, hall, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
       p.link(hall, b.s, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
     }
