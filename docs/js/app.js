@@ -50,7 +50,7 @@ function presets() {
       aisle: B('chisel:laboratoryblock', 7), ceiling: B('chisel:laboratoryblock', 5), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
-      slope: B('etfuturum:concrete', 0), trim: B('chisel:neonite', 6, true), support: B('etfuturum:concrete', 7),
+      slope: B('etfuturum:concrete', 0), trim: B('chisel:neonite', 6, true), support: B('etfuturum:concrete', 7), supportCap: B('etfuturum:concrete', 0),
     },
     // dark concrete, angled ceilings and bright neon edges
     'Neo lab': {
@@ -59,7 +59,7 @@ function presets() {
       aisle: B('etfuturum:concrete', 7), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 13, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:concrete', 7), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
-      slope: B('etfuturum:concrete', 7), trim: B('chisel:neonite', 5, true), support: B('etfuturum:concrete', 15),
+      slope: B('etfuturum:concrete', 7), trim: B('chisel:neonite', 5, true), support: B('etfuturum:concrete', 15), supportCap: B('etfuturum:concrete', 7),
     },
     'Dark industrial': {
       wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
@@ -67,7 +67,7 @@ function presets() {
       floor: B('etfuturum:concrete', 7), aisle: B('chisel:technical', 0), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 9),
       bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('etfuturum:concrete', 15), trim: B('chisel:neonite', 1, true), support: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
+      slope: B('etfuturum:concrete', 15), trim: B('chisel:neonite', 1, true), support: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)), supportCap: B('gregtech:gt.blockcasings2', 0),
     },
     'Stone and quartz': {
       wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
@@ -75,7 +75,7 @@ function presets() {
       aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
       bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
       subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:glass', 0),
-      slope: B('minecraft:quartz_block', 0), trim: B('minecraft:quartz_block', 0, true), support: B('minecraft:quartz_block', 2),
+      slope: B('minecraft:quartz_block', 0), trim: B('minecraft:quartz_block', 0, true), support: B('minecraft:quartz_block', 2), supportCap: B('minecraft:quartz_block', 1),
     },
     // ---- themes: each one only uses blocks from the GTNH 2.9.2 pack
     // GregTech casings, rusty plate and hazard stripes
@@ -85,7 +85,7 @@ function presets() {
       aisle: B('chisel:technical', 13), ceiling: B('gregtech:gt.blockcasings2', 0), light: B('chisel:froglight', 9),
       bar: B('chisel:neonite', 1, true), glass: B('gregtech:gt.blockglass1', 10), window: B('gregtech:gt.blockglass1', 10),
       subFloor: B('chisel:technical', 5), subWall: B('chisel:nucrete', 1), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('chisel:sheetmetal', 2), trim: B('chisel:neonite', 1, true), support: B('gregtech:gt.blockcasings2', 13),
+      slope: B('chisel:sheetmetal', 2), trim: B('chisel:neonite', 1, true), support: B('gregtech:gt.blockcasings2', 13), supportCap: B('gregtech:gt.blockcasings2', 0),
     },
     // enamelled lab panels and tiles, quartz lamps
     'Research lab': {
@@ -94,7 +94,7 @@ function presets() {
       aisle: B('chisel:laboratoryblock', 8), ceiling: B('chisel:laboratoryblock', 5), light: B('appliedenergistics2:tile.BlockQuartzLamp', 0),
       bar: B('chisel:neonite', 7, true), glass: B('appliedenergistics2:tile.BlockQuartzGlass', 0), window: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       subFloor: B('chisel:laboratoryblock', 12), subWall: B('chisel:laboratoryblock', 11), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
-      slope: B('chisel:laboratoryblock', 2), trim: B('chisel:neonite', 7, true), support: B('chisel:laboratoryblock', 0),
+      slope: B('chisel:laboratoryblock', 2), trim: B('chisel:neonite', 7, true), support: B('chisel:laboratoryblock', 0), supportCap: B('chisel:laboratoryblock', 11),
     },
     // armour plating, dark glass and cold blue light
     'Space station': {
@@ -103,7 +103,7 @@ function presets() {
       aisle: B('chisel:laboratoryblock', 12), ceiling: B('chisel:tyrian', 6), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 7, true), glass: B('ExtraUtilities:decorativeBlock2', 11), window: B('ExtraUtilities:decorativeBlock2', 11),
       subFloor: B('chisel:tyrian', 8), subWall: B('chisel:tyrian', 12), stairs: B('etfuturum:deepslate_tile_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 11),
-      slope: B('chisel:tyrian', 10), trim: B('chisel:neonite', 7, true), support: B('chisel:tyrian', 15),
+      slope: B('chisel:tyrian', 10), trim: B('chisel:neonite', 7, true), support: B('chisel:tyrian', 15), supportCap: B('chisel:tyrian', 12),
     },
     // brick, bronze and copper, warm lamps and wooden floors
     'Steam era': {
@@ -112,7 +112,7 @@ function presets() {
       aisle: B('chisel:iron_block', 6), ceiling: B('minecraft:planks', 5), light: B('chisel:glowstone', 9),
       bar: B('etfuturum:copper_grate', 0, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 7),
       subFloor: B('chisel:brickCustom', 13), subWall: B('minecraft:brick_block', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('etfuturum:copper_block', 0), trim: B('chisel:froglight', 9), support: B('gregtech:gt.blockcasings2', 12),
+      slope: B('etfuturum:copper_block', 0), trim: B('chisel:froglight', 9), support: B('gregtech:gt.blockcasings2', 12), supportCap: B('gregtech:gt.blockcasings', 10),
     },
     // cement towers, asphalt streets and street lights
     'Cityscape': {
@@ -121,7 +121,7 @@ function presets() {
       aisle: B('chisel:road', 15), ceiling: B('chisel:brutalism', 9), light: B('chisel:froglight', 4),
       bar: B('chisel:neonite', 2, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 13),
       subFloor: B('chisel:road', 0), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('chisel:iron_bars', 6),
-      slope: B('chisel:brutalism', 0), trim: B('chisel:neonite', 2, true), support: B('chisel:brutalism', 8),
+      slope: B('chisel:brutalism', 0), trim: B('chisel:neonite', 2, true), support: B('chisel:brutalism', 8), supportCap: B('chisel:nucrete', 3),
     },
     // sheet metal sheds, hazard-striped columns and plain concrete floors
     'Warehouse': {
@@ -130,7 +130,7 @@ function presets() {
       aisle: B('chisel:sheetmetal', 4), ceiling: B('chisel:iron_block', 5), light: B('chisel:froglight', 4),
       bar: B('chisel:neonite', 1, true), glass: B('minecraft:glass', 0), window: B('chisel:glass', 13),
       subFloor: B('chisel:nucrete', 4), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('chisel:sheetmetal', 0), trim: B('chisel:neonite', 1, true), support: B('chisel:factoryblock', 15),
+      slope: B('chisel:sheetmetal', 0), trim: B('chisel:neonite', 1, true), support: B('chisel:factoryblock', 15), supportCap: B('chisel:nucrete', 3),
     },
     // white quartz and porcelain, planted walkways and soft green light
     'Utopia': {
@@ -139,7 +139,7 @@ function presets() {
       aisle: B('chisel:brutalism', 2), ceiling: B('chisel:laboratoryblock', 9), light: B('appliedenergistics2:tile.BlockQuartzLamp', 0),
       bar: B('chisel:neonite', 5, true), glass: B('appliedenergistics2:tile.BlockQuartzGlass', 0), window: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       subFloor: B('etfuturum:calcite', 0), subWall: B('minecraft:quartz_block', 0), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
-      slope: B('minecraft:quartz_block', 0), trim: B('chisel:neonite', 4, true), support: B('appliedenergistics2:tile.BlockQuartzPillar', 0),
+      slope: B('minecraft:quartz_block', 0), trim: B('chisel:neonite', 4, true), support: B('appliedenergistics2:tile.BlockQuartzPillar', 0), supportCap: B('minecraft:quartz_block', 1),
     },
     // tungstensteel and radiation-proof casings, warning signs, green glow
     'Reactor': {
@@ -148,7 +148,7 @@ function presets() {
       aisle: B('chisel:leadblock', 0), ceiling: B('gregtech:gt.blockcasings4', 0), light: B('chisel:froglight', 5),
       bar: B('chisel:neonite', 5, true), glass: B('gregtech:gt.blockglass1', 10), window: B('gregtech:gt.blockglass1', 10),
       subFloor: B('gregtech:gt.blockcasings3', 10), subWall: B('gregtech:gt.blockcasings3', 12), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('gregtech:gt.blockcasings4', 0), trim: B('chisel:neonite', 5, true), support: B('gregtech:gt.blockcasings2', 15),
+      slope: B('gregtech:gt.blockcasings4', 0), trim: B('chisel:neonite', 5, true), support: B('gregtech:gt.blockcasings2', 15), supportCap: B('gregtech:gt.blockcasings3', 12),
     },
     // deepslate and blackstone vaults lit by lanterns
     'Deep bunker': {
@@ -157,7 +157,7 @@ function presets() {
       aisle: B('chisel:nucrete', 6), ceiling: B('etfuturum:deepslate_bricks', 0), light: B('chisel:lantern', 3),
       bar: B('chisel:lantern', 3), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:cobbled_deepslate', 0), subWall: B('etfuturum:blackstone', 0), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('chisel:iron_bars', 5),
-      slope: B('etfuturum:deepslate_bricks', 0), trim: B('chisel:lantern', 3), support: B('chisel:stonebricksmooth', 11),
+      slope: B('etfuturum:deepslate_bricks', 0), trim: B('chisel:lantern', 3), support: B('chisel:stonebricksmooth', 11), supportCap: B('etfuturum:blackstone', 0),
     },
   };
 }

@@ -24,7 +24,9 @@ const palette = {
   subFloor: mk('etfuturum:concrete', 8), subWall: mk('etfuturum:concrete', 7), stairs: mk('minecraft:quartz_stairs', 0),
   rail: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }),
   slope: mk('etfuturum:concrete', 7), trim: mk('chisel:neonite', 5, { glow: true }), support: mk('etfuturum:concrete', 15),
+  supportCap: mk('chisel:laboratoryblock', 11),
 };
+const isSup = p => !!p && p.id === palette.support.id && p.meta === palette.support.meta;
 
 // indoor places where a player could step off an edge and fall two or more blocks
 // Every place a player can reach from the ground floor, walking (stepping or jumping up one block,
@@ -250,7 +252,7 @@ for (const style of ['cross', 'ring']) {
       const pillarAt = new Uint8Array(W * L);
       for (let i = 0; i < W * L; i++) {
         const p = m.pal[m.vox[i % W + W * (((i / W) | 0) + L * (st.y - 1))]];
-        if (p && p.id === palette.support.id && !built(lo.type[i])) pillarAt[i] = 1;
+        if (isSup(p) && !built(lo.type[i])) pillarAt[i] = 1;
       }
       for (let i = 0; i < W * L; i++) {
         if (!built(up.type[i]) || built(lo.type[i]) || lo.type[i] === VOID) continue;
@@ -275,16 +277,16 @@ for (const style of ['cross', 'ring']) {
     for (let k = 1; k < 3; k++) for (let i = 0; i < W * L; i++) {
       const x = i % W, z = (i / W) | 0, st = m.storeys[k];
       const held = m.pal[m.vox[x + W * (z + L * st.y)]], below = m.pal[m.vox[x + W * (z + L * (st.y - 1))]];
-      if (!below || below.id !== palette.support.id || built(lays[k - 1].type[i]) || !held || held.shape !== SHAPE.roof || !VERT.some(w => w.side === held.side && w.turn === held.turn)) continue;
+      if (!isSup(below) || built(lays[k - 1].type[i]) || !held || held.shape !== SHAPE.roof || !VERT.some(w => w.side === held.side && w.turn === held.turn)) continue;
       for (let y = st.y - 1; y >= 0 && !built(lays[0].type[i]); y--) {
         const p = m.pal[m.vox[x + W * (z + L * y)]];
-        if (!p || p.id !== palette.support.id) break;
+        if (!isSup(p)) break;
         assert.ok(p.shape === held.shape && p.side === held.side && p.turn === held.turn, `pillar at ${x},${y},${z} matches the cut corner above`);
       }
       cutPillars++;
     }
     // pillars reach the ground
-    const sup = m.pal.findIndex(p => p && p.id === palette.support.id);
+    const sup = m.pal.findIndex(p => isSup(p) && p.shape == null);
     for (let i = 0; i < W * L; i++) {
       const x = i % W, z = (i / W) | 0;
       if (m.vox[x + W * (z + L * (m.storeys[1].y - 1))] === sup && !built(lays[0].type[i])) assert.equal(m.vox[x + W * z], sup, `pillar at ${x},${z} reaches the ground`);
@@ -840,5 +842,34 @@ test('shape geometry agrees with ArchitectureCraft\'s own models (generated acmo
       checked++;
     }
     assert.ok(checked > 500);
+  }
+});
+
+test('support pillars get a plinth, a capital and sloped flares, in the pillar cap block', () => {
+  for (const shapes of [true, false]) {
+    const cfg = { ...base, style: 'cross', seed: 7, floors: 3, storeyH: 6, atrium: 1, overhang: 3, shapes };
+    const lays = [padLay(generate(cfg), 3)];
+    for (let k = 1; k < 3; k++)
+      lays.push(generateUpper({ ...cfg, style: 'grid', rooms: Math.max(3, 9 - 2 * k), seed: 7 + 1000 * k }, lays[k - 1], 12, { ground: lays[0], overhang: 3 }));
+    const m = build(lays, cfg, palette, []);
+    const { W, L, H } = m, at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? null : m.pal[m.vox[x + W * (z + L * y)]];
+    const isCap = p => !!p && p.id === palette.supportCap.id && p.meta === palette.supportCap.meta;
+    let flat = 0, sloped = 0;
+    for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const p = at(x, y, z);
+      if (!isCap(p)) continue;
+      if (p.shape == null) {
+        flat++;
+        let by = false;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (isSup(at(x + dx, y, z + dz))) by = true;
+        assert.ok(by, `plinth or capital block at ${x},${y},${z} sits beside a pillar shaft`);
+      } else {
+        sloped++;
+        assert.ok(shapes, 'no ArchitectureCraft flares when shapes are off');
+        assert.ok(p.shape === SHAPE.roof || p.shape === SHAPE.roofOuter, `flare at ${x},${y},${z} is a slope`);
+      }
+    }
+    assert.ok(flat > 0, 'pillars have plinths and capitals');
+    if (shapes) assert.ok(sloped > 0, 'tall pillars flare with slopes');
   }
 });

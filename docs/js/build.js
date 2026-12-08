@@ -1,6 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, segDist } from './layout.js';
-import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap } from './shapes.js';
+import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -22,10 +22,11 @@ export const ROLES = [
   { key: 'rail', label: 'Railings', hint: 'Railing beside each flight, around the openings above and around atrium galleries', stairs: true },
   { key: 'slope', label: 'Slopes and chamfers', hint: 'Material of the ArchitectureCraft slopes: ceiling chamfers, angled room corners, sloped roof edges', shapes: true },
   { key: 'trim', label: 'Neon trim', hint: 'Glowing strip under the ceiling chamfers and along the edge of atrium galleries', shapes: true },
-  { key: 'support', label: 'Support pillars', hint: 'Pillars under parts of an upper floor that overhang the floor below', overhang: true },
+  { key: 'support', label: 'Support pillars', hint: 'Shaft of the pillars under parts of an upper floor that overhang the floor below', overhang: true },
+  { key: 'supportCap', label: 'Pillar bases and capitals', hint: 'The wider plinth at the foot of each support pillar and the capital at its top (and their slopes)', overhang: true },
 ];
 // a palette saved before a role existed falls back to a similar role
-const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar' };
+const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base' };
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -99,7 +100,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const D4 = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
   const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
   // the four upright diagonal cuts (outside corners of the building)
-  const VERTICAL = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']].map(([a, b]) => wedgeVertical(a, b));
+  const VERTICAL = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']].map(([a, b]) => ({ a, b, ...wedgeVertical(a, b) }));
   // lookups for one floor's plan
   const plans = lays.map(l => {
     const P = { lay: l, spaces: l.spaces, type: l.type, sid: l.sid };
@@ -427,6 +428,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const reach = Math.max(2, Math.ceil(S * 0.75));
     const pv = role('support');                      // full blocks, not ArchitectureCraft round pillars
     let count = 0;
+    const cols = [];                                 // every shaft placed, dressed once all stand
     for (const st of storeys) {
       if (!st.k) continue;
       const P = plans[st.k], lo = plans[st.k - 1];
@@ -464,13 +466,51 @@ export function build(layIn, cfg, palette, roomAccent) {
         const v = cut ? shaped('support', cut) : pv;
         let y = st.y - 1;
         while (y >= F && !vox[idx(x, y, z)]) { setAbs(x, y, z, v); y--; }
+        cols.push({ x, z, k: st.k, top: st.y - 1, low: y + 1, cut });
         stamp(c); count++;
       };
       for (const c of cand[0]) place(c);
       for (const c of cand[1]) place(c);
       for (const list of [cand[2], cand[3]]) for (const c of list) if (!covered[c]) place(c);
     }
+    for (const c of cols) dress(c);
     return count;
+  }
+
+  // A pillar as a column in three parts: a 3×3 plinth on the ground with a sloped skirt up to the shaft,
+  // the shaft with a light band on tall pillars, and a 3×3 capital under the floor it carries, flared
+  // out to with slopes. A pillar under a cut corner keeps the cut: its plinth and capital cover only the
+  // inner half of the square, cut on the same diagonal. Nothing goes inside any floor below, onto
+  // another block, or beside a doorway.
+  function dress({ x, z, k, top, low, cut }) {
+    const base = Math.max(low, F + 1);              // standing on the ground, the plinth sits on the ground floor's level
+    const h = top - base + 1;
+    if (h < 4) return;
+    const tall = h >= 6, slopes = AC && tall && !cut;
+    const cap = role('supportCap');
+    const name = (dx, dz) => dx > 0 ? 'E' : dx < 0 ? 'W' : dz > 0 ? 'S' : 'N';
+    const free = (cx, cz, y) => {
+      if (!inb(cx, cz) || vox[idx(cx, y, cz)]) return false;
+      for (let j = 0; j < k; j++) if (isB(plans[j].T(cx, cz))) return false;
+      return !D4.some(([, dx, dz]) => plans[0].T(cx + dx, cz + dz) === DOOR || plans[k - 1].T(cx + dx, cz + dz) === DOOR);
+    };
+    const u = cut ? [(cut.a === 'E') - (cut.a === 'W') + (cut.b === 'E') - (cut.b === 'W'), (cut.a === 'S') - (cut.a === 'N') + (cut.b === 'S') - (cut.b === 'N')] : null;
+    const ring = [];
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const d = u ? dx * u[0] + dz * u[1] : 1;
+      if (d < 0) continue;                           // the outer half of a cut corner stays open
+      ring.push({ dx, dz, block: d === 0 ? shaped('supportCap', cut) : cap });
+    }
+    for (const y of [base, top]) for (const r of ring) if (free(x + r.dx, z + r.dz, y)) setAbs(x + r.dx, y, z + r.dz, r.block);
+    if (slopes) for (const { dx, dz } of ring) {
+      const toward = dx && dz ? [name(-dx, 0), name(0, -dz)] : [name(-dx, -dz)];
+      const up = toward.length === 2 ? cornerOutUp(...toward) : wedgeUp(toward[0]);
+      const down = toward.length === 2 ? cornerOutDown(...toward) : wedgeDown(toward[0]);
+      if (free(x + dx, z + dz, base + 1) && vox[idx(x + dx, base, z + dz)]) setAbs(x + dx, base + 1, z + dz, shaped('supportCap', up));
+      if (free(x + dx, z + dz, top - 1) && vox[idx(x + dx, top, z + dz)]) setAbs(x + dx, top - 1, z + dz, shaped('supportCap', down));
+    }
+    if (h >= 7 && !cut && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
   }
 
   // ------------------------------------------------ service basement

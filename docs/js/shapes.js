@@ -88,6 +88,9 @@ export const cornerInUp = (a, b) => ({ shape: SHAPE.roofInner, ...orient(SHAPE.r
 // half of the block a vertical wedge leaves (wedgeVertical(a, b)) and rises to a point over the inside
 // corner, so its two upright faces match the ends of the edge slopes on either side (wedgeUp(a), wedgeUp(b)).
 export const cornerCap = (a, b) => ({ shape: SHAPE.bevelOuter, ...orient(SHAPE.bevelOuter, `cap${a}${b}`, (x, y, z) => y < dot(x, z, DIRS[a]) + dot(x, z, DIRS[b]) - 0.5) });
+// Hip corner hanging from the ceiling: thick only towards the corner between a and b (the diagonal
+// piece of a flare under a pillar's capital; cornerOutUp turned upside down).
+export const cornerOutDown = (a, b) => ({ shape: SHAPE.roofOuter, ...orient(SHAPE.roofOuter, `odn${a}${b}`, (x, y, z) => y > -Math.min(dot(x, z, DIRS[a]), dot(x, z, DIRS[b]))) });
 // Ceiling chamfer in a room's inside corner, thick against the walls at a and b.
 export const cornerInDown = (a, b) => ({ shape: SHAPE.roofInner, ...orient(SHAPE.roofInner, `idn${a}${b}`, (x, y, z) => y > Math.min(-dot(x, z, DIRS[a]), -dot(x, z, DIRS[b]))) });
 
