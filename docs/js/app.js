@@ -98,12 +98,12 @@ function presets() {
     },
     // armour plating, dark glass and cold blue light
     'Space station': {
-      wall: B('chisel:tyrian', 0), base: B('chisel:tyrian', 12), pillar: B('chisel:tyrian', 15), skirting: B('chisel:tyrian', 13),
+      wall: B('chisel:tyrian', 10), base: B('chisel:tyrian', 12), pillar: B('chisel:tyrian', 15), skirting: B('chisel:tyrian', 13),
       accent: B('etfuturum:concrete', 9), frame: B('chisel:tyrian', 15), floor: B('chisel:tyrian', 7),
       aisle: B('chisel:laboratoryblock', 12), ceiling: B('chisel:tyrian', 6), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 7, true), glass: B('ExtraUtilities:decorativeBlock2', 11), window: B('ExtraUtilities:decorativeBlock2', 11),
       subFloor: B('chisel:tyrian', 8), subWall: B('chisel:tyrian', 12), stairs: B('etfuturum:deepslate_tile_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 11),
-      slope: B('chisel:tyrian', 0), trim: B('chisel:neonite', 7, true), support: B('chisel:tyrian', 15),
+      slope: B('chisel:tyrian', 10), trim: B('chisel:neonite', 7, true), support: B('chisel:tyrian', 15),
     },
     // brick, bronze and copper, warm lamps and wooden floors
     'Steam era': {

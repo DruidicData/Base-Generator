@@ -90,7 +90,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
   - **Stone and quartz**: stone bricks and quartz.
   - **Industrial**: sheet metal, GregTech steel casings and hazard stripes.
   - **Research lab**: Chisel enamelled lab panels and tiles, with quartz lamps.
-  - **Space station**: Tyrian armour plating, dark glass and blue light.
+  - **Space station**: plain Tyrian armour panels, dark glass and blue light.
   - **Steam era**: brick, bronze plated bricks, copper and brass, with wooden floors and glowstone lanterns.
   - **Cityscape**: brutalist cement, asphalt walkways and yellow street light.
   - **Warehouse**: sheet metal, hazard-striped columns and concrete floors.
