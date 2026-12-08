@@ -510,6 +510,15 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!inZ(x, z)) continue;
       const out = D4.filter(([, dx, dz]) => !inZ(x + dx, z + dz)).length;
       if (out) {
+        // an outside corner: cut at 45° like the walls of the floors above and below it
+        if (AC && cfg.roofSlope !== false) {
+          const outs = D4.filter(([, dx, dz]) => !inZ(x + dx, z + dz) && P.T(x + dx, z + dz) === OUT).map(([d]) => d);
+          if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {
+            const v = shaped('slope', wedgeVertical(OPP[outs[0]], OPP[outs[1]]));
+            for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, v);
+            continue;
+          }
+        }
         const lamp = out === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
         for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, lamp && y === top ? role('light') : role('subWall'));
         continue;

@@ -311,6 +311,17 @@ for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, f
         if (can(x, sv.y + 1, z)) reach++;
       }
       assert.ok(n > 500, 'a crawl space under most of the floor');
+      // outside corners cut at 45° on the floors below and above are cut through the service floor too
+      const P = m.pal, lo = m.storeys[sv.k].y + 3, hi = m.storeys[sv.k + 1].y + 3;
+      let cut = 0;
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const a = P[v(x, lo, z)], b = P[v(x, hi, z)];
+        if (lays[sv.k].type[x + z * W] !== WALL) continue;      // outside walls, not the angled corners inside rooms
+        if (!a || !b || a.shape !== SHAPE.roof || b.shape !== SHAPE.roof || a.side !== b.side || a.turn !== b.turn) continue;
+        for (let y = sv.y + 1; y <= sv.y + serviceH; y++) { const c = P[v(x, y, z)]; assert.ok(c && c.shape === a.shape && c.side === a.side && c.turn === a.turn, `corner slope at ${x},${y},${z}`); }
+        cut++;
+      }
+      assert.ok(cut >= 4, 'outside corners cut through the service floor');
       assert.ok(reach / n > 0.97, `crawl space reachable through the hatch (${reach} of ${n})`);
     }
     for (let k = 1; k < floors; k++) {

@@ -82,7 +82,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 
 **Service floors between floors (optional, two or more floors)**
 - A crawl space for cables and pipes between each floor and the next, wherever both floors are built. You set its clear height (2–6 blocks). The ceiling of the floor below is its floor, and the floor above is its ceiling.
-- It is walled round its edge in the basement wall block, with lamps set into that wall on the light grid, and pillars stand under the wall junctions below. Lights in its floor on the light grid light both the crawl space and the room below, so it stays above light 7 without extra lights.
+- It is walled round its edge in the basement wall block, with lamps set into that wall on the light grid; with ArchitectureCraft roof edges on, its outside corners are cut at 45° in the slope block, in line with the walls above and below, and pillars stand under the wall junctions below. Lights in its floor on the light grid light both the crawl space and the room below, so it stays above light 7 without extra lights.
 - A ladder runs up into each one from the floor below, against an inside wall in the core or the largest room it fits in.
 - The stairs between floors pass straight through it; where the stairwell cuts through, its edge is railed.
 - The Layers view names these layers "service floor between floors 1 and 2", and so on.
