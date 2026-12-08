@@ -150,7 +150,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
       <div class="fld"><span>Corridor width</span><div class="rng"><input type="range" id="corridorR" min="2" max="8"><input class="num" id="corridor" type="number" min="2" max="9"></div></div>
-      <div class="fld"><span>Doorway width</span><div class="rng"><input type="range" id="doorR" min="1" max="8"><input class="num" id="door" type="number" min="1" max="9"></div></div>
+      <div class="fld"><span title="Doorways into rooms and the core. Where two corridors meet they stay open at full width.">Doorway width (rooms and core)</span><div class="rng"><input type="range" id="doorR" min="1" max="8"><input class="num" id="door" type="number" min="1" max="9"></div></div>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="fld"><span>Outside entrances</span><div class="dirs">
         <label class="chk"><input type="checkbox" data-dir="N">North</label><label class="chk"><input type="checkbox" data-dir="S">South</label>

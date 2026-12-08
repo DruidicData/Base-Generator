@@ -14,7 +14,7 @@ It runs entirely in the browser, with no server, account or install.
   - **Ring:** a core inside a ring corridor, with rooms around the outside.
   - **Spine:** rooms off a main corridor.
   - **Grid:** a block of rooms on crossing corridors.
-- Settings: footprint (width × length), room count, a core room or open courtyard at the centre, corridor and doorway widths, which sides get entrances, and a seed. Shuffle the seed for a new variation. The same seed always gives the same plan.
+- Settings: footprint (width × length), room count, a core room or open courtyard at the centre, corridor width, doorway width (every doorway into a room or the core; corridors that meet stay open full width), which sides get entrances, and a seed. Shuffle the seed for a new variation. The same seed always gives the same plan.
 - Rooms are sized symmetrically and doors go where rooms share a wall. Leftover gaps become courtyards, either glass-roofed or open. The generator checks that every room can be reached and warns you if one can't.
 
 **Floors**

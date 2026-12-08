@@ -59,6 +59,10 @@ function compass(x, z, W, L) {
 
 // ---------------------------------------------------------------- styles
 
+// width of a doorway into a room or the core: the doorway setting, never wider than the opening
+// (corridors that run into each other stay open full width)
+const dw = (o, w) => Math.max(1, Math.min(o.door, w));
+
 function genCross(W, L, n, o, rand) {
   const p = new Plan(W, L);
   const cw = o.corridor;
@@ -108,7 +112,7 @@ function genCross(W, L, n, o, rand) {
       pos += parts[i] + 1;
       const s = p.add('room', parts.length > 1 ? `${armName[d]} ${i + 1}` : armName[d], [r]);
       pieces.push(s);
-      if (i === 0) { p.link(hub, link, cwx); p.link(link, s, cwx); } else p.link(prev, s, cwx);
+      if (i === 0) { p.link(hub, link, dw(o, cwx)); p.link(link, s, dw(o, cwx)); } else p.link(prev, s, dw(o, cwx));
       prev = s;
     }
     arms[d] = { r: a.r, pieces };
@@ -135,7 +139,7 @@ function genCross(W, L, n, o, rand) {
       const cx0 = ew === 'W' ? r.x1 + 2 : A.r.x1 + 2, cx1 = ew === 'W' ? A.r.x0 - 2 : r.x0 - 2;
       const con = p.add('corridor', `${cornerName[c]} link`, [R(cx0, zc, cx1, zc + w - 1)]);
       const seg = A.pieces.find(s => s.rects[0].z0 <= zc && s.rects[0].z1 >= zc + w - 1) || A.pieces[0];
-      p.link(room, con, w); p.link(con, seg, w);
+      p.link(room, con, dw(o, w)); p.link(con, seg, dw(o, w));
     }
     const [ox0, ox1] = ov(r.x0, r.x1, B.r.x0, B.r.x1);
     if (ox1 - ox0 + 1 >= 2) {
@@ -143,7 +147,7 @@ function genCross(W, L, n, o, rand) {
       const cz0 = ns === 'N' ? r.z1 + 2 : B.r.z1 + 2, cz1 = ns === 'N' ? B.r.z0 - 2 : r.z0 - 2;
       const con = p.add('corridor', `${cornerName[c]} link`, [R(xc, cz0, xc + w - 1, cz1)]);
       const seg = B.pieces.find(s => s.rects[0].x0 <= xc && s.rects[0].x1 >= xc + w - 1) || B.pieces[0];
-      p.link(room, con, w); p.link(con, seg, w);
+      p.link(room, con, dw(o, w)); p.link(con, seg, dw(o, w));
     }
   }
   p.entranceSides = armOrder;
@@ -178,8 +182,8 @@ function genRing(W, L, n, o, rand) {
     const ax0 = Math.floor((W - cw) / 2), az0 = Math.floor((L - cw) / 2);
     if (hr.z0 - 2 >= inner.z0) sp.push(R(ax0, inner.z0, ax0 + cw - 1, hr.z0 - 2), R(ax0, hr.z1 + 2, ax0 + cw - 1, inner.z1));
     if (hr.x0 - 2 >= inner.x0) sp.push(R(inner.x0, az0, hr.x0 - 2, az0 + cw - 1), R(hr.x1 + 2, az0, inner.x1, az0 + cw - 1));
-    for (const r of sp) { const s = p.add('corridor', 'Spoke', [r]); p.link(hub, s, cw); p.link(s, ringS, cw); }
-    if (!sp.length) p.link(hub, ringS, cw);
+    for (const r of sp) { const s = p.add('corridor', 'Spoke', [r]); p.link(hub, s, dw(o, cw)); p.link(s, ringS, cw); }
+    if (!sp.length) p.link(hub, ringS, dw(o, cw));
   }
   // perimeter rooms
   let m = n - (hub ? 1 : 0);
@@ -267,7 +271,7 @@ function genSpine(W, L, n, o, rand) {
   for (const [a, b] of segsU) {
     const s = p.add('corridor', 'Spine', [map({ u0: a, v0, u1: b, v1 })]);
     spines.push(s);
-    if (hallS) p.link(s, hallS, cw);
+    if (hallS) p.link(s, hallS, dw(o, cw));
   }
   const rooms = n - (hall ? 1 : 0);
   const topN = Math.ceil(rooms / 2), botN = rooms - topN;

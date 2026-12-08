@@ -338,6 +338,18 @@ test('slopes: chamfers lean into the wall, corners and roof edges are Architectu
   assert.ok(!flat.pal.some(p => p && p.shape != null));
 });
 
+test('doorway width sets every doorway into a room or the core', () => {
+  for (const style of Object.keys(STYLES)) for (const door of [1, 2, 3]) {
+    const g = generate({ ...base, style, corridor: 6, door });
+    assert.deepEqual(g.unreachable, []);
+    for (const d of g.doors) {
+      const kinds = [g.spaces[d.a].kind, g.spaces[d.b].kind];
+      if (kinds.every(k => k === 'corridor')) continue;          // corridors meeting stay open full width
+      assert.ok(d.cells.length <= door, `${style}: ${g.spaces[d.a].name} to ${g.spaces[d.b].name} is ${d.cells.length} wide, set to ${door}`);
+    }
+  }
+});
+
 test('generation is repeatable for a seed', () => {
   const a = generate({ ...base, style: 'grid' }), b = generate({ ...base, style: 'grid' });
   assert.deepEqual(Array.from(a.type), Array.from(b.type));
