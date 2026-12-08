@@ -521,7 +521,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (h < 4) return false;
     const slopes = AC && h >= 6 && !cut;
     // nothing hangs in the air: on the ground, or with a block under every plinth cell
-    return ringOf(cut).every(({ dx, dz }) => (base <= F || vox[idx(x + dx, base - 1, z + dz)]) && ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
+    // and the capital meets the ceiling: a full, solid block over each of its blocks (a cut edge may sit under the cut)
+    const meets = (cx, cz, edge) => { const o = pal[vox[idx(cx, top + 1, cz)]]; return !!o && (o.shape == null ? !(o.flags & 1) : !!(cut && edge && o.shape === cut.shape && o.side === cut.side && o.turn === cut.turn)); };
+    return ringOf(cut).every(({ dx, dz, edge }) => (base <= F || vox[idx(x + dx, base - 1, z + dz)]) && meets(x + dx, z + dz, edge) && ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
       && (!slopes || (ringFree(x + dx, z + dz, base + 1, k) && ringFree(x + dx, z + dz, top - 1, k))));
   }
 
@@ -534,7 +536,10 @@ export function build(layIn, cfg, palette, roomAccent) {
     const { base, h } = pillarSpan(top, low);
     const slopes = AC && h >= 6 && !cut;
     const cap = role('supportCap'), ring = ringOf(cut);
-    for (const y of [base, top]) for (const r of ring) setAbs(x + r.dx, y, z + r.dz, r.edge && cut ? shaped('supportCap', cut) : cap);
+    // a cut edge block takes the cut only where the block over it is cut too; under a full block it is full
+    const cutOver = (cx, cz, y) => { const o = pal[vox[idx(cx, y + 1, cz)]]; return !!o && o.shape != null; };
+    for (const r of ring) setAbs(x + r.dx, base, z + r.dz, r.edge && cut ? shaped('supportCap', cut) : cap);
+    for (const r of ring) setAbs(x + r.dx, top, z + r.dz, r.edge && cut && cutOver(x + r.dx, z + r.dz, top) ? shaped('supportCap', cut) : cap);
     if (slopes) for (const { dx, dz } of ring) {
       const toward = dx && dz ? [dirName(-dx, 0), dirName(0, -dz)] : [dirName(-dx, -dz)];
       setAbs(x + dx, base + 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutUp(...toward) : wedgeUp(toward[0])));

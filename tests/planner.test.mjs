@@ -914,6 +914,11 @@ test('pillars keep the set spacing, and a base or capital is whole and wholly un
         for (const [rx, rz] of ring) assert.ok(isCap(at(rx, y0, rz)), `${style}: a dressed pillar at ${x},${z} has its whole plinth at its foot`);
         assert.equal(caps, 8, `${style}: capital at ${x},${z} is whole`);
         for (const [rx, rz] of ring) assert.ok(built(lays[k].type[rx + rz * W]), `${style}: capital at ${x},${z} is wholly under floor ${k + 1}`);
+        // the capital meets the ceiling: a full block over every one of its blocks, no air and no slope
+        for (const [rx, rz] of ring) {
+          const over = at(rx, top + 1, rz);
+          assert.ok(over && over.shape == null && !(over.flags & 1), `${style}: capital block at ${rx},${top},${rz} has ${over ? 'a shaped or see-through block' : 'air'} above it`);
+        }
         dressed++;
       }
     }
@@ -922,4 +927,31 @@ test('pillars keep the set spacing, and a base or capital is whole and wholly un
     if (gap >= 8) assert.ok(dressed > 0, `${style}: some pillars are dressed`);
   }
   assert.ok(counts[0] > counts[1] && counts[1] > counts[2], `wider spacing means fewer pillars (${counts})`);
+});
+
+test('capitals meet the ceiling: a full block over every capital block, and a cut piece only under a matching cut', () => {
+  let seed = 4242; const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000);
+  const isCap = p => !!p && p.id === palette.supportCap.id && p.meta === palette.supportCap.meta;
+  let caps = 0;
+  for (let n = 0; n < 40; n++) {
+    const r = randomSettings(rand, ['White lab'], { floors: 2 + (n % 3), overhang: 2 + (n % 5) });
+    const S = { ...base, ...r, origin: [0, 64, 0] };
+    const m = build(floorLays(S).lays, S, palette, []);
+    const { W, L } = m, at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? null : m.pal[m.vox[x + W * (z + L * y)]];
+    for (const st of m.storeys) if (st.k) {
+      const y = st.y - 1;
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const p = at(x, y, z);
+        if (!isCap(p)) continue;
+        let shaft = false;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (isSup(at(x + dx, y, z + dz))) shaft = true;
+        if (!shaft) continue;
+        caps++;
+        const o = at(x, y + 1, z);
+        if (p.shape == null) assert.ok(o && o.shape == null && !(o.flags & 1), `capital block at ${x},${y},${z} meets a full ceiling block`);
+        else assert.ok(o && o.shape === p.shape && o.side === p.side && o.turn === p.turn, `cut capital block at ${x},${y},${z} sits under the same cut`);
+      }
+    }
+  }
+  assert.ok(caps > 0, 'some capitals');
 });
