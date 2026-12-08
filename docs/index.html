@@ -35,6 +35,11 @@ button{cursor:pointer}
 .ctl{border-right:1px solid var(--rule);background:var(--panel);overflow:auto;max-height:calc(100vh - 64px);position:sticky;top:0}
 details{border-bottom:1px solid var(--rule)}
 summary{cursor:pointer;padding:12px 16px;font:700 17px "IBM Plex Sans Condensed",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.rbar{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--rule);padding:12px 16px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px 10px;align-items:center}
+.rbar .hint{grid-column:1/-1}
+.rbar .btn:disabled{opacity:.45;cursor:default}
+.sum{font:500 12.5px "IBM Plex Sans",sans-serif;color:var(--mute);margin-left:auto;margin-right:10px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.grp{display:grid;gap:10px;border-left:3px solid var(--rule);padding-left:10px}
 summary::after{content:"+";color:var(--mute);font:500 20px "IBM Plex Sans"}
 details[open] summary::after{content:"–"}
 .sec{padding:0 16px 14px;display:grid;gap:10px}
@@ -47,7 +52,7 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .fld{display:grid;gap:4px}
 .fld>span{font-size:13px;color:var(--mute)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:30px}
-.chk input{width:18px;height:18px;accent-color:var(--cy)}
+.chk input{flex:none;width:18px;height:18px;accent-color:var(--cy)}
 .dirs{display:flex;gap:10px;flex-wrap:wrap}
 .hint{font-size:13px;color:var(--mute);margin:0}
 .roles{display:grid;gap:6px}
@@ -144,57 +149,66 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </header>
 <div class="app">
   <aside class="ctl" aria-label="Plan settings">
-    <details open><summary>Layout</summary><div class="sec">
+    <div class="rbar">
+      <button class="btn pri" id="bRandom" type="button" title="Random settings for a new base; only bases that pass the usability check are kept">Randomize</button>
+      <button class="btn" id="bUndo" type="button" disabled>Undo</button>
+      <p class="hint" id="randNote">Random settings for a unique base. Each one is built and checked first: every room reachable and big enough to use, stairs between floors, no dark spots, inside the world's height.</p>
+    </div>
+
+    <details open><summary><span>1 · Layout</span><small class="sum" id="sumLayout"></small></summary><div class="sec">
       <label class="fld"><span>Style</span><select id="style"></select></label>
+      <p class="hint" id="styleHint"></p>
       <div class="fld"><span>Footprint width (X)</span><div class="rng"><input type="range" id="widthR" min="32" max="192" step="1"><input class="num" id="width" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
-      <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
-      <label class="chk" id="skybridgeF"><input type="checkbox" id="skybridge">Glass skybridges: hallways with glass walls and roof</label>
-      <label class="chk" id="floatBridgesF"><input type="checkbox" id="floatBridges">Bridges float on the upper floors only: no hallways on the ground floor, each pavilion has its own outside door and stairs up</label>
+      <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
+      <div class="grp" id="pavF">
+        <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
+        <label class="chk" id="skybridgeF"><input type="checkbox" id="skybridge">Glass skybridges: hallways with glass walls and roof</label>
+        <label class="chk" id="floatBridgesF"><input type="checkbox" id="floatBridges">Floating bridges: hallways on upper floors only; each pavilion gets its own door and stairs</label>
+      </div>
       <div class="fld"><span>Corridor width</span><div class="rng"><input type="range" id="corridorR" min="2" max="8"><input class="num" id="corridor" type="number" min="2" max="9"></div></div>
       <div class="fld"><span title="Doorways into rooms and the core. Where two corridors meet they stay open at full width.">Doorway width (rooms and core)</span><div class="rng"><input type="range" id="doorR" min="1" max="8"><input class="num" id="door" type="number" min="1" max="9"></div></div>
-      <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="fld"><span>Outside entrances</span><div class="dirs">
         <label class="chk"><input type="checkbox" data-dir="N">North</label><label class="chk"><input type="checkbox" data-dir="S">South</label>
         <label class="chk"><input type="checkbox" data-dir="W">West</label><label class="chk"><input type="checkbox" data-dir="E">East</label></div></div>
       <div class="row"><label for="seed">Variation (seed)</label><span><input class="num" id="seed" type="number" min="1" max="99999"> <button class="chip" id="bShuffle" type="button">Shuffle</button></span></div>
-      <p class="hint" id="styleHint"></p>
     </div></details>
-    <details open><summary>Floors and heights</summary><div class="sec">
+
+    <details open><summary><span>2 · Floors</span><small class="sum" id="sumFloors"></small></summary><div class="sec">
       <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
-      <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
-      <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below it. Rooms cut short by the floor's edge grow into the space left, and rooms too small to use join a neighbour. Outside doors are on the ground floor only. Railed stairs join every floor to the next. The room, core and corridor heights below set the top floor.</p>
-      <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
-      <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
-      <p class="hint" id="atriumHint">The atrium is an open octagonal well over the core (or the largest room) on the ground floor, rising through the floors above. Each of those floors has a gallery around it with a glowing edge and a railing. Overhanging parts of upper floors stand on pillars down to the ground.</p>
-      <div id="floorPlans"></div>
+      <div class="grp" id="upperF">
+        <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
+        <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
+        <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
+        <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars.</p>
+        <div id="floorPlans"></div>
+      </div>
+    </div></details>
+
+    <details><summary><span>3 · Ceiling heights</span><small class="sum" id="sumHeights"></small></summary><div class="sec">
+      <p class="hint" id="heightsHint">With several floors these set the top floor; the floors below use the lower-floor height.</p>
       <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Corridor height</span><div class="rng"><input type="range" id="corrHR" min="3" max="30"><input class="num" id="corrH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Doorway height</span><div class="rng"><input type="range" id="doorHR" min="2" max="12"><input class="num" id="doorH" type="number" min="2" max="20"></div></div>
+    </div></details>
+
+    <details><summary><span>4 · Basement</span><small class="sum" id="sumBasement"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="basement">Service basement for cables and pipes</label>
       <div class="fld" id="basementF"><span>Basement height (clear blocks)</span><div class="rng"><input type="range" id="basementHR" min="2" max="12"><input class="num" id="basementH" type="number" min="2" max="16"></div></div>
       <p class="hint" id="basementHint">An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling.</p>
     </div></details>
-    <details><summary>Details and lighting</summary><div class="sec">
-      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
-      <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
-      <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
-      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
-      <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
-      <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
-      <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
-      <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
-      <label class="chk"><input type="checkbox" id="wallBars">Vertical light bars on walls</label>
-      <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
-      <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
-      <label class="chk"><input type="checkbox" id="courtLights">Lights in courtyard roofs</label>
-      <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
+
+    <details open><summary><span>5 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
+      <div class="presets" id="presets"></div>
+      <div class="roles" id="roles"></div>
+      <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
     </div></details>
-    <details open><summary>Angles (ArchitectureCraft)</summary><div class="sec">
+
+    <details><summary><span>6 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="shapes">Use ArchitectureCraft slopes</label>
-      <div id="shapesF">
+      <div class="grp" id="shapesF">
       <label class="chk"><input type="checkbox" id="chamfer">Chamfered ceilings along every wall</label>
       <label class="chk"><input type="checkbox" id="trim">Neon trim strip under the chamfers</label>
       <label class="chk"><input type="checkbox" id="bevel">Angled room corners</label>
@@ -202,18 +216,34 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       </div>
       <p class="hint">Slopes, corner pieces and round pillars are ArchitectureCraft shapes cut from the <b>Slopes</b> and <b>Support pillars</b> blocks. The export stores the shape and its direction for each block. Schematica's survival printer may not keep those details, so place shaped blocks by hand or with the commands export.</p>
     </div></details>
-    <details open><summary>Blocks</summary><div class="sec">
-      <div class="presets" id="presets"></div>
-      <div class="roles" id="roles"></div>
-      <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
+
+    <details><summary><span>7 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
+      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
+      <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
+      <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
+      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
+      <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
+      <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
+      <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
     </div></details>
-    <details open><summary>Rooms</summary><div class="sec">
+
+    <details><summary><span>8 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
+      <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
+      <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
+      <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
+      <label class="chk"><input type="checkbox" id="wallBars">Vertical light bars on walls</label>
+      <label class="chk"><input type="checkbox" id="courtLights">Lights in courtyard roofs</label>
+      <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
+    </div></details>
+
+    <details><summary><span>9 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="perRoom">Each room gets its own accent colour</label>
       <div class="presets"><button class="chip" id="bRecolor" type="button">Reassign colours</button><button class="chip" id="bResetRooms" type="button">Reset names and colours</button></div>
       <div class="rooms" id="roomList"></div>
       <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
     </div></details>
-    <details><summary>Placement</summary><div class="sec">
+
+    <details><summary><span>10 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
       <p class="hint">Where you will build: the world position of the north-west corner of the main floor. Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
       <p class="hint" id="cornerNote" hidden></p>
       <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
@@ -274,8 +304,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=89e13d65f5","./js/build.js":"./js/build.js?v=068a3df307","./js/layout.js":"./js/layout.js?v=689a8e0230","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
-<script type="module" src="js/app.js?v=89e13d65f5"></script>
+<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=78884dfc47","./js/build.js":"./js/build.js?v=068a3df307","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=689a8e0230","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=82ebfb1d95","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
+<script type="module" src="js/app.js?v=78884dfc47"></script>
 <!-- /modules -->
 </body>
 </html>

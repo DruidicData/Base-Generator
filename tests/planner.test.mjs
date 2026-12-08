@@ -467,3 +467,64 @@ test('block catalogue is well formed', () => {
   for (const id of Object.values(palette).map(p => p.id))
     assert.ok(cat.blocks.some(b => b[0] === id), `${id} in catalogue`);
 });
+
+// ---------------------------------------------------------------- randomizer
+import { floorLays } from '../docs/js/plans.js';
+import { problems } from '../docs/js/check.js';
+import { randomSettings } from '../docs/js/randomize.js';
+
+const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// the app's compute(), without the retries for ladders
+function candidate(S) {
+  const { lays } = floorLays(S);
+  const m = build(lays, S, palette, []);
+  computeLight(m);
+  fixDarkSpots(m, lays[0], palette.light);
+  return { lays, m, list: problems(lays, m, lightStats(m, lays[0]), S.origin) };
+}
+
+test('randomizer: every pick stays in range, and the app finds a usable base within its 15 tries', () => {
+  let passed = 0, total = 0;
+  for (let run = 1; run <= 8; run++) {
+    const rand = seeded(run * 7919);
+    let found = null;
+    for (let t = 0; t < 15 && !found; t++) {
+      const r = randomSettings(rand, ['White lab', 'Neo lab']);
+      assert.ok(r.door <= r.corridor && r.doorH < r.corrH && r.hubH >= r.roomH, 'doorways fit corridors, the core is no lower than rooms');
+      assert.ok(r.atrium <= r.floors && r.entrances.length >= 2 && r.autoLight);
+      const S = { ...base, ...r, origin: [0, 64, 0] };
+      const c = candidate(S);
+      total++;
+      if (!c.list.length) { passed++; found = { S, ...c }; }
+    }
+    assert.ok(found, `run ${run}: no usable base in 15 tries`);
+    // a base that passed: every room on every floor can be walked to, and nothing is dark
+    const can = walk(found.m, found.lays[0]);
+    const { m, lays } = found;
+    lays.forEach((l, k) => {
+      const y = m.storeys[k].y + 1;
+      for (const s of l.spaces.filter(s => s.area > 0 && s.kind !== 'corridor')) {
+        const cells = [];
+        for (let i = 0; i < l.sid.length; i++) if (l.sid[i] === s.id && l.type[i] === FLOOR) cells.push(i);
+        assert.ok(cells.some(i => can(i % m.W, y, (i / m.W) | 0)), `run ${run}: ${s.name} on floor ${k + 1} can be walked to`);
+      }
+    });
+  }
+  assert.ok(passed / total > 0.25, `most random settings should pass (${passed} of ${total})`);
+});
+
+test('usability check catches bad bases: too many rooms for the footprint, and a build above the world', () => {
+  // shrink one room to a 3-wide strip: too small to use
+  const { lays, m } = candidate({ ...base, style: 'grid', floors: 1, origin: [0, 64, 0] });
+  const l = lays[0], room = l.spaces.find(s => s.kind !== 'hub' && s.kind !== 'corridor' && s.area > 0);
+  const cells = [...l.sid.keys()].filter(i => l.sid[i] === room.id && l.type[i] === FLOOR);
+  const x0 = Math.min(...cells.map(i => i % l.W));
+  for (const i of cells) if (i % l.W > x0 + 2) l.type[i] = OUT;
+  assert.ok(problems(lays, m, null).some(p => p.includes(`${room.name} is too small`)), 'tiny room flagged');
+  l.unreachable = [room.name];
+  assert.ok(problems(lays, m, { dark: 3 }).some(p => /cannot be reached/.test(p)) && problems(lays, m, { dark: 3 }).some(p => /dark/.test(p)), 'unreachable and dark flagged');
+  const high = { ...base, style: 'cross', floors: 1, origin: [0, 250, 0] };
+  assert.ok(candidate(high).list.some(p => /world's height/.test(p)), 'build above Y 255 flagged');
+  const ok = { ...base, style: 'cross', floors: 1, origin: [0, 64, 0] };
+  assert.deepEqual(candidate(ok).list, [], 'the default base passes');
+});

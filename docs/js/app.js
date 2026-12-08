@@ -1,4 +1,7 @@
-import { generate, generateUpper, padLay, atriumVoid, STYLES } from './layout.js';
+import { STYLES } from './layout.js';
+import { floorPlan as planOf, floorLays } from './plans.js';
+import { problems } from './check.js';
+import { randomSettings } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso } from './render.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
@@ -126,12 +129,7 @@ const HINTS = {
 
 // ---------------------------------------------------------------- per-floor plans
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
-function floorPlan(k) {
-  const fp = S.floorPlans[k - 1];
-  // pavilions: upper floors use the same blocks and hallways by default, so each block rises as a tower
-  const pav = S.style === 'pavilion';
-  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}) };
-}
+const floorPlan = k => planOf(S, k);
 const styleName = k => k[0].toUpperCase() + k.slice(1);
 function renderFloorPlans() {
   const box = $('floorPlans');
@@ -188,17 +186,79 @@ function syncControls() {
   $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
   $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
-  $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('atriumHint').hidden = S.floors < 2;
+  $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
+  $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
+  $('upperF').hidden = S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
+  summarize();
+}
+
+// short summary of each section's settings, shown in its header so closed sections still say what they hold
+function summarize() {
+  const on = (k, t) => S[k] ? [t] : [];
+  const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
+  const sums = {
+    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} rooms`,
+    sumFloors: S.floors < 2 ? '1 floor' : [`${S.floors} floors`, ...((S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.overhang ? [`overhang ${S.overhang}`] : [])].join(', '),
+    sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
+    sumBasement: S.basement ? `${S.basementH} high` : 'none',
+    sumBlocks: S.preset || 'custom',
+    sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
+    sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
+    sumLight: `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
+    sumRooms: S.perRoom ? 'own colours' : 'one accent',
+    sumPlace: S.origin.join(' '),
+  };
+  for (const [id, t] of Object.entries(sums)) if ($(id)) $(id).textContent = t;
+}
+
+// ---------------------------------------------------------------- randomizer
+// try random settings until a candidate passes check.js, so every random base is usable
+let undoStack = [];
+function randomize() {
+  const before = JSON.parse(JSON.stringify(S));
+  const names = Object.keys(presets());
+  $('busy').classList.add('on');
+  setTimeout(() => {
+    let tried = 0, found = null, last = [];
+    for (; tried < 15 && !found; tried++) {
+      S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names) };
+      S.palette = { ...presets()[S.preset] };
+      try {
+        const r = compute();
+        last = problems(r.plan.lays, r.model, r.stats, S.origin);
+        if (!last.length) found = r;
+      } catch (e) { last = [String(e.message || e)]; }
+    }
+    if (!found) {
+      S = before;
+      $('randNote').textContent = `No usable base in ${tried} tries (last problem: ${last[0]}). Try again.`;
+      $('busy').classList.remove('on');
+      return;
+    }
+    undoStack.push(before); if (undoStack.length > 20) undoStack.shift();
+    $('bUndo').disabled = false;
+    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots. Undo goes back to your previous settings.`;
+    $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
+    syncControls(); run(found); saveLocal();
+  }, 20);
+}
+function undo() {
+  if (!undoStack.length) return;
+  S = undoStack.pop();
+  $('bUndo').disabled = !undoStack.length;
+  $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
+  syncControls(); changed();
 }
 
 let timer = 0;
 function changed(rebuild = true) {
   saveLocal();
+  summarize();
   if (!rebuild) return;
   clearTimeout(timer);
   $('busy').classList.add('on');
@@ -218,6 +278,8 @@ function bindControls() {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
   $('seed').addEventListener('change', () => { S.seed = Math.max(1, +$('seed').value | 0); changed(); });
+  $('bRandom').addEventListener('click', randomize);
+  $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
   $('bRecolor').addEventListener('click', () => {
@@ -275,27 +337,16 @@ let FLOORACC = [];
 
 // plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
 function makeFloors(bump) {
-  const lays = [], accs = [], accInfo = [];
-  // overhangs need room around the ground floor: it moves in from the edges of a larger grid
-  const pad = S.floors > 1 ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
-  let well = null;
-  const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
-  const withHalls = float ? padLay(generate({ ...S }), pad) : null;
-  for (let k = 0; k < S.floors; k++) {
-    const fp = k ? floorPlan(k) : null;
-    if (k && !fp.own) { lays.push(lays[k - 1]); accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); continue; }
-    const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
-    // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
-    const below = k === 1 && float ? withHalls : lays[k - 1];
-    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
-    if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
-    l.floor = k;
-    for (const s of l.spaces) { s.origName = s.name; const n = S.roomNames[rk(k, s.name)]; if (n) s.name = n; }
+  const { lays, noWell } = floorLays(S, bump);
+  const accs = [], accInfo = [];
+  lays.forEach((l, k) => {
+    if (k && l === lays[k - 1]) { accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); return; }
+    for (const s of l.spaces) { s.origName = s.origName || s.name; const n = S.roomNames[rk(k, s.origName)]; if (n) s.name = n; }
     const acc = roomAccents(l, k);
-    lays.push(l); accs.push(acc);
+    accs.push(acc);
     accInfo.push(acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null));
-  }
-  return { lays, accs, accInfo, noWell: well === false };
+  });
+  return { lays, accs, accInfo, noWell };
 }
 
 // per-room accents
@@ -440,12 +491,10 @@ function bindPicker() {
 }
 
 // ---------------------------------------------------------------- run
-function run() {
-  const t0 = performance.now();
+// build the base for the current settings, without drawing anything: {plan, model, stats}
+function compute() {
   const pal = {};
   for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
-  const oldF = MODEL ? MODEL.floorY : 0;
-  const cutWasFull = !MODEL || view.cut >= MODEL.H;
   // plans for every floor; if two floors can only be joined by a ladder, try other variations of the
   // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
   const bump = new Array(S.floors).fill(0);
@@ -462,15 +511,24 @@ function run() {
     if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
     bump[f] += 1;
   }
-  ({ lays: LAYS, accs: FLOORACC } = best.plan);
+  const model = best.model, lay = best.plan.lays[0];
+  if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  computeLight(model);
+  model.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
+  return { plan: best.plan, model, stats: lightStats(model, lay) };
+}
+
+function run(result = null) {
+  const t0 = performance.now();
+  const oldF = MODEL ? MODEL.floorY : 0;
+  const cutWasFull = !MODEL || view.cut >= MODEL.H;
+  const r = result || compute();
+  ({ lays: LAYS, accs: FLOORACC } = r.plan);
   LAY = LAYS[0];
-  MODEL = best.model;
-  if (best.plan.noWell) MODEL.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
-  else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) MODEL.warnings.push('The atrium needs floor 2 to have its own plan.');
+  MODEL = r.model;
+  STATS = r.stats;
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
-  computeLight(MODEL);
-  MODEL.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(MODEL, LAY, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
-  STATS = lightStats(MODEL, LAY);
   renderRooms();
   $('cut').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
   $('cut').value = view.cut;

@@ -1,0 +1,35 @@
+// The plan of every floor for a set of settings: the ground floor, then each floor above with its own
+// plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
+// app and the tests, so both build bases the same way.
+import { generate, generateUpper, padLay, atriumVoid } from './layout.js';
+
+// floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
+export function floorPlan(S, k) {
+  const fp = (S.floorPlans || [])[k - 1];
+  // pavilions: upper floors use the same blocks and hallways by default, so each block rises as a tower
+  const pav = S.style === 'pavilion';
+  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}) };
+}
+
+// bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
+// one below shares its plan object.
+export function floorLays(S, bump = []) {
+  const lays = [];
+  // overhangs need room around the ground floor: it moves in from the edges of a larger grid
+  const pad = S.floors > 1 ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
+  let well = null;
+  const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
+  const withHalls = float ? padLay(generate({ ...S }), pad) : null;
+  for (let k = 0; k < S.floors; k++) {
+    const fp = k ? floorPlan(S, k) : null;
+    if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
+    const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
+    // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
+    const below = k === 1 && float ? withHalls : lays[k - 1];
+    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
+    if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
+    l.floor = k;
+    lays.push(l);
+  }
+  return { lays, noWell: well === false };
+}

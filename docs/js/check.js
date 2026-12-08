@@ -1,0 +1,22 @@
+// Is a generated base usable? Used by the randomizer to throw away settings that make a poor base,
+// and by the tests. Returns a list of plain-language problems; an empty list means usable.
+import { usable } from './layout.js';
+
+export function problems(lays, model, stats, origin = [0, 64, 0]) {
+  const out = [];
+  lays.forEach((l, k) => {
+    const name = `floor ${k + 1}`;
+    if (l.unreachable.length) out.push(`${name}: ${l.unreachable.join(', ')} cannot be reached`);
+    const rooms = l.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
+    if (!rooms.length) out.push(`${name} has no rooms`);
+    for (const s of rooms) if (!usable(l, s)) out.push(`${name}: ${s.name} is too small to use`);
+  });
+  if (lays[0].spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length < 2) out.push('the ground floor has fewer than two rooms');
+  for (const w of model.warnings) out.push(w);
+  if (model.ladders.length) out.push('a floor is reached only by ladder');
+  if (stats && stats.dark) out.push(`${stats.dark} floor spots are dark enough for mobs to spawn`);
+  // the whole build has to fit between bedrock and the build limit
+  const bottom = origin[1] - model.floorY, top = bottom + model.H - 1;
+  if (bottom < 1 || top > 255) out.push(`the build runs from Y ${bottom} to Y ${top}, outside the world's height`);
+  return out;
+}

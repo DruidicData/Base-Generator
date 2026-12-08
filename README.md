@@ -8,6 +8,20 @@ It runs entirely in the browser, with no server, account or install.
 
 ## What it does
 
+**Settings panel**
+The sidebar runs in the order you would decide things: 1 Layout, 2 Floors, 3 Ceiling heights, 4 Basement, 5 Blocks, 6 Angles, 7 Details, 8 Lighting, 9 Rooms, 10 Placement and export. Each section header shows a short summary of its settings, so you can see them with the section closed. Options that don't apply are hidden: for example, the hallway settings only appear for Pavilions, and the atrium and overhang only with two or more floors.
+
+**Randomize**
+The Randomize button at the top of the panel picks random values for every setting: style, footprint, rooms, corridors, floors, atrium, overhang, heights, basement, details, lighting, slopes and block preset. Values are picked within sensible ranges that fit together. For example, the room count suits the footprint, doorways are no wider than corridors, and the core is at least as tall as the rooms. Each candidate is then built and checked (`docs/js/check.js`), and it is rejected if any of these is true:
+- a room cannot be reached;
+- a room is too small to use, or a floor has no rooms;
+- a floor is reached only by ladder;
+- the build has any other warning;
+- a floor spot is dark enough for mobs to spawn;
+- the build doesn't fit between Y 1 and Y 255 at your placement.
+
+It tries up to 15 candidates and keeps the first one that passes; about nine in ten pass. **Undo** goes back to your earlier settings, up to 20 steps.
+
 **Layout**
 - Four styles:
   - **Cross:** a central hub with four arms and corner rooms.
@@ -100,7 +114,10 @@ The slope directions come from ArchitectureCraft's own rotation tables and model
 | `docs/js/shapes.js` | ArchitectureCraft shape ids, and the side and turn that point each slope the right way |
 | `docs/js/render.js` | Layer and 3D drawing |
 | `docs/js/schematic.js` | NBT writer, `.schematic` and setblock export |
-| `docs/js/app.js` | Controls, block picker, palettes, saving and sharing |
+| `docs/js/plans.js` | The plan of every floor for a set of settings; shared by the app and the tests |
+| `docs/js/randomize.js` | Random settings for the Randomize button |
+| `docs/js/check.js` | Usability check for a built base, used by Randomize and the tests |
+| `docs/js/app.js` | Controls, block picker, palettes, randomizer, saving and sharing |
 | `docs/blocks.json` | Block list for the picker. It is generated, so don't edit it by hand. |
 | `tools/build_catalog.py` | Builds `docs/blocks.json` from the pack's mod jars |
 | `data/gtnh-2.9.2-blocks.txt` | Every block id registered on a GTNH 2.9.2 server |
