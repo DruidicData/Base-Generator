@@ -11,6 +11,7 @@ export const SHAPE = {
   roofOuter: 1,       // Roof Outer Corner (hip)
   roofInner: 2,       // Roof Inner Corner (valley)
   pillar: 15,         // Round Pillar
+  bevelOuter: 18,     // Bevelled Outer Corner: a tetrahedron, where two edge slopes meet a cut corner
   slab: 90,
   roofGlow: 112,      // Roof Tile (Glow)
   squareGlow: 113,    // Square (Glow): a full cube that gives light 15
@@ -18,7 +19,7 @@ export const SHAPE = {
 };
 // glowing versions (block ArchitectureCraft:shapeSE); shapes without one stay unlit
 export const GLOW_OF = { [SHAPE.roof]: SHAPE.roofGlow, [SHAPE.slab]: SHAPE.slabGlow };
-export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 90: 'slab' };
+export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 90: 'slab' };
 
 // solid part of each shape in its own frame, coordinates centred on the block (-0.5..0.5).
 // From gcewing.architecture.client.render.RenderRoof: the Roof Tile's sloped face runs from the
@@ -27,6 +28,9 @@ const LOCAL = {
   [SHAPE.roof]: (x, y, z) => y < z,
   [SHAPE.roofOuter]: (x, y, z) => y < Math.min(z, -x),
   [SHAPE.roofInner]: (x, y, z) => y < Math.max(z, -x),
+  // models/shape/bevelled_outer_corner.objson: corners (±0.5) at (0.5,-,0.5), (-0.5,-,0.5), (-0.5,-,-0.5)
+  // and (-0.5,0.5,0.5); the sloped face is the plane x + y - z = -0.5
+  [SHAPE.bevelOuter]: (x, y, z) => y < z - x - 0.5,
 };
 
 const rot = (deg, i, j) => {
@@ -78,6 +82,10 @@ export const wedgeVertical = (a, b) => ({ shape: SHAPE.roof, ...orient(SHAPE.roo
 export const cornerOutUp = (a, b) => ({ shape: SHAPE.roofOuter, ...orient(SHAPE.roofOuter, `oup${a}${b}`, (x, y, z) => y < Math.min(dot(x, z, DIRS[a]), dot(x, z, DIRS[b]))) });
 // Valley corner on the floor: the solid rises towards a or b (the inside corner of a bevelled edge).
 export const cornerInUp = (a, b) => ({ shape: SHAPE.roofInner, ...orient(SHAPE.roofInner, `iup${a}${b}`, (x, y, z) => y < Math.max(dot(x, z, DIRS[a]), dot(x, z, DIRS[b]))) });
+// The cap of a cut outside corner, solid towards the inside corner between a and b: it stands on the
+// half of the block a vertical wedge leaves (wedgeVertical(a, b)) and rises to a point over the inside
+// corner, so its two upright faces match the ends of the edge slopes on either side (wedgeUp(a), wedgeUp(b)).
+export const cornerCap = (a, b) => ({ shape: SHAPE.bevelOuter, ...orient(SHAPE.bevelOuter, `cap${a}${b}`, (x, y, z) => y < dot(x, z, DIRS[a]) + dot(x, z, DIRS[b]) - 0.5) });
 // Ceiling chamfer in a room's inside corner, thick against the walls at a and b.
 export const cornerInDown = (a, b) => ({ shape: SHAPE.roofInner, ...orient(SHAPE.roofInner, `idn${a}${b}`, (x, y, z) => y > Math.min(-dot(x, z, DIRS[a]), -dot(x, z, DIRS[b]))) });
 

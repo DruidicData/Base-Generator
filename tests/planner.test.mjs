@@ -639,3 +639,31 @@ test('roof edges never overhang: every shaped block stands only on solid parts o
     assert.ok(checked > 50, 'roof edges were checked');
   }
 });
+
+test('cut outside corners are capped with a bevelled corner piece that meets both edge slopes face to face', () => {
+  const S = { ...base, style: 'cross', floors: 1, shapes: true, roofSlope: true, origin: [0, 64, 0] };
+  const { lays, m } = candidate(S);
+  const l = lays[0];
+  const solid = (v, x, y, z) => { const p = m.pal[v]; return !!p && (p.shape == null || solidAt(p, x, y, z)); };
+  let caps = 0;
+  for (let i = 0; i < l.type.length; i++) {
+    const x = i % m.W, z = (i / m.W) | 0;
+    for (let y = 1; y < m.H; y++) {
+      const v = m.vox[x + m.W * (z + m.L * y)];
+      if (!v || m.pal[v].shape !== SHAPE.bevelOuter) continue;
+      caps++;
+      // on each side, the face shared with the neighbour matches it point for point (where the neighbour is a slope)
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (nx < 0 || nz < 0 || nx >= m.W || nz >= m.L) continue;
+        const n = m.vox[nx + m.W * (nz + m.L * y)];
+        if (!n || m.pal[n].shape !== SHAPE.roof) continue;
+        for (const a of [-0.35, 0, 0.35]) for (const b of [-0.35, 0.1, 0.35]) {
+          const [px, pz] = dx ? [0.49 * dx, a] : [a, 0.49 * dz];
+          assert.equal(solid(v, px, b, pz), solid(n, px - dx * 0.98, b, pz - dz * 0.98), `cap at ${x},${y},${z} meets the slope beside it`);
+        }
+      }
+    }
+  }
+  assert.ok(caps >= 4, `outside corners capped (${caps})`);
+});

@@ -1,6 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, segDist } from './layout.js';
-import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerOutUp, cornerInUp, cornerInDown } from './shapes.js';
+import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap } from './shapes.js';
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -295,7 +295,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
         for (let y = dh + 2; y <= h; y++) set(x, y, z, trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
-        set(x, h + 1, z, topCut === 'open' ? 0 : topCut ? shaped('slope', topCut) : role('base', own));
+        set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
         if (exterior && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
         continue;
       }
@@ -326,14 +326,14 @@ export function build(layIn, cfg, palette, roomAccent) {
         else r = role('wall', own);
         set(x, y, z, r);
       }
-      set(x, h + 1, z, topCut === 'open' ? 0 : topCut ? shaped('slope', topCut) : role('base', own));
+      set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
       if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
     }
     return wallTop;
 
     // The 45° cuts along the outside of the building, in place of its edge blocks: the top block of an
     // outside wall slopes down to the outside (top), and an outside corner is cut on the diagonal all the
-    // way up (side), through the top block too, so nothing stands outside the walls. Inside corners of the
+    // way up (side), capped by a bevelled corner piece that meets both edge slopes. Inside corners of the
     // outline get the valley piece. Courtyard walls keep square edges, so their glass roofs still meet them.
     function outline(x, z) {
       const outside = (dx, dz) => Tk(x + dx, z + dz) === OUT;
@@ -341,8 +341,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (outs.length === 1) return { top: wedgeUp(OPP[outs[0]]) };
       if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {
         const [a, b] = [OPP[outs[0]], OPP[outs[1]]];
-        // the diagonal cut runs right up through the top block: a hip piece there would stand out past it
-        return { top: 'open', side: wedgeVertical(a, b) };
+        // the top of the cut corner: a bevelled corner piece standing on the cut and meeting both edge slopes
+        return { top: cornerCap(a, b), side: wedgeVertical(a, b) };
       }
       if (!outs.length) {          // inside corner of the outline: open only on a diagonal
         for (const [ex, ez] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (outside(ex, ez)) return { top: cornerInUp(ex > 0 ? 'W' : 'E', ez > 0 ? 'N' : 'S') };
