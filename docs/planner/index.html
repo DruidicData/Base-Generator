@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work tool: a drafting table for a base, open beside the game
-   COLOUR graphite panels, white concrete paper, cyan accent #15808f / glow #8fe6ef (same as the build sheet)
+   COLOUR graphite panels, white concrete paper, cyan accent #15808f / glow #8fe6ef
    TYPE IBM Plex Sans Condensed for titles and figures, IBM Plex Sans for controls
    LAYOUT laptop: controls left (360px), view right, results under the view; phone: view first, then controls */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80)}
@@ -134,7 +134,6 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     <button class="btn" id="bLoad">Open project</button>
     <button class="btn pri" id="bSchem">Download schematic</button>
   </div>
-  <a href="../">Lush Cave Lab build sheet</a>
 </header>
 <div class="app">
   <aside class="ctl" aria-label="Plan settings">
@@ -162,7 +161,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
       <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
       <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
-      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open to the cave</option></select></label>
+      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
       <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
       <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
       <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
@@ -185,7 +184,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
     </div></details>
     <details><summary>Placement</summary><div class="sec">
-      <p class="hint">World position of the schematic's north-west bottom corner. Used for coordinates in the layer view and for the command export.</p>
+      <p class="hint">Where you will build: the world position of the schematic's north-west bottom corner. Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
       <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
       <div class="row"><label for="oy">Y (floor)</label><input class="num" id="oy" type="number"></div>
       <div class="row"><label for="oz">Z</label><input class="num" id="oz" type="number"></div>

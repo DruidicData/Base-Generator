@@ -67,7 +67,7 @@ const DEFAULT = () => ({
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
-  origin: [-1238, 62, -974],
+  origin: [0, 64, 0],
 });
 
 let S = DEFAULT();
@@ -88,7 +88,10 @@ async function inflate(u8) {
   return new TextDecoder().decode(await new Response(s).arrayBuffer());
 }
 const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
-function adopt(obj) { S = { ...DEFAULT(), ...obj }; if (!S.palette) S.palette = presets()[S.preset] || presets()['White lab']; }
+function adopt(obj) {
+  // projects saved before origins became neutral carried one specific site; reset it
+  if (obj && String(obj.origin) === '-1238,62,-974') obj = { ...obj, origin: DEFAULT().origin };
+  S = { ...DEFAULT(), ...obj }; if (!S.palette) S.palette = presets()[S.preset] || presets()['White lab']; }
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'roomH', 'hubH', 'corrH', 'doorH', 'lightSpacing'];
