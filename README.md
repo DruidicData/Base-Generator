@@ -19,7 +19,10 @@ It runs entirely in the browser, with no server, account or install.
 
 **Floors**
 - 1 to 8 floors. Each floor above the ground can have its own plan, with its own style, room count and variation, or repeat the floor below. Outside doors are only on the ground floor; on the floors above they become wall.
-- An upper floor is fitted inside the floor below it, so nothing overhangs. Where it is smaller, the floor below gets a roof terrace with a parapet. If clipping cuts a corridor, the generator adds doorways to rejoin the pieces and drops slivers too small to use.
+- An upper floor is fitted over the floor below it. Where it is smaller, the floor below gets a roof terrace with a parapet.
+- Upper-floor rooms stay a usable size. Rooms cut short by the floor's edge grow into the space left over. Slivers are dropped, and any room without a 4 × 4 square of floor, or smaller than 20 blocks, joins the neighbour it shares the most wall with. If clipping cuts a corridor, doorways rejoin the pieces.
+- **Overhangs (optional):** upper floors may reach up to 6 blocks past the floor below, measured from the ground floor's outline. Pillars carry every overhang to the ground: under its outer corners, every few blocks along its outer walls, and in a grid under wider spans. No unsupported part is more than a few blocks from a pillar.
+- **Atrium (optional):** an open octagonal well over the core (or the largest room), rising through as many floors as you choose. On each floor it passes, a 3-wide gallery runs around it with a glowing edge and a railing. A skylight covers the top. Stairs never open onto the well's edge.
 - The floors below the top share one clear height that you set. The top floor uses the room, core and corridor heights, so the roofline still steps.
 - Each floor connects to the next by at least one two-wide staircase along a room wall. It goes where the room below and the floor above both have open floor, in the core or the largest room with space.
 - If no spot fits, the planner tries other variations of the upper floor's plan. If none of them fits either, a ladder joins the two floors, with a railing around the opening, and the page tells you.
@@ -33,6 +36,16 @@ It runs entirely in the browser, with no server, account or install.
 - Floor style: an aisle pattern, a border or plain.
 - Optional parts: windows, pillars, accent bands, roof parapet, lights in courtyard roofs.
 
+**Angles (ArchitectureCraft)**
+- The planner can use ArchitectureCraft slopes for the angled, chamfered look of late-game bases:
+  - **Chamfered ceilings:** a slope hangs along the top of every wall, with the inside-corner piece in corners.
+  - **Neon trim:** a glowing strip runs just under the chamfers, on the outside walls too.
+  - **Angled room corners:** a full-height slope across each corner, so rooms read as octagons.
+  - **Sloped roof edges:** these replace the square parapet, with hip and valley pieces at the corners.
+  - **Round pillars:** the supports under overhangs.
+- Slopes and support pillars each have their own block, and each piece is turned to face the right way. Each option can be switched off, or you can turn ArchitectureCraft shapes off altogether.
+- Light passes through slopes in the lighting simulation, as it does in game.
+
 **Service basement (optional)**
 - An open level under the whole building for cables, pipes and ducts. You set its clear height (2–16 blocks), and the main floor becomes its ceiling.
 - Solid outer walls with lights set into them. Pillars stand only under the main floor's wall junctions, so long runs stay clear.
@@ -42,8 +55,8 @@ It runs entirely in the browser, with no server, account or install.
 
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
-- Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows. Stairs and stair railings have their own blocks too. Stair blocks are turned to face the right way automatically.
-- Three starting palettes: White lab, Dark industrial, and Stone and quartz.
+- Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows. Stairs, railings, slopes, neon trim and support pillars have their own blocks too. Stair blocks are turned to face the right way automatically.
+- Four starting palettes: White lab, Neo lab (dark concrete with green neon), Dark industrial, and Stone and quartz.
 - Each room can have its own accent colour and name.
 - Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
 
@@ -71,7 +84,9 @@ It runs entirely in the browser, with no server, account or install.
 2. Load it with Schematica.
 3. Move it to your site. Under **Placement**, enter the north-west corner of the main floor. The layer view then shows real world coordinates, and the setblock commands go to the right place. With a basement, the schematic's bottom corner is lower than the main floor, and the planner tells you its Y.
 
-Glowing blocks are saved as ArchitectureCraft `shapeSE` blocks, and each one stores its material. In survival, Schematica's printer picks items without checking that stored material, so a glowing block may come out the wrong colour. Place those by hand, or print in creative.
+Glowing blocks and slopes are saved as ArchitectureCraft blocks (`shapeSE` and `shape`). Each one stores its shape, material and direction in a tile entity. In survival, Schematica's printer picks items without checking that stored data, so these may come out as the wrong shape, colour or direction. Place them by hand, use the setblock commands, or print in creative.
+
+The slope directions come from ArchitectureCraft's own rotation tables and models, but they have not been checked in game yet. If a slope faces the wrong way, please report it.
 
 ## Repository layout
 
@@ -80,7 +95,8 @@ Glowing blocks are saved as ArchitectureCraft `shapeSE` blocks, and each one sto
 | `docs/` | The planner, served by GitHub Pages. It is plain HTML and JavaScript modules, with no build step. |
 | `docs/index.html` | Page layout and styling |
 | `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
-| `docs/js/build.js` | Turns a plan into a 3D block model; lighting simulation and auto-lighting |
+| `docs/js/build.js` | Turns a plan into a 3D block model: stairs, atrium, slopes, support pillars; lighting simulation and auto-lighting |
+| `docs/js/shapes.js` | ArchitectureCraft shape ids, and the side and turn that point each slope the right way |
 | `docs/js/render.js` | Layer and 3D drawing |
 | `docs/js/schematic.js` | NBT writer, `.schematic` and setblock export |
 | `docs/js/app.js` | Controls, block picker, palettes, saving and sharing |
@@ -105,7 +121,7 @@ To run the tests (needs Node 20 or newer):
 npm test
 ```
 
-The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
+The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. With an atrium, they check that the well is open from the ground floor to a skylight, that every gallery edge is railed, and that every room stays reachable. With overhangs, they check that no part reaches more than 3 past the ground floor or sits far from a pillar, and that pillars reach the ground. They check that every upper-floor room is a usable size, and that every ceiling chamfer is solid against its wall and open away from it. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. They also check that the schematic has one tile entity per glowing or shaped block and that the block list is well formed.
 
 ### Rebuilding the block list
 

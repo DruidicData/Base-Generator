@@ -1,4 +1,4 @@
-import { generate, generateUpper, STYLES } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, STYLES } from './layout.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso } from './render.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
@@ -46,6 +46,16 @@ function presets() {
       aisle: B('chisel:laboratoryblock', 7), ceiling: B('chisel:laboratoryblock', 5), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
+      slope: B('etfuturum:concrete', 0), trim: B('chisel:neonite', 6, true), support: B('etfuturum:concrete', 7),
+    },
+    // dark concrete, angled ceilings and bright neon edges
+    'Neo lab': {
+      wall: B('etfuturum:concrete', 7), base: B('etfuturum:concrete', 15), pillar: B('etfuturum:concrete', 15), skirting: B('etfuturum:concrete', 15),
+      accent: B('etfuturum:concrete', 9), frame: B('etfuturum:concrete', 8), floor: B('etfuturum:concrete', 8),
+      aisle: B('etfuturum:concrete', 7), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 0),
+      bar: B('chisel:neonite', 13, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
+      subFloor: B('etfuturum:concrete', 7), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
+      slope: B('etfuturum:concrete', 7), trim: B('chisel:neonite', 5, true), support: B('etfuturum:concrete', 15),
     },
     'Dark industrial': {
       wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
@@ -53,6 +63,7 @@ function presets() {
       floor: B('etfuturum:concrete', 7), aisle: B('chisel:technical', 0), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 9),
       bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
       subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      slope: B('etfuturum:concrete', 15), trim: B('chisel:neonite', 1, true), support: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
     },
     'Stone and quartz': {
       wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
@@ -60,6 +71,7 @@ function presets() {
       aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
       bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
       subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:glass', 0),
+      slope: B('minecraft:quartz_block', 0), trim: B('minecraft:quartz_block', 0, true), support: B('minecraft:quartz_block', 2),
     },
   };
 }
@@ -69,6 +81,7 @@ const DEFAULT = () => ({
   roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
+  atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
   origin: [0, 64, 0],
 });
@@ -100,9 +113,9 @@ function adopt(obj) {
 }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'floors', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom'];
+const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -170,7 +183,9 @@ function syncControls() {
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
-  $('storeyHF').hidden = $('floorsHint').hidden = S.floors < 2;
+  $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('atriumHint').hidden = S.floors < 2;
+  $('atrium').max = $('atriumR').max = S.floors;
+  $('shapesF').hidden = !S.shapes;
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
@@ -188,12 +203,12 @@ function changed(rebuild = true) {
 function bindControls() {
   for (const k of NUMS) {
     const n = $(k), r = $(k + 'R');
-    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors') syncControls(); changed(); };
+    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang') syncControls(); changed(); };
     n.addEventListener('change', () => set(n.value));
     if (r) r.addEventListener('input', () => set(r.value));
   }
   for (const k of SELS) $(k).addEventListener('change', () => { S[k] = $(k).value; syncControls(); changed(); });
-  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement') syncControls(); changed(); });
+  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement' || k === 'shapes') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
@@ -230,6 +245,8 @@ function renderRoles() {
   for (const r of ROLES) {
     if (r.sub && !S.basement) continue;
     if (r.stairs && !S.basement && S.floors < 2) continue;
+    if (r.shapes && !S.shapes) continue;
+    if (r.overhang && (S.floors < 2 || !S.overhang)) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);
@@ -254,17 +271,22 @@ let FLOORACC = [];
 // plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
 function makeFloors(bump) {
   const lays = [], accs = [], accInfo = [];
+  // overhangs need room around the ground floor: it moves in from the edges of a larger grid
+  const pad = S.floors > 1 ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
+  let well = null;
   for (let k = 0; k < S.floors; k++) {
     const fp = k ? floorPlan(k) : null;
     if (k && !fp.own) { lays.push(lays[k - 1]); accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); continue; }
-    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, lays[k - 1]) : generate({ ...S });
+    const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
+    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, lays[k - 1], 12, opt) : padLay(generate({ ...S }), pad);
+    if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
     l.floor = k;
     for (const s of l.spaces) { s.origName = s.name; const n = S.roomNames[rk(k, s.name)]; if (n) s.name = n; }
     const acc = roomAccents(l, k);
     lays.push(l); accs.push(acc);
     accInfo.push(acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null));
   }
-  return { lays, accs, accInfo };
+  return { lays, accs, accInfo, noWell: well === false };
 }
 
 // per-room accents
@@ -434,6 +456,8 @@ function run() {
   ({ lays: LAYS, accs: FLOORACC } = best.plan);
   LAY = LAYS[0];
   MODEL = best.model;
+  if (best.plan.noWell) MODEL.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) MODEL.warnings.push('The atrium needs floor 2 to have its own plan.');
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   computeLight(MODEL);
   MODEL.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(MODEL, LAY, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
@@ -512,7 +536,7 @@ function renderResults() {
   $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
   $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
   $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
-  const rows = m.pal.map((p, i) => [p, m.counts[i]]).filter(([p, n]) => p && n).sort((a, b) => b[1] - a[1]);
+  const rows = materials(m);
   const tb = $('mats');
   tb.textContent = '';
   for (const [p, n] of rows) {
@@ -520,7 +544,7 @@ function renderResults() {
     const td = document.createElement('td');
     td.append(swatch(p));
     const lb = document.createElement('span'); lb.textContent = p.label; td.append(lb);
-    const code = document.createElement('div'); code.innerHTML = `<code></code>`; code.querySelector('code').textContent = p.glow ? `ArchitectureCraft:shapeSE · ${p.id}:${p.meta}` : `${p.id}:${p.meta}`;
+    const code = document.createElement('div'); code.innerHTML = `<code></code>`; code.querySelector('code').textContent = acId(p) !== p.id ? `${acId(p)} · ${p.id}:${p.meta}` : `${p.id}:${p.meta}`;
     td.append(code);
     tr.append(td);
     tr.insertAdjacentHTML('beforeend', `<td class="n">${n.toLocaleString()}</td><td class="n">${(n / 64).toFixed(1)}</td>`);
@@ -588,6 +612,19 @@ function download(name, data, type) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+// one row per block and shape: slopes facing different ways count together
+const acId = p => p.glow ? 'ArchitectureCraft:shapeSE' : p.shape != null ? 'ArchitectureCraft:shape' : p.id;
+function materials(m) {
+  const rows = new Map();
+  m.pal.forEach((p, i) => {
+    if (!p || !m.counts[i]) return;
+    const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}`;
+    if (rows.has(k)) rows.get(k)[1] += m.counts[i]; else rows.set(k, [p, m.counts[i]]);
+  });
+  return [...rows.values()].sort((a, b) => b[1] - a[1]);
+}
+const howTo = p => p.shape != null ? `${p.label.replace(/^.*\((.*)\)$/, '$1')} shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench${p.glow ? ', then glowbrushed' : ''}`
+  : p.glow ? `Square (Glow) shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench, then glowbrushed` : '';
 const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAYS.reduce((n, l) => n + l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length, 0)}rooms${MODEL.storeys.length > 1 ? `_${MODEL.storeys.length}floors` : ''}`;
 function bindExport() {
   $('bSchem').addEventListener('click', async () => {
@@ -597,11 +634,8 @@ function bindExport() {
   $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
-    MODEL.pal.forEach((p, i) => {
-      if (!p || !MODEL.counts[i]) return;
-      rows.push([p.label, p.glow ? 'ArchitectureCraft:shapeSE' : p.id, p.glow ? 0 : p.meta, MODEL.counts[i], (MODEL.counts[i] / 64).toFixed(1),
-        p.glow ? `Square (Glow) shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench, then glowbrushed` : '']);
-    });
+    for (const [p, n] of materials(MODEL))
+      rows.push([p.label, acId(p), acId(p) !== p.id ? 0 : p.meta, n, (n / 64).toFixed(1), howTo(p)]);
     download(fileBase() + '_materials.csv', rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n') + '\n', 'text/csv');
   });
   $('bSave').addEventListener('click', () => download(fileBase() + '.json', JSON.stringify(S, null, 1), 'application/json'));

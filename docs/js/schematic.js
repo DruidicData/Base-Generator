@@ -1,7 +1,21 @@
 // Schematica .schematic writer (Alpha format + SchematicaMapping), gzip via the browser's CompressionStream.
 
+import { GLOW_OF } from './shapes.js';
+
 export const SQUARE_SE = 113;               // ArchitectureCraft "Square (Glow)" shape id
 export const GLOW_BLOCK = 'ArchitectureCraft:shapeSE';
+export const SHAPE_BLOCK = 'ArchitectureCraft:shape';
+
+// ArchitectureCraft blocks keep their look in a tile entity: shape id, the block it is cut from, and
+// its orientation. Glowing blocks are the glowing block with the glowing version of the shape.
+const isAC = p => p.glow || p.shape != null;
+const blockName = p => p.glow ? GLOW_BLOCK : p.shape != null ? SHAPE_BLOCK : p.id;
+function shapeTag(p) {
+  const shape = p.shape == null ? SQUARE_SE : p.glow ? GLOW_OF[p.shape] : p.shape;
+  const t = { Shape: ['int', shape], BaseName: ['string', p.id], BaseData: ['int', p.meta | 0] };
+  if (p.shape != null) { t.side = ['byte', p.side | 0]; t.turn = ['byte', p.turn | 0]; }
+  return t;
+}
 
 class W {
   constructor() { this.buf = new Uint8Array(1 << 16); this.n = 0; }
@@ -42,11 +56,11 @@ export async function gzip(bytes) {
 // model: {W, L, H, vox (x + W*(z + L*y)), pal: [null, {id, meta, glow}]}
 export function schematicNBT(model) {
   const { W, L, H, vox, pal } = model;
-  const names = [...new Set(pal.slice(1).map(p => p.glow ? GLOW_BLOCK : p.id))].sort();
+  const names = [...new Set(pal.slice(1).map(blockName))].sort();
   if (names.length > 255) throw new Error('More than 255 different block ids: Alpha schematics cannot hold that many.');
   const local = new Map(names.map((n, i) => [n, i + 1]));
-  const blockOf = pal.map(p => p ? local.get(p.glow ? GLOW_BLOCK : p.id) : 0);
-  const dataOf = pal.map(p => p ? (p.glow ? 0 : p.meta & 15) : 0);
+  const blockOf = pal.map(p => p ? local.get(blockName(p)) : 0);
+  const dataOf = pal.map(p => p ? (isAC(p) ? 0 : p.meta & 15) : 0);
   const N = W * L * H;
   const blocks = new Uint8Array(N), data = new Uint8Array(N);
   const tes = [];
@@ -55,10 +69,9 @@ export function schematicNBT(model) {
     if (!v) continue;
     blocks[i] = blockOf[v]; data[i] = dataOf[v];
     const p = pal[v];
-    if (p.glow) {
+    if (isAC(p)) {
       const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
-      tes.push({ x: ['int', x], y: ['int', y], z: ['int', z], id: ['string', 'gcewing.shape'],
-        Shape: ['int', SQUARE_SE], BaseName: ['string', p.id], BaseData: ['int', p.meta | 0] });
+      tes.push({ x: ['int', x], y: ['int', y], z: ['int', z], id: ['string', 'gcewing.shape'], ...shapeTag(p) });
     }
   }
   const mapping = {};
@@ -80,7 +93,11 @@ export function setblockCommands(model, ox, oy, oz) {
     const v = vox[x + W * (z + L * y)];
     if (!v) continue;
     const p = pal[v];
-    if (p.glow) out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${GLOW_BLOCK} 0 replace {Shape:${SQUARE_SE},BaseName:"${p.id}",BaseData:${p.meta | 0}}`);
+    if (isAC(p)) {
+      const t = shapeTag(p);
+      const tag = Object.entries(t).map(([k, [ty, v]]) => `${k}:${ty === 'string' ? `"${v}"` : ty === 'byte' ? `${v}b` : v}`).join(',');
+      out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${blockName(p)} 0 replace {${tag}}`);
+    }
     else out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${p.id} ${p.meta | 0} replace`);
   }
   return out;

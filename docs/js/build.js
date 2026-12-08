@@ -1,5 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID } from './layout.js';
+import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerOutUp, cornerInUp, cornerInDown } from './shapes.js';
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -18,10 +19,13 @@ export const ROLES = [
   { key: 'subFloor', label: 'Basement floor', hint: 'Service floor under the rooms (walkways under corridors use the aisle block)', sub: true },
   { key: 'subWall', label: 'Basement walls and pillars', hint: 'Outer basement walls, support pillars, fill under the basement stairs', sub: true },
   { key: 'stairs', label: 'Stairs', hint: 'Stair block for flights between floors and to the basement; turned to face the right way automatically', stairs: true },
-  { key: 'rail', label: 'Stair railings', hint: 'Railing beside each flight and around the openings above', stairs: true },
+  { key: 'rail', label: 'Railings', hint: 'Railing beside each flight, around the openings above and around atrium galleries', stairs: true },
+  { key: 'slope', label: 'Slopes and chamfers', hint: 'Material of the ArchitectureCraft slopes: ceiling chamfers, angled room corners, sloped roof edges', shapes: true },
+  { key: 'trim', label: 'Neon trim', hint: 'Glowing strip under the ceiling chamfers and along the edge of atrium galleries', shapes: true },
+  { key: 'support', label: 'Support pillars', hint: 'Pillars under parts of an upper floor that overhang the floor below', overhang: true },
 ];
 // a palette saved before a role existed falls back to a similar role
-const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass' };
+const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar' };
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -50,12 +54,26 @@ export function build(layIn, cfg, palette, roomAccent) {
   const idx = (x, y, z) => x + W * (z + L * y);
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
-  const ref = (r) => {
+  // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
+  const ref = (r, sh) => {
     if (!r) return 0;
-    const k = `${r.id}|${r.meta | 0}|${r.glow ? 1 : 0}`;
-    if (!palKey.has(k)) { palKey.set(k, pal.length); pal.push({ id: r.id, meta: r.meta | 0, glow: !!r.glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0 }); }
+    const shape = sh ? sh.shape : null;
+    const glow = !!r.glow && (shape == null || GLOW_OF[shape] != null);   // corners and pillars have no glowing version
+    const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}`;
+    if (!palKey.has(k)) {
+      palKey.set(k, pal.length);
+      const p = { id: r.id, meta: r.meta | 0, glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0 };
+      if (shape != null) {
+        // shapes are not full blocks: light passes them (transparent) and they are partial
+        Object.assign(p, { shape, side: sh.side, turn: sh.turn, flags: (p.flags | 1 | 4) & ~2, fixed: true,
+          label: `${r.label || r.id} (${SHAPE_NAME[shape]})` });
+      }
+      pal.push(p);
+    }
     return palKey.get(k);
   };
+  const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
+  const shaped = (name, sh, s) => ref(palette[name] || palette[FALLBACK[name]], sh);
   let curAcc = accs[0];                            // accents of the floor being built
   const role = (name, s) => {
     if (s != null && curAcc && curAcc[s]) {
@@ -69,6 +87,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   const prio = { hub: 3, room: 2, corridor: 1 };
   const isB = t => t === FLOOR || t === WALL || t === DOOR;
+  const D4 = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
+  const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
   // lookups for one floor's plan
   const plans = lays.map(l => {
     const P = { lay: l, spaces: l.spaces, type: l.type, sid: l.sid };
@@ -125,12 +145,16 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   curAcc = accs[0];
 
+  const supports = cfg.overhang > 0 ? pillars() : 0;
+  if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
+  curAcc = accs[0];
+
   // trim empty top layers
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings, ladders };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings, ladders, supports };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
@@ -145,6 +169,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && entrance[at(x, z)] ? WALL : t; };
     const spaceH = sp => st.top ? topH(sp) : lowH;
     const set = (x, y, z, v) => setAbs(x, y + Y, z, v);
+    const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (T(x + dx, z + dz) === VOID) return true; return false; };
+    const trimOn = AC && cfg.trim !== false && cfg.chamfer !== false;
     const adj = (x, z) => {
       const out = new Set();
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -156,6 +182,12 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const t = Tk(x, z);
       if (t === OUT || t === COURT) continue;
+      if (t === VOID) {
+        // the atrium well: open below; a skylight where nothing covers it from above
+        const h = st.top ? topH({ kind: 'corridor' }) : lowH;
+        if (!up || !isB(up.type[at(x, z)]) && up.type[at(x, z)] !== VOID) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light') : ref(palette.glass));
+        continue;
+      }
       if (t === FLOOR) {
         const s = sid[at(x, z)], sp = spaces[s], h = spaceH(sp);
         let f = role('floor', s);
@@ -182,8 +214,13 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         if (cfg.floorLights && onGrid(x, z) && sp.kind !== 'corridor') f = role('light', s);
         if (!ground && cfg.ceilingLights && onGrid(x, z)) f = role('light', s);   // keeps the ceiling lights of the floor below
-        set(x, 0, z, f);
-        set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s));
+        if (!ground && nearVoid(x, z)) {
+          // the edge of an atrium gallery: a glowing edge and a railing
+          set(x, 0, z, AC && cfg.trim !== false ? role('trim') : role('accent', s));
+          set(x, 1, z, ref(palette.rail || palette.glass));
+        } else set(x, 0, z, f);
+        // no ceiling under an atrium well: it stays open to the floors above
+        if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s));
         continue;
       }
       // walls and doors
@@ -201,9 +238,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
-        for (let y = dh + 2; y <= h; y++) set(x, y, z, cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
+        for (let y = dh + 2; y <= h; y++) set(x, y, z, trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
         set(x, h + 1, z, role('base', own));
-        if (exterior && roofEdge) set(x, h + 2, z, role('base', own));
+        if (exterior && roofEdge) set(x, h + 2, z, edge(x, z, own));
         continue;
       }
       const wl = t2 => t2 === WALL || t2 === DOOR;
@@ -223,6 +260,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
         else if (isBar && y <= h - 1) r = role('bar', own);
         else if (y === 1) r = role('skirting', own);
+        else if (trimOn && h >= 5 && y === h - 1) r = role('trim');
         else if (cfg.bands && h >= 6 && (y === 2 || y === h - 1)) r = role('accent', own);
         else if (court && !exterior && cfg.courtWindows && winCol && y >= 3 && y <= h - 2) r = role('glass', own);
         else if (exterior && winCol && cfg.windows === 'slots' && y >= mid - 1 && y <= mid + 2) r = role('window', own);
@@ -231,9 +269,110 @@ export function build(layIn, cfg, palette, roomAccent) {
         set(x, y, z, r);
       }
       set(x, h + 1, z, role('base', own));
-      if ((exterior || court) && roofEdge) set(x, h + 2, z, role('base', own));
+      if ((exterior || court) && roofEdge) set(x, h + 2, z, edge(x, z, own));
     }
     return wallTop;
+
+    // the block along the roof edge: a parapet block, or a slope that rises from the outer edge
+    // (corners get the matching hip or valley piece)
+    function edge(x, z, own) {
+      if (!AC || cfg.roofSlope === false) return role('base', own);
+      const outside = (dx, dz) => { const t2 = Tk(x + dx, z + dz); return t2 === OUT || t2 === COURT; };
+      const outs = D4.filter(([, dx, dz]) => outside(dx, dz)).map(([d]) => d);
+      if (outs.length === 1) return shaped('slope', wedgeUp(OPP[outs[0]]));
+      if (outs.length === 2 && OPP[outs[0]] !== outs[1]) return shaped('slope', cornerOutUp(OPP[outs[0]], OPP[outs[1]]));
+      if (!outs.length) {          // inside corner of the outline: open only on a diagonal
+        for (const [ex, ez] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (outside(ex, ez)) return shaped('slope', cornerInUp(ex > 0 ? 'W' : 'E', ez > 0 ? 'N' : 'S'));
+      }
+      return role('base', own);
+    }
+  }
+
+  // ------------------------------------------------ ArchitectureCraft shapes inside rooms
+  // Ceiling chamfers along every wall (a slope hanging from the ceiling, thick against the wall, with
+  // the inside-corner piece in corners) and angled room corners (a vertical slope across the corner,
+  // so rooms read as octagons). Cells used by stairs are left alone.
+  function shapes(st) {
+    const Y = st.y, P = plans[st.k], up = plans[st.k + 1];
+    const T = P.T, ground = st.k === 0;
+    const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && P.entrance[at(x, z)] ? WALL : t; };
+    const busy = used.get(Y);
+    const wallish = t => t === WALL || t === DOOR;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (Tk(x, z) !== FLOOR) continue;
+      const c = at(x, z);
+      if (busy && busy[c]) continue;
+      const sp = P.spaces[P.sid[c]];
+      const h = st.top ? topH(sp) : lowH;
+      if (h < 4) continue;
+      const walls = D4.filter(([, dx, dz]) => wallish(Tk(x + dx, z + dz))).map(([d]) => d);
+      if (!walls.length || walls.length > 2) continue;
+      if (walls.length === 2 && OPP[walls[0]] === walls[1]) continue;   // a one-wide passage
+      const corner = walls.length === 2;
+      const [a, b] = corner ? walls : [walls[0]];
+      // angled corner: only in rooms, with plain wall on both sides (no doorway) and room beyond it
+      const dir = d => D4.find(e => e[0] === d);
+      if (corner && cfg.bevel !== false && sp.kind !== 'corridor' && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
+        && T(x - dir(a)[1] - dir(b)[1], z - dir(a)[2] - dir(b)[2]) === FLOOR) {
+        const v = shaped('slope', wedgeVertical(a, b));
+        for (let y = Y + 1; y <= Y + h; y++) if (!vox[idx(x, y, z)]) setAbs(x, y, z, v);
+        continue;
+      }
+      if (cfg.chamfer === false) continue;
+      // a chamfer needs a ceiling above it
+      if (up && up.type[c] === VOID) continue;
+      if (!vox[idx(x, Y + h + 1, z)] || vox[idx(x, Y + h, z)]) continue;
+      setAbs(x, Y + h, z, shaped('slope', corner ? cornerInDown(a, b) : wedgeDown(a)));
+    }
+  }
+
+  // ------------------------------------------------ support pillars
+  // Where an upper floor overhangs the floor below, pillars carry it down to the ground: under its
+  // outer corners, every few blocks along its outer walls, and in a grid under any wider overhang, so
+  // no unsupported part is more than a few blocks from a pillar or the floor below.
+  function pillars() {
+    const reach = Math.max(2, Math.ceil(S * 0.75));
+    const pv = AC ? shaped('support', { shape: SHAPE.pillar, side: 0, turn: 0 }) : role('support');
+    let count = 0;
+    for (const st of storeys) {
+      if (!st.k) continue;
+      const P = plans[st.k], lo = plans[st.k - 1];
+      const unsup = new Uint8Array(W * L), covered = new Uint8Array(W * L);
+      const stamp = c => {
+        const x = c % W, z = (c / W) | 0;
+        for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) if (inb(x + dx, z + dz)) covered[at(x + dx, z + dz)] = 1;
+      };
+      for (let i = 0; i < W * L; i++) {
+        if (!isB(P.type[i])) continue;
+        if (isB(lo.type[i]) || lo.type[i] === VOID) stamp(i); else unsup[i] = 1;
+      }
+      // candidates, best first: outer wall corners, walls on the light grid, other walls, then floor
+      const cand = [[], [], [], []];
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const c = at(x, z);
+        if (!unsup[c]) continue;
+        const t = P.T(x, z);
+        if (t === WALL) {
+          const n4 = D4.map(([, dx, dz]) => P.T(x + dx, z + dz));
+          if (!n4.includes(OUT) && !n4.includes(COURT)) { cand[3].push(c); continue; }
+          const wl = t2 => t2 === WALL || t2 === DOOR;
+          const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
+          if (horiz && vert) cand[0].push(c);
+          else if ((((horiz ? x - cx : z - cz) % S) + S) % S === 0) cand[1].push(c);
+          else cand[2].push(c);
+        } else cand[3].push(c);
+      }
+      const place = c => {
+        const x = c % W, z = (c / W) | 0;
+        let y = st.y - 1;
+        while (y >= F && !vox[idx(x, y, z)]) { setAbs(x, y, z, pv); y--; }
+        stamp(c); count++;
+      };
+      for (const c of cand[0]) place(c);
+      for (const c of cand[1]) place(c);
+      for (const list of [cand[2], cand[3]]) for (const c of list) if (!covered[c]) place(c);
+    }
+    return count;
   }
 
   // ------------------------------------------------ service basement
@@ -269,6 +408,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   // A two-wide straight flight along a room wall, from the floor at layer yL up n layers to the next.
   // The open side has a railing that follows the steps, and the opening upstairs is railed on its
   // other two sides. Flights never share cells, so stacked floors get separate stairwells.
+  // next to an atrium well (its railing stands there)
+  function byVoid(P, x, z) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; }
+
   function flight(yL, n, P, Up, fill, sub) {
     const yU = yL + n;
     const { T, SID, spaces } = P;
@@ -286,7 +428,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         // open floor of this room below, open floor (any room) above, not used by another flight
         const ok = (u, v) => {
           const [x, z] = map(u, v);
-          return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)];
+          return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)]
+            && !byVoid(P, x, z) && !byVoid(Up, x, z);
         };
         const mid = Math.round((ua + ub) / 2);
         for (const d of [1, -1]) {

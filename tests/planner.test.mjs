@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, generateUpper, STYLES, FLOOR } from '../docs/js/layout.js';
+import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, FLOOR, VOID, OUT, COURT } from '../docs/js/layout.js';
+import { solidAt, SHAPE } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
@@ -22,6 +23,7 @@ const palette = {
   glass: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }), window: mk('etfuturum:tinted_glass', 0, { flags: 1 }),
   subFloor: mk('etfuturum:concrete', 8), subWall: mk('etfuturum:concrete', 7), stairs: mk('minecraft:quartz_stairs', 0),
   rail: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }),
+  slope: mk('etfuturum:concrete', 7), trim: mk('chisel:neonite', 5, { glow: true }), support: mk('etfuturum:concrete', 15),
 };
 
 // indoor places where a player could step off an edge and fall two or more blocks
@@ -52,8 +54,10 @@ function walk(m, lay) {
   return (x, y, z) => !!seen[key(x, y, z)];
 }
 
+// (only where a player can get to: walls around a glazed courtyard are not a hazard)
 function fallHazards(m, lay) {
   const { W, L, H, vox } = m;
+  const can = walk(m, lay);
   const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
   const lays = m.storeys.map(st => st.lay || lay);
   const inside = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lays.some(l => l.type[x + z * W] === FLOOR);
@@ -63,7 +67,7 @@ function fallHazards(m, lay) {
   for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     if (!inside(x, z)) continue;
     for (let y = 0; y < H - 2; y++) {
-      if (!v(x, y, z) || v(x, y, z) === rail || v(x, y + 1, z) || v(x, y + 2, z) || !roofed(x, y + 3, z)) continue;
+      if (!v(x, y, z) || v(x, y, z) === rail || v(x, y + 1, z) || v(x, y + 2, z) || !roofed(x, y + 3, z) || !can(x, y + 1, z)) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, nz = z + dz;
         if (!inside(nx, nz)) continue;
@@ -102,7 +106,7 @@ for (const style of Object.keys(STYLES)) for (const basementH of [2, 4, 8]) {
     assert.equal(m.floorY, F);
     assert.deepEqual(m.warnings, []);
     // a two-wide flight with one step per layer, from the main floor down to the basement floor
-    const st = m.pal.findIndex(p => p && p.fixed);
+    const st = m.pal.findIndex(p => p && /stairs/.test(p.id));
     assert.ok(st > 0, 'stairs placed');
     assert.ok(m.pal[st].meta >= 0 && m.pal[st].meta <= 3, 'stair faces a direction');
     const ys = new Map();
@@ -135,7 +139,7 @@ for (const style of Object.keys(STYLES)) for (const [floors, basement] of [[2, f
     const F = basement ? 5 : 0;
     m.storeys.forEach((st, k) => assert.equal(st.y, F + k * 7));
     // one two-wide flight per pair of floors (and one to the basement), a step on every layer
-    const st = m.pal.findIndex(p => p && p.fixed);
+    const st = m.pal.findIndex(p => p && /stairs/.test(p.id));
     const perLayer = new Map();
     for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === st) { const y = Math.floor(i / (m.W * m.L)); perLayer.set(y, (perLayer.get(y) || 0) + 1); }
     const top = m.storeys[floors - 1].y;
@@ -183,6 +187,137 @@ for (const [s0, s1, s2] of [['cross', 'grid', 'spine'], ['grid', 'cross', 'ring'
   });
 }
 
+// floors with an atrium and (optionally) overhangs, built the way the app does it
+function stack(style, upStyle, floors, { atrium = floors, overhang = 0, basement = false, seed = 7 } = {}) {
+  const cfg = { ...base, style, seed, floors, storeyH: 6, basement, basementH: 4, atrium, overhang };
+  const lays = [padLay(generate(cfg), overhang)];
+  const well = atriumVoid(lays[0]);
+  for (let k = 1; k < floors; k++)
+    lays.push(generateUpper({ ...cfg, style: upStyle, rooms: Math.max(3, 9 - 2 * k), seed: seed + 1000 * k }, lays[k - 1], 12,
+      { ground: lays[0], overhang, atrium: well && k < atrium ? well.void : null }));
+  return { cfg, lays, well, m: build(lays, cfg, palette, []) };
+}
+
+for (const [s0, s1] of [['cross', 'grid'], ['grid', 'spine'], ['spine', 'ring'], ['ring', 'cross']]) {
+  test(`atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit`, () => {
+    const { lays, well, m } = stack(s0, s1, 3, { basement: s0 === 'grid' });
+    assert.ok(well, 'the ground floor has a well');
+    assert.ok(!m.warnings.some(w => /could not be joined|no way into/i.test(w)), m.warnings.join(' '));
+    const cells = [...well.void.keys()].filter(i => well.void[i]);
+    for (const k of [1, 2]) assert.ok(cells.every(i => lays[k].type[i] === VOID), `well open on floor ${k + 1}`);
+    // open air from the ground floor to a skylight at the top
+    const { W, L } = m, top = m.storeys[2];
+    const mid = cells[Math.floor(cells.length / 2)], x = mid % W, z = (mid / W) | 0;
+    let y = m.storeys[0].y + 1;
+    while (y < m.H && !m.vox[x + W * (z + L * y)]) y++;
+    assert.ok(y > top.y, `well open up through floor 3 (blocked at ${y})`);
+    assert.ok(m.pal[m.vox[x + W * (z + L * y)]].flags & 1, 'glass or light over the well');
+    // every gallery cell beside the well has a railing
+    for (const k of [1, 2]) {
+      const st = m.storeys[k], l = lays[k];
+      for (let i = 0; i < W * L; i++) {
+        if (l.type[i] !== FLOOR) continue;
+        const gx = i % W, gz = (i / W) | 0;
+        if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => l.type[gx + dx + (gz + dz) * W] === VOID))
+          assert.ok(m.pal[m.vox[gx + W * (gz + L * (st.y + 1))]]?.id === palette.rail.id, `railing at ${gx},${gz} on floor ${k + 1}`);
+      }
+    }
+    const can = walk(m, lays[0]);
+    m.storeys.forEach((st, k) => {
+      for (const sp of st.lay.spaces) {
+        if (!sp.area) continue;
+        let ok = false;
+        for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
+        assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+      }
+    });
+    assert.deepEqual(fallHazards(m, lays[0]).slice(0, 5), [], 'no unguarded drops');
+    computeLight(m);
+    fixDarkSpots(m, lays[0], palette.light);
+    assert.ok(lightStats(m, lays[0]).min >= 8);
+  });
+}
+
+for (const style of ['cross', 'ring']) {
+  test(`${style}: upper floors overhang by up to 3 and stand on pillars`, () => {
+    const { lays, m } = stack(style, 'grid', 3, { atrium: 1, overhang: 3 });
+    const { W, L } = m, built = t => t === FLOOR || t === 2 || t === 3;
+    let over = 0;
+    for (let k = 1; k < 3; k++) {
+      const st = m.storeys[k], up = lays[k], lo = lays[k - 1];
+      const pillarAt = new Uint8Array(W * L);
+      for (let i = 0; i < W * L; i++) {
+        const p = m.pal[m.vox[i % W + W * (((i / W) | 0) + L * (st.y - 1))]];
+        if (p && p.id === palette.support.id && !built(lo.type[i])) pillarAt[i] = 1;
+      }
+      for (let i = 0; i < W * L; i++) {
+        if (!built(up.type[i]) || built(lo.type[i]) || lo.type[i] === VOID) continue;
+        over++;
+        // never more than 3 past the ground floor
+        let near = false;
+        const x = i % W, z = (i / W) | 0;
+        for (let dz = -3; dz <= 3 && !near; dz++) for (let dx = -3; dx <= 3; dx++) if (built(lays[0].type[x + dx + (z + dz) * W])) { near = true; break; }
+        assert.ok(near, `floor ${k + 1} overhangs more than 3 at ${x},${z}`);
+        // within 4 of a pillar or of the floor below
+        let held = false;
+        for (let dz = -4; dz <= 4 && !held; dz++) for (let dx = -4; dx <= 4; dx++) {
+          const j = x + dx + (z + dz) * W;
+          if (x + dx >= 0 && z + dz >= 0 && x + dx < W && z + dz < L && (pillarAt[j] || built(lo.type[j]))) { held = true; break; }
+        }
+        assert.ok(held, `unsupported overhang at ${x},${z} on floor ${k + 1}`);
+      }
+    }
+    assert.ok(over > 0 && m.supports > 0, 'some overhang and pillars');
+    // pillars reach the ground
+    const sup = m.pal.findIndex(p => p && p.id === palette.support.id);
+    for (let i = 0; i < W * L; i++) {
+      const x = i % W, z = (i / W) | 0;
+      if (m.vox[x + W * (z + L * (m.storeys[1].y - 1))] === sup && !built(lays[0].type[i])) assert.equal(m.vox[x + W * z], sup, `pillar at ${x},${z} reaches the ground`);
+    }
+  });
+}
+
+test('upper-floor rooms are a usable size (a 4×4 square and 20 cells at least)', () => {
+  let rooms = 0;
+  for (const style of Object.keys(STYLES)) for (const up of Object.keys(STYLES)) for (const seed of [7, 11]) {
+    const { lays } = stack(style, up, 3, { seed, atrium: 3 });
+    for (const l of lays.slice(1)) for (const s of l.spaces) {
+      if (!s.area || s.kind === 'corridor') continue;
+      rooms++;
+      assert.ok(usable(l, s), `${style}/${up} seed ${seed}: ${s.name} (${s.area} cells) too small`);
+    }
+  }
+  assert.ok(rooms > 50);
+});
+
+test('slopes: chamfers lean into the wall, corners and roof edges are ArchitectureCraft shapes', () => {
+  const { m } = stack('cross', 'grid', 2);
+  const { W, L, H, vox, pal } = m;
+  const shapes = pal.map(p => p && p.shape != null);
+  assert.ok(pal.some(p => p && p.shape === SHAPE.roof && p.side === 1), 'ceiling chamfers');
+  assert.ok(pal.some(p => p && p.shape === SHAPE.roofInner), 'inside-corner chamfers');
+  assert.ok(pal.some(p => p && p.shape === SHAPE.roof && p.side >= 2), 'angled corners');
+  assert.ok(pal.some(p => p && p.shape === SHAPE.roof && p.side === 0), 'roof edge slopes');
+  let checked = 0;
+  for (let y = 1; y < H; y++) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const p = pal[vox[x + W * (z + L * y)]];
+    if (!p || p.shape !== SHAPE.roof || p.side !== 1) continue;
+    // a hanging chamfer: solid at the top against its wall, open at the bottom away from it
+    const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => { const q = pal[vox[x + dx + W * (z + dz + L * y)]]; return q && q.shape == null; });
+    assert.equal(wall.length, 1, `chamfer at ${x},${y},${z} has one wall`);
+    const [dx, dz] = wall[0];
+    assert.ok(solidAt(p, dx * 0.4, 0.4, dz * 0.4), 'solid high against the wall');
+    assert.ok(!solidAt(p, -dx * 0.4, -0.4, -dz * 0.4), 'open low away from the wall');
+    checked++;
+  }
+  assert.ok(checked > 50, `${checked} chamfers checked`);
+  const nbt = Buffer.from(schematicNBT(m)).toString('latin1');
+  assert.ok(nbt.includes('ArchitectureCraft:shape') && nbt.includes('side') && nbt.includes('turn'));
+  // without shapes, none are placed
+  const flat = build(stack('cross', 'grid', 2).lays, { ...base, floors: 2, storeyH: 6, shapes: false }, palette, []);
+  assert.ok(!flat.pal.some(p => p && p.shape != null));
+});
+
 test('generation is repeatable for a seed', () => {
   const a = generate({ ...base, style: 'grid' }), b = generate({ ...base, style: 'grid' });
   assert.deepEqual(Array.from(a.type), Array.from(b.type));
@@ -196,9 +331,9 @@ test('schematic export: sizes, ids and glowing tile entities', () => {
   const s = Buffer.from(bytes).toString('latin1');
   for (const k of ['Width', 'Height', 'Length', 'Blocks', 'Data', 'SchematicaMapping', 'TileEntities', GLOW_BLOCK, 'gcewing.shape'])
     assert.ok(s.includes(k), `missing ${k}`);
-  const glow = m.pal.findIndex(p => p && p.glow);
-  const nGlow = m.vox.reduce((n, v) => n + (v === glow), 0);
-  assert.equal(s.split('gcewing.shape').length - 1, nGlow, 'one tile entity per glowing block');
+  const ac = m.pal.map(p => !!(p && (p.glow || p.shape != null)));
+  const nAC = m.vox.reduce((n, v) => n + ac[v], 0);
+  assert.equal(s.split('gcewing.shape').length - 1, nAC, 'one tile entity per glowing or shaped block');
   const cmds = setblockCommands(m, 0, 64, 0);
   assert.ok(cmds.length > 0 && cmds.every(c => /^setblock -?\d+ \d+ -?\d+ \S+ \d+ replace/.test(c)));
 });

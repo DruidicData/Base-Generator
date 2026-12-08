@@ -161,7 +161,10 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     <details open><summary>Floors and heights</summary><div class="sec">
       <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
       <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
-      <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted inside the floor below it. Outside doors are on the ground floor only. Railed stairs join every floor to the next. The room, core and corridor heights below set the top floor.</p>
+      <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below it. Rooms cut short by the floor's edge grow into the space left, and rooms too small to use join a neighbour. Outside doors are on the ground floor only. Railed stairs join every floor to the next. The room, core and corridor heights below set the top floor.</p>
+      <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
+      <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
+      <p class="hint" id="atriumHint">The atrium is an open octagonal well over the core (or the largest room) on the ground floor, rising through the floors above. Each of those floors has a gallery around it with a glowing edge and a railing. Overhanging parts of upper floors stand on pillars down to the ground.</p>
       <div id="floorPlans"></div>
       <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
@@ -185,6 +188,16 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
       <label class="chk"><input type="checkbox" id="courtLights">Lights in courtyard roofs</label>
       <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
+    </div></details>
+    <details open><summary>Angles (ArchitectureCraft)</summary><div class="sec">
+      <label class="chk"><input type="checkbox" id="shapes">Use ArchitectureCraft slopes</label>
+      <div id="shapesF">
+      <label class="chk"><input type="checkbox" id="chamfer">Chamfered ceilings along every wall</label>
+      <label class="chk"><input type="checkbox" id="trim">Neon trim strip under the chamfers</label>
+      <label class="chk"><input type="checkbox" id="bevel">Angled room corners</label>
+      <label class="chk"><input type="checkbox" id="roofSlope">Sloped roof edges (in place of a square parapet)</label>
+      </div>
+      <p class="hint">Slopes, corner pieces and round pillars are ArchitectureCraft shapes cut from the <b>Slopes</b> and <b>Support pillars</b> blocks. The export stores the shape and its direction for each block. Schematica's survival printer may not keep those details, so place shaped blocks by hand or with the commands export.</p>
     </div></details>
     <details open><summary>Blocks</summary><div class="sec">
       <div class="presets" id="presets"></div>
@@ -237,7 +250,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
         <div><h2>Lighting</h2><p class="hint" id="lightNote"></p><div class="bars" id="bars"></div></div>
         <div><h2>Materials</h2><div style="max-height:420px;overflow:auto"><table><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody id="mats"></tbody></table></div></div>
       </div>
-      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes. Cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. The schematic stores each one's material, but Schematica's printer in survival matches items without NBT, so it may place the wrong colour: place those by hand, or print in creative.</p>
+      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes and round pillars are cut on the Sawbench too. The schematic stores each one's shape, material and direction, but Schematica's printer in survival matches items without that data, so it may place the wrong shape, colour or direction: place those by hand, use the setblock commands, or print in creative.</p>
     </div>
   </main>
 </div>
