@@ -151,7 +151,10 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="row"><label for="seed">Variation (seed)</label><span><input class="num" id="seed" type="number" min="1" max="99999"> <button class="chip" id="bShuffle" type="button">Shuffle</button></span></div>
       <p class="hint" id="styleHint"></p>
     </div></details>
-    <details open><summary>Heights</summary><div class="sec">
+    <details open><summary>Floors and heights</summary><div class="sec">
+      <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
+      <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
+      <p class="hint" id="floorsHint">Every floor repeats the plan, with outside doors only on the ground floor. Railed stairs join each floor to the next. The room, core and corridor heights below set the top floor.</p>
       <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Corridor height</span><div class="rng"><input type="range" id="corrHR" min="3" max="30"><input class="num" id="corrH" type="number" min="3" max="40"></div></div>

@@ -351,7 +351,7 @@ def main(mods, client_jar, out_path):
                     if col:
                         break
         fl = PARTIAL if partial.search(s) else 0
-        if re.search('glass', s, re.I):
+        if re.search(r'glass|pane(?!l)|bars', s, re.I):     # light passes through these
             fl |= TRANSP
         add(name, 0, label, 'Other', col, fl)
 
@@ -368,4 +368,4 @@ def main(mods, client_jar, out_path):
 if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else str(ROOT / 'docs' / 'planner' / 'blocks.json'))
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else str(ROOT / 'docs' / 'blocks.json'))

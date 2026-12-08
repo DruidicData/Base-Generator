@@ -21,7 +21,30 @@ const palette = {
   light: mk('chisel:froglight', 0, { light: 15 }), bar: mk('chisel:neonite', 6, { glow: true }),
   glass: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }), window: mk('etfuturum:tinted_glass', 0, { flags: 1 }),
   subFloor: mk('etfuturum:concrete', 8), subWall: mk('etfuturum:concrete', 7), stairs: mk('minecraft:quartz_stairs', 0),
+  rail: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }),
 };
+
+// indoor places where a player could step off an edge and fall two or more blocks
+function fallHazards(m, lay) {
+  const { W, L, H, vox } = m;
+  const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
+  const inside = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lay.type[x + z * W] === FLOOR;
+  const roofed = (x, y, z) => { for (let yy = y; yy < H; yy++) if (v(x, yy, z)) return true; return false; };
+  const rail = m.pal.findIndex(p => p && p.id === palette.rail.id);   // you don't stand on railings
+  const out = [];
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    if (!inside(x, z)) continue;
+    for (let y = 0; y < H - 2; y++) {
+      if (!v(x, y, z) || v(x, y, z) === rail || v(x, y + 1, z) || v(x, y + 2, z) || !roofed(x, y + 3, z)) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (!inside(nx, nz)) continue;
+        if (!v(nx, y + 1, nz) && !v(nx, y, nz) && !v(nx, y - 1, nz)) out.push([x, y, z, nx, nz]);
+      }
+    }
+  }
+  return out;
+}
 
 const cases = [];
 for (const style of Object.keys(STYLES))
@@ -71,6 +94,35 @@ for (const style of Object.keys(STYLES)) for (const basementH of [2, 4, 8]) {
     const ls = lightStats(m, lay);
     assert.ok(ls.sub.n > 0 && ls.sub.min >= 8, `darkest basement light ${ls.sub.min}`);
     assert.ok(ls.min >= 8, `darkest floor light ${ls.min}`);
+  });
+}
+
+for (const style of Object.keys(STYLES)) for (const [floors, basement] of [[2, false], [3, true], [4, false]]) {
+  test(`${style}, ${floors} floors${basement ? ' and a basement' : ''}: railed stairs join every floor`, () => {
+    const cfg = { ...base, style, floors, storeyH: 6, basement, basementH: 4 };
+    const lay = generate(cfg);
+    const m = build(lay, cfg, palette, []);
+    assert.deepEqual(m.warnings, []);
+    assert.equal(m.storeys.length, floors);
+    const F = basement ? 5 : 0;
+    m.storeys.forEach((st, k) => assert.equal(st.y, F + k * 7));
+    // one two-wide flight per pair of floors (and one to the basement), a step on every layer
+    const st = m.pal.findIndex(p => p && p.fixed);
+    const perLayer = new Map();
+    for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === st) { const y = Math.floor(i / (m.W * m.L)); perLayer.set(y, (perLayer.get(y) || 0) + 1); }
+    const top = m.storeys[floors - 1].y;
+    for (let y = 1; y <= top; y++) {
+      const flights = (basement && y <= F ? 1 : 0) + (y > F ? 1 : 0);
+      assert.equal(perLayer.get(y) || 0, 2 * flights, `stairs on layer ${y}`);
+    }
+    // outside doors only on the ground floor
+    const [ex, ez] = lay.entrances[0].cells[0];
+    assert.equal(m.vox[ex + m.W * (ez + m.L * (F + 1))], 0, 'ground floor entrance open');
+    assert.notEqual(m.vox[ex + m.W * (ez + m.L * (m.storeys[1].y + 1))], 0, 'upper floor entrance walled');
+    assert.deepEqual(fallHazards(m, lay).slice(0, 5), [], 'no unguarded drops');
+    computeLight(m);
+    fixDarkSpots(m, lay, palette.light);
+    assert.ok(lightStats(m, lay).min >= 8);
   });
 }
 

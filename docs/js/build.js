@@ -16,11 +16,12 @@ export const ROLES = [
   { key: 'glass', label: 'Courtyard glass', hint: 'Windows facing courtyards and courtyard roofs' },
   { key: 'window', label: 'Exterior windows', hint: 'Window slots in outside walls' },
   { key: 'subFloor', label: 'Basement floor', hint: 'Service floor under the rooms (walkways under corridors use the aisle block)', sub: true },
-  { key: 'subWall', label: 'Basement walls and pillars', hint: 'Outer basement walls, support pillars, fill under the stairs', sub: true },
-  { key: 'stairs', label: 'Basement stairs', hint: 'Stair block for the way down; turned to face the right way automatically', sub: true },
+  { key: 'subWall', label: 'Basement walls and pillars', hint: 'Outer basement walls, support pillars, fill under the basement stairs', sub: true },
+  { key: 'stairs', label: 'Stairs', hint: 'Stair block for flights between floors and to the basement; turned to face the right way automatically', stairs: true },
+  { key: 'rail', label: 'Stair railings', hint: 'Railing beside each flight and around the openings above', stairs: true },
 ];
 // a palette saved before a role existed falls back to a similar role
-const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame' };
+const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass' };
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -30,10 +31,15 @@ export function gridOffset(n, S) {
 export function build(lay, cfg, palette, roomAccent) {
   const { W, L, type, sid, spaces } = lay;
   const S = Math.max(2, cfg.lightSpacing | 0);
-  const spaceH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
-  const maxH = Math.max(...spaces.map(spaceH), 3);
-  const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the main floor
-  const H = maxH + 3 + F;                   // basement + floor + interior + ceiling + parapet
+  const topH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
+  const maxTop = Math.max(...spaces.map(topH), 3);
+  const N = Math.max(1, Math.min(8, cfg.floors | 0 || 1));          // floors above ground, counting the ground floor
+  const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
+  const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the ground floor
+  // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
+  const storeys = [];
+  for (let k = 0, y = F; k < N; k++, y += lowH + 1) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH });
+  const H = storeys[N - 1].y + maxTop + 3;
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -53,102 +59,18 @@ export function build(lay, cfg, palette, roomAccent) {
     return ref(palette[name] || palette[FALLBACK[name]]);
   };
   const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
-  const set = (x, y, z, v) => setAbs(x, y + F, z, v);   // y relative to the main floor
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   const prio = { hub: 3, room: 2, corridor: 1 };
   const T = (x, z) => inb(x, z) ? type[at(x, z)] : OUT;
   const SID = (x, z) => inb(x, z) ? sid[at(x, z)] : -1;
-
-  // adjacent spaces (8-neighbourhood) for walls and doors
-  const adj = (x, z) => {
-    const out = new Set();
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      const s = SID(x + dx, z + dz);
-      if (s >= 0 && T(x + dx, z + dz) === FLOOR) out.add(s);
-    }
-    return [...out];
-  };
   const owner = list => list.slice().sort((a, b) => (prio[spaces[b].kind] - prio[spaces[a].kind]) || a - b)[0];
+  const entrance = new Uint8Array(W * L);
+  for (const e of lay.entrances) for (const [x, z] of e.cells) entrance[at(x, z)] = 1;
+  const wallTop = new Int16Array(W * L).fill(-1);    // absolute top of the top floor's walls
 
-  const wallTop = new Int16Array(W * L).fill(-1);
-  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-    const t = type[at(x, z)];
-    if (t === OUT || t === COURT) continue;
-    if (t === FLOOR) {
-      const s = sid[at(x, z)], sp = spaces[s], h = spaceH(sp);
-      let f = role('floor', s);
-      const b = sp.box;
-      const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => T(x + dx, z + dz) === WALL || T(x + dx, z + dz) === DOOR);
-      if (sp.kind === 'corridor') {
-        f = nearWall && cfg.corridorEdges !== 'none' ? role(cfg.corridorEdges === 'light' ? 'light' : 'accent', s) : role('aisle', s);
-      } else if (sp.kind === 'hub') {
-        const hx = (b.x0 + b.x1) / 2, hz = (b.z0 + b.z1) / 2;
-        const d = Math.floor(Math.max(Math.abs(x - hx), Math.abs(z - hz)));
-        f = d === 0 ? role('light', s) : (d % 4 === 0 ? role('accent', s) : role('floor', s));
-        if ((x === b.x0 || x === b.x1) && (z === b.z0 || z === b.z1)) f = role('light', s);
-      } else if (cfg.floorStyle === 'border') {
-        if (x === b.x0 + 1 || x === b.x1 - 1 || z === b.z0 + 1 || z === b.z1 - 1) {
-          if (x >= b.x0 + 1 && x <= b.x1 - 1 && z >= b.z0 + 1 && z <= b.z1 - 1) f = role('accent', s);
-        }
-      } else if (cfg.floorStyle === 'aisle') {
-        const long = (b.x1 - b.x0) >= (b.z1 - b.z0) ? 'x' : 'z';
-        const width = Math.max(2, Math.min(cfg.corridor, (long === 'x' ? b.z1 - b.z0 : b.x1 - b.x0) - 3));
-        const c0 = long === 'x' ? Math.floor((b.z0 + b.z1 - width + 1) / 2) : Math.floor((b.x0 + b.x1 - width + 1) / 2);
-        const v = long === 'x' ? z : x;
-        if (v === c0 || v === c0 + width - 1) f = role('accent', s);
-        else if (v > c0 && v < c0 + width - 1) f = role('aisle', s);
-      }
-      if (cfg.floorLights && onGrid(x, z) && sp.kind !== 'corridor') f = role('light', s);
-      set(x, 0, z, f);
-      set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s));
-      continue;
-    }
-    // walls and doors
-    const near = adj(x, z);
-    const hs = near.map(s => spaceH(spaces[s]));
-    const h = hs.length ? Math.max(...hs) : cfg.roomH;
-    const own = near.length ? owner(near) : null;
-    const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => T(x + dx, z + dz));
-    const exterior = n4.includes(OUT), court = n4.includes(COURT);
-    wallTop[at(x, z)] = h + 1;
-    if (t === DOOR) {
-      const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
-      const corr = near.find(s => spaces[s].kind === 'corridor');
-      set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
-      set(x, dh + 1, z, role('frame', own));
-      for (let y = dh + 2; y <= h; y++) set(x, y, z, cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
-      set(x, h + 1, z, role('base', own));
-      if (exterior && cfg.parapet) set(x, h + 2, z, role('base', own));
-      continue;
-    }
-    const wl = t2 => t2 === WALL || t2 === DOOR;
-    const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
-    const corner = (horiz && vert) || (!horiz && !vert);
-    const along = horiz ? x : z;
-    const jamb = n4.includes(DOOR);
-    const rel = ((along - (horiz ? cx : cz)) % S + S) % S;
-    const isBar = cfg.wallBars && !corner && !jamb && rel === 0;
-    const winCol = rel >= 2 && rel <= S - 2 && !corner && !jamb;
-    const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
-    const mid = Math.round(h / 2);
-    set(x, 0, z, role('base', own));
-    for (let y = 1; y <= h; y++) {
-      let r;
-      if (corner) r = role('pillar', own);
-      else if (jamb && y <= dhJ + 1) r = role('frame', own);
-      else if (isBar && y <= h - 1) r = role('bar', own);
-      else if (y === 1) r = role('skirting', own);
-      else if (cfg.bands && h >= 6 && (y === 2 || y === h - 1)) r = role('accent', own);
-      else if (court && !exterior && cfg.courtWindows && winCol && y >= 3 && y <= h - 2) r = role('glass', own);
-      else if (exterior && winCol && cfg.windows === 'slots' && y >= mid - 1 && y <= mid + 2) r = role('window', own);
-      else if (exterior && winCol && cfg.windows === 'tall' && y >= 3 && y <= h - 2) r = role('window', own);
-      else r = role('wall', own);
-      set(x, y, z, r);
-    }
-    set(x, h + 1, z, role('base', own));
-    if ((exterior || court) && cfg.parapet) set(x, h + 2, z, role('base', own));
-  }
+  for (const st of storeys) storey(st);
+
   // courtyards: glass roof level with the surrounding wall tops
   if (cfg.courtyard === 'glass') {
     for (const cells of lay.courts) {
@@ -160,26 +82,129 @@ export function build(lay, cfg, palette, roomAccent) {
       if (top <= 0) continue;
       for (const c of cells) {
         const x = c % W, z = (c / W) | 0;
-        set(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass));
+        setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass));
       }
     }
   }
+
   const warnings = [];
+  const used = new Map();                          // floor layer -> cells taken by a stairwell
   const sub = F ? basement() : null;
+  if (F && !flight(0, F, sp => role('subWall', sp.id), sub))
+    warnings.push('No room had space for the basement stairs, so the basement has no way in. Make rooms larger, lower the basement, or add a ladder by hand.');
+  for (let k = 0; k < N - 1; k++)
+    if (!flight(storeys[k].y, lowH + 1, sp => role('wall', sp.id), null))
+      warnings.push(`No room had space for stairs from floor ${k + 1} to floor ${k + 2}. Make rooms larger or lower the floor height.`);
+
   // trim empty top layers
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, sub, warnings };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, sub, warnings };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
 
+  // ------------------------------------------------ one floor of the plan
+  function storey(st) {
+    const Y = st.y, ground = st.k === 0;
+    // outside doors exist only on the ground floor; above it they are wall
+    const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && entrance[at(x, z)] ? WALL : t; };
+    const spaceH = sp => st.top ? topH(sp) : lowH;
+    const set = (x, y, z, v) => setAbs(x, y + Y, z, v);
+    const adj = (x, z) => {
+      const out = new Set();
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const s = SID(x + dx, z + dz);
+        if (s >= 0 && Tk(x + dx, z + dz) === FLOOR) out.add(s);
+      }
+      return [...out];
+    };
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const t = Tk(x, z);
+      if (t === OUT || t === COURT) continue;
+      if (t === FLOOR) {
+        const s = sid[at(x, z)], sp = spaces[s], h = spaceH(sp);
+        let f = role('floor', s);
+        const b = sp.box;
+        const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => Tk(x + dx, z + dz) === WALL || Tk(x + dx, z + dz) === DOOR);
+        if (sp.kind === 'corridor') {
+          f = nearWall && cfg.corridorEdges !== 'none' ? role(cfg.corridorEdges === 'light' ? 'light' : 'accent', s) : role('aisle', s);
+        } else if (sp.kind === 'hub') {
+          const hx = (b.x0 + b.x1) / 2, hz = (b.z0 + b.z1) / 2;
+          const d = Math.floor(Math.max(Math.abs(x - hx), Math.abs(z - hz)));
+          f = d === 0 ? role('light', s) : (d % 4 === 0 ? role('accent', s) : role('floor', s));
+          if ((x === b.x0 || x === b.x1) && (z === b.z0 || z === b.z1)) f = role('light', s);
+        } else if (cfg.floorStyle === 'border') {
+          if (x === b.x0 + 1 || x === b.x1 - 1 || z === b.z0 + 1 || z === b.z1 - 1) {
+            if (x >= b.x0 + 1 && x <= b.x1 - 1 && z >= b.z0 + 1 && z <= b.z1 - 1) f = role('accent', s);
+          }
+        } else if (cfg.floorStyle === 'aisle') {
+          const long = (b.x1 - b.x0) >= (b.z1 - b.z0) ? 'x' : 'z';
+          const width = Math.max(2, Math.min(cfg.corridor, (long === 'x' ? b.z1 - b.z0 : b.x1 - b.x0) - 3));
+          const c0 = long === 'x' ? Math.floor((b.z0 + b.z1 - width + 1) / 2) : Math.floor((b.x0 + b.x1 - width + 1) / 2);
+          const v = long === 'x' ? z : x;
+          if (v === c0 || v === c0 + width - 1) f = role('accent', s);
+          else if (v > c0 && v < c0 + width - 1) f = role('aisle', s);
+        }
+        if (cfg.floorLights && onGrid(x, z) && sp.kind !== 'corridor') f = role('light', s);
+        if (!ground && cfg.ceilingLights && onGrid(x, z)) f = role('light', s);   // keeps the ceiling lights of the floor below
+        set(x, 0, z, f);
+        set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s));
+        continue;
+      }
+      // walls and doors
+      const near = adj(x, z);
+      const hs = near.map(s => spaceH(spaces[s]));
+      const h = hs.length ? Math.max(...hs) : spaceH({ kind: 'room' });
+      const own = near.length ? owner(near) : null;
+      const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Tk(x + dx, z + dz));
+      const exterior = n4.includes(OUT), court = n4.includes(COURT);
+      if (st.top) wallTop[at(x, z)] = Y + h + 1;
+      const roofEdge = st.top && cfg.parapet;
+      if (t === DOOR) {
+        const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
+        const corr = near.find(s => spaces[s].kind === 'corridor');
+        set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
+        set(x, dh + 1, z, role('frame', own));
+        for (let y = dh + 2; y <= h; y++) set(x, y, z, cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
+        set(x, h + 1, z, role('base', own));
+        if (exterior && roofEdge) set(x, h + 2, z, role('base', own));
+        continue;
+      }
+      const wl = t2 => t2 === WALL || t2 === DOOR;
+      const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
+      const corner = (horiz && vert) || (!horiz && !vert);
+      const along = horiz ? x : z;
+      const jamb = n4.includes(DOOR);
+      const rel = ((along - (horiz ? cx : cz)) % S + S) % S;
+      const isBar = cfg.wallBars && !corner && !jamb && rel === 0;
+      const winCol = rel >= 2 && rel <= S - 2 && !corner && !jamb;
+      const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
+      const mid = Math.round(h / 2);
+      set(x, 0, z, role('base', own));
+      for (let y = 1; y <= h; y++) {
+        let r;
+        if (corner) r = role('pillar', own);
+        else if (jamb && y <= dhJ + 1) r = role('frame', own);
+        else if (isBar && y <= h - 1) r = role('bar', own);
+        else if (y === 1) r = role('skirting', own);
+        else if (cfg.bands && h >= 6 && (y === 2 || y === h - 1)) r = role('accent', own);
+        else if (court && !exterior && cfg.courtWindows && winCol && y >= 3 && y <= h - 2) r = role('glass', own);
+        else if (exterior && winCol && cfg.windows === 'slots' && y >= mid - 1 && y <= mid + 2) r = role('window', own);
+        else if (exterior && winCol && cfg.windows === 'tall' && y >= 3 && y <= h - 2) r = role('window', own);
+        else r = role('wall', own);
+        set(x, y, z, r);
+      }
+      set(x, h + 1, z, role('base', own));
+      if ((exterior || court) && roofEdge) set(x, h + 2, z, role('base', own));
+    }
+  }
+
   // ------------------------------------------------ service basement
   // An open level under the whole building for cables and pipes: outer walls, pillars under wall
-  // junctions, walkways under the corridors, lights on the floor grid and in the outer walls,
-  // and a stairwell down from the largest suitable room.
+  // junctions, walkways under the corridors, lights on the floor grid and in the outer walls.
   function basement() {
     const bh = F - 1;
     const sub = new Uint8Array(W * L);
@@ -203,13 +228,18 @@ export function build(lay, cfg, palette, roomAccent) {
       setAbs(x, 0, z, cfg.floorLights && onGrid(x, z) ? role('light') : role(corr ? 'aisle' : 'subFloor'));
       sub[at(x, z)] = 1;
     }
-    if (!stairs(sub)) warnings.push('No room had space for the basement stairs, so the basement has no way in. Make rooms larger, lower the basement, or add a ladder by hand.');
     return sub;
   }
 
-  // a two-wide straight stair along a room wall, with a glass rail around the opening
-  function stairs(sub) {
-    const n = F;                                   // steps: from the main floor down to the basement floor
+  // ------------------------------------------------ stairs
+  // A two-wide straight flight along a room wall, from the floor at layer yL up n layers to the next.
+  // The open side has a railing that follows the steps, and the opening upstairs is railed on its
+  // other two sides. Flights never share cells, so stacked floors get separate stairwells.
+  function flight(yL, n, fill, sub) {
+    const yU = yL + n;
+    const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
+    const occL = take(yL), occU = take(yU);
+    const rail = ref(palette.rail || palette.glass);
     const order = spaces.filter(s => s.box && s.kind !== 'corridor')
       .sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
     for (const sp of order) {
@@ -218,7 +248,10 @@ export function build(lay, cfg, palette, roomAccent) {
         const ns = side === 'W' || side === 'E';
         const [ua, ub] = ns ? [b.z0, b.z1] : [b.x0, b.x1];
         const map = (u, v) => side === 'W' ? [b.x0 + v, u] : side === 'E' ? [b.x1 - v, u] : side === 'N' ? [u, b.z0 + v] : [u, b.z1 - v];
-        const ok = (u, v) => { const [x, z] = map(u, v); return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id; };
+        const ok = (u, v) => {
+          const [x, z] = map(u, v);
+          return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id && !occL[at(x, z)] && !occU[at(x, z)];
+        };
         const mid = Math.round((ua + ub) / 2);
         for (const d of [1, -1]) {
           // centre the run along the wall, then try positions further out
@@ -229,30 +262,35 @@ export function build(lay, cfg, palette, roomAccent) {
             const run = [];
             for (let i = 0; i < n; i++) run.push(u0 + d * i);
             const land = u0 + d * n;
-            if (!ok(u0 - d, 0) || !ok(u0 - d, 1)) continue;
-            if (!run.every(u => [0, 1, 2, 3].every(v => ok(u, v)))) continue;
-            if (![0, 1, 2].every(v => ok(land, v)) || ![0, 1].every(v => sub[at(...map(land, v))])) continue;
+            const foot = [[u0 - d, 0], [u0 - d, 1], ...run.flatMap(u => [[u, 0], [u, 1], [u, 2], [u, 3]]), [land, 0], [land, 1], [land, 2]];
+            if (!foot.every(([u, v]) => ok(u, v))) continue;
+            if (sub && ![0, 1].every(v => sub[at(...map(land, v))])) continue;
             let door = false;
             for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR) door = true; }
             if (door) continue;
-            // place it
-            const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);          // stairs rise towards the top of the run
-            const st = palette.stairs || palette.frame;
-            const meta = /stairs/i.test(st.id) ? ((st.meta | 0) & ~7) | asc : st.meta | 0;
-            const sv = ref({ ...st, meta });
+            // place it: steps rise towards the top of the run (u0)
+            const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);
+            const stb = palette.stairs || palette.frame;
+            const meta = /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | asc : stb.meta | 0;
+            const sv = ref({ ...stb, meta });
             pal[sv].fixed = true;
             run.forEach((u, i) => {
+              const sy = yU - i;
               for (const v of [0, 1]) {
                 const [x, z] = map(u, v);
-                setAbs(x, F, z, 0);
-                setAbs(x, F - i, z, sv);
-                for (let y = 1; y < F - i; y++) setAbs(x, y, z, role('subWall'));
-                sub[at(x, z)] = 0;
+                setAbs(x, yU, z, 0);
+                setAbs(x, sy, z, sv);
+                for (let y = yL + 1; y < sy; y++) setAbs(x, y, z, fill(sp));
+                if (sub) sub[at(x, z)] = 0;
               }
+              // railing on the open side: from the floor below up to one block above the step,
+              // then on along the edge of the opening upstairs
               const [rx, rz] = map(u, 2);
-              setAbs(rx, F + 1, rz, ref(palette.glass));
+              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) setAbs(rx, y, rz, rail);
+              setAbs(rx, yU + 1, rz, rail);
             });
-            for (const v of [0, 1, 2]) { const [x, z] = map(land, v); setAbs(x, F + 1, z, ref(palette.glass)); }
+            for (const v of [0, 1, 2]) { const [x, z] = map(land, v); setAbs(x, yU + 1, z, rail); }
+            for (const [u, v] of foot) { const c = at(...map(u, v)); occL[c] = occU[c] = 1; }
             return true;
           }
         }
@@ -346,8 +384,9 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
 
 // floor levels people walk on: the main floor, and the basement floor when there is one
 function walkLevels(model, lay, doors) {
-  const F = model.floorY | 0;
-  const lv = [{ y: F, main: true, ok: i => lay.type[i] === FLOOR || (doors && lay.type[i] === DOOR) }];
+  const ok = i => lay.type[i] === FLOOR || (doors && lay.type[i] === DOOR);
+  const floors = model.storeys || [{ y: model.floorY | 0 }];
+  const lv = floors.map(st => ({ y: st.y, main: true, ok }));
   if (model.sub) lv.push({ y: 0, main: false, ok: i => model.sub[i] === 1 });
   return lv;
 }
@@ -376,21 +415,28 @@ export function lightStats(model, lay) {
     }
   }
   // share of open air at light >= 8 by height above the floor
+  // (all floors together, counted from each floor's own floor)
   const byHeight = [];
-  for (let y = 1; y < H - F; y++) {
-    let n = 0, ok = 0;
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      if (lay.type[x + z * W] !== FLOOR) continue;
-      const i = x + W * (z + L * (y + F));
-      if (vox[i]) continue;
-      // only count air that is inside (below this column's ceiling)
-      let roofed = false;
-      for (let yy = y + F + 1; yy < H; yy++) if (vox[x + W * (z + L * yy)]) { roofed = true; break; }
-      if (!roofed) continue;
-      n++; if (light[i] >= 8) ok++;
+  const floors = model.storeys || [{ y: F }];
+  const tally = new Map();
+  floors.forEach((st, k) => {
+    const end = k + 1 < floors.length ? floors[k + 1].y : H;
+    for (let y = 1; st.y + y < end; y++) {
+      const e = tally.get(y) || [0, 0];
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        if (lay.type[x + z * W] !== FLOOR) continue;
+        const i = x + W * (z + L * (st.y + y));
+        if (vox[i]) continue;
+        // only count air that is inside (below this column's ceiling)
+        let roofed = false;
+        for (let yy = st.y + y + 1; yy < H; yy++) if (vox[x + W * (z + L * yy)]) { roofed = true; break; }
+        if (!roofed) continue;
+        e[0]++; if (light[i] >= 8) e[1]++;
+      }
+      tally.set(y, e);
     }
-    if (n) byHeight.push([y, Math.round(1000 * ok / n) / 10]);
-  }
+  });
+  for (const [y, [n, ok]] of [...tally].sort((a, b) => a[0] - b[0])) if (n) byHeight.push([y, Math.round(1000 * ok / n) / 10]);
   return { total, dark, min: total ? min : 0, mean: total ? sum / total : 0, per, darkCells, byHeight,
     sub: model.sub ? { n: subN, min: subN ? subMin : 0, dark: subDark } : null };
 }

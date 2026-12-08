@@ -45,28 +45,28 @@ function presets() {
       accent: B('etfuturum:concrete', 9), frame: B('etfuturum:concrete', 15), floor: B('etfuturum:concrete', 8),
       aisle: B('chisel:laboratoryblock', 7), ceiling: B('chisel:laboratoryblock', 5), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
-      subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0),
+      subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0), rail: B('ExtraUtilities:decorativeBlock2', 0),
     },
     'Dark industrial': {
       wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
       skirting: B('etfuturum:concrete', 15), accent: B('etfuturum:concrete', 1), frame: B('etfuturum:concrete', 4),
       floor: B('etfuturum:concrete', 7), aisle: B('chisel:technical', 0), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 9),
       bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
-      subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0),
+      subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
     },
     'Stone and quartz': {
       wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
       accent: B('minecraft:quartz_block', 1), frame: B('minecraft:quartz_block', 0), floor: B('minecraft:double_stone_slab', 8),
       aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
       bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
-      subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0),
+      subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:glass', 0),
     },
   };
 }
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4,
+  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6,
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
@@ -100,7 +100,7 @@ function adopt(obj) {
 }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'floors', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom'];
 const HINTS = {
@@ -122,6 +122,7 @@ function syncControls() {
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
+  $('storeyHF').hidden = $('floorsHint').hidden = S.floors < 2;
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
 }
@@ -138,7 +139,7 @@ function changed(rebuild = true) {
 function bindControls() {
   for (const k of NUMS) {
     const n = $(k), r = $(k + 'R');
-    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; changed(); };
+    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors') syncControls(); changed(); };
     n.addEventListener('change', () => set(n.value));
     if (r) r.addEventListener('input', () => set(r.value));
   }
@@ -179,6 +180,7 @@ function renderRoles() {
   box.textContent = '';
   for (const r of ROLES) {
     if (r.sub && !S.basement) continue;
+    if (r.stairs && !S.basement && S.floors < 2) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);
@@ -362,7 +364,7 @@ function drawView() {
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && view.level <= MODEL.floorY + 2, spaces: LAY.spaces });
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: LAY.spaces });
     $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
 }
@@ -370,16 +372,17 @@ function drawView() {
 const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;
 function layerName(y) {
   const F = MODEL.floorY;
-  if (F) {
-    if (y === 0) return 'basement floor';
-    if (y < F) return 'basement';
-    y -= F;
-  }
-  if (y === 0) return F ? 'main floor (basement ceiling)' : 'floor';
-  if (y === S.roomH + 1) return 'room ceilings';
-  if (y === S.doorH + 1) return 'door headers';
-  if (y > Math.max(S.roomH, S.hubH, S.corrH) + 1) return 'parapet';
-  return y === 1 ? 'skirting' : 'walls';
+  if (y === 0 && F) return 'basement floor';
+  if (y < F) return 'basement';
+  const sts = MODEL.storeys, many = sts.length > 1;
+  let k = sts.length - 1;
+  while (k > 0 && y < sts[k].y) k--;
+  const st = sts[k], r = y - st.y, pre = many ? `floor ${k + 1}, ` : '';
+  if (r === 0) return k === 0 ? (F ? `${pre}floor (basement ceiling)` : `${pre}floor`) : `${pre}floor (ceiling of floor ${k})`;
+  if (st.top && r === S.roomH + 1) return pre + 'room ceilings';
+  if (r === S.doorH + 1) return pre + 'door headers';
+  if (st.top && r > Math.max(S.roomH, S.hubH, S.corrH) + 1) return 'roof parapet';
+  return pre + (r === 1 ? 'skirting' : 'walls');
 }
 
 function renderResults() {
@@ -389,7 +392,7 @@ function renderResults() {
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const rooms = LAY.spaces.filter(s => s.kind !== 'corridor').length;
   const fig = (n, l) => `<div><span class="fig-n">${n}</span><small>${l}</small></div>`;
-  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + fig(rooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
+  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + fig(m.storeys.length > 1 ? `${rooms} × ${m.storeys.length}` : rooms, m.storeys.length > 1 ? 'rooms × floors' : 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
   const w = [];
   if (LAY.unreachable.length) w.push(`Not connected: ${LAY.unreachable.join(', ')}. Try another seed or fewer rooms.`);

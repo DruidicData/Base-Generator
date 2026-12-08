@@ -17,6 +17,15 @@ It runs entirely in the browser, with no server, account or install.
 - Settings: footprint (width × length), room count, a core room or open courtyard at the centre, corridor and doorway widths, which sides get entrances, and a seed. Shuffle the seed for a new variation. The same seed always gives the same plan.
 - Rooms are sized symmetrically and doors go where rooms share a wall. Leftover gaps become courtyards, either glass-roofed or open. The generator checks that every room can be reached and warns you if one can't.
 
+**Floors**
+- 1 to 8 floors. Every floor repeats the plan. Outside doors are only on the ground floor; on the floors above they become wall.
+- The floors below the top share one clear height that you set. The top floor uses the room, core and corridor heights, so the roofline still steps.
+- Each floor connects to the next by a two-wide staircase along a room wall, placed in the core or the largest room with space.
+  - Every flight gets its own stairwell, so stairs never stack into each other.
+  - A railing runs along the open side of each flight, one block above every step. Above, the opening is railed on its other two sides.
+  - The space under each flight is filled in.
+- The tests check every floor for unguarded drops of two or more blocks.
+
 **Shape and detail**
 - Room, hub and corridor ceiling heights, plus doorway height.
 - Floor style: an aisle pattern, a border or plain.
@@ -26,12 +35,12 @@ It runs entirely in the browser, with no server, account or install.
 - An open level under the whole building for cables, pipes and ducts. You set its clear height (2–16 blocks), and the main floor becomes its ceiling.
 - Solid outer walls with lights set into them. Pillars stand only under the main floor's wall junctions, so long runs stay clear.
 - Walkways (in the aisle block) run under the corridors, and lights sit on the same floor grid as upstairs. Auto-lighting covers the basement too.
-- A two-wide staircase runs along a wall of the core or the largest room that has space. It has a glass rail around the opening, and the stairs are turned to face the right way. If no room can fit the stairs, the planner warns you, so you can add a ladder by hand.
-- It has its own blocks for the floor, walls and pillars, and stairs.
+- A two-wide staircase runs down from the ground floor, railed the same way as the stairs between floors. If no room can fit the stairs, the planner warns you, so you can add a ladder by hand.
+- It has its own blocks for the floor, and the walls and pillars.
 
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
-- Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows.
+- Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows. Stairs and stair railings have their own blocks too. Stair blocks are turned to face the right way automatically.
 - Three starting palettes: White lab, Dark industrial, and Stone and quartz.
 - Each room can have its own accent colour and name.
 - Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
@@ -94,7 +103,7 @@ To run the tests (needs Node 20 or newer):
 npm test
 ```
 
-The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
+The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
 
 ### Rebuilding the block list
 
