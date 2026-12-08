@@ -18,6 +18,12 @@ NAMES = {
     'vent': 'Laboratory Block (wall vents)', 'glow': 'Froglight (pale)', 'neon': 'Neonite (teal)',
     'glass': 'Thickened Glass', 'tinted': 'Tinted Glass',
 }
+for _a, _rm in {'blue': 'North Hall', 'red': 'South Hall', 'lime': 'West Wing', 'orange': 'East Wing',
+                'purple': 'NW Lab', 'magenta': 'NE Lab', 'yellow': 'SE Lab', 'green': 'SW Lab'}.items():
+    _t = {'lime': 'Lime', 'magenta': 'Magenta'}.get(_a, _a.capitalize())
+    NAMES[_a] = f'{_t} Concrete ({_rm})'
+    NAMES['neon_' + _a] = f'Neonite ({_rm})'
+NAMES['cyan'] = 'Cyan Concrete (Core, links)'
 MODS = {'etfuturum': 'Et Futurum Requiem', 'chisel': 'Chisel', 'Ztones': 'Ztones',
         'ExtraUtilities': 'Extra Utilities', 'minecraft': 'Minecraft'}
 ORIGIN = [-1238, 62, -974]   # Schematica origin (NW bottom corner) in the seed world

@@ -8,7 +8,13 @@ from pathlib import Path
 from PIL import Image
 
 CONCRETE = {'white': (207, 213, 214), 'lgray': (125, 125, 115), 'gray': (54, 57, 61),
-            'cyan': (21, 119, 136), 'black': (8, 10, 15)}
+            'cyan': (21, 119, 136), 'black': (8, 10, 15),
+            'blue': (45, 47, 143), 'red': (142, 33, 33), 'lime': (94, 169, 24), 'orange': (224, 97, 1),
+            'purple': (100, 32, 156), 'magenta': (169, 48, 159), 'yellow': (241, 175, 21),
+            'green': (73, 91, 36)}
+NEON = {'neon': (52, 190, 150), 'neon_blue': (60, 130, 200), 'neon_red': (255, 140, 110),
+        'neon_lime': (175, 228, 141), 'neon_orange': (255, 190, 100), 'neon_purple': (130, 60, 165),
+        'neon_magenta': (190, 60, 180), 'neon_yellow': (250, 225, 150), 'neon_green': (97, 216, 104)}
 
 
 def _noise(base, seed, amp=4):
@@ -37,8 +43,9 @@ def tile(key):
             elif key == 'vent':         # wall panel with three slots
                 slot = 2 <= x <= 13 and y in (4, 5, 8, 9, 12) and y != 12
                 px[x, y] = (196, 202, 205, 255) if edge else ((70, 78, 82, 255) if slot else (228, 232, 234, 255))
-            elif key == 'neon':         # teal neonite: flat saturated glow
-                px[x, y] = (38, 168, 130, 255) if edge else (52, 190, 150, 255)
+            elif key in NEON:           # neonite: flat saturated glow
+                c = NEON[key]
+                px[x, y] = tuple(int(v * .85) for v in c) + (255,) if edge else c + (255,)
             elif key == 'glow':         # pale cyan glow block
                 d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5 / 10.6
                 px[x, y] = (int(236 - 80 * d), int(252 - 30 * d), int(255 - 12 * d), 255)

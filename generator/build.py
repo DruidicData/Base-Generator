@@ -22,6 +22,25 @@ P = {
     'glass':   ('ExtraUtilities:decorativeBlock2', 0),  # Thickened Glass
     'tinted':  ('etfuturum:tinted_glass', 0),
 }
+# Per-room accent colours: concrete for the wall bands and floor aisle lines, neonite
+# (decorative, no light) for the wall bars. Core and the link corridors keep cyan/teal.
+ACCENTS = {   # colour: (concrete meta, neonite meta)
+    'blue':    (11, 7),
+    'red':     (14, 0),
+    'lime':    (5, 4),
+    'orange':  (1, 1),
+    'purple':  (10, 12),
+    'magenta': (2, 13),
+    'yellow':  (4, 2),
+    'green':   (13, 5),
+}
+ROOM_ACCENT = {
+    'North Hall': 'blue', 'South Hall': 'red', 'West Wing': 'lime', 'East Wing': 'orange',
+    'NW Lab': 'purple', 'NE Lab': 'magenta', 'SE Lab': 'yellow', 'SW Lab': 'green',
+}
+for _a, (_c, _n) in ACCENTS.items():
+    P[_a] = ('etfuturum:concrete', _c)
+    P['neon_' + _a] = ('chisel:neonite', _n)
 LIGHT = {'glow'}
 # atrium roof light accents (NW quadrant; mirrored to all four)
 _q = [(33, 38), (38, 33), (35, 35), (29, 35), (35, 29)]
@@ -43,6 +62,20 @@ def build():
     def wallish(k):
         return k in 'WD'
 
+    def owner(r, c):
+        """Room a cell belongs to; wall cells take the adjacent room (rooms before links)."""
+        if room[r, c] not in ('', 'Atrium'):
+            return room[r, c]
+        nbs = [room[rr, cc] for rr, cc in [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1),
+                                          (r - 1, c - 1), (r - 1, c + 1), (r + 1, c - 1), (r + 1, c + 1)]
+               if 0 <= rr < N and 0 <= cc < N and room[rr, cc] not in ('', 'Atrium')]
+        rooms = [x for x in nbs if not x.startswith('Link')]
+        return (rooms or nbs or [''])[0]
+
+    def accent(r, c):
+        a = ROOM_ACCENT.get(owner(r, c))
+        return (a, 'neon_' + a) if a else ('cyan', 'neon')
+
     # exterior entrances at the four arm tips (cols/rows 42..45 on the outer wall line)
     entrance = np.zeros((N, N), bool)
     for c in range(42, 46):
@@ -58,6 +91,7 @@ def build():
                 B[15, r, c] = 'glow' if (r, c) in ATRIUM_GLOW else 'glass'
                 continue
 
+            acc, neon = accent(r, c)
             if k in 'FD' or entrance[r, c]:
                 # ---------- floor ----------
                 f = 'lgray'
@@ -78,9 +112,9 @@ def build():
                     edge = (r in (23, 26, 61, 64)) if horiz else (c in (23, 26, 61, 64))
                     f = 'glow' if edge else 'aisle'
                 elif in_ns_aisle:
-                    f = 'cyan' if c in (42, 45) else 'aisle'
+                    f = acc if c in (42, 45) else 'aisle'
                 elif in_ew_aisle:
-                    f = 'cyan' if r in (42, 45) else 'aisle'
+                    f = acc if r in (42, 45) else 'aisle'
                 if k == 'F' and r % 5 == 1 and c % 5 == 1 and rn != 'Core':
                     f = 'glow'
                 if k == 'F' and rn == 'Core' and r % 5 == 1 and c % 5 == 1:
@@ -91,7 +125,7 @@ def build():
                     top = 6 if entrance[r, c] else 7
                     B[top + 1, r, c] = 'black'
                     for h in range(top + 2, 15):
-                        B[h, r, c] = 'cyan' if h == 13 else 'white'
+                        B[h, r, c] = acc if h == 13 else 'white'
                     B[15, r, c] = 'gray'
                     if entrance[r, c]:
                         B[16, r, c] = 'gray'
@@ -120,11 +154,11 @@ def build():
                 elif jamb and h <= 8:
                     blk = 'black'                                  # door frame
                 elif strip and 1 <= h <= 13:
-                    blk = 'neon'                                   # vertical neon bar (decorative)
+                    blk = neon                                     # vertical neon bar (decorative)
                 elif h == 1:
                     blk = 'gray'                                   # skirting
                 elif h in (2, 13):
-                    blk = 'cyan'                                   # accent bands
+                    blk = acc                                      # accent bands
                 elif atrium and not exterior and 4 <= h <= 11 and mod in (3, 4):
                     blk = 'glass'                                  # views into atriums
                 elif exterior and 6 <= h <= 9 and mod in (3, 4):
@@ -146,7 +180,8 @@ if __name__ == '__main__':
     cnt = collections.Counter(x for x in B.flatten() if x)
     for k, v in cnt.most_common():
         print(f'{k:8s} {P[k][0]}:{P[k][1]}  x{v}')
-    # 4-fold symmetry check
-    s = np.vectorize(lambda x: x or '')(B)
+    # 4-fold symmetry check of the geometry (accent colours differ per room)
+    norm = {**{a: 'cyan' for a in ACCENTS}, **{'neon_' + a: 'neon' for a in ACCENTS}}
+    s = np.vectorize(lambda x: norm.get(x, x or ''))(B)
     assert (s == s[:, ::-1, :]).all() and (s == s[:, :, ::-1]).all() and (s == s.transpose(0, 2, 1)).all()
     print('symmetric OK; total blocks', sum(cnt.values()))

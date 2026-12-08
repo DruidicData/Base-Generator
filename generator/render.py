@@ -7,7 +7,7 @@ TEX = Path(__file__).resolve().parent.parent / 'docs' / 'tex'
 
 S = 10
 TRANSP = {'glass', 'tinted'}
-BRIGHT = {'glow', 'neon'}
+BRIGHT = {'glow', 'neon'} | {'neon_' + a for a in ('blue', 'red', 'lime', 'orange', 'purple', 'magenta', 'yellow', 'green')}
 
 
 def face_sprite(tex, quad, shade, size):

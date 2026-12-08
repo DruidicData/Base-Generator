@@ -22,6 +22,11 @@ SRC = {  # key: (jar glob, path inside jar)
     'neon':    ('chisel-*.jar', 'assets/chisel/textures/blocks/neonite/6.png'),
     'glass':   ('extrautilities-*.jar', 'assets/extrautils/textures/blocks/ConnectedTextures/glass1.png'),
 }
+_C = {'blue': ('blue', 7), 'red': ('red', 0), 'lime': ('lime', 4), 'orange': ('orange', 1),
+      'purple': ('purple', 12), 'magenta': ('magenta', 13), 'yellow': ('yellow', 2), 'green': ('green', 5)}
+for _k, (_tex, _n) in _C.items():
+    SRC[_k] = ('etfuturum-*.jar', f'assets/minecraft/textures/blocks/{_tex}_concrete.png')
+    SRC['neon_' + _k] = ('chisel-*.jar', f'assets/chisel/textures/blocks/neonite/{_n}.png')
 
 def main(mods, out='tex-real'):
     o = Path(out); o.mkdir(exist_ok=True)
