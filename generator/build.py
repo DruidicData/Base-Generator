@@ -18,12 +18,12 @@ P = {
     'aisle':   ('chisel:laboratoryblock', 7),   # lab floor tile
     'vent':    ('chisel:laboratoryblock', 4),   # wall vents
     'glow':    ('chisel:froglight', 0),         # pale glow block: full cube, light 15 (floor grid, ceiling lamps, link lines)
-    'neon':    ('chisel:neonite', 6),           # teal neonite: glowing look, emits no light (wall bars)
+    'neon':    ('ArchitectureCraft:shapeSE', 0),  # teal neonite cube made glowing with the Architect's Glowbrush
     'glass':   ('ExtraUtilities:decorativeBlock2', 0),  # Thickened Glass
     'tinted':  ('etfuturum:tinted_glass', 0),
 }
 # Per-room accent colours: concrete for the wall bands and floor aisle lines, neonite
-# (decorative, no light) for the wall bars. Core and the link corridors keep cyan/teal.
+# glow blocks (light 15) for the wall bars. Core and the link corridors keep cyan/teal.
 ACCENTS = {   # colour: (concrete meta, neonite meta)
     'blue':    (11, 7),
     'red':     (14, 0),
@@ -38,10 +38,17 @@ ROOM_ACCENT = {
     'North Hall': 'blue', 'South Hall': 'red', 'West Wing': 'lime', 'East Wing': 'orange',
     'NW Lab': 'purple', 'NE Lab': 'magenta', 'SE Lab': 'yellow', 'SW Lab': 'green',
 }
+# Wall bars: ArchitectureCraft "Square (Glow)" blocks with a neonite base. Cut neonite into a
+# Square on the Architect's Sawbench and use the Architect's Glowbrush on it: it becomes
+# ArchitectureCraft:shapeSE, a full cube that keeps the neonite look and emits light 15.
+# The shape and material live in the block's tile entity (TE below), written into the schematic.
+SQUARE_SE = 113            # Shape id of Square(Glow) in ArchitectureCraft 1.12.19
+TE = {'neon': {'id': 'gcewing.shape', 'Shape': SQUARE_SE, 'BaseName': 'chisel:neonite', 'BaseData': 6}}
 for _a, (_c, _n) in ACCENTS.items():
     P[_a] = ('etfuturum:concrete', _c)
-    P['neon_' + _a] = ('chisel:neonite', _n)
-LIGHT = {'glow'}
+    P['neon_' + _a] = ('ArchitectureCraft:shapeSE', 0)
+    TE['neon_' + _a] = {'id': 'gcewing.shape', 'Shape': SQUARE_SE, 'BaseName': 'chisel:neonite', 'BaseData': _n}
+LIGHT = {'glow'} | set(TE)
 # atrium roof light accents (NW quadrant; mirrored to all four)
 _q = [(33, 38), (38, 33), (35, 35), (29, 35), (35, 29)]
 ATRIUM_GLOW = set()
@@ -154,7 +161,7 @@ def build():
                 elif jamb and h <= 8:
                     blk = 'black'                                  # door frame
                 elif strip and 1 <= h <= 13:
-                    blk = neon                                     # vertical neon bar (decorative)
+                    blk = neon                                     # vertical glowing neonite bar (light 15)
                 elif h == 1:
                     blk = 'gray'                                   # skirting
                 elif h in (2, 13):
@@ -179,7 +186,8 @@ if __name__ == '__main__':
     g, room, B = build()
     cnt = collections.Counter(x for x in B.flatten() if x)
     for k, v in cnt.most_common():
-        print(f'{k:8s} {P[k][0]}:{P[k][1]}  x{v}')
+        base = f"  [{TE[k]['BaseName']}:{TE[k]['BaseData']}]" if k in TE else ''
+        print(f'{k:8s} {P[k][0]}:{P[k][1]}{base}  x{v}')
     # 4-fold symmetry check of the geometry (accent colours differ per room)
     norm = {**{a: 'cyan' for a in ACCENTS}, **{'neon_' + a: 'neon' for a in ACCENTS}}
     s = np.vectorize(lambda x: norm.get(x, x or ''))(B)

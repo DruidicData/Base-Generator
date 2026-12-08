@@ -12,7 +12,7 @@ A generator for an 88 × 88 futuristic lab base for **GregTech New Horizons 2.9.
 - Your cross floorplan at 1:1, made symmetric on all four sides: a 14×14 Core, four 14×30 halls and wings, four 13×13 corner labs, and plus-shaped atriums with glass roofs over open water.
 - 14-block clear ceilings, 17 layers in all (Y 62–78), with an entrance at each of the four arm tips.
 - Mostly Et Futurum concrete (white, gray, black), with a different accent colour per room (Core and links cyan; North blue, South red, West lime, East orange; NW purple, NE magenta, SE yellow, SW green; set in `ROOM_ACCENT` in `generator/build.py`), with Chisel laboratory tiles, Extra Utilities Thickened Glass and Et Futurum tinted glass.
-- Lighting: pale Chisel Froglights (full cubes, light 15) in a 5-block floor grid, the ceiling and the link corridors. Chisel neonite bars in each room's colour on the walls are decorative: neonite glows but emits no light. In a test build every floor cell and the roof top measured light 8 or more; mid-height air is dim, so light the tops of tall machines.
+- Lighting: pale Chisel Froglights (full cubes, light 15) in a 5-block floor grid, the ceiling and the link corridors. The wall bars are neonite in each room's colour, cut into a Square on the Architect's Sawbench and made to glow with the Architect's Glowbrush. That makes them `ArchitectureCraft:shapeSE` blocks with light 15, and their shape and colour are stored as tile entities in the schematic. In a test build every floor cell measured light 9 or more and the roof top 8 or more. The middle of wide rooms 6 to 9 blocks up is still dim, so light the tops of tall machines.
 
 ## Rebuilding after a change
 
@@ -37,7 +37,7 @@ That one command validates the palette, writes the schematic, and refreshes `doc
 
 Easy edits are block choices (the `P` table), accent colors, light-bar spacing and window placement. The room layout and the 14-block height are written into the rules as fixed numbers, so resizing rooms means editing several lines.
 
-**Lighting note:** only the Froglights give light. Neonite and most "glowing" Chisel/Ztones blocks only look lit, and Ztones Flat Lamps are thin panels, not full blocks, so keep Froglights (or another full-cube light-15 block) as the light sources.
+**Lighting note:** the light comes from the Froglights and the glowbrushed neonite bars. Plain neonite and most "glowing" Chisel/Ztones blocks only look lit, and Ztones Flat Lamps are thin panels, not full blocks, so keep Froglights (or another full-cube light-15 block) as the light sources.
 
 ## Textures
 

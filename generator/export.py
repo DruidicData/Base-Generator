@@ -21,6 +21,7 @@ def export_schematic(B, path):
     names = sorted({build.P[k][0] for k in keys})
     local = {n: i + 1 for i, n in enumerate(names)}     # air = 0
     blocks = np.zeros(W * L * H, np.uint8); data = np.zeros(W * L * H, np.uint8)
+    tes = []
     for y in range(H):
         for z in range(L):
             for x in range(W):
@@ -29,17 +30,31 @@ def export_schematic(B, path):
                     i = x + (y * L + z) * W
                     n, m = build.P[k]
                     blocks[i] = local[n]; data[i] = m
+                    if k in build.TE:
+                        tes.append(tile_entity(build.TE[k], x, y, z))
     root = nbtlib.File({
         'Width': tag.Short(W), 'Height': tag.Short(H), 'Length': tag.Short(L),
         'Materials': tag.String('Alpha'),
         'Blocks': tag.ByteArray(blocks.astype(np.int8)),
         'Data': tag.ByteArray(data.astype(np.int8)),
         'Entities': tag.List[tag.Compound]([]),
-        'TileEntities': tag.List[tag.Compound]([]),
+        'TileEntities': tag.List[tag.Compound](tes),
         'SchematicaMapping': tag.Compound({n: tag.Int(i) for n, i in local.items()}),
     }, root_name='Schematic')
     root.save(path, gzipped=True)
     return local
+
+def tile_entity(te, x, y, z):
+    c = {'x': tag.Int(x), 'y': tag.Int(y), 'z': tag.Int(z)}
+    for k, v in te.items():
+        c[k] = tag.String(v) if isinstance(v, str) else tag.Int(v)
+    return tag.Compound(c)
+
+
+def te_json(te):
+    return '{' + ','.join(f'{k}:"{v}"' if isinstance(v, str) else f'{k}:{v}'
+                          for k, v in te.items() if k != 'id') + '}'
+
 
 def setblock_cmds(B, ox, oy, oz):
     out = []
@@ -50,7 +65,8 @@ def setblock_cmds(B, ox, oy, oz):
                 k = B[y, z, x]
                 if k:
                     n, m = build.P[k]
-                    out.append(f'setblock {ox+x} {oy+y} {oz+z} {n} {m} replace')
+                    tail = ' ' + te_json(build.TE[k]) if k in build.TE else ''
+                    out.append(f'setblock {ox+x} {oy+y} {oz+z} {n} {m} replace{tail}')
     return out
 
 if __name__ == '__main__':
