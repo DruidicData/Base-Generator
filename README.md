@@ -131,6 +131,8 @@ The slope directions come from ArchitectureCraft's own rotation tables and model
 | `docs/index.html` | Page layout and styling |
 | `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
 | `docs/js/build.js` | Turns a plan into a 3D block model: stairs, atrium, slopes, support pillars; lighting simulation and auto-lighting |
+| `docs/js/acmodels.js` | Meshes of the ArchitectureCraft shapes that have model files (round pillar, bevelled outer corner), generated from the mod under its MIT licence. Don't edit by hand. |
+| `tools/build_shapes.mjs` | Builds `docs/js/acmodels.js` from an ArchitectureCraft checkout |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids, and the side and turn that point each slope the right way |
 | `docs/js/render.js` | Layer and 3D drawing |
 | `docs/js/schematic.js` | NBT writer, `.schematic` and setblock export |
@@ -167,6 +169,20 @@ npm test
 
 The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. With an atrium, they check that the well is open from the ground floor to a skylight, that every gallery edge is railed, and that every room stays reachable. With overhangs, they check that no part reaches more than 3 past the ground floor or sits far from a pillar, and that pillars reach the ground. They check that every upper-floor room is a usable size, and that every ceiling chamfer is solid against its wall and open away from it. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. They also check that the schematic has one tile entity per glowing or shaped block and that the block list is well formed.
 
+### Rebuilding the ArchitectureCraft shapes
+
+`docs/js/acmodels.js` holds the meshes of the shapes drawn from ArchitectureCraft's model files. To rebuild it, for example after a pack update:
+
+```bash
+git clone --depth 1 https://github.com/GTNewHorizons/ArchitectureCraft /tmp/ac
+```
+
+```bash
+node tools/build_shapes.mjs /tmp/ac
+```
+
+The roof tile and roof corners have no model files (ArchitectureCraft draws them in code), so their geometry is written out in `docs/js/shapes.js`. A test checks that the solid shapes used by the layer view and the tests match the generated meshes.
+
 ### Rebuilding the block list
 
 Rebuild it when you move to a new pack version. You need Python 3 with Pillow, and a JDK for `javap`, which reads Chisel's block variants from its class files.
@@ -180,3 +196,8 @@ python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-clien
 ```
 
 The script writes names, ids and one average texture colour per block. It copies no textures, so the output is safe to publish. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.
+
+## Credits
+
+ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](https://github.com/GTNewHorizons/ArchitectureCraft) by gcewing (MIT licence, © 2016 gcewing). The licence text is in `docs/js/acmodels.js`.
+

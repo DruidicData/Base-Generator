@@ -717,3 +717,28 @@ test('schematic works in Schematica and WorldEdit: both block mappings, shape ti
     }
   }
 });
+
+test('shape geometry agrees with ArchitectureCraft\'s own models (generated acmodels.js)', async () => {
+  const { MODELS } = await import('../docs/js/acmodels.js');
+  for (const [id, m] of Object.entries(MODELS)) {
+    // inside a convex mesh: behind every face plane, with normals pointing away from the centroid
+    const pts = m.tris.flat(), c = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length);
+    const planes = m.tris.map(([a, b, d]) => {
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const k = n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
+      if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] > k) { n = n.map(x => -x); return [n, -k]; }
+      return [n, k];
+    });
+    const inMesh = (x, y, z) => planes.every(([n, k]) => n[0] * x + n[1] * y + n[2] * z < k);
+    let checked = 0;
+    for (let a = -0.45; a <= 0.45; a += 0.1) for (let b = -0.45; b <= 0.45; b += 0.1) for (let d = -0.45; d <= 0.45; d += 0.1) {
+      const mesh = inMesh(a, b, d);
+      // skip points within a hair of the surface, where a 24-sided cylinder and a true circle differ
+      if (+id === SHAPE.pillar && Math.abs(Math.hypot(a, d) - 0.375) < 0.03) continue;
+      assert.equal(solidAt({ shape: +id, side: 0, turn: 0 }, a, b, d), mesh, `${m.model} at ${a.toFixed(2)},${b.toFixed(2)},${d.toFixed(2)}`);
+      checked++;
+    }
+    assert.ok(checked > 500);
+  }
+});

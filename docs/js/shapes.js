@@ -31,6 +31,8 @@ const LOCAL = {
   // models/shape/bevelled_outer_corner.objson: corners (±0.5) at (0.5,-,0.5), (-0.5,-,0.5), (-0.5,-,-0.5)
   // and (-0.5,0.5,0.5); the sloped face is the plane x + y - z = -0.5
   [SHAPE.bevelOuter]: (x, y, z) => y < z - x - 0.5,
+  // models/shape/cylinder_r6h16.objson: a cylinder of radius 6/16 standing on y (drawn as 24 sides)
+  [SHAPE.pillar]: (x, y, z) => x * x + z * z < 0.375 ** 2,
 };
 
 const rot = (deg, i, j) => {
