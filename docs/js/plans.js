@@ -9,6 +9,9 @@ export function floorPlan(S, k) {
   const fp = (S.floorPlans || [])[k - 1];
   // pavilions and districts: upper floors use the same blocks by default, so each building rises as a tower
   const pav = S.style === 'pavilion' || !!(STYLES[S.style] && STYLES[S.style].district);
+  // a district's buildings always rise as they stand: each floor repeats the one below, so the rooms upstairs
+  // stay in their own building and every building's stairs lead to all of them
+  if (STYLES[S.style] && STYLES[S.style].district) return { own: false, style: S.style, rooms: S.rooms, seed: S.seed | 0, roomShape: S.roomShape || 'rect' };
   return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
 }
 

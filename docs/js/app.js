@@ -238,6 +238,12 @@ const styleName = k => k[0].toUpperCase() + k.slice(1);
 function renderFloorPlans() {
   const box = $('floorPlans');
   box.textContent = '';
+  if (S.floors > 1 && STYLES[S.style] && STYLES[S.style].district) {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.textContent = 'In a district every building rises as it stands: each floor repeats the plan of the one below, with its own stairs in every building.';
+    box.append(p);
+    return;
+  }
   for (let k = 1; k < S.floors; k++) {
     const fp = floorPlan(k);
     // keep a floor's room shape only if it set its own: otherwise it goes on following the ground floor

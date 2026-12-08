@@ -1333,7 +1333,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
         size.push(n);
       }
       if (size.length <= 1) return;
-      const main = size.indexOf(Math.max(...size));
+      // the main part: the largest; in a district every building stands on its own, so each piece holding a
+      // building's front room is a main part, and only scraps cut off from all of them are joined or dropped
+      const big = size.indexOf(Math.max(...size)), mains = new Set([big]);
+      if (plan.district) for (let i = 0; i < N; i++) if (comp[i] >= 0 && sid[i] >= 0 && plan.spaces[sid[i]].door) mains.add(comp[i]);
+      const isMain = c => mains.has(c);
       // wall cells between the main part and another part, grouped into straight runs
       const runs = new Map();
       for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
@@ -1342,8 +1346,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
         for (const [ax, a, b] of [['x', at(x - 1, z), at(x + 1, z)], ['z', at(x, z - 1), at(x, z + 1)]]) {
           if (type[a] !== FLOOR || type[b] !== FLOOR) continue;
           const ca = comp[a], cb = comp[b];
-          if (ca === cb || (ca !== main && cb !== main)) continue;
-          const other = ca === main ? cb : ca;
+          if (ca === cb || (!isMain(ca) && !isMain(cb)) || (isMain(ca) && isMain(cb))) continue;
+          const other = isMain(ca) ? cb : ca;
           const key = `${ax}|${ax === 'x' ? x : z}|${other}`;
           if (!runs.has(key)) runs.set(key, []);
           runs.get(key).push(ax === 'x' ? z : x);
@@ -1359,8 +1363,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
           st = j;
         }
       }
-      if (!best) {      // nothing touches the main part: drop the rest
-        for (let i = 0; i < N; i++) if (comp[i] >= 0 && comp[i] !== main) { type[i] = type[i] === DOOR ? WALL : OUT; if (sid[i] >= 0) plan.spaces[sid[i]].area = 0; sid[i] = -1; }
+      if (!best) {      // nothing touches a main part: drop the rest
+        for (let i = 0; i < N; i++) if (comp[i] >= 0 && !isMain(comp[i])) { type[i] = type[i] === DOOR ? WALL : OUT; if (sid[i] >= 0) plan.spaces[sid[i]].area = 0; sid[i] = -1; }
         return;
       }
       const [ax, line] = best.key.split('|');

@@ -33,10 +33,11 @@ const isSup = p => !!p && p.id === palette.support.id && p.meta === palette.supp
 // dropping up to three) and climbing ladders. Returns a function (x, y, z) -> reachable.
 function walk(m, lay) {
   const { W, L, H, vox, pal } = m;
-  const lad = pal.findIndex(p => p && p.id === 'minecraft:ladder');
+  const ladders = new Set(pal.flatMap((p, i) => p && p.id === 'minecraft:ladder' ? [i] : []));   // every facing
+  const isLad = b => ladders.has(b);
   const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
-  const open = (x, y, z) => { const b = v(x, y, z); return b === 0 || b === lad; };
-  const stand = (x, y, z) => open(x, y, z) && open(x, y + 1, z) && (v(x, y, z) === lad || (v(x, y - 1, z) && v(x, y - 1, z) !== lad) || v(x, y - 1, z) === lad);
+  const open = (x, y, z) => { const b = v(x, y, z); return b === 0 || isLad(b); };
+  const stand = (x, y, z) => open(x, y, z) && open(x, y + 1, z) && (isLad(v(x, y, z)) || (v(x, y - 1, z) && !isLad(v(x, y - 1, z))) || isLad(v(x, y - 1, z)));
   const key = (x, y, z) => x + W * (z + L * y);
   const seen = new Uint8Array(W * L * H);
   const F = m.floorY | 0, q = [];
@@ -50,7 +51,7 @@ function walk(m, lay) {
       if (dy < 0 && !(open(x + dx, y, z + dz) && open(x + dx, y + 1, z + dz))) continue;
       next.push([x + dx, y + dy, z + dz]);
     }
-    if (v(x, y, z) === lad || v(x, y - 1, z) === lad) next.push([x, y + 1, z], [x, y - 1, z]);
+    if (isLad(v(x, y, z)) || isLad(v(x, y - 1, z))) next.push([x, y + 1, z], [x, y - 1, z]);
     for (const n of next) if (n[1] > 0 && n[1] < H - 1 && stand(...n) && !seen[key(...n)]) { seen[key(...n)] = 1; q.push(n); }
   }
   return (x, y, z) => !!seen[key(x, y, z)];
@@ -303,7 +304,7 @@ test('pillars under cut outside corners carry the 45° cut down (seen in the ove
 });
 
 for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, false], ['ring', 2, 3, true, false], ['grid', 3, 2, false, true], ['spine', 2, 4, false, false], ['pavilion', 3, 2, false, false]]) {
-  test(`service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through`, () => {
+  test(`service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through, the building's own wall outside`, () => {
     const cfg = { ...base, style, floors, storeyH: 6, service: true, serviceH, basement, basementH: 4 };
     const g = generate(cfg);
     const lays = [g];
@@ -348,6 +349,21 @@ for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, f
         cut++;
       }
       assert.ok(cut >= 4, 'outside corners cut through the service floor');
+      // seen from outside, the service floor is the building's own wall: the wall block, corner pillars and
+      // wall bars (or the corner cuts), never the basement wall or lamps
+      const same = (p, q) => p && q && p.id === q.id && p.meta === q.meta;
+      let edge = 0, plain = 0;
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const i = x + z * W, lo2 = lays[sv.k], up2 = lays[sv.k + 1];
+        const outside = (nx, nz) => nx < 0 || nz < 0 || nx >= W || nz >= L || lo2.type[nx + nz * W] === OUT;
+        if (lo2.type[i] !== WALL || up2.type[i] === OUT || ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => outside(x + dx, z + dz))) continue;
+        for (let y = sv.y + 1; y <= sv.y + serviceH; y++) {
+          const c = P[v(x, y, z)];
+          assert.ok(c && !c.light && (c.shape != null || same(c, palette.wall) || same(c, palette.pillar) || c.id === palette.bar.id), `outside of the service floor at ${x},${y},${z}: ${c && c.id}:${c && c.meta}`);
+          edge++; if (same(c, palette.wall)) plain++;
+        }
+      }
+      assert.ok(edge > 0 && plain / edge > 0.6, `mostly the wall block outside (${plain} of ${edge})`);
       assert.ok(reach / n > 0.97, `crawl space reachable through the hatch (${reach} of ${n})`);
     }
     for (let k = 1; k < floors; k++) {
@@ -975,6 +991,8 @@ for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (co
     const blds = new Map();
     for (const sp of g.spaces) if (sp.area > 0 && sp.kind !== 'corridor') blds.set(sp.bld, (blds.get(sp.bld) || []).concat(sp.id));
     assert.ok(blds.size >= 2, `${blds.size} buildings`);
+    // every building rises the full height: none is left a hollow shell of walls upstairs
+    lays.forEach((ly, k) => { for (const b of blds.keys()) assert.ok(ly.spaces.some(sp => sp.bld === b && sp.area > 0), `building ${b} has floor on floor ${k + 1}`); });
     for (const [b, ids] of blds) {
       const e = g.entrances.find(en => ids.includes(en.space));
       assert.ok(e, `building ${b} has a door`);

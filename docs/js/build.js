@@ -155,7 +155,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const used = new Map();                          // floor layer -> cells taken by a stairwell
   const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];   // a spiral's steps, clockwise
   const spirals = new Map();                       // building -> the spiral shaft that its next floor carries on up
-  const services = G ? storeys.slice(0, -1).map(serviceFloor) : [];
+  const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
+  curAcc = accs[0];
   const sub = F ? basement() : null;
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   if (F && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
@@ -170,6 +171,11 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const grp of buildingsOf(storeys[k].lay)) {
         if (grp.every(sp => plans[k + 1].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) === OUT)) continue;
         const bk = grp[0].bld != null ? `b${grp[0].bld}` : `s${grp[0].id}`;
+        // a narrow building that rises two floors or more has no room for a second straight flight beside
+        // the first, so it starts with a spiral, which the floors above carry straight on up
+        const above = (n, sp) => n < N && plans[n].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) !== OUT;
+        const narrow = Math.max(...grp.map(sp => Math.min(sp.box.x1 - sp.box.x0, sp.box.z1 - sp.box.z0) + 1)) < 9;
+        if (!spirals.has(bk) && narrow && grp.some(sp => above(k + 2, sp)) && grp.some(sp => spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, bk))) continue;
         if (!spirals.has(bk) && grp.some(sp => flight(storeys[k].y, rise, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id))) continue;
         if (grp.some(sp => spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, bk))) continue;
         if (grp.some(sp => flight(storeys[k].y, rise, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id))) continue;
@@ -660,8 +666,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
 
   // ------------------------------------------------ service floors
-  // The crawl space between floor k and the one above, wherever both floors are built: closed by a wall
-  // round its edge (lamps in it on the light grid), pillars under the wall junctions below, the ceiling of
+  // The crawl space between floor k and the one above, wherever both floors are built: closed round its
+  // edge by the building's own outside wall, pillars under the wall junctions below, the ceiling of
   // floor k as its floor with lights on the grid (they light the rooms below too).
   function serviceFloor(st) {
     const P = plans[st.k], Up = plans[st.k + 1];
@@ -682,8 +688,16 @@ export function build(layIn, cfg, palette, roomAccent) {
             continue;
           }
         }
-        const lamp = out === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
-        for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, lamp && y === top ? role('light') : role('subWall'));
+        // the outside of the building runs on unbroken: the same wall, corner pillars and wall bars (in the
+        // colour of the room behind them) as the wall of the floor below
+        const near = new Set();
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const s = P.SID(x + dx, z + dz); if (s >= 0 && P.T(x + dx, z + dz) === FLOOR) near.add(s); }
+        const own = near.size ? P.owner([...near]) : null;
+        const horiz = wl(P.T(x + 1, z)) || wl(P.T(x - 1, z)), vert = wl(P.T(x, z + 1)) || wl(P.T(x, z - 1));
+        const corner = (horiz && vert) || (!horiz && !vert) || out > 1;
+        const rel = (((horiz ? x - cx : z - cz) % S) + S) % S;
+        const r = corner ? role('pillar', own) : cfg.wallBars && rel === 0 ? role('bar', own) : role('wall', own);
+        for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, r);
         continue;
       }
       const t = P.T(x, z);
@@ -856,27 +870,46 @@ export function build(layIn, cfg, palette, roomAccent) {
     const outer = [];
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) outer.push([dx, dz]);
     // the cell outside ring cell i you step through (a corner has two)
+    const beyondOf = ([dx, dz]) => [dx + (Math.abs(dx) === 2 ? Math.sign(dx) : 0), dz + (Math.abs(dz) === 2 ? Math.sign(dz) : 0)];   // the floor past a gap
     const gaps = i => { const [ox, oz] = RING[i]; return ox && oz ? [[ox * 2, oz], [ox, oz * 2]] : [[ox * 2, oz * 2]]; };
     const try1 = (cx, cz, starts, fresh) => {
-      const roomOk = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && (only == null || P.SID(x, z) === only) && Up.T(x, z) === FLOOR;
+      const roomOk = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && (!fresh || only == null || P.SID(x, z) === only) && Up.T(x, z) === FLOOR;   // a shaft carries on up whichever room it is in
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const x = cx + dx, z = cz + dz;
         if (!roomOk(x, z) || byVoid(P, x, z) || byVoid(Up, x, z)) return null;
         if (fresh && (occL[at(x, z)] || occU[at(x, z)])) return null;
       }
+      // the shaft and its railing (5×5) may not cut the room in two: the rest of the room's floor must all be
+      // reachable from where you step in (below) or out (above)
+      const whole = (Q, occ, g) => {
+        const [bx, bz] = beyondOf(g), s0 = Q.SID(cx + bx, cz + bz);
+        const inBox = (x, z) => Math.abs(x - cx) <= 2 && Math.abs(z - cz) <= 2;
+        const ok = (x, z) => inb(x, z) && !inBox(x, z) && Q.T(x, z) === FLOOR && Q.SID(x, z) === s0;
+        const seen = new Set([at(cx + bx, cz + bz)]), q = [[cx + bx, cz + bz]];
+        while (q.length) { const [x, z] = q.pop(); for (const [, ex, ez] of D4) { const j = at(x + ex, z + ez); if (!seen.has(j) && ok(x + ex, z + ez)) { seen.add(j); q.push([x + ex, z + ez]); } } }
+        const sp = Q.spaces[s0];
+        if (!sp || !sp.box) return true;
+        for (let z = sp.box.z0; z <= sp.box.z1; z++) for (let x = sp.box.x0; x <= sp.box.x1; x++) if (ok(x, z) && !seen.has(at(x, z))) return false;
+        return true;
+      };
       let walls = 0;
       for (const [dx, dz] of outer) {
         const x = cx + dx, z = cz + dz;
         if (!inb(x, z)) return null;
         const a = P.T(x, z), b = Up.T(x, z);
         if (a === DOOR || b === DOOR || (a !== FLOOR && a !== WALL) || (b !== FLOOR && b !== WALL)) return null;
+        // its railing may not stand in front of a doorway
+        if ((a === FLOOR || b === FLOOR) && D4.some(([, ex, ez]) => P.T(x + ex, z + ez) === DOOR || Up.T(x + ex, z + ez) === DOOR)) return null;
         if (a === WALL) walls++;
+        if (fresh && (occL[at(x, z)] || occU[at(x, z)])) return null;   // its railing would close off other stairs
       }
       for (const s0 of starts) {
         const e = (s0 + n - 1) % 8, inn = (s0 + 7) % 8;
-        const gi = gaps(inn).find(([dx, dz]) => P.T(cx + dx, cz + dz) === FLOOR && !occL[at(cx + dx, cz + dz)]);
-        const go = gaps(e).find(([dx, dz]) => Up.T(cx + dx, cz + dz) === FLOOR && !occU[at(cx + dx, cz + dz)]);
-        if ((gi || stack) && go) return { cx, cz, s0, e, gi, go, walls };
+        // the gap and the cell beyond it, where you come from or go to, must both be open floor
+        const free = (Q, occ) => ([dx, dz]) => [[dx, dz], beyondOf([dx, dz])].every(([ex, ez]) => inb(cx + ex, cz + ez) && Q.T(cx + ex, cz + ez) === FLOOR && !occ[at(cx + ex, cz + ez)]);
+        const gi = fresh ? gaps(inn).find(free(P, occL)) : stack.go;   // carried on up: you step off where the shaft below lets you out
+        const go = gaps(e).find(free(Up, occU));
+        if (gi && go && whole(P, occL, gi) && whole(Up, occU, go)) return { cx, cz, s0, e, gi, go, walls };
       }
       return null;
     };
@@ -913,7 +946,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     setAbs(cx + ax, yU + 1, cz + az, rail);
     setAbs(cx, yU + 1, cz, rail);
     for (const [dx, dz] of [[0, 0], ...RING, ...outer]) { occL[at(cx + dx, cz + dz)] = 1; occU[at(cx + dx, cz + dz)] = 1; }
-    spirals.set(key, { cx, cz, e, y: yU });
+    // keep the way in and the way out clear of later stairs
+    for (const [Q, occ, g] of [[P, occL, gi], [Up, occU, go]]) if (g) for (const [ex, ez] of [g, beyondOf(g)]) if (inb(cx + ex, cz + ez)) occ[at(cx + ex, cz + ez)] = 1;
+    spirals.set(key, { cx, cz, e, go, y: yU });
     return true;
   }
 

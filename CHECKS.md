@@ -83,12 +83,13 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every room stays reachable and lit.
 
 **Service floors**
-<!-- test: service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through -->
+<!-- test: service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through, the building's own wall outside -->
 - Each crawl space is closed around its edge.
 - It is clear to its set height.
 - It is lit.
 - Its ladder reaches it.
 - Its outside corners are cut at 45° in line with the walls.
+- From outside it looks like the rest of the building: the wall block, corner pillars and wall bars, never the basement wall or lamps.
 - The stairs still join every floor.
 
 **Overhangs and pillars**
@@ -137,13 +138,14 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along roads and paths -->
 <!-- test: only districts have outdoor ground and light poles -->
 - There are at least two buildings, and each one has its own door out onto the paving.
+- Every building rises the full height: each one has floor on every floor, not just walls.
 - No courtyards are closed in between buildings.
 - Every building has stairs to each of its floors, with no ladders and no warnings.
 - Every outdoor spot is paved (road, sidewalk, path, yard, plaza or grass).
 - Every light pole stands on the paving and has its lamp on top.
 - Every curb and path edge has a light pole within 7 blocks, except right by a door.
 - Every room on every floor can be walked to, crossing between buildings outdoors.
-- There are no unguarded drops. Spiral stairs are railed.
+- There are no unguarded drops. Spiral stairs are railed, and they never block a doorway or cut a room in two.
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
 
