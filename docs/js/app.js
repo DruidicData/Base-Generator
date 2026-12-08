@@ -278,6 +278,16 @@ function bindControls() {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
   $('seed').addEventListener('change', () => { S.seed = Math.max(1, +$('seed').value | 0); changed(); });
+  // colour theme: a setting of this browser, not of the plan, so it is kept apart from saved plans and share links
+  const themeBtns = [...document.querySelectorAll('[data-theme]')];
+  const setTheme = t => {
+    document.documentElement.style.colorScheme = t === 'auto' ? '' : t;
+    themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+    try { t === 'auto' ? localStorage.removeItem('gtnh-theme') : localStorage.setItem('gtnh-theme', t); } catch (e) { /* storage blocked */ }
+  };
+  let saved = 'auto'; try { saved = localStorage.getItem('gtnh-theme') || 'auto'; } catch (e) { /* storage blocked */ }
+  setTheme(saved);
+  themeBtns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   $('bRandom').addEventListener('click', randomize);
   $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });

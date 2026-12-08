@@ -11,6 +11,9 @@ It runs entirely in the browser, with no server, account or install.
 **Settings panel**
 The sidebar runs in the order you would decide things: 1 Layout, 2 Floors, 3 Ceiling heights, 4 Basement, 5 Blocks, 6 Angles, 7 Details, 8 Lighting, 9 Rooms, 10 Placement and export. Each section header shows a short summary of its settings, so you can see them with the section closed. Options that don't apply are hidden: for example, the hallway settings only appear for Pavilions, and the atrium and overhang only with two or more floors.
 
+**Light and dark mode**
+The Auto / Light / Dark switch at the top of the page picks the colour theme. Auto follows your device's setting. Your choice is kept in this browser; it isn't saved with plans or share links.
+
 **Randomize**
 The Randomize button at the top of the panel picks random values for every setting: style, footprint, rooms, corridors, floors, atrium, overhang, heights, basement, details, lighting, slopes and block preset. Values are picked within sensible ranges that fit together. For example, the room count suits the footprint, doorways are no wider than corridors, and the core is at least as tall as the rooms. Each candidate is then built and checked (`docs/js/check.js`), and it is rejected if any of these is true:
 - a room cannot be reached;

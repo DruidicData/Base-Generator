@@ -7,12 +7,13 @@
 <meta name="description" content="Plan a base for GregTech New Horizons 2.9.2: pick a footprint, room count and layout style, choose blocks from the pack, check the lighting, and download a Schematica schematic.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{const t=localStorage.getItem("gtnh-theme");if(t==="light"||t==="dark")document.documentElement.style.colorScheme=t}catch(e){}</script>
 <style>
 /* VOICE work tool: a drafting table for a base, open beside the game
    COLOUR graphite panels, white concrete paper, cyan accent #15808f / glow #8fe6ef
    TYPE IBM Plex Sans Condensed for titles and figures, IBM Plex Sans for controls
    LAYOUT laptop: controls left (360px), view right, results under the view; phone: view first, then controls */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80);--on-cy:light-dark(#fff,#06100f)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
@@ -27,6 +28,11 @@ button{cursor:pointer}
 .top .grow{flex:1}
 .top a{color:#bfeff4}
 .tb{display:flex;gap:8px;flex-wrap:wrap}
+.theme{display:flex;border:1px solid #2c464c;border-radius:6px;overflow:hidden}
+.theme button{border:0;background:#15282b;color:#9fb3b7;padding:6px 10px;min-height:40px;font-size:14px}
+.theme button+button{border-left:1px solid #2c464c}
+.theme button[aria-pressed=true]{background:#24474a;color:#e6f1f2;font-weight:600}
+.theme button:focus-visible{outline:2px solid var(--glow);outline-offset:-2px}
 .btn{border:1px solid #2c464c;background:#15282b;color:#e6f1f2;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:500}
 .btn:hover{border-color:var(--glow)}
 .btn.pri{background:var(--glow);color:#06100f;border-color:var(--glow);font-weight:600}
@@ -34,11 +40,12 @@ button{cursor:pointer}
 .app{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:calc(100vh - 64px)}
 .ctl{border-right:1px solid var(--rule);background:var(--panel);overflow:auto;max-height:calc(100vh - 64px);position:sticky;top:0}
 details{border-bottom:1px solid var(--rule)}
-summary{cursor:pointer;padding:12px 16px;font:700 17px "IBM Plex Sans Condensed",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary{cursor:pointer;padding:12px 16px;gap:8px;white-space:nowrap;font:700 17px "IBM Plex Sans Condensed",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .rbar{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--rule);padding:12px 16px;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px 10px;align-items:center}
 .rbar .hint{grid-column:1/-1}
 .rbar .btn:disabled{opacity:.45;cursor:default}
-.sum{font:500 12.5px "IBM Plex Sans",sans-serif;color:var(--mute);margin-left:auto;margin-right:10px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+summary>span{flex:none}
+.sum{flex:1;padding-left:12px;font:500 12.5px "IBM Plex Sans",sans-serif;color:var(--mute);margin-right:10px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .grp{display:grid;gap:10px;border-left:3px solid var(--rule);padding-left:10px}
 summary::after{content:"+";color:var(--mute);font:500 20px "IBM Plex Sans"}
 details[open] summary::after{content:"–"}
@@ -65,7 +72,7 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .sbtn small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .presets{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px;min-height:32px}
-.chip[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:#fff}
+.chip[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--on-cy)}
 .rooms{display:grid;gap:6px}
 .fp{border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:8px;margin:8px 0;display:grid;gap:6px}
 .fp .fph{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -83,7 +90,7 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .vbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--rule)}
 .tabs{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
 .tabs button{border:0;background:var(--bg);padding:8px 14px;min-height:40px;font-weight:600}
-.tabs button[aria-selected=true]{background:var(--cy);color:#fff}
+.tabs button[aria-selected=true]{background:var(--cy);color:var(--on-cy)}
 .vtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .vtools .ib{width:40px;height:40px;border:1px solid var(--rule);background:var(--panel);border-radius:6px;font-size:18px}
 .vtools input[type=range]{accent-color:var(--cy);width:180px}
@@ -129,7 +136,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 .pi b{display:block;font-weight:500;font-size:14px}
 .pi small{color:var(--mute);font-size:12px}
 .tag{font-size:11px;border:1px solid var(--rule);border-radius:4px;padding:1px 5px;margin-left:4px;color:var(--mute);white-space:nowrap}
-.tag.l{border-color:#e0b04a;color:#b8860b}
+.tag.l{border-color:#e0b04a;color:light-dark(#8a6408,#f0c75e)}
 .pk footer{padding:12px 16px;display:grid;gap:10px}
 .pk footer .row{grid-template-columns:minmax(0,1fr) auto auto}
 .more{width:100%;border:0;background:var(--panel);padding:10px;min-height:44px}
@@ -140,6 +147,11 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 <header class="top">
   <div><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 · rooms, paths, blocks, lighting, schematic</div></div>
   <div class="grow"></div>
+  <div class="theme" role="group" aria-label="Colour theme" id="theme">
+    <button type="button" data-theme="auto" title="Follow your device's light or dark setting">Auto</button>
+    <button type="button" data-theme="light">Light</button>
+    <button type="button" data-theme="dark">Dark</button>
+  </div>
   <div class="tb">
     <button class="btn" id="bShare" title="Copy a link that opens this exact plan">Copy share link</button>
     <button class="btn" id="bSave">Save project</button>
@@ -304,8 +316,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=78884dfc47","./js/build.js":"./js/build.js?v=068a3df307","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=689a8e0230","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=82ebfb1d95","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
-<script type="module" src="js/app.js?v=78884dfc47"></script>
+<script type="importmap">{"imports":{"./js/app.js":"./js/app.js?v=9ca54752e9","./js/build.js":"./js/build.js?v=068a3df307","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=689a8e0230","./js/plans.js":"./js/plans.js?v=b042e6a40c","./js/randomize.js":"./js/randomize.js?v=82ebfb1d95","./js/render.js":"./js/render.js?v=a5e5289878","./js/schematic.js":"./js/schematic.js?v=1fc86107f9","./js/shapes.js":"./js/shapes.js?v=a87c54b769"}}</script>
+<script type="module" src="js/app.js?v=9ca54752e9"></script>
 <!-- /modules -->
 </body>
 </html>
