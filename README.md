@@ -22,6 +22,13 @@ It runs entirely in the browser, with no server, account or install.
 - Floor style: an aisle pattern, a border or plain.
 - Optional parts: windows, pillars, accent bands, roof parapet, lights in courtyard roofs.
 
+**Service basement (optional)**
+- An open level under the whole building for cables, pipes and ducts. You set its clear height (2–16 blocks), and the main floor becomes its ceiling.
+- Solid outer walls with lights set into them. Pillars stand only under the main floor's wall junctions, so long runs stay clear.
+- Walkways (in the aisle block) run under the corridors, and lights sit on the same floor grid as upstairs. Auto-lighting covers the basement too.
+- A two-wide staircase runs along a wall of the core or the largest room that has space. It has a glass rail around the opening, and the stairs are turned to face the right way. If no room can fit the stairs, the planner warns you, so you can add a ladder by hand.
+- It has its own blocks for the floor, walls and pillars, and stairs.
+
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
 - Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows.
@@ -51,7 +58,7 @@ It runs entirely in the browser, with no server, account or install.
 
 1. Put the downloaded `.schematic` in the `schematics` folder of your GTNH instance.
 2. Load it with Schematica.
-3. Move it to your site. Under **Placement**, set the planner to the same corner coordinates. The layer view then shows real world coordinates, and the setblock commands go to the right place.
+3. Move it to your site. Under **Placement**, enter the north-west corner of the main floor. The layer view then shows real world coordinates, and the setblock commands go to the right place. With a basement, the schematic's bottom corner is lower than the main floor, and the planner tells you its Y.
 
 Glowing blocks are saved as ArchitectureCraft `shapeSE` blocks, and each one stores its material. In survival, Schematica's printer picks items without checking that stored material, so a glowing block may come out the wrong colour. Place those by hand, or print in creative.
 
@@ -87,7 +94,7 @@ To run the tests (needs Node 20 or newer):
 npm test
 ```
 
-The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
+The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
 
 ### Rebuilding the block list
 

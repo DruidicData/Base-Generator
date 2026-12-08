@@ -15,7 +15,12 @@ export const ROLES = [
   { key: 'bar', label: 'Wall light bars (default)', hint: 'Vertical bars on the light grid; rooms can override' },
   { key: 'glass', label: 'Courtyard glass', hint: 'Windows facing courtyards and courtyard roofs' },
   { key: 'window', label: 'Exterior windows', hint: 'Window slots in outside walls' },
+  { key: 'subFloor', label: 'Basement floor', hint: 'Service floor under the rooms (walkways under corridors use the aisle block)', sub: true },
+  { key: 'subWall', label: 'Basement walls and pillars', hint: 'Outer basement walls, support pillars, fill under the stairs', sub: true },
+  { key: 'stairs', label: 'Basement stairs', hint: 'Stair block for the way down; turned to face the right way automatically', sub: true },
 ];
+// a palette saved before a role existed falls back to a similar role
+const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame' };
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -27,7 +32,8 @@ export function build(lay, cfg, palette, roomAccent) {
   const S = Math.max(2, cfg.lightSpacing | 0);
   const spaceH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
   const maxH = Math.max(...spaces.map(spaceH), 3);
-  const H = maxH + 3;                       // floor + interior + ceiling + parapet
+  const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the main floor
+  const H = maxH + 3 + F;                   // basement + floor + interior + ceiling + parapet
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -44,9 +50,10 @@ export function build(lay, cfg, palette, roomAccent) {
       if (name === 'accent' && roomAccent[s].accent) return ref(roomAccent[s].accent);
       if (name === 'bar' && roomAccent[s].bar) return ref(roomAccent[s].bar);
     }
-    return ref(palette[name]);
+    return ref(palette[name] || palette[FALLBACK[name]]);
   };
-  const set = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
+  const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
+  const set = (x, y, z, v) => setAbs(x, y + F, z, v);   // y relative to the main floor
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   const prio = { hub: 3, room: 2, corridor: 1 };
@@ -157,15 +164,102 @@ export function build(lay, cfg, palette, roomAccent) {
       }
     }
   }
+  const warnings = [];
+  const sub = F ? basement() : null;
   // trim empty top layers
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal };
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, sub, warnings };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   return model;
+
+  // ------------------------------------------------ service basement
+  // An open level under the whole building for cables and pipes: outer walls, pillars under wall
+  // junctions, walkways under the corridors, lights on the floor grid and in the outer walls,
+  // and a stairwell down from the largest suitable room.
+  function basement() {
+    const bh = F - 1;
+    const sub = new Uint8Array(W * L);
+    const isB = (x, z) => { const t = T(x, z); return t === FLOOR || t === WALL || t === DOOR; };
+    const wl = t => t === WALL || t === DOOR;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!isB(x, z)) continue;
+      const out = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !isB(x + dx, z + dz)).length;
+      const t = T(x, z);
+      if (out) {
+        const lamp = out === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
+        for (let y = 0; y <= bh; y++) setAbs(x, y, z, lamp && y === bh ? role('light') : role('subWall'));
+        continue;
+      }
+      if (t === WALL && (wl(T(x + 1, z)) || wl(T(x - 1, z))) && (wl(T(x, z + 1)) || wl(T(x, z - 1)))) {
+        for (let y = 0; y <= bh; y++) setAbs(x, y, z, role('subWall'));    // pillar under a wall junction
+        continue;
+      }
+      const s = SID(x, z);
+      const corr = t === FLOOR && s >= 0 && spaces[s].kind === 'corridor';
+      setAbs(x, 0, z, cfg.floorLights && onGrid(x, z) ? role('light') : role(corr ? 'aisle' : 'subFloor'));
+      sub[at(x, z)] = 1;
+    }
+    if (!stairs(sub)) warnings.push('No room had space for the basement stairs, so the basement has no way in. Make rooms larger, lower the basement, or add a ladder by hand.');
+    return sub;
+  }
+
+  // a two-wide straight stair along a room wall, with a glass rail around the opening
+  function stairs(sub) {
+    const n = F;                                   // steps: from the main floor down to the basement floor
+    const order = spaces.filter(s => s.box && s.kind !== 'corridor')
+      .sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
+    for (const sp of order) {
+      const b = sp.box;
+      for (const side of ['W', 'E', 'N', 'S']) {
+        const ns = side === 'W' || side === 'E';
+        const [ua, ub] = ns ? [b.z0, b.z1] : [b.x0, b.x1];
+        const map = (u, v) => side === 'W' ? [b.x0 + v, u] : side === 'E' ? [b.x1 - v, u] : side === 'N' ? [u, b.z0 + v] : [u, b.z1 - v];
+        const ok = (u, v) => { const [x, z] = map(u, v); return inb(x, z) && T(x, z) === FLOOR && SID(x, z) === sp.id; };
+        const mid = Math.round((ua + ub) / 2);
+        for (const d of [1, -1]) {
+          // centre the run along the wall, then try positions further out
+          const starts = [];
+          for (let u = ua; u <= ub; u++) starts.push(u);
+          starts.sort((p, q) => Math.abs(p + d * n / 2 - mid) - Math.abs(q + d * n / 2 - mid));
+          for (const u0 of starts) {
+            const run = [];
+            for (let i = 0; i < n; i++) run.push(u0 + d * i);
+            const land = u0 + d * n;
+            if (!ok(u0 - d, 0) || !ok(u0 - d, 1)) continue;
+            if (!run.every(u => [0, 1, 2, 3].every(v => ok(u, v)))) continue;
+            if (![0, 1, 2].every(v => ok(land, v)) || ![0, 1].every(v => sub[at(...map(land, v))])) continue;
+            let door = false;
+            for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR) door = true; }
+            if (door) continue;
+            // place it
+            const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);          // stairs rise towards the top of the run
+            const st = palette.stairs || palette.frame;
+            const meta = /stairs/i.test(st.id) ? ((st.meta | 0) & ~7) | asc : st.meta | 0;
+            const sv = ref({ ...st, meta });
+            pal[sv].fixed = true;
+            run.forEach((u, i) => {
+              for (const v of [0, 1]) {
+                const [x, z] = map(u, v);
+                setAbs(x, F, z, 0);
+                setAbs(x, F - i, z, sv);
+                for (let y = 1; y < F - i; y++) setAbs(x, y, z, role('subWall'));
+                sub[at(x, z)] = 0;
+              }
+              const [rx, rz] = map(u, 2);
+              setAbs(rx, F + 1, rz, ref(palette.glass));
+            });
+            for (const v of [0, 1, 2]) { const [x, z] = map(land, v); setAbs(x, F + 1, z, ref(palette.glass)); }
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------- block light
@@ -228,15 +322,17 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
   let li = model.pal.findIndex(p => p && p.id === lightRef.id && p.meta === (lightRef.meta | 0) && !p.glow);
   if (li < 0) { li = model.pal.length; model.pal.push({ ...lightRef, glow: false }); model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts); }
   const lv = lightRef.light || 15;
+  const fixed = model.pal.map(p => !!(p && p.fixed));
+  const levels = walkLevels(model, lay, false);
+  const WL = W * L;
   let added = 0;
   for (let pass = 0; pass < maxAdd; pass++) {
     let worst = -1, wl = 8;
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const t = lay.type[x + z * W];
-      if (t !== FLOOR) continue;
-      const i1 = x + W * (z + L);
-      if (vox[i1] || light[i1] >= 8) continue;
-      if (light[i1] < wl) { wl = light[i1]; worst = x + z * W; }
+    for (const { y, ok } of levels) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!ok(x + z * W)) continue;
+      const f = x + W * (z + L * y), a = f + WL;
+      if (!vox[f] || fixed[vox[f]] || vox[a] || light[a] >= 8) continue;
+      if (light[a] < wl) { wl = light[a]; worst = f; }
     }
     if (worst < 0) break;
     const old = vox[worst];
@@ -248,21 +344,30 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
   return added;
 }
 
+// floor levels people walk on: the main floor, and the basement floor when there is one
+function walkLevels(model, lay, doors) {
+  const F = model.floorY | 0;
+  const lv = [{ y: F, main: true, ok: i => lay.type[i] === FLOOR || (doors && lay.type[i] === DOOR) }];
+  if (model.sub) lv.push({ y: 0, main: false, ok: i => model.sub[i] === 1 });
+  return lv;
+}
+
 // light statistics for walkable floor (air above a floor block inside the building)
 export function lightStats(model, lay) {
   const { W, L, H, vox, light } = model;
+  const F = model.floorY | 0;
   const per = new Map();
   let dark = 0, total = 0, min = 15, sum = 0;
+  let subN = 0, subMin = 15, subDark = 0;
   const darkCells = [];
-  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-    const t = lay.type[x + z * W];
-    if (t !== FLOOR && t !== DOOR) continue;
-    if (H < 2) continue;
-    const i1 = x + W * (z + L * 1);
-    if (vox[i1]) continue;
+  for (const { y, main, ok } of walkLevels(model, lay, true)) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    if (!ok(x + z * W) || y + 1 >= H) continue;
+    const i1 = x + W * (z + L * (y + 1));
+    if (vox[i1] || !vox[i1 - W * L]) continue;
     const lv = light[i1];
     total++; sum += lv; min = Math.min(min, lv);
-    if (lv <= 7) { dark++; darkCells.push([x, z]); }
+    if (lv <= 7) { dark++; darkCells.push([x, z, y + 1]); }
+    if (!main) { subN++; subMin = Math.min(subMin, lv); if (lv <= 7) subDark++; continue; }
     const s = lay.sid[x + z * W];
     if (s >= 0) {
       const e = per.get(s) || { min: 15, sum: 0, n: 0, dark: 0 };
@@ -272,19 +377,20 @@ export function lightStats(model, lay) {
   }
   // share of open air at light >= 8 by height above the floor
   const byHeight = [];
-  for (let y = 1; y < H; y++) {
+  for (let y = 1; y < H - F; y++) {
     let n = 0, ok = 0;
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (lay.type[x + z * W] !== FLOOR) continue;
-      const i = x + W * (z + L * y);
+      const i = x + W * (z + L * (y + F));
       if (vox[i]) continue;
       // only count air that is inside (below this column's ceiling)
       let roofed = false;
-      for (let yy = y + 1; yy < H; yy++) if (vox[x + W * (z + L * yy)]) { roofed = true; break; }
+      for (let yy = y + F + 1; yy < H; yy++) if (vox[x + W * (z + L * yy)]) { roofed = true; break; }
       if (!roofed) continue;
       n++; if (light[i] >= 8) ok++;
     }
     if (n) byHeight.push([y, Math.round(1000 * ok / n) / 10]);
   }
-  return { total, dark, min: total ? min : 0, mean: total ? sum / total : 0, per, darkCells, byHeight };
+  return { total, dark, min: total ? min : 0, mean: total ? sum / total : 0, per, darkCells, byHeight,
+    sub: model.sub ? { n: subN, min: subN ? subMin : 0, dark: subDark } : null };
 }

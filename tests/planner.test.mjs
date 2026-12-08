@@ -20,6 +20,7 @@ const palette = {
   floor: mk('etfuturum:concrete', 8), aisle: mk('chisel:laboratoryblock', 7), ceiling: mk('chisel:laboratoryblock', 5),
   light: mk('chisel:froglight', 0, { light: 15 }), bar: mk('chisel:neonite', 6, { glow: true }),
   glass: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }), window: mk('etfuturum:tinted_glass', 0, { flags: 1 }),
+  subFloor: mk('etfuturum:concrete', 8), subWall: mk('etfuturum:concrete', 7), stairs: mk('minecraft:quartz_stairs', 0),
 };
 
 const cases = [];
@@ -38,6 +39,38 @@ for (const cfg of cases) {
     fixDarkSpots(m, lay, palette.light);
     const st = lightStats(m, lay);
     assert.ok(st.min >= 8, `darkest floor light ${st.min}`);
+  });
+}
+
+for (const style of Object.keys(STYLES)) for (const basementH of [2, 4, 8]) {
+  test(`${style} with a ${basementH}-high basement: stairs down, lit, main floor unchanged`, () => {
+    const cfg = { ...base, style, basement: true, basementH };
+    const lay = generate(cfg);
+    const m = build(lay, cfg, palette, []);
+    const F = basementH + 1;
+    assert.equal(m.floorY, F);
+    assert.deepEqual(m.warnings, []);
+    // a two-wide flight with one step per layer, from the main floor down to the basement floor
+    const st = m.pal.findIndex(p => p && p.fixed);
+    assert.ok(st > 0, 'stairs placed');
+    assert.ok(m.pal[st].meta >= 0 && m.pal[st].meta <= 3, 'stair faces a direction');
+    const ys = new Map();
+    for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === st) { const y = Math.floor(i / (m.W * m.L)); ys.set(y, (ys.get(y) || 0) + 1); }
+    assert.deepEqual([...ys.keys()].sort((a, b) => a - b), Array.from({ length: F }, (_, i) => i + 1));
+    assert.ok([...ys.values()].every(n => n === 2));
+    // the main floor is the same as without a basement, apart from the stair opening
+    const flat = build(lay, { ...cfg, basement: false }, palette, []);
+    let diff = 0;
+    for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) {
+      const a = m.pal[m.vox[x + m.W * (z + m.L * F)]], b = flat.pal[flat.vox[x + flat.W * z]];
+      if ((a && a.id) !== (b && b.id) || (a && a.meta) !== (b && b.meta)) diff++;
+    }
+    assert.ok(diff <= 2 * F, `${diff} main-floor blocks changed`);
+    computeLight(m);
+    fixDarkSpots(m, lay, palette.light);
+    const ls = lightStats(m, lay);
+    assert.ok(ls.sub.n > 0 && ls.sub.min >= 8, `darkest basement light ${ls.sub.min}`);
+    assert.ok(ls.min >= 8, `darkest floor light ${ls.min}`);
   });
 }
 

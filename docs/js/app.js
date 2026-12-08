@@ -45,25 +45,28 @@ function presets() {
       accent: B('etfuturum:concrete', 9), frame: B('etfuturum:concrete', 15), floor: B('etfuturum:concrete', 8),
       aisle: B('chisel:laboratoryblock', 7), ceiling: B('chisel:laboratoryblock', 5), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('etfuturum:tinted_glass', 0),
+      subFloor: B('etfuturum:concrete', 8), subWall: B('etfuturum:concrete', 7), stairs: B('minecraft:quartz_stairs', 0),
     },
     'Dark industrial': {
       wall: byLabel('Solid Steel Machine Casing', B('etfuturum:concrete', 7)), base: B('etfuturum:concrete', 15), pillar: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)),
       skirting: B('etfuturum:concrete', 15), accent: B('etfuturum:concrete', 1), frame: B('etfuturum:concrete', 4),
       floor: B('etfuturum:concrete', 7), aisle: B('chisel:technical', 0), ceiling: B('etfuturum:concrete', 15), light: B('chisel:froglight', 9),
       bar: B('chisel:neonite', 1, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
+      subFloor: B('chisel:technical', 0), subWall: B('etfuturum:concrete', 15), stairs: B('minecraft:stone_brick_stairs', 0),
     },
     'Stone and quartz': {
       wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
       accent: B('minecraft:quartz_block', 1), frame: B('minecraft:quartz_block', 0), floor: B('minecraft:double_stone_slab', 8),
       aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
       bar: B('minecraft:quartz_block', 2, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0),
     },
   };
 }
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  roomH: 14, hubH: 14, corrH: 14, doorH: 7,
+  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4,
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {},
@@ -91,12 +94,15 @@ const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); 
 function adopt(obj) {
   // projects saved before origins became neutral carried one specific site; reset it
   if (obj && String(obj.origin) === '-1238,62,-974') obj = { ...obj, origin: DEFAULT().origin };
-  S = { ...DEFAULT(), ...obj }; if (!S.palette) S.palette = presets()[S.preset] || presets()['White lab']; }
+  S = { ...DEFAULT(), ...obj };
+  // fill roles added since the plan was saved from its preset (or the default palette)
+  S.palette = { ...(presets()[S.preset] || presets()['White lab']), ...(S.palette || {}) };
+}
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'roomH', 'hubH', 'corrH', 'doorH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom'];
+const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -115,6 +121,7 @@ function syncControls() {
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
+  $('basementF').hidden = $('basementHint').hidden = !S.basement;
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();
 }
@@ -136,13 +143,13 @@ function bindControls() {
     if (r) r.addEventListener('input', () => set(r.value));
   }
   for (const k of SELS) $(k).addEventListener('change', () => { S[k] = $(k).value; syncControls(); changed(); });
-  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; changed(); });
+  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
   $('seed').addEventListener('change', () => { S.seed = Math.max(1, +$('seed').value | 0); changed(); });
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
-  for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); });
+  for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
   $('bRecolor').addEventListener('click', () => {
     const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
     S.accentShift = rot; S.roomOverrides = {}; changed();
@@ -171,6 +178,7 @@ function renderRoles() {
   const box = $('roles');
   box.textContent = '';
   for (const r of ROLES) {
+    if (r.sub && !S.basement) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);
@@ -326,12 +334,15 @@ function run() {
   for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
   const acc = roomAccents(LAY);
   const accInfo = acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null);
+  const oldF = MODEL ? MODEL.floorY : 0;
+  const cutWasFull = !MODEL || view.cut >= MODEL.H;
   MODEL = build(LAY, { ...S }, pal, accInfo);
+  view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   computeLight(MODEL);
   MODEL.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(MODEL, LAY, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
   STATS = lightStats(MODEL, LAY);
   renderRooms(acc);
-  $('cut').max = MODEL.H; if (view.cut > MODEL.H) view.cut = MODEL.H;
+  $('cut').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
   $('cut').value = view.cut;
   $('lv').max = MODEL.H - 1; view.level = Math.min(view.level, MODEL.H - 1); $('lv').value = view.level;
   drawView();
@@ -347,16 +358,24 @@ function drawView() {
     const vb = $('view').getBoundingClientRect();
     const fit = Math.max(1, Math.floor(Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
     if (!view.scale) view.fit = fit;
-    drawIso($('iso'), MODEL, { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a' });
+    drawIso($('iso'), MODEL, { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a', groundY: MODEL.floorY });
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && view.level <= 2, spaces: LAY.spaces });
-    $('lvName').innerHTML = `Layer ${view.level} <span>Y ${S.origin[1] + view.level} · ${layerName(view.level)}</span>`;
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && view.level <= MODEL.floorY + 2, spaces: LAY.spaces });
+    $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
 }
+// model layer → world Y. The Placement Y is the main floor, so a basement sits below it.
+const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;
 function layerName(y) {
-  if (y === 0) return 'floor';
+  const F = MODEL.floorY;
+  if (F) {
+    if (y === 0) return 'basement floor';
+    if (y < F) return 'basement';
+    y -= F;
+  }
+  if (y === 0) return F ? 'main floor (basement ceiling)' : 'floor';
   if (y === S.roomH + 1) return 'room ceilings';
   if (y === S.doorH + 1) return 'door headers';
   if (y > Math.max(S.roomH, S.hubH, S.corrH) + 1) return 'parapet';
@@ -365,6 +384,8 @@ function layerName(y) {
 
 function renderResults() {
   const m = MODEL, st = STATS;
+  $('cornerNote').hidden = !m.floorY;
+  $('cornerNote').textContent = m.floorY ? `With the basement, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const rooms = LAY.spaces.filter(s => s.kind !== 'corridor').length;
   const fig = (n, l) => `<div><span class="fig-n">${n}</span><small>${l}</small></div>`;
@@ -373,12 +394,13 @@ function renderResults() {
   const w = [];
   if (LAY.unreachable.length) w.push(`Not connected: ${LAY.unreachable.join(', ')}. Try another seed or fewer rooms.`);
   if (LAY.warnings.length) w.push(...LAY.warnings);
+  if (m.warnings && m.warnings.length) w.push(...m.warnings);
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''} where the floor would otherwise be dark enough for mobs to spawn.`);
   if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
   $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
-  $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
+  $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
   $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
   const rows = m.pal.map((p, i) => [p, m.counts[i]]).filter(([p, n]) => p && n).sort((a, b) => b[1] - a[1]);
   const tb = $('mats');
@@ -434,7 +456,7 @@ function bindView() {
     const s = LAY.sid[x + z * MODEL.W];
     const lv = MODEL.light[x + MODEL.W * (z + MODEL.L * y)];
     const room = s >= 0 ? LAY.spaces[s].name : '';
-    $('read').textContent = `X ${S.origin[0] + x}  Y ${S.origin[1] + y}  Z ${S.origin[2] + z} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
+    $('read').textContent = `X ${S.origin[0] + x}  Y ${worldY(y)}  Z ${S.origin[2] + z} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
   };
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
@@ -461,7 +483,7 @@ function bindExport() {
     try { download(fileBase() + '.schematic', await gzip(schematicNBT(MODEL)), 'application/octet-stream'); }
     catch (e) { alert(e.message); }
   });
-  $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, ...S.origin).join('\n') + '\n', 'text/plain'));
+  $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
     MODEL.pal.forEach((p, i) => {

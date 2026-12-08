@@ -102,7 +102,8 @@ export function drawIso(cv, model, opt = {}) {
   const open = v => !v || transp[v];
   if (opt.ground) {
     ctx.fillStyle = opt.ground;
-    const p0 = P(0, 0, 0), p1 = P(Wr, 0, 0), p2 = P(Wr, Lr, 0), p3 = P(0, Lr, 0);
+    const g = Math.min(opt.groundY | 0, cut);       // ground level: the main floor, above any basement
+    const p0 = P(0, 0, g), p1 = P(Wr, 0, g), p2 = P(Wr, Lr, g), p3 = P(0, Lr, g);
     ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
   }
   for (let s = 0; s < Wr + Lr - 1; s++) {
