@@ -232,15 +232,19 @@ export function build(layIn, cfg, palette, roomAccent) {
       const exterior = n4.includes(OUT), court = n4.includes(COURT);
       wallTop[at(x, z)] = Y + h + 1;
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
-      const roofEdge = cfg.parapet && (st.top || !isB(up.type[at(x, z)]));
+      const open = st.top || !isB(up.type[at(x, z)]);
+      const roofEdge = cfg.parapet && open;
+      // outside edges cut at 45°: the top block of an outside wall and the outside corners
+      const cut = AC && cfg.roofSlope !== false ? outline(x, z) : null;
+      const topCut = cut && open ? cut.top : null;
       if (t === DOOR) {
         const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
         for (let y = dh + 2; y <= h; y++) set(x, y, z, trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
-        set(x, h + 1, z, role('base', own));
-        if (exterior && roofEdge) set(x, h + 2, z, edge(x, z, own));
+        set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+        if (exterior && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
         continue;
       }
       const wl = t2 => t2 === WALL || t2 === DOOR;
@@ -253,10 +257,11 @@ export function build(layIn, cfg, palette, roomAccent) {
       const winCol = rel >= 2 && rel <= S - 2 && !corner && !jamb;
       const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
       const mid = Math.round(h / 2);
-      set(x, 0, z, role('base', own));
+      set(x, 0, z, cut && cut.side ? shaped('slope', cut.side) : role('base', own));
       for (let y = 1; y <= h; y++) {
         let r;
-        if (corner) r = role('pillar', own);
+        if (cut && cut.side) r = shaped('slope', cut.side);
+        else if (corner) r = role('pillar', own);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
         else if (isBar && y <= h - 1) r = role('bar', own);
         else if (y === 1) r = role('skirting', own);
@@ -268,23 +273,27 @@ export function build(layIn, cfg, palette, roomAccent) {
         else r = role('wall', own);
         set(x, y, z, r);
       }
-      set(x, h + 1, z, role('base', own));
-      if ((exterior || court) && roofEdge) set(x, h + 2, z, edge(x, z, own));
+      set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+      if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
     }
     return wallTop;
 
-    // the block along the roof edge: a parapet block, or a slope that rises from the outer edge
-    // (corners get the matching hip or valley piece)
-    function edge(x, z, own) {
-      if (!AC || cfg.roofSlope === false) return role('base', own);
-      const outside = (dx, dz) => { const t2 = Tk(x + dx, z + dz); return t2 === OUT || t2 === COURT; };
+    // The 45° cuts along the outside of the building, in place of its edge blocks: the top block of an
+    // outside wall slopes down to the outside (top), and an outside corner is cut on the diagonal all the
+    // way up (side). Corners of the roof get the matching hip, and inside corners of the outline the
+    // valley. Courtyard walls keep square edges, so their glass roofs still meet them.
+    function outline(x, z) {
+      const outside = (dx, dz) => Tk(x + dx, z + dz) === OUT;
       const outs = D4.filter(([, dx, dz]) => outside(dx, dz)).map(([d]) => d);
-      if (outs.length === 1) return shaped('slope', wedgeUp(OPP[outs[0]]));
-      if (outs.length === 2 && OPP[outs[0]] !== outs[1]) return shaped('slope', cornerOutUp(OPP[outs[0]], OPP[outs[1]]));
-      if (!outs.length) {          // inside corner of the outline: open only on a diagonal
-        for (const [ex, ez] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (outside(ex, ez)) return shaped('slope', cornerInUp(ex > 0 ? 'W' : 'E', ez > 0 ? 'N' : 'S'));
+      if (outs.length === 1) return { top: wedgeUp(OPP[outs[0]]) };
+      if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {
+        const [a, b] = [OPP[outs[0]], OPP[outs[1]]];
+        return { top: cornerOutUp(a, b), side: wedgeVertical(a, b) };
       }
-      return role('base', own);
+      if (!outs.length) {          // inside corner of the outline: open only on a diagonal
+        for (const [ex, ez] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (outside(ex, ez)) return { top: cornerInUp(ex > 0 ? 'W' : 'E', ez > 0 ? 'N' : 'S') };
+      }
+      return null;
     }
   }
 

@@ -291,7 +291,7 @@ test('upper-floor rooms are a usable size (a 4×4 square and 20 cells at least)'
 });
 
 test('slopes: chamfers lean into the wall, corners and roof edges are ArchitectureCraft shapes', () => {
-  const { m } = stack('cross', 'grid', 2);
+  const { m, lays: [lays0] } = stack('cross', 'grid', 2);
   const { W, L, H, vox, pal } = m;
   const shapes = pal.map(p => p && p.shape != null);
   assert.ok(pal.some(p => p && p.shape === SHAPE.roof && p.side === 1), 'ceiling chamfers');
@@ -311,6 +311,26 @@ test('slopes: chamfers lean into the wall, corners and roof edges are Architectu
     checked++;
   }
   assert.ok(checked > 50, `${checked} chamfers checked`);
+  // roof-edge slopes replace the edge of the roof: level with the roof beside them, nothing on top,
+  // and outside corners are cut all the way up
+  let edges = 0;
+  for (let y = 1; y < H - 1; y++) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const p = pal[vox[x + W * (z + L * y)]];
+    if (!p || p.shape !== SHAPE.roof || p.side !== 0) continue;
+    edges++;
+    assert.equal(vox[x + W * (z + L * (y + 1))], 0, `nothing on the roof-edge slope at ${x},${y},${z}`);
+    const level = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => { const q = pal[vox[x + dx + W * (z + dz + L * y)]]; return q && q.shape == null; });
+    assert.ok(level, `roof-edge slope at ${x},${y},${z} is level with the roof`);
+  }
+  assert.ok(edges > 50, `${edges} roof-edge slopes`);
+  const g = lays0.type, out = (x, z) => x < 0 || z < 0 || x >= W || z >= L || g[x + z * W] === OUT;
+  let corners = 0;
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    if (g[x + z * W] !== 2 || !((out(x - 1, z) || out(x + 1, z)) && (out(x, z - 1) || out(x, z + 1)))) continue;
+    corners++;
+    for (const y of [1, 3]) { const p = pal[vox[x + W * (z + L * y)]]; assert.ok(p && p.shape === SHAPE.roof && p.side >= 2, `outside corner ${x},${z} cut at layer ${y}`); }
+  }
+  assert.ok(corners >= 4, `${corners} outside corners`);
   const nbt = Buffer.from(schematicNBT(m)).toString('latin1');
   assert.ok(nbt.includes('ArchitectureCraft:shape') && nbt.includes('side') && nbt.includes('turn'));
   // without shapes, none are placed

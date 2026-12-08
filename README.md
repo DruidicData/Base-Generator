@@ -41,7 +41,7 @@ It runs entirely in the browser, with no server, account or install.
   - **Chamfered ceilings:** a slope hangs along the top of every wall, with the inside-corner piece in corners.
   - **Neon trim:** a glowing strip runs just under the chamfers, on the outside walls too.
   - **Angled room corners:** a full-height slope across each corner, so rooms read as octagons.
-  - **Sloped roof edges:** these replace the square parapet, with hip and valley pieces at the corners.
+  - **Cut outside edges:** the top block of every outside wall is a slope, flush with the roof, with hip and valley pieces at its corners. The building's outside corners are cut on the diagonal from the ground to the roof. Courtyard walls keep square edges so their glass roofs still meet them.
   - **Round pillars:** the supports under overhangs.
 - Slopes and support pillars each have their own block, and each piece is turned to face the right way. Each option can be switched off, or you can turn ArchitectureCraft shapes off altogether.
 - Light passes through slopes in the lighting simulation, as it does in game.
