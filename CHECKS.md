@@ -1,5 +1,10 @@
 # Checks and tests
 
+<!-- Kept in step with the code by tests/checks-doc.test.mjs. Each section lists, in hidden
+     `test:` and `check:` lines, the exact test titles and in-app check messages it describes.
+     Adding, renaming or removing a test (tests/*.test.mjs), a check in docs/js/check.js or a
+     warning in docs/js/build.js makes that test fail until this file says so. -->
+
 Every base the planner makes is checked in two ways: by the planner itself in the browser, and by an automated test suite that runs on the code.
 
 ## 1. Checks the planner runs in the app
@@ -7,21 +12,35 @@ Every base the planner makes is checked in two ways: by the planner itself in th
 The randomizer runs these on every base it picks. It tries up to 15 random setups and keeps the first one that passes them all. If none pass, it tells you the last problem it hit.
 
 **Rooms and layout**
+<!-- check: ${name}: ${l.unreachable.join(', ')} cannot be reached -->
+<!-- check: ${name} has no rooms -->
+<!-- check: ${name}: ${s.name} is too small to use -->
+<!-- check: the ground floor has fewer than two rooms -->
 - Every room on every floor can be reached.
 - Every floor has at least one room.
 - Every room is big enough to use.
 - The ground floor has at least two rooms.
 
 **Getting between floors**
+<!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
+<!-- check: There is no way into the basement. Make rooms larger or lower the basement. -->
+<!-- check: ${sp.name} had no space for stairs, so a ladder leads up from it. -->
+<!-- check: ${sp.name} has no way up to floor 2. -->
+<!-- check: No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them. -->
+<!-- check: Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}. -->
+<!-- check: a floor is reached only by ladder -->
+<!-- check: No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it. -->
 - The basement has a way in (stairs, or a ladder if there's no room for stairs).
 - Every floor connects to the next one up.
 - No floor is reachable only by ladder.
 - Each service floor has a ladder up to it.
 
 **Lighting**
+<!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
 - No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner adds extra floor lights where needed and tells you how many.
 
 **World fit**
+<!-- check: the build runs from Y ${bottom} to Y ${top}, outside the world's height -->
 - The whole build fits between bedrock and the build limit (Y 1 to 255).
 
 ## 2. Automated tests
@@ -29,6 +48,10 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 Run them with `npm test` (needs Node 20 or newer).
 
 **Basic layout (every style, several sizes)**
+<!-- test: ${name}: every room connected, no floor at light 7 or less -->
+<!-- test: doorway width sets every doorway into a room or the core -->
+<!-- test: upper-floor rooms are a usable size (a 4×4 square and 20 cells at least) -->
+<!-- test: generation is repeatable for a seed -->
 - Every room is connected.
 - No floor spot is at light 7 or less after auto-lighting.
 - Doorway width applies to every doorway into a room or the core.
@@ -36,11 +59,14 @@ Run them with `npm test` (needs Node 20 or newer).
 - The same seed always gives the same base.
 
 **Basement (every style, heights 2, 4 and 8)**
+<!-- test: ${style} with a ${basementH}-high basement: stairs down, lit, main floor unchanged -->
 - The stairs go all the way down.
 - The basement is lit.
 - The main floor is unchanged apart from the stair opening.
 
 **Multiple floors (every style, 2 to 4 floors, with and without a basement)**
+<!-- test: ${style}, ${floors} floors${basement ? ' and a basement' : ''}: railed stairs join every floor -->
+<!-- test: own plan per floor: ${s0}, ${s1}, ${s2}${basement ? ', basement' : ''}: every room on every floor can be walked to -->
 - A railed flight of stairs joins every pair of floors.
 - Outside doors are on the ground floor only.
 - Every floor is lit.
@@ -49,11 +75,13 @@ Run them with `npm test` (needs Node 20 or newer).
 - A virtual player walks from the ground floor (walking, stepping up, short drops, ladders) and reaches every room on every floor, and the basement.
 
 **Atrium**
+<!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->
 - The well is open from the ground floor up to a skylight.
 - Every gallery edge is railed.
 - Every room stays reachable and lit.
 
 **Service floors**
+<!-- test: service floors (${style}, ${floors} floors, ${serviceH} high${basement ? ', basement' : ''}${own ? ', own plans' : ''}): sealed, lit, a hatch in, stairs through -->
 - Each crawl space is closed around its edge.
 - It is clear to its set height.
 - It is lit.
@@ -62,6 +90,11 @@ Run them with `npm test` (needs Node 20 or newer).
 - The stairs still join every floor.
 
 **Overhangs and pillars**
+<!-- test: ${style}: upper floors overhang by up to 3 and stand on pillars -->
+<!-- test: pillars under cut outside corners carry the 45° cut down (seen in the overhang cases above) -->
+<!-- test: support pillars get a plinth, a capital and sloped flares, in the pillar cap block -->
+<!-- test: pillars keep the set spacing, and a base or capital is whole and wholly under the floor above, or absent -->
+<!-- test: capitals meet the ceiling: a full block over every capital block, and a cut piece only under a matching cut -->
 - No part reaches more than the set overhang past the ground floor.
 - No unsupported part is far from a pillar or the floor below.
 - Pillars reach the ground.
@@ -74,6 +107,10 @@ Run them with `npm test` (needs Node 20 or newer).
 - Base and capital blocks only sit right next to a pillar, and they only use slopes when ArchitectureCraft is on.
 
 **Slopes and ArchitectureCraft shapes**
+<!-- test: slopes: chamfers lean into the wall, corners and roof edges are ArchitectureCraft shapes -->
+<!-- test: roof edges never overhang: every shaped block stands only on solid parts of the block below it -->
+<!-- test: cut outside corners are capped with a bevelled corner piece that meets both edge slopes face to face -->
+<!-- test: shape geometry agrees with ArchitectureCraft's own models (generated acmodels.js) -->
 - Ceiling chamfers are solid against the wall and open away from it.
 - Corners and roof edges use the right shapes, facing the right way.
 - Roof edges never overhang: every shaped block stands only on solid parts of the block below it.
@@ -81,14 +118,24 @@ Run them with `npm test` (needs Node 20 or newer).
 - The shape geometry matches ArchitectureCraft's own models.
 
 **Circular rooms**
+<!-- test: circular rooms (${style}): round, reachable, domed where open above, and usable -->
+<!-- test: circular rooms: flat roofs when asked, and under an upper floor; stairs still join the floors -->
 - They are round, reachable and usable, and domed where open above.
 - They have flat roofs when asked, and under an upper floor.
 - The stairs still join the floors.
 
 **Pavilions**
+<!-- test: pavilions: separate blocks joined by hallways of the set length, open ground between -->
+<!-- test: pavilions ${w}x${l}: upper-floor bridges float, every block has a door out and stairs up -->
 - The separate blocks are joined by hallways of the set length, with open ground between.
+- On upper floors, bridges between blocks float (nothing holds them up from below).
+- Every block has a door out and stairs up.
 
 **Randomizer**
+<!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
+<!-- test: randomizer keeps locked settings, and fits the other picks around them -->
+<!-- test: randomizer picks a room shape per floor, kept when the room shape is locked; each floor is built with its own -->
+<!-- test: usability check catches bad bases: too many rooms for the footprint, and a build above the world -->
 - Every pick stays in range.
 - The app finds a usable base within its 15 tries.
 - Locked settings are kept, and the other picks fit around them.
@@ -96,7 +143,14 @@ Run them with `npm test` (needs Node 20 or newer).
 - The usability check rejects bad bases, such as too many rooms for the footprint or a build above the world's height limit.
 
 **Export and files**
+<!-- test: schematic export: sizes, ids and glowing tile entities -->
+<!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->
+<!-- test: block catalogue is well formed -->
+<!-- test: the page loads the current scripts (run npm run stamp after changing one) -->
+<!-- test: CHECKS.md describes every automated test, and lists none that are gone -->
+<!-- test: CHECKS.md describes every check the planner makes in the app, and lists none that are gone -->
 - The schematic has the right sizes, block IDs and tile entities for glowing and shaped blocks.
 - It works in both Schematica and WorldEdit, with ArchitectureCraft shapes saved the way the mod saves them and the right paste offset.
 - The block catalogue is well formed.
 - The page loads the current scripts (catches a forgotten `npm run stamp`).
+- This list itself is complete: every test and every in-app check is described here, and nothing listed here is gone from the code.

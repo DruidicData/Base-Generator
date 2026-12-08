@@ -152,6 +152,7 @@ The slope directions come from ArchitectureCraft's own rotation tables and model
 |---|---|
 | `docs/` | The planner, served by GitHub Pages. It is plain HTML and JavaScript modules, with no build step. |
 | `CHECKS.md` | Every check the planner and the tests make on a base, in plain language |
+| `tests/checks-doc.test.mjs` | Fails if CHECKS.md misses a test or check, or lists one that is gone |
 | `docs/index.html` | Page layout and styling |
 | `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
 | `docs/js/build.js` | Turns a plan into a 3D block model: stairs, atrium, slopes, support pillars; lighting simulation and auto-lighting |
@@ -192,7 +193,7 @@ To run the tests (needs Node 20 or newer):
 npm test
 ```
 
-For an easy-to-read list of everything checked, see [CHECKS.md](CHECKS.md).
+For an easy-to-read list of everything checked, see [CHECKS.md](CHECKS.md). A test keeps it complete: adding, renaming or removing a test, an in-app check or a build warning fails `npm test` until CHECKS.md describes it (the failure prints the hidden marker line to add).
 
 The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. With a basement at several heights, they check that the stairs go all the way down, that the main floor is unchanged apart from the stair opening, and that the basement is lit. With several floors, they check that a flight joins every pair of floors, that outside doors are only on the ground floor, that every floor is lit, and that nowhere indoors can you step off an edge and drop two or more blocks. With a different plan on each floor, they check that no floor overhangs the one below. With an atrium, they check that the well is open from the ground floor to a skylight, that every gallery edge is railed, and that every room stays reachable. With overhangs, they check that no part reaches more than 3 past the ground floor or sits far from a pillar, that pillars reach the ground and keep the set spacing, that a base or capital is either whole and wholly under the floor above or not there at all, that no pillar or base block has air under it, that every capital block meets a full ceiling block (or a matching cut), and that every plinth and capital block sits beside a pillar shaft and slopes only when ArchitectureCraft shapes are on. They check that every upper-floor room is a usable size, and that every ceiling chamfer is solid against its wall and open away from it. They also walk a virtual player from the ground floor (walking, stepping, short drops and ladders) to confirm every room on every floor, and the basement, can be reached. With service floors, they check that each crawl space is closed round its edge, clear to its set height, reachable by its ladder, lit, and that the stairs still join every floor. They also check that the schematic has one tile entity per glowing or shaped block and that the block list is well formed.
 
