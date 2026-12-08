@@ -83,7 +83,22 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
 - Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows. Stairs, railings, slopes, neon trim and support pillars have their own blocks too. Stair blocks are turned to face the right way automatically.
-- Four starting palettes: White lab, Neo lab (dark concrete with green neon), Dark industrial, and Stone and quartz.
+- Thirteen themed block palettes, all from blocks in the pack:
+  - **White lab**: white concrete with teal neon.
+  - **Neo lab**: dark concrete with green neon.
+  - **Dark industrial**: steel machine casings and orange neon.
+  - **Stone and quartz**: stone bricks and quartz.
+  - **Industrial**: sheet metal, GregTech steel casings and hazard stripes.
+  - **Research lab**: Chisel enamelled lab panels and tiles, with quartz lamps.
+  - **Space station**: Tyrian armour plating, dark glass and blue light.
+  - **Steam era**: brick, bronze plated bricks, copper and brass, with wooden floors and glowstone lanterns.
+  - **Cityscape**: brutalist cement, asphalt walkways and yellow street light.
+  - **Warehouse**: sheet metal, hazard-striped columns and concrete floors.
+  - **Utopia**: porcelain, quartz and calcite, with planted walkways and green light.
+  - **Reactor**: tungstensteel and radiation-proof casings, hazard signs and green glow.
+  - **Deep bunker**: deepslate and blackstone lit by soul lanterns.
+
+  With "a colour per room" on, rooms take other dye colours of the theme's accent block: concrete for most themes, terracotta for Steam era and Deep bunker.
 - Each room can have its own accent colour and name.
 - Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
 
