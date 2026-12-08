@@ -350,6 +350,35 @@ test('doorway width sets every doorway into a room or the core', () => {
   }
 });
 
+test('pavilions: separate blocks joined by hallways of the set length, open ground between', () => {
+  for (const [w, l, n] of [[64, 64, 5], [96, 72, 9], [120, 120, 12]]) for (const hall of [2, 8, 15]) {
+    const cfg = { ...base, style: 'pavilion', width: w, length: l, rooms: n, hall };
+    const g = generate(cfg);
+    assert.deepEqual(g.unreachable, [], `${w}x${l} hall ${hall}`);
+    assert.equal(g.courts.length, 0, 'ground between the blocks opens to the outside');
+    const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
+    const halls = g.spaces.filter(s => s.area > 0 && s.name === 'Hallway');
+    assert.ok(rooms.length >= 2, `${rooms.length} blocks`);
+    assert.equal(halls.length, rooms.length - 1, 'a tree of hallways');
+    for (const hw of halls) {
+      // along its run it spans exactly the gap between two blocks' walls
+      const b = hw.box, dx = b.x1 - b.x0 + 1, dz = b.z1 - b.z0 + 1;
+      const t = (x, z) => g.type[x + z * g.W];
+      const ew = t(b.x0 - 2, b.z0) === FLOOR && t(b.x1 + 2, b.z0) === FLOOR;
+      assert.equal(ew ? dx : dz, hall, `hallway ${dx}x${dz}, set to ${hall}`);
+    }
+  }
+  // stacked: every floor reuses the blocks, joined by stairs, lit
+  const cfg = { ...base, style: 'pavilion', width: 96, length: 72, rooms: 9, hall: 8, storeyH: 6 };
+  const lays = [generate(cfg)];
+  for (let k = 1; k < 3; k++) lays.push(generateUpper(cfg, lays[k - 1]));
+  const m = build(lays, cfg, palette, []);
+  assert.ok(!m.warnings.some(w => /could not be joined|ladder/i.test(w)), m.warnings.join(' '));
+  assert.deepEqual(fallHazards(m, lays[0]).slice(0, 5), []);
+  computeLight(m); fixDarkSpots(m, lays[0], palette.light);
+  assert.ok(lightStats(m, lays[0]).min >= 8);
+});
+
 test('generation is repeatable for a seed', () => {
   const a = generate({ ...base, style: 'grid' }), b = generate({ ...base, style: 'grid' });
   assert.deepEqual(Array.from(a.type), Array.from(b.type));

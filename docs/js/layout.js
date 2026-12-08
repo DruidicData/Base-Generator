@@ -333,11 +333,74 @@ function genGrid(W, L, n, o, rand) {
   return p;
 }
 
+
+// Pavilions: separate room blocks on a grid with open ground between them, joined by hallways of a
+// set length (o.hall). The hallways form a tree from the core, so the ground between the blocks always
+// opens to the outside instead of becoming enclosed courtyards.
+function genPavilions(W, L, n, o, rand) {
+  const p = new Plan(W, L);
+  const h = clamp(o.hall | 0 || 6, 1, 40), gap = h + 2, MIN = 5;
+  // columns and rows: close to the footprint's shape, with every block at least MIN across
+  const fits = (c, r) => W - 2 - (c - 1) * gap >= c * MIN && L - 2 - (r - 1) * gap >= r * MIN;
+  let best = null;
+  for (let m = n; m >= 1 && !best; m--) for (let c = 1; c <= m; c++) {
+    const r = Math.ceil(m / c);
+    if (!fits(c, r)) continue;
+    const score = Math.abs(Math.log((c / r) / (W / L))) + (c * r - m) * 0.15;
+    if (!best || score < best.score) best = { c, r, m, score };
+  }
+  if (!best) best = { c: 1, r: 1, m: 1 };
+  const { c, r, m } = best;
+  const cols = splitLen(W - 2 - (c - 1) * gap + (c - 1), c, rand, 0.2);
+  const rows = splitLen(L - 2 - (r - 1) * gap + (r - 1), r, rand, 0.2);
+  const xs = [], zs = [];
+  for (let i = 0, x = 1; i < c; i++) { xs.push([x, x + cols[i] - 1]); x += cols[i] + gap; }
+  for (let j = 0, z = 1; j < r; j++) { zs.push([z, z + rows[j] - 1]); z += rows[j] + gap; }
+  // use the m cells nearest the middle (a compact, connected cluster)
+  const cells = [];
+  for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) cells.push({ i, j, d: Math.hypot((i - (c - 1) / 2) / c, (j - (r - 1) / 2) / r) + rand() * 1e-3 });
+  cells.sort((a, b) => a.d - b.d);
+  const used = cells.slice(0, m);
+  const at = new Map(used.map(u => [`${u.i},${u.j}`, u]));
+  used.forEach((u, k) => {
+    const rect = R(xs[u.i][0], zs[u.j][0], xs[u.i][1], zs[u.j][1]);
+    const hub = k === 0 && m >= 4 && o.center !== 'none';
+    u.s = p.add(hub ? 'hub' : 'room', hub ? 'Core' : `${compass((rect.x0 + rect.x1) / 2, (rect.z0 + rect.z1) / 2, W, L)} Pavilion`, [rect]);
+  });
+  // a random spanning tree of hallways, grown outwards from the middle block
+  const seen = new Set([`${used[0].i},${used[0].j}`]);
+  const front = [used[0]];
+  while (front.length) {
+    const u = front.splice(Math.floor(rand() * Math.min(front.length, 2)), 1)[0];
+    const nbs = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([di, dj]) => at.get(`${u.i + di},${u.j + dj}`)).filter(v => v && !seen.has(`${v.i},${v.j}`));
+    for (let k = nbs.length - 1; k > 0; k--) { const q = Math.floor(rand() * (k + 1)); [nbs[k], nbs[q]] = [nbs[q], nbs[k]]; }
+    for (const v of nbs) {
+      seen.add(`${v.i},${v.j}`);
+      front.push(v);
+      const [a, b] = u.i < v.i || u.j < v.j ? [u, v] : [v, u];
+      let rect;
+      if (a.j === b.j) {             // side by side: the hallway runs east-west
+        const [z0, z1] = zs[a.j], w = Math.min(o.corridor, z1 - z0 + 1), zc = Math.floor((z0 + z1 - w + 1) / 2);
+        rect = R(xs[a.i][1] + 2, zc, xs[b.i][0] - 2, zc + w - 1);
+      } else {
+        const [x0, x1] = xs[a.i], w = Math.min(o.corridor, x1 - x0 + 1), xc = Math.floor((x0 + x1 - w + 1) / 2);
+        rect = R(xc, zs[a.j][1] + 2, xc + w - 1, zs[b.j][0] - 2);
+      }
+      const hall = p.add('corridor', 'Hallway', [rect]);
+      p.link(a.s, hall, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
+      p.link(hall, b.s, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
+    }
+  }
+  p.entranceSides = o.entrances;
+  return p;
+}
+
 export const STYLES = {
   cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross },
   ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing },
   spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine },
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid },
+  pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
 };
 
 // ---------------------------------------------------------------- rasterize
@@ -347,7 +410,7 @@ export const STYLES = {
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
@@ -509,7 +572,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
     s.area = area;
   }
   if (mask) { clipCleanup(); grow(); clipCleanup(); mergeSmall(); }
-  if (atrium) paintAtrium();
+  if (atrium) {
+    const g = paintAtrium();
+    grow(s => s === g, i => atrium.base[i]);      // the gallery takes the rest of the floor around the well
+    mergeSmall();                                  // scraps of the room the well was cut from join it
+  }
   // walls: any non-floor cell touching floor (8-neighbourhood)
   for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const i = at(x, z);
@@ -658,19 +725,19 @@ function rasterize(plan, o, mask = null, atrium = null) {
 
   // after clipping: rooms (not corridors) grow into the floor the mask leaves free, one ring of cells at a
   // time, as long as the cell touches no other space (so a wall still stands between two spaces)
-  function grow() {
+  function grow(may = s => plan.spaces[s].kind !== 'corridor', free = i => mask[i]) {
     for (let pass = 0; pass < 80; pass++) {
       const cand = [];
       for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
         const i = at(x, z);
-        if (type[i] !== OUT || !mask[i]) continue;
+        if (type[i] !== OUT || !free(i)) continue;
         const s = soleNeighbour(x, z);
-        if (s >= 0 && plan.spaces[s].kind !== 'corridor') cand.push(i);
+        if (s >= 0 && may(s)) cand.push(i);
       }
       let n = 0;
       for (const i of cand) {
         const s = soleNeighbour(i % W, (i / W) | 0);      // check again: cells grown this pass count
-        if (s < 0 || plan.spaces[s].kind === 'corridor') continue;
+        if (s < 0 || !may(s)) continue;
         type[i] = FLOOR; sid[i] = s; plan.spaces[s].area++; n++;
       }
       if (!n) return;
@@ -735,6 +802,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       if (atrium.void[i]) { type[i] = VOID; sid[i] = -1; continue; }
       if (dist[i] >= 1 && dist[i] <= ring && base[i]) { type[i] = FLOOR; sid[i] = g.id; g.area++; }
     }
+    return g.id;
   }
 
   // after clipping, corridors may be cut: join the largest connected part to each other part through

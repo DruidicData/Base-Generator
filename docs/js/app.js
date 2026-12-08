@@ -78,7 +78,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
+  hall: 8, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
@@ -113,7 +113,7 @@ function adopt(obj) {
 }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope'];
 const HINTS = {
@@ -121,13 +121,16 @@ const HINTS = {
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
   spine: 'One long corridor down the middle with rooms on both sides and a main hall across the centre.',
   grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
+  pavilion: 'Separate room blocks with open ground between them, joined by hallways. The core sits in the middle; Shuffle changes which blocks the hallways join. Longer hallways leave fewer, smaller blocks in the same footprint.',
 };
 
 // ---------------------------------------------------------------- per-floor plans
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
 function floorPlan(k) {
   const fp = S.floorPlans[k - 1];
-  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: Math.max(3, S.rooms - 2 * k), seed: (S.seed | 0) + 1000 * k, ...(fp || {}) };
+  // pavilions: upper floors use the same blocks and hallways by default, so each block rises as a tower
+  const pav = S.style === 'pavilion';
+  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}) };
 }
 const styleName = k => k[0].toUpperCase() + k.slice(1);
 function renderFloorPlans() {
@@ -135,7 +138,7 @@ function renderFloorPlans() {
   box.textContent = '';
   for (let k = 1; k < S.floors; k++) {
     const fp = floorPlan(k);
-    const set = patch => { S.floorPlans[k - 1] = { ...floorPlan(k), ...patch }; renderFloorPlans(); changed(); };
+    const set = patch => { S.floorPlans[k - 1] = { ...floorPlan(k), ...patch }; syncControls(); changed(); };
     const card = document.createElement('div');
     card.className = 'fp';
     const head = document.createElement('div');
@@ -182,6 +185,7 @@ function syncControls() {
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
+  $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('atriumHint').hidden = S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;

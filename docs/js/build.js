@@ -601,7 +601,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
   if (li < 0) { li = model.pal.length; model.pal.push({ ...lightRef, glow: false }); model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts); }
   const lv = lightRef.light || 15;
   const fixed = model.pal.map(p => !!(p && p.fixed));
-  const levels = walkLevels(model, lay, false);
+  const levels = walkLevels(model, lay, true);       // doorways too: an outside doorway can be dark
   const WL = W * L;
   let added = 0;
   for (let pass = 0; pass < maxAdd; pass++) {
