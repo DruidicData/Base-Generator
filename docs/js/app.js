@@ -167,7 +167,7 @@ const DEFAULT = () => ({
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
-  atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
+  atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
   origin: [0, 64, 0],
 });
@@ -199,7 +199,7 @@ function adopt(obj) {
 }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges'];
 const HINTS = {
@@ -282,6 +282,7 @@ function syncControls() {
   $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   $('upperF').hidden = S.floors < 2;
+  $('pillarSpacingF').hidden = S.floors < 2 || !S.overhang;
   $('serviceC').hidden = S.floors < 2;
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;

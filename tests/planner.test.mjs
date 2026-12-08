@@ -873,3 +873,42 @@ test('support pillars get a plinth, a capital and sloped flares, in the pillar c
     if (shapes) assert.ok(sloped > 0, 'tall pillars flare with slopes');
   }
 });
+
+test('pillars keep the set spacing, and a base or capital is whole and wholly under the floor above, or absent', () => {
+  const counts = [];
+  for (const [style, gap] of [['cross', 5], ['cross', 8], ['cross', 12], ['ring', 8], ['spine', 6]]) {
+    const cfg = { ...base, style, seed: 7, floors: 3, storeyH: 7, atrium: 1, overhang: 4, pillarSpacing: gap };
+    const lays = [padLay(generate(cfg), 4)];
+    for (let k = 1; k < 3; k++)
+      lays.push(generateUpper({ ...cfg, style: 'grid', rooms: Math.max(3, 9 - 2 * k), seed: 7 + 1000 * k }, lays[k - 1], 12, { ground: lays[0], overhang: 4 }));
+    const m = build(lays, cfg, palette, []);
+    const { W, L } = m, built = t => t === FLOOR || t === 2 || t === 3;
+    const at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? null : m.pal[m.vox[x + W * (z + L * y)]];
+    const isCap = p => !!p && p.id === palette.supportCap.id && p.meta === palette.supportCap.meta;
+    let dressed = 0;
+    for (let k = 1; k < 3; k++) {
+      const st = m.storeys[k], top = st.y - 1, shafts = [];
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++)
+        if (isSup(at(x, top, z)) && !isSup(at(x, top + 1, z)) && !built(lays[k - 1].type[x + z * W])) shafts.push([x, z]);   // this floor's own pillars
+      // spacing between the pillars of one floor
+      for (let i = 0; i < shafts.length; i++) for (let j = i + 1; j < shafts.length; j++) {
+        const d = Math.max(Math.abs(shafts[i][0] - shafts[j][0]), Math.abs(shafts[i][1] - shafts[j][1]));
+        assert.ok(d >= gap, `${style}: pillars at ${shafts[i]} and ${shafts[j]} are ${d} apart, under the spacing ${gap}`);
+      }
+      for (const [x, z] of shafts) {
+        if (at(x, top, z).shape != null) continue;   // cut corner pillars keep their half capital
+        const ring = [];
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) ring.push([x + dx, z + dz]);
+        const caps = ring.filter(([rx, rz]) => isCap(at(rx, top, rz))).length;
+        if (!caps) continue;
+        assert.equal(caps, 8, `${style}: capital at ${x},${z} is whole`);
+        for (const [rx, rz] of ring) assert.ok(built(lays[k].type[rx + rz * W]), `${style}: capital at ${x},${z} is wholly under floor ${k + 1}`);
+        dressed++;
+      }
+    }
+    if (style === 'cross') counts.push(m.supports);
+    assert.ok(m.supports > 0, `${style}: some pillars`);
+    if (gap >= 8) assert.ok(dressed > 0, `${style}: some pillars are dressed`);
+  }
+  assert.ok(counts[0] > counts[1] && counts[1] > counts[2], `wider spacing means fewer pillars (${counts})`);
+});

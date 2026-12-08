@@ -48,7 +48,7 @@ export function randomSettings(rand, presets, fixed = {}) {
     seed: int(1, 99999),
     floors, storeyH: int(5, 8), service: floors > 1 && chance(0.25), serviceH: int(2, 3), floorPlans,
     atrium: floors > 1 && chance(0.6) ? int(2, floors) : 1,
-    overhang: floors > 1 && chance(0.3) ? int(1, 3) : 0,
+    overhang: floors > 1 && chance(0.3) ? int(1, 3) : 0, pillarSpacing: int(6, 12),
     roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick(['aisle', 'border', 'plain']), corridorEdges: pick(['light', 'accent', 'none']),
