@@ -34,14 +34,19 @@ export function randomSettings(rand, presets, fixed = {}) {
   const corrH = v('corrH', () => int(5, roomH));
   const centers = style === 'ring' ? ['hub', 'courtyard'] : style === 'spine' ? ['hub', 'none'] : ['hub'];
   const dirs = ['N', 'S', 'E', 'W'].filter(() => chance(0.7));
+  const SHAPES = ['rect', 'rect', 'rect', 'round', 'mixed', 'mixed', 'hub'];
+  const roomShape = v('roomShape', () => pick(SHAPES));
+  // each floor above the ground: about half follow the ground floor's room shape, the rest get their
+  // own (not when the room shape is locked: then every floor keeps it)
+  const floorPlans = Array.from({ length: floors - 1 }, () => !has('roomShape') && chance(0.5) ? { roomShape: pick(SHAPES) } : {});
   const out = {
     style, width, length, rooms, corridor, door,
-    roomShape: pick(['rect', 'rect', 'rect', 'round', 'mixed', 'mixed', 'hub']), roundRoof: chance(0.7) ? 'dome' : 'flat',
+    roomShape, roundRoof: chance(0.7) ? 'dome' : 'flat',
     hall: int(4, 14), skybridge: chance(0.85), floatBridges: style === 'pavilion' && floors > 1 && chance(0.4),
     center: pick(centers),
     entrances: dirs.length >= 2 ? dirs : ['N', 'S'],
     seed: int(1, 99999),
-    floors, storeyH: int(5, 8), service: floors > 1 && chance(0.25), serviceH: int(2, 3), floorPlans: [],
+    floors, storeyH: int(5, 8), service: floors > 1 && chance(0.25), serviceH: int(2, 3), floorPlans,
     atrium: floors > 1 && chance(0.6) ? int(2, floors) : 1,
     overhang: floors > 1 && chance(0.3) ? int(1, 3) : 0,
     roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),

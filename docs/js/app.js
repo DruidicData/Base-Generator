@@ -219,7 +219,8 @@ function renderFloorPlans() {
   box.textContent = '';
   for (let k = 1; k < S.floors; k++) {
     const fp = floorPlan(k);
-    const set = patch => { S.floorPlans[k - 1] = { ...floorPlan(k), ...patch }; syncControls(); changed(); };
+    // keep a floor's room shape only if it set its own: otherwise it goes on following the ground floor
+    const set = patch => { const p = { ...floorPlan(k), ...patch }; if (!(S.floorPlans[k - 1] || {}).roomShape) delete p.roomShape; S.floorPlans[k - 1] = p; syncControls(); changed(); };
     const card = document.createElement('div');
     card.className = 'fp';
     const head = document.createElement('div');
@@ -246,10 +247,19 @@ function renderFloorPlans() {
       const shuffle = document.createElement('button');
       shuffle.className = 'chip'; shuffle.type = 'button'; shuffle.textContent = 'Shuffle';
       shuffle.addEventListener('click', () => set({ seed: 1 + Math.floor(Math.random() * 99999) }));
+      // room shape: as the ground floor (nothing stored) or one of its own
+      const sh = document.createElement('select');
+      sh.add(new Option('As floor 1', ''));
+      for (const o of $('roomShape').options) sh.add(new Option(o.text, o.value));
+      sh.value = (S.floorPlans[k - 1] || {}).roomShape || '';
+      sh.setAttribute('aria-label', `Room shape for floor ${k + 1}`);
+      sh.addEventListener('change', () => { const p = { ...(S.floorPlans[k - 1] || floorPlan(k)) }; if (sh.value) p.roomShape = sh.value; else delete p.roomShape; S.floorPlans[k - 1] = p; syncControls(); changed(); });
+      sh.style.width = '120px';
       const sr = row('Layout', st); sr.style.gridTemplateColumns = 'minmax(0,1fr) auto';
+      const shr = row('Room shape', sh); shr.style.gridTemplateColumns = 'minmax(0,1fr) auto';
       const rr = row('Rooms', rooms);
       const vr = row('Variation', shuffle); vr.style.gridTemplateColumns = 'minmax(0,1fr) auto';
-      card.append(sr, rr, vr);
+      card.append(sr, shr, rr, vr);
     }
     box.append(card);
   }
@@ -276,7 +286,8 @@ function syncControls() {
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
-  $('roundRoofF').hidden = $('roundHint').hidden = S.roomShape === 'rect';
+  const anyRound = S.roomShape !== 'rect' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
+  $('roundRoofF').hidden = $('roundHint').hidden = !anyRound;
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
   renderRoles();

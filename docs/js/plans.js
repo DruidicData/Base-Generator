@@ -3,12 +3,13 @@
 // app and the tests, so both build bases the same way.
 import { generate, generateUpper, padLay, atriumVoid } from './layout.js';
 
-// floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below
+// floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
+// roomShape: that floor's room shape; left out, it follows the ground floor's
 export function floorPlan(S, k) {
   const fp = (S.floorPlans || [])[k - 1];
   // pavilions: upper floors use the same blocks and hallways by default, so each block rises as a tower
   const pav = S.style === 'pavilion';
-  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}) };
+  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
 }
 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
@@ -26,7 +27,7 @@ export function floorLays(S, bump = []) {
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
-    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
+    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
     l.floor = k;
     lays.push(l);

@@ -574,6 +574,27 @@ test('randomizer: every pick stays in range, and the app finds a usable base wit
   assert.ok(passed / total > 0.25, `most random settings should pass (${passed} of ${total})`);
 });
 
+test('randomizer picks a room shape per floor, kept when the room shape is locked; each floor is built with its own', () => {
+  const rand = seeded(4242);
+  let own = 0, differs = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(rand, ['White lab'], { floors: 3, floorPlans: undefined });
+    assert.equal(r.floorPlans.length, 2);
+    for (const fp of r.floorPlans) if (fp.roomShape) { own++; if (fp.roomShape !== r.roomShape) differs++; }
+    const locked = randomSettings(rand, ['White lab'], { floors: 3, roomShape: 'round' });
+    assert.ok(locked.floorPlans.every(fp => !fp.roomShape), 'a locked room shape holds on every floor');
+  }
+  assert.ok(own > 150 && differs > 80, `floors get their own room shape (${own}, ${differs} unlike the ground floor)`);
+  // ground floor rectangular, floor 2 circular, floor 3 following the ground floor; and the other way round
+  const roundOn = l => l.spaces.filter(s => s.area > 0 && s.round).length;
+  const S = { ...base, style: 'grid', floors: 3, storeyH: 6, roomShape: 'rect', floorPlans: [{ roomShape: 'round' }, {}] };
+  const a = floorLays(S).lays;
+  assert.equal(roundOn(a[0]), 0); assert.ok(roundOn(a[1]) > 0, 'floor 2 circular'); assert.equal(roundOn(a[2]), 0, 'floor 3 follows the ground floor');
+  // (a floor over circular rooms has no whole rectangles left to round, so this stack stops at two floors)
+  const b = floorLays({ ...S, floors: 2, roomShape: 'round', floorPlans: [{ roomShape: 'rect' }] }).lays;
+  assert.ok(roundOn(b[0]) > 0); assert.equal(roundOn(b[1]), 0, 'floor 2 rectangular');
+});
+
 test('usability check catches bad bases: too many rooms for the footprint, and a build above the world', () => {
   // shrink one room to a 3-wide strip: too small to use
   const { lays, m } = candidate({ ...base, style: 'grid', floors: 1, origin: [0, 64, 0] });
