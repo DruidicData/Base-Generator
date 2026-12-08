@@ -78,7 +78,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  hall: 8, skybridge: true, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
+  hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, floorPlans: [],
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
   atrium: 2, overhang: 0, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
@@ -115,7 +115,7 @@ function adopt(obj) {
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'storeyH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge'];
+const CHKS = ['basement', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -185,6 +185,7 @@ function syncControls() {
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
+  $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
   $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = !S.basement;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('atriumHint').hidden = S.floors < 2;
@@ -278,11 +279,15 @@ function makeFloors(bump) {
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
   const pad = S.floors > 1 ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
   let well = null;
+  const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
+  const withHalls = float ? padLay(generate({ ...S }), pad) : null;
   for (let k = 0; k < S.floors; k++) {
     const fp = k ? floorPlan(k) : null;
     if (k && !fp.own) { lays.push(lays[k - 1]); accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); continue; }
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
-    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, lays[k - 1], 12, opt) : padLay(generate({ ...S }), pad);
+    // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
+    const below = k === 1 && float ? withHalls : lays[k - 1];
+    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
     l.floor = k;
     for (const s of l.spaces) { s.origName = s.name; const n = S.roomNames[rk(k, s.name)]; if (n) s.name = n; }

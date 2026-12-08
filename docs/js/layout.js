@@ -386,12 +386,15 @@ function genPavilions(W, L, n, o, rand) {
         const [x0, x1] = xs[a.i], w = Math.min(o.corridor, x1 - x0 + 1), xc = Math.floor((x0 + x1 - w + 1) / 2);
         rect = R(xc, zs[a.j][1] + 2, xc + w - 1, zs[b.j][0] - 2);
       }
+      if (o.noHalls) continue;      // floating bridges: the ground floor has none
       const hall = p.add('corridor', 'Hallway', [rect], { bridge: true });
       p.link(a.s, hall, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
       p.link(hall, b.s, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
     }
   }
   p.entranceSides = o.entrances;
+  // with no hallways every block is its own building, with its own way in
+  if (o.noHalls) { p.doorEach = true; p.noHalls = true; }
   return p;
 }
 
@@ -410,7 +413,7 @@ export const STYLES = {
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
@@ -693,6 +696,27 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
     entrances.push({ side, cells, space: c0.s.id });
   }
+  // blocks standing on their own: a doorway to the outside in each one still without, on the side
+  // nearest the edge of the footprint (centred on that wall)
+  if (plan.doorEach) for (const s of plan.spaces) {
+    if (!s.area || s.kind === 'corridor' || entrances.some(e => e.space === s.id)) continue;
+    const b = s.rects[0];
+    const sides = [['N', b.z0], ['S', L - 1 - b.z1], ['W', b.x0], ['E', W - 1 - b.x1]].sort((p, q) => p[1] - q[1]);
+    for (const [side] of sides) {
+      const ns = side === 'N' || side === 'S';
+      const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
+      const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
+      const w = Math.min(dw(o, o.corridor), hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
+      const cells = [];
+      for (let t = t0; t < t0 + w; t++) cells.push(ns ? [t, line] : [line, t]);
+      const outward = ([x, z]) => ns ? [x, z + (side === 'N' ? -1 : 1)] : [x + (side === 'W' ? -1 : 1), z];
+      const ok = cells.every(c => { const [ox, oz] = outward(c); return inb(...c) && type[at(...c)] === WALL && (!inb(ox, oz) || type[at(ox, oz)] === OUT); });
+      if (!ok) continue;
+      for (const c of cells) type[at(...c)] = DOOR;
+      entrances.push({ side, cells, space: s.id });
+      break;
+    }
+  }
   // reachability from the hub (or the first space)
   const live = plan.spaces.filter(s => s.area > 0);
   const start = live.find(s => s.kind === 'hub') || live.slice().sort((a, b) => b.area - a.area)[0];
@@ -710,7 +734,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
       }
     }
   }
-  const unreachable = plan.spaces.filter(s => !reach.has(s.id) && s.area > 0).map(s => s.name);
+  const outside = new Set(plan.doorEach ? entrances.map(e => e.space) : []);
+  const unreachable = plan.spaces.filter(s => !reach.has(s.id) && !outside.has(s.id) && s.area > 0).map(s => s.name);
   // bounding boxes and display data
   for (const s of plan.spaces) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1;
@@ -720,7 +745,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     s.box = x1 >= 0 ? { x0, z0, x1, z1 } : null;
   }
   dedupeNames(plan.spaces);
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings };
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls };
 
 
   // after clipping: rooms (not corridors) grow into the floor the mask leaves free, one ring of cells at a

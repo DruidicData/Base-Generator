@@ -140,6 +140,16 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   for (let k = 0; k < N - 1; k++) {
     curAcc = accs[k];
+    if (k === 0 && lay.noHalls) {
+      // floating bridges: the blocks only meet upstairs, so every block gets its own stairs up
+      for (const sp of spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor')) {
+        if (plans[1].T((sp.box.x0 + sp.box.x1) >> 1, (sp.box.z0 + sp.box.z1) >> 1) === OUT) continue;
+        if (flight(storeys[0].y, lowH + 1, plans[0], plans[1], s2 => role('wall', s2.id), null, sp.id)) continue;
+        if (ladder(storeys[0].y, lowH + 1, plans[0], plans[1], null, sp.id)) { ladders.push(0); warnings.push(`${sp.name} had no space for stairs, so a ladder leads up from it.`); }
+        else warnings.push(`${sp.name} has no way up to floor 2.`);
+      }
+      continue;
+    }
     if (flight(storeys[k].y, lowH + 1, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
     if (ladder(storeys[k].y, lowH + 1, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
     else warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`);
@@ -342,6 +352,12 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
   }
 
+  function nearBridge(P, i) {
+    const x = i % W, z = (i / W) | 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.spaces[P.SID(x + dx, z + dz)]?.bridge) return true;
+    return false;
+  }
+
   // ------------------------------------------------ support pillars
   // Where an upper floor overhangs the floor below, pillars carry it down to the ground: under its
   // outer corners, every few blocks along its outer walls, and in a grid under any wider overhang, so
@@ -360,7 +376,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       };
       for (let i = 0; i < W * L; i++) {
         if (!isB(P.type[i])) continue;
-        if (isB(lo.type[i]) || lo.type[i] === VOID) stamp(i); else unsup[i] = 1;
+        if (isB(lo.type[i]) || lo.type[i] === VOID) stamp(i);
+        else if (!P.spaces[P.sid[i]]?.bridge && !nearBridge(P, i)) unsup[i] = 1;   // floating bridges stand on nothing
       }
       // candidates, best first: outer wall corners, walls on the light grid, other walls, then floor
       const cand = [[], [], [], []];
@@ -427,13 +444,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   // next to an atrium well (its railing stands there)
   function byVoid(P, x, z) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; }
 
-  function flight(yL, n, P, Up, fill, sub) {
+  function flight(yL, n, P, Up, fill, sub, only = null) {
     const yU = yL + n;
     const { T, SID, spaces } = P;
     const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
     const occL = take(yL), occU = take(yU);
     const rail = ref(palette.rail || palette.glass);
-    const order = spaces.filter(s => s.box && s.kind !== 'corridor')
+    const order = spaces.filter(s => s.box && s.kind !== 'corridor' && (only == null || s.id === only))
       .sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
     for (const sp of order) {
       const b = sp.box;
@@ -519,11 +536,11 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // Last resort when no flight fits: a ladder against a wall, through a one-block opening with a
   // railing on its other sides upstairs. Needs open floor on both floors and a wall below to climb.
-  function ladder(yL, n, P, Up, sub) {
+  function ladder(yL, n, P, Up, sub, only = null) {
     const yU = yL + n;
     const occL = used.get(yL) || new Uint8Array(W * L), occU = used.get(yU) || new Uint8Array(W * L);
     const dirs = [[0, 1, 2], [0, -1, 3], [1, 0, 4], [-1, 0, 5]];   // wall at (dx, dz) -> ladder meta
-    const floorBoth = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)] && (!sub || sub[at(x, z)]);
+    const floorBoth = (x, z) => inb(x, z) && (only == null || P.SID(x, z) === only) && P.T(x, z) === FLOOR && Up.T(x, z) === FLOOR && !occL[at(x, z)] && !occU[at(x, z)] && (!sub || sub[at(x, z)]);
     for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
       if (!floorBoth(x, z)) continue;
       for (const [dx, dz, meta] of dirs) {

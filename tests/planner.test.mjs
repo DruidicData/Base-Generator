@@ -399,6 +399,41 @@ test('pavilions: separate blocks joined by hallways of the set length, open grou
   assert.ok(lightStats(m, lays[0]).min >= 8);
 });
 
+for (const [w, l, n] of [[96, 72, 6], [110, 90, 9]]) test(`pavilions ${w}x${l}: upper-floor bridges float, every block has a door out and stairs up`, () => {
+  const cfg = { ...base, style: 'pavilion', width: w, length: l, rooms: n, hall: 10, storeyH: 6 };
+  const ground = generate({ ...cfg, noHalls: true }), full = generate(cfg);
+  const lays = [ground, generateUpper(cfg, full), null];
+  lays[2] = generateUpper(cfg, lays[1]);
+  const m = build(lays, cfg, palette, []);
+  assert.deepEqual(m.warnings, []);
+  const blocks = ground.spaces.filter(s => s.area && s.kind !== 'corridor');
+  assert.ok(!ground.spaces.some(s => s.area && s.bridge), 'no hallways on the ground floor');
+  assert.deepEqual(ground.unreachable, []);
+  for (const b of blocks) assert.ok(ground.entrances.some(e => e.space === b.id), `${b.name} has a door out`);
+  // a flight from each block (two steps per layer each), one more for floor 2 to 3
+  const st = m.pal.findIndex(p => p && /stairs/.test(p.id));
+  const count = y => { let c = 0; for (let i = y * m.W * m.L; i < (y + 1) * m.W * m.L; i++) c += m.vox[i] === st; return c; };
+  for (let y = 1; y <= 7; y++) assert.equal(count(y), 2 * blocks.length, `stairs on layer ${y}`);
+  // nothing under a floating bridge
+  const bridges = lays[1].spaces.filter(s => s.area && s.bridge);
+  assert.equal(bridges.length, blocks.length - 1);
+  for (const b of bridges) for (let z = b.box.z0; z <= b.box.z1; z++) for (let x = b.box.x0; x <= b.box.x1; x++)
+    for (let y = 0; y < m.storeys[1].y; y++) assert.equal(m.vox[x + m.W * (z + m.L * y)], 0, `under the bridge at ${x},${y},${z}`);
+  // every room on every floor can be walked to from one block
+  const can = walk(m, ground);
+  m.storeys.forEach((sto, k) => {
+    for (const sp of sto.lay.spaces) {
+      if (!sp.area) continue;
+      let ok = false;
+      for (let i = 0; i < m.W * m.L && !ok; i++) if (sto.lay.sid[i] === sp.id && sto.lay.type[i] === FLOOR && can(i % m.W, sto.y + 1, (i / m.W) | 0)) ok = true;
+      assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+    }
+  });
+  assert.deepEqual(fallHazards(m, ground).slice(0, 5), []);
+  computeLight(m); fixDarkSpots(m, ground, palette.light);
+  assert.ok(lightStats(m, ground).min >= 8);
+});
+
 test('generation is repeatable for a seed', () => {
   const a = generate({ ...base, style: 'grid' }), b = generate({ ...base, style: 'grid' });
   assert.deepEqual(Array.from(a.type), Array.from(b.type));
@@ -417,6 +452,12 @@ test('schematic export: sizes, ids and glowing tile entities', () => {
   assert.equal(s.split('gcewing.shape').length - 1, nAC, 'one tile entity per glowing or shaped block');
   const cmds = setblockCommands(m, 0, 64, 0);
   assert.ok(cmds.length > 0 && cmds.every(c => /^setblock -?\d+ \d+ -?\d+ \S+ \d+ replace/.test(c)));
+});
+
+test('the page loads the current scripts (run npm run stamp after changing one)', async () => {
+  const { stamped } = await import('../tools/stamp.mjs');
+  const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.equal(stamped(html), html, 'docs/index.html has old script stamps');
 });
 
 test('block catalogue is well formed', () => {
