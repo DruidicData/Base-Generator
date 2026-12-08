@@ -1,4 +1,4 @@
-// Turns a 2D layout into a 3D block model using palette roles. Port and generalisation of generator/build.py.
+// Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT } from './layout.js';
 
 export const ROLES = [

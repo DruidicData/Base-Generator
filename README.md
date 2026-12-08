@@ -1,73 +1,104 @@
-# Base Generator
+# GTNH Base Planner
 
-A generator for an 88 × 88 futuristic lab base for **GregTech New Horizons 2.9.2**, built from code into a Schematica `.schematic`. It's laid out for a lush glow-berry cave at seed `-674259541823572031` (world type RWG2 Continents).
+A browser tool for designing bases in **GregTech New Horizons 2.9.2** and exporting them as Schematica schematics. You choose the size, number of rooms and layout style. It generates connected rooms and corridors, lets you choose every block from the pack, checks the lighting, and gives you a `.schematic` to load in game.
 
-**Build sheet:** https://druidicdata.github.io/Base-Generator/ shows a layer-by-layer plan with world coordinates, renders, materials, site prep and light levels.
-**Base planner:** https://druidicdata.github.io/Base-Generator/planner/ designs your own base in the browser and exports a schematic (see below).
-**Schematic:** [`schematics/lush_cave_lab_base.schematic`](schematics/lush_cave_lab_base.schematic). Load it in Schematica and set the origin to **X −1238, Y 62, Z −974**.
+**Open it:** https://druidicdata.github.io/Base-Generator/
 
-![Exterior render](docs/exterior.png)
+It runs entirely in the browser, with no server, account or install.
 
-## The design
+## What it does
 
-- Your cross floorplan at 1:1, made symmetric on all four sides: a 14×14 Core, four 14×30 halls and wings, four 13×13 corner labs, and plus-shaped atriums with glass roofs over open water.
-- 14-block clear ceilings, 17 layers in all (Y 62–78), with an entrance at each of the four arm tips.
-- Mostly Et Futurum concrete (white, gray, black), with a different accent colour per room (Core and links cyan; North blue, South red, West lime, East orange; NW purple, NE magenta, SE yellow, SW green; set in `ROOM_ACCENT` in `generator/build.py`), with Chisel laboratory tiles, Extra Utilities Thickened Glass and Et Futurum tinted glass.
-- Lighting: pale Chisel Froglights (full cubes, light 15) in a 5-block floor grid, the ceiling and the link corridors. The wall bars are neonite in each room's colour, cut into a Square on the Architect's Sawbench and made to glow with the Architect's Glowbrush. That makes them `ArchitectureCraft:shapeSE` blocks with light 15, and their shape and colour are stored as tile entities in the schematic. In a test build every floor cell measured light 9 or more and the roof top 8 or more. The middle of wide rooms 6 to 9 blocks up is still dim, so light the tops of tall machines.
+**Layout**
+- Four styles:
+  - **Cross:** a central hub with four arms and corner rooms.
+  - **Ring:** a core inside a ring corridor, with rooms around the outside.
+  - **Spine:** rooms off a main corridor.
+  - **Grid:** a block of rooms on crossing corridors.
+- Settings: footprint (width × length), room count, a core room or open courtyard at the centre, corridor and doorway widths, which sides get entrances, and a seed. Shuffle the seed for a new variation. The same seed always gives the same plan.
+- Rooms are sized symmetrically and doors go where rooms share a wall. Leftover gaps become courtyards, either glass-roofed or open. The generator checks that every room can be reached and warns you if one can't.
 
-## Base planner
+**Shape and detail**
+- Room, hub and corridor ceiling heights, plus doorway height.
+- Floor style: an aisle pattern, a border or plain.
+- Optional parts: windows, pillars, accent bands, roof parapet, lights in courtyard roofs.
 
-`docs/planner/` is a static page, so it needs no build step. In it you can:
+**Blocks**
+- About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
+- Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows.
+- Three starting palettes: White lab, Dark industrial, and Stone and quartz.
+- Each room can have its own accent colour and name.
+- Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
 
-- Choose a layout style (cross, ring, spine or grid), the overall footprint, the number of rooms, corridor and door widths, entrances and a seed. It then generates connected rooms and paths, with glass-roofed courtyards in any gaps.
-- Set ceiling, corridor and doorway heights, the floor style, windows, pillars and light spacing. Auto-lighting adds floor lights until no floor block is at light 7 or less.
-- Pick each role's block (walls, floor, accents, glass, lights, wall bars…) from about 6,300 GTNH 2.9.2 blocks, by search or group. You can also override the accent and name of each room.
-- View it layer by layer with world coordinates, or in 3D with rotation and a cutaway. The page also shows light by height and a materials list.
-- Export a `.schematic` (glowing blocks become ArchitectureCraft Square (Glow) tile entities), `/setblock` commands, a materials CSV, project files and a share link.
+**Lighting**
+- Light is simulated block by block, just as Minecraft spreads it.
+- The layer view marks any floor block at light 7 or less, where mobs can spawn.
+- Auto-lighting keeps adding floor lights at the darkest spots until none are left.
+- A chart shows how well lit the air is at each height above the floor.
 
-The block list `docs/planner/blocks.json` is built from the pack's mod jars. The script stores only names and average texture colours, never the textures themselves:
+**Views and export**
+- **Layers:** a top-down view of one layer at a time. Hover over a block to see its world coordinates.
+- **3D:** an isometric view you can rotate and cut away by height.
+- **Materials:** block counts and stack counts.
+- Downloads:
+  - `.schematic` (Schematica Alpha format)
+  - `/setblock` commands for a server console
+  - a materials CSV
+  - project files you can save and reopen
+- **Share link:** a link that holds the whole plan.
+- Your current plan is also saved in the browser between visits.
+
+### Placing a schematic
+
+1. Put the downloaded `.schematic` in the `schematics` folder of your GTNH instance.
+2. Load it with Schematica.
+3. Move it to your site. Under **Placement**, set the planner to the same corner coordinates. The layer view then shows real world coordinates, and the setblock commands go to the right place.
+
+Glowing blocks are saved as ArchitectureCraft `shapeSE` blocks, and each one stores its material. In survival, Schematica's printer picks items without checking that stored material, so a glowing block may come out the wrong colour. Place those by hand, or print in creative.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `docs/` | The planner, served by GitHub Pages. It is plain HTML and JavaScript modules, with no build step. |
+| `docs/index.html` | Page layout and styling |
+| `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
+| `docs/js/build.js` | Turns a plan into a 3D block model; lighting simulation and auto-lighting |
+| `docs/js/render.js` | Layer and 3D drawing |
+| `docs/js/schematic.js` | NBT writer, `.schematic` and setblock export |
+| `docs/js/app.js` | Controls, block picker, palettes, saving and sharing |
+| `docs/blocks.json` | Block list for the picker. It is generated, so don't edit it by hand. |
+| `tools/build_catalog.py` | Builds `docs/blocks.json` from the pack's mod jars |
+| `data/gtnh-2.9.2-blocks.txt` | Every block id registered on a GTNH 2.9.2 server |
+| `tests/` | Tests for the generator, lighting and export |
+
+## Development
+
+To run the planner locally (JavaScript modules don't load from `file://`):
 
 ```bash
-python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-client.jar
+npm run serve
 ```
 
-## Rebuilding after a change
+Then open http://localhost:8765/.
+
+To run the tests (needs Node 20 or newer):
+
+```bash
+npm test
+```
+
+The tests generate every style at several sizes. They check that every room is connected, and that after auto-lighting no floor block is at light 7 or less. They also check that the schematic has one tile entity per glowing block and that the block list is well formed.
+
+### Rebuilding the block list
+
+Rebuild it when you move to a new pack version. You need Python 3 with Pillow, and a JDK for `javap`, which reads Chisel's block variants from its class files.
 
 ```bash
 pip install -r requirements.txt
 ```
 
 ```bash
-python generator/make.py
+python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-client.jar
 ```
 
-That one command validates the palette, writes the schematic, and refreshes `docs/` (planner data, tiles and renders). Commit and push, and the planner updates.
-
-| File | What it does |
-|---|---|
-| `generator/plan.py` | The 88×88 floorplan as cells: walls, floors, doorways, atriums. Checks symmetry. |
-| `generator/build.py` | Turns the plan into blocks, layer by layer. The `P` table at the top picks the block for each role; the rules below place bands, windows, light bars and floor patterns. |
-| `generator/export.py` | Writes the Schematica file (Alpha format with `SchematicaMapping`, so block ids remap to your world). Rejects names that aren't in `generator/data/gtnh-2.9.2-blocks.txt`. |
-| `generator/render.py`, `tiles.py` | Isometric previews and the stylized tiles. |
-| `generator/make.py` | Runs everything above. |
-| `tools/` | Test-build tools for a GTNH server world: `testbuild.py` writes `setblock` commands for the console, `verify.py` reads the saved world back and reports mismatches and light levels, `mcw.py` reads region files. |
-
-Easy edits are block choices (the `P` table), accent colors, light-bar spacing and window placement. The room layout and the 14-block height are written into the rules as fixed numbers, so resizing rooms means editing several lines.
-
-**Lighting note:** the light comes from the Froglights and the glowbrushed neonite bars. Plain neonite and most "glowing" Chisel/Ztones blocks only look lit, and Ztones Flat Lamps are thin panels, not full blocks, so keep Froglights (or another full-cube light-15 block) as the light sources.
-
-## Textures
-
-The tiles in `docs/tex/` are stand-ins drawn in code. The real block textures belong to Mojang and the mod authors, so they aren't in this repo. To render with the real ones on your own machine:
-
-```bash
-python tools/extract_textures.py /path/to/GTNH/mods
-```
-
-```bash
-python generator/make.py --textures tex-real
-```
-
-## Before you build in the world
-
-Clear about 600 blocks first, because Schematica's printer won't replace natural blocks. The exact areas are on the planner page: the LootGames dungeon and mound in the Core, rock at the east arm tip, and some low ceiling at the north and west tips. Trim any glow-berry vines hanging below Y 79.
+The script writes names, ids and one average texture colour per block. It copies no textures, so the output is safe to publish. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.

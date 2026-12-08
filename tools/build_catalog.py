@@ -1,4 +1,4 @@
-"""Build docs/planner/blocks.json: the block picker catalogue for the web planner.
+"""Build docs/blocks.json: the block picker catalogue for the web planner.
 
     python tools/build_catalog.py MODS_DIR CLIENT_JAR [out.json]
 
@@ -19,7 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-REG = ROOT / 'generator' / 'data' / 'gtnh-2.9.2-blocks.txt'
+REG = ROOT / 'data' / 'gtnh-2.9.2-blocks.txt'
 DYES = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
         'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black']
 DYE_LABEL = [d.replace('_', ' ').title() for d in DYES]
