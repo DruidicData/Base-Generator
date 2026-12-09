@@ -27,6 +27,8 @@ export function loadAtlas(url) {
   });
 }
 export function useTextures(on) { ATLAS.on = !!on; }
+// the atlas for the free view: its canvas (null until loaded), tiles a row, and whether textures are on
+export const atlasInfo = () => ({ img: ATLAS.img, cols: ATLAS.cols, on: ATLAS.on });
 const texOf = p => ATLAS.on && ATLAS.img && p && p.tile >= 0 ? p.tile : -1;
 // the RGBA of pixel (u, v) of a tile, u and v in 0..15
 const texel = (t, u, v) => {
@@ -211,7 +213,7 @@ const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u
 const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
 
 // the faces of a placed shape, turned for the view: each {pts, n} in the cell's 0..1 frame
-function shapeFaces(p, rot) {
+export function shapeFaces(p, rot) {
   const faces = FACES[p.shape];
   if (!faces) return null;
   const m = matrix(p.side | 0, p.turn | 0);

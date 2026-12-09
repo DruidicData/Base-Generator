@@ -1,0 +1,66 @@
+// The free view's mesh: buildMesh turns a model into triangles. Runs without a browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildMesh } from '../docs/js/free.js';
+import { generate, STYLES } from '../docs/js/layout.js';
+import { build } from '../docs/js/build.js';
+
+// a small hand-made model: W x L x H with a palette of stone (1) and glass (2)
+function tiny(cells, W = 4, L = 4, H = 4) {
+  const vox = new Uint8Array(W * L * H);
+  for (const [x, y, z, v] of cells) vox[x + W * (z + L * y)] = v;
+  const pal = [null, { id: 'stone', meta: 0, color: '808080', flags: 0, tile: 3 }, { id: 'glass', meta: 0, color: 'c0e0f0', flags: 1, tile: 5 }];
+  return { W, L, H, vox, pal, floorY: 0 };
+}
+
+test('free view: only faces that can be seen are drawn, the cut is kept, glass is drawn apart and nothing is left out', () => {
+  // one block: six faces, two triangles each
+  let m = buildMesh(tiny([[1, 1, 1, 1]]));
+  assert.equal(m.solid.tris, 12);
+  assert.equal(m.glass.tris, 0);
+  // two blocks side by side: the face between them is hidden, so 10 faces
+  m = buildMesh(tiny([[1, 1, 1, 1], [2, 1, 1, 1]]));
+  assert.equal(m.solid.tris, 20);
+  // a 2x2x2 cube: 24 outer faces
+  const cube = [];
+  for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let z = 0; z < 2; z++) cube.push([x, y, z, 1]);
+  assert.equal(buildMesh(tiny(cube)).solid.tris, 48);
+  // cut at layer 1: only the bottom layer, a 2x2x1 slab with its top open: 16 faces
+  assert.equal(buildMesh(tiny(cube), { cut: 1 }).solid.tris, 32);
+  // glass goes in its own list, and stone beside it still shows the face towards it
+  m = buildMesh(tiny([[1, 1, 1, 1], [2, 1, 1, 2]]));
+  assert.equal(m.solid.tris, 12);
+  assert.equal(m.glass.tris, 10);
+  // textures: off gives u < 0 everywhere, on gives coordinates inside the atlas
+  const u = f => { const a = []; for (let i = 3; i < f.length; i += 5) a.push(f[i]); return a; };
+  assert.ok(u(buildMesh(tiny([[1, 1, 1, 1]])).solid.f).every(a => a < 0));
+  assert.ok(u(buildMesh(tiny([[1, 1, 1, 1]]), { tex: true, cols: 64, size: [1024, 1024] }).solid.f).every(a => a >= 0 && a <= 1));
+  // every index points at a real vertex
+  for (const p of [m.solid, m.glass]) assert.ok(p.idx.every(i => i < p.verts));
+
+  // a real plan: a mesh with shapes, all coordinates inside the build, every index valid
+  const cfg = {
+    width: 48, length: 48, rooms: 4, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
+    roomH: 14, hubH: 14, corrH: 14, doorH: 7, floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots',
+    courtyard: 'glass', lightSpacing: 5, floorLights: true, ceilingLights: true, wallBars: true, bands: true,
+    courtWindows: true, courtLights: true, parapet: true, style: Object.keys(STYLES)[0],
+  };
+  const mk = (id, meta, extra = {}) => ({ id, meta, color: '888888', flags: 0, light: 0, tile: 1, ...extra });
+  const c = mk('etfuturum:concrete', 0), g = mk('etfuturum:tinted_glass', 0, { flags: 1 });
+  const palette = {};
+  for (const r of ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame', 'floor', 'aisle', 'ceiling', 'subFloor', 'subWall',
+    'slope', 'support', 'supportCap']) palette[r] = c;
+  Object.assign(palette, { light: mk('chisel:froglight', 0, { light: 15 }), bar: mk('chisel:neonite', 6, { glow: true }),
+    trim: mk('chisel:neonite', 5, { glow: true }), glass: g, window: g, rail: g, stairs: mk('minecraft:quartz_stairs', 0) });
+  const model = build(generate(cfg), cfg, palette, []);
+  const mesh = buildMesh(model);
+  assert.ok(mesh.solid.tris > 1000);
+  for (const p of [mesh.solid, mesh.glass]) {
+    assert.ok(p.idx.every(i => i < p.verts));
+    for (let i = 0; i < p.verts; i++) {
+      const [x, y, z] = [p.f[i * 5], p.f[i * 5 + 1], p.f[i * 5 + 2]];
+      assert.ok(x >= 0 && x <= model.W && y >= 0 && y <= model.H && z >= 0 && z <= model.L, `vertex ${i} outside`);
+    }
+  }
+  assert.ok(buildMesh(model, { cut: 3 }).solid.tris < mesh.solid.tris);
+});

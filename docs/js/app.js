@@ -4,7 +4,8 @@ import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems, chunkSpan, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
-import { drawLayer, drawIso, loadAtlas, useTextures } from './render.js';
+import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
+import { buildMesh, createFreeView } from './free.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
 
 const $ = id => document.getElementById(id);
@@ -852,8 +853,8 @@ function run(result = null) {
   STATS = r.stats;
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   renderRooms();
-  $('cut').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
-  $('cut').value = view.cut;
+  $('cut').max = $('cut2').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
+  $('cut').value = $('cut2').value = view.cut;
   $('lv').max = MODEL.H - 1; view.level = Math.min(view.level, MODEL.H - 1); $('lv').value = view.level;
   drawView();
   renderResults();
@@ -861,8 +862,29 @@ function run(result = null) {
   console.debug(`plan built in ${Math.round(performance.now() - t0)} ms`);
 }
 
+// the free view: made on first use; its mesh is rebuilt only when the model, cut or textures change
+let FREE = null, freeKey = null;
+function drawFree() {
+  $('iso').hidden = true; $('plan').hidden = true;
+  if (FREE === null) {
+    try { FREE = createFreeView($('free')) || false; } catch (e) { console.error(e); FREE = false; }
+  }
+  $('free').hidden = !FREE; $('noGL').hidden = !!FREE;
+  $('cutV2').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
+  if (!FREE) return;
+  const at = atlasInfo();
+  if (at.img) FREE.setAtlas(at.img);
+  const tex = view.tex && !!at.img;
+  if (freeKey && freeKey.m === MODEL && freeKey.cut === view.cut && freeKey.tex === tex) { FREE.draw(); return; }
+  freeKey = { m: MODEL, cut: view.cut, tex };
+  const mesh = buildMesh(MODEL, { cut: view.cut, tex, cols: at.cols, size: at.img ? [at.img.width, at.img.height] : null });
+  FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
+}
+
 function drawView() {
   if (!MODEL) return;
+  $('free').hidden = view.tab !== 'free'; $('noGL').hidden = true;
+  if (view.tab === 'free') { drawFree(); return; }
   if (view.tab === '3d') {
     $('iso').hidden = false; $('plan').hidden = true;
     const vb = $('view').getBoundingClientRect();
@@ -950,18 +972,20 @@ function renderResults() {
 function bindView() {
   const tab = t => {
     view.tab = t;
-    $('t3d').setAttribute('aria-selected', String(t === '3d')); $('tPlan').setAttribute('aria-selected', String(t !== '3d'));
-    $('tools3d').hidden = t !== '3d'; $('toolsPlan').hidden = t === '3d';
+    $('t3d').setAttribute('aria-selected', String(t === '3d')); $('tPlan').setAttribute('aria-selected', String(t === 'plan')); $('tFree').setAttribute('aria-selected', String(t === 'free'));
+    $('tools3d').hidden = t !== '3d'; $('toolsPlan').hidden = t !== 'plan'; $('toolsFree').hidden = t !== 'free';
     $('read').textContent = '';
     drawView();
   };
   $('t3d').addEventListener('click', () => tab('3d'));
   $('tPlan').addEventListener('click', () => tab('plan'));
+  $('tFree').addEventListener('click', () => tab('free'));
+  $('freeHome').addEventListener('click', () => FREE && FREE.reset());
   $('rotL').addEventListener('click', () => { view.rot = (view.rot + 3) % 4; drawView(); });
   $('rotR').addEventListener('click', () => { view.rot = (view.rot + 1) % 4; drawView(); });
   $('zIn').addEventListener('click', () => { view.scale = Math.min(16, (view.scale || view.fit) + 1); drawView(); });
   $('zOut').addEventListener('click', () => { view.scale = Math.max(1, (view.scale || view.fit) - 1); drawView(); });
-  $('cut').addEventListener('input', () => { view.cut = +$('cut').value; drawView(); });
+  for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawView(); });
   const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawView(); };
   $('lv').addEventListener('input', () => setLv(+$('lv').value));
   $('lvUp').addEventListener('click', () => setLv(view.level + 1));
@@ -974,8 +998,8 @@ function bindView() {
     view.chunks = $('showChunks').checked; drawView();
     try { localStorage.setItem('gtnh-chunks', view.chunks ? '1' : '0'); } catch (e) { /* storage blocked */ }
   });
-  for (const id of ['showTex', 'showTex2']) $(id).addEventListener('change', () => {
-    view.tex = $(id).checked; $('showTex').checked = $('showTex2').checked = view.tex;
+  for (const id of ['showTex', 'showTex2', 'showTex3']) $(id).addEventListener('change', () => {
+    view.tex = $(id).checked; $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
     try { localStorage.setItem('gtnh-tex', view.tex ? '1' : '0'); } catch (e) { /* ignore */ }
     useTextures(view.tex); drawView();
   });
@@ -1005,8 +1029,8 @@ function bindView() {
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawView, 150); });
   document.addEventListener('keydown', e => {
     if (e.target.closest('input,select,textarea,dialog')) return;
-    if (view.tab !== '3d' && (e.key === 'PageUp' || e.key === ']')) setLv(view.level + 1);
-    if (view.tab !== '3d' && (e.key === 'PageDown' || e.key === '[')) setLv(view.level - 1);
+    if (view.tab === 'plan' && (e.key === 'PageUp' || e.key === ']')) setLv(view.level + 1);
+    if (view.tab === 'plan' && (e.key === 'PageDown' || e.key === '[')) setLv(view.level - 1);
   });
 }
 
@@ -1072,7 +1096,7 @@ function bindExport() {
   if (!loaded) adopt({});
   bindControls(); bindPicker(); bindView(); bindExport();
   syncControls();
-  $('showTex').checked = $('showTex2').checked = view.tex;
+  $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);
   run();
   if (await loadAtlas('textures.png')) drawView();      // the textures arrive after the first, plain-colour draw

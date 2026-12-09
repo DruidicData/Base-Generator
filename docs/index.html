@@ -117,6 +117,10 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .vtools .lv span{font:500 13px "IBM Plex Sans";color:var(--mute)}
 .view{position:relative;background:#0f1d1f;height:min(72vh,820px);overflow:auto;touch-action:pan-x pan-y}
 .view canvas{display:block;margin:auto}
+#free{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#bfeff4}
+.nogl[hidden]{display:none}
+.fhint{font-size:13px}
 #plan{image-rendering:pixelated;width:100%;height:100%;object-fit:contain;cursor:crosshair}
 .read{position:absolute;left:10px;bottom:10px;background:rgba(10,20,22,.88);color:#e6f1f2;border-left:3px solid var(--glow);padding:6px 10px;font-size:13px;max-width:min(420px,90%);pointer-events:none}
 .read:empty{display:none}
@@ -302,13 +306,19 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
   </aside>
   <main class="main">
     <div class="vbar">
-      <div class="tabs" role="tablist"><button role="tab" id="t3d" aria-selected="true">3D view</button><button role="tab" id="tPlan" aria-selected="false">Layers</button></div>
+      <div class="tabs" role="tablist"><button role="tab" id="t3d" aria-selected="true">3D view</button><button role="tab" id="tPlan" aria-selected="false">Layers</button><button role="tab" id="tFree" aria-selected="false" title="Turn the build any way you like">Free view</button></div>
       <div class="vtools" id="tools3d">
         <button class="ib" id="rotL" title="Rotate left" aria-label="Rotate left">⟲</button>
         <button class="ib" id="rotR" title="Rotate right" aria-label="Rotate right">⟳</button>
         <label class="chk">Cut at <input type="range" id="cut" min="1" max="20"> <span id="cutV"></span></label>
         <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex" checked>Textures</label>
         <button class="ib" id="zOut" aria-label="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in">+</button>
+      </div>
+      <div class="vtools" id="toolsFree" hidden>
+        <label class="chk">Cut at <input type="range" id="cut2" min="1" max="20"> <span id="cutV2"></span></label>
+        <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex3" checked>Textures</label>
+        <button class="ib" id="freeHome" title="Back to the starting view (or double-click the view)" aria-label="Reset view">⌂</button>
+        <span class="hint fhint">Drag to turn · right-drag or Shift-drag to move · scroll or pinch to zoom</span>
       </div>
       <div class="vtools" id="toolsPlan" hidden>
         <button class="ib" id="lvDn" aria-label="Layer down">−</button>
@@ -325,6 +335,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     <div class="view" id="view">
       <canvas id="iso"></canvas>
       <canvas id="plan" hidden></canvas>
+      <canvas id="free" hidden></canvas>
+      <div class="nogl" id="noGL" hidden>The free view needs WebGL 2, which this browser doesn't offer. The 3D view and Layers still work.</div>
       <div class="read" id="read"></div>
       <div class="busy" id="busy">Building…</div>
     </div>
@@ -362,8 +374,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=278fc58e9b","./js/build.js":"./js/build.js?v=d96a283279","./js/check.js":"./js/check.js?v=4e9a1572c5","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=ef1386493f","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
-<script type="module" src="js/app.js?v=278fc58e9b"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=e3c23ed150","./js/build.js":"./js/build.js?v=d96a283279","./js/check.js":"./js/check.js?v=4e9a1572c5","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=1bf03fcdef","./js/layout.js":"./js/layout.js?v=ef1386493f","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=0c5b4772be","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
+<script type="module" src="js/app.js?v=e3c23ed150"></script>
 <!-- /modules -->
 </body>
 </html>

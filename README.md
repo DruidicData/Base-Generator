@@ -146,6 +146,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Views and export**
 - **Layers:** a top-down view of one layer at a time. Hover over a block to see its world coordinates.
 - **3D:** an isometric view you can rotate and cut away by height.
+- **Free view:** the build in WebGL, turned to any angle. Drag to turn, right-drag or Shift-drag to move, scroll or pinch to zoom, double-click (or ⌂) to go back to the start. It shares the height cut and the Textures switch with the 3D view. It needs a browser with WebGL 2.
 - **Materials:** block counts and stack counts.
 - Downloads:
   - `.schematic` (Schematica Alpha format)

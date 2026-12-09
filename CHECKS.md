@@ -247,6 +247,14 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every solid block of every theme shows its real texture in the preview (glass and partial blocks such as fences are exempt). No theme uses a mossy block.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical themes (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are offered, and Stone and quartz and Reactor are gone.
 
+**Free view**
+<!-- test: free view: only faces that can be seen are drawn, the cut is kept, glass is drawn apart and nothing is left out -->
+- A single block gives six faces. Two blocks side by side hide the face between them, and a 2×2×2 cube shows only its 24 outer faces.
+- Cutting the build at a layer leaves out everything above it and opens the tops of the blocks below.
+- Glass and other see-through blocks go in their own list, which is drawn last with blending, and a solid block next to glass still shows its face towards it.
+- With textures on, every texture coordinate falls inside the texture sheet; with textures off, none is used.
+- On a real plan, every triangle points at real corners and every corner lies inside the build. A cut gives fewer triangles than the full build.
+
 **Export and files**
 <!-- test: schematic export: sizes, ids and glowing tile entities -->
 <!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->
