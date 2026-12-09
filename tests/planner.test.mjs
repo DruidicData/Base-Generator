@@ -42,7 +42,8 @@ function walk(m, lay) {
   const key = (x, y, z) => x + W * (z + L * y);
   const seen = new Uint8Array(W * L * H);
   const F = m.floorY | 0, q = [];
-  const c0 = lay.sid.findIndex((s, i) => s >= 0 && lay.type[i] === FLOOR);
+  // start on the first floor cell a player can stand in (a round room's corners are built solid)
+  const c0 = lay.sid.findIndex((s, i) => s >= 0 && lay.type[i] === FLOOR && stand(i % W, F + 1, (i / W) | 0));
   q.push([c0 % W, F + 1, (c0 / W) | 0]); seen[key(...q[0])] = 1;
   while (q.length) {
     const [x, y, z] = q.pop();
@@ -1040,6 +1041,18 @@ for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (co
     districtWorks({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra });
   });
 }
+
+test('districts with round rooms and a basement: no stair flight stands across a doorway (one set in from a round wall checks the strip behind it), so every building can be walked into', () => {
+  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const seed of [2, 4, 5, 7]) {
+    districtWorks({ ...base, style, width: 72, length: 96, rooms: 7, floors: 2, storeyH: 6, lightSpacing: 5, basement: true, basementH: 4, roomShape: 'mixed', seed });
+  }
+});
+
+test('districts of three and four floors: a spiral never relies on the floor of an angled room corner to be reached, so every upstairs room can be walked to', () => {
+  for (const [style, w, l, seed, floors] of [['industrial', 96, 72, 2, 3], ['industrial', 96, 72, 4, 4], ['industrial', 96, 72, 5, 3], ['city', 96, 72, 4, 3], ['city', 128, 96, 4, 4], ['city', 128, 96, 5, 3], ['warehouse', 128, 96, 5, 3]]) {
+    districtWorks({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, seed, storeyH: 6, corridor: 4, door: 2, lightSpacing: 5 });
+  }
+});
 
 // a plan's outdoor ground mirrors as its buildings do
 const groundMirrored = (g, ax) => { const { W, L } = g; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (g.ground[x + z * W] !== g.ground[ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W]) return false; return true; };

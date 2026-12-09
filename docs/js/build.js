@@ -1028,7 +1028,8 @@ export function build(layIn, cfg, palette, roomAccent) {
             if (sub && ![0, 1].every(v => sub[at(...map(land, v))])) continue;
             // a solid wall below along the flight, and no doorway opening onto it on either floor
             let bad = false;
-            for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) { const [x, z] = map(u, -1); if (T(x, z) === DOOR || Up.T(x, z) === DOOR) bad = true; }
+            // (a flight stood in from a round room's wall checks the whole strip behind it, out to the wall)
+            for (let u = Math.min(u0 - d, land); u <= Math.max(u0 - d, land); u++) for (let v = -1; v >= -1 - k; v--) { const [x, z] = map(u, v); if (inb(x, z) && (T(x, z) === DOOR || Up.T(x, z) === DOOR)) bad = true; }
             for (const u of run) { const [x, z] = map(u, -1); if (T(x, z) !== WALL && !(sp.round && T(x, z) === FLOOR && SID(x, z) === sp.id)) bad = true; }
             // the opening upstairs: anything walkable beside it gets a railing, so no doorway may open there
             const hole = new Set(), flightCells = new Set();
@@ -1091,6 +1092,16 @@ export function build(layIn, cfg, palette, roomAccent) {
   // shaft is railed round wherever it is not against a wall, open only where you step in and out. A
   // spiral on the floor above carries on up the same shaft from that landing. Used where a straight
   // flight does not fit. key: the building (spirals of one building stack).
+  // a room cell that shapes() turns into an angled corner (a full-height slope across an inside corner of
+  // plain wall), so not floor a player can walk across
+  function bevelled(Q, x, z) {
+    if (cfg.shapes === false || cfg.bevel === false || Q.T(x, z) !== FLOOR) return false;
+    const sp = Q.spaces[Q.SID(x, z)];
+    if (!sp || sp.kind === 'corridor') return false;
+    const walls = D4.filter(([, dx, dz]) => { const t = Q.T(x + dx, z + dz); return t === WALL || t === DOOR; });
+    if (walls.length !== 2 || walls[0][1] === -walls[1][1] && walls[0][2] === -walls[1][2]) return false;
+    return walls.every(([, dx, dz]) => Q.T(x + dx, z + dz) === WALL) && Q.T(x - walls[0][1] - walls[1][1], z - walls[0][2] - walls[1][2]) === FLOOR;
+  }
   function spiral(yL, n, P, Up, only = null, key = 'all') {
     const yU = yL + n;
     const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
@@ -1114,7 +1125,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const whole = (Q, occ, g) => {
         const [bx, bz] = beyondOf(g), s0 = Q.SID(cx + bx, cz + bz);
         const inBox = (x, z) => Math.abs(x - cx) <= 2 && Math.abs(z - cz) <= 2;
-        const ok = (x, z) => inb(x, z) && !inBox(x, z) && Q.T(x, z) === FLOOR && Q.SID(x, z) === s0;
+        const ok = (x, z) => inb(x, z) && !inBox(x, z) && Q.T(x, z) === FLOOR && Q.SID(x, z) === s0 && !bevelled(Q, x, z);   // (angled corners are solid)
         const seen = new Set([at(cx + bx, cz + bz)]), q = [[cx + bx, cz + bz]];
         while (q.length) { const [x, z] = q.pop(); for (const [, ex, ez] of D4) { const j = at(x + ex, z + ez); if (!seen.has(j) && ok(x + ex, z + ez)) { seen.add(j); q.push([x + ex, z + ez]); } } }
         const sp = Q.spaces[s0];
@@ -1136,7 +1147,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const s0 of starts) {
         const e = (s0 + n - 1) % 8, inn = (s0 + 7) % 8;
         // the gap and the cell beyond it, where you come from or go to, must both be open floor
-        const free = (Q, occ) => ([dx, dz]) => [[dx, dz], beyondOf([dx, dz])].every(([ex, ez]) => inb(cx + ex, cz + ez) && Q.T(cx + ex, cz + ez) === FLOOR && !occ[at(cx + ex, cz + ez)]);
+        const free = (Q, occ) => ([dx, dz]) => [[dx, dz], beyondOf([dx, dz])].every(([ex, ez]) => inb(cx + ex, cz + ez) && Q.T(cx + ex, cz + ez) === FLOOR && !occ[at(cx + ex, cz + ez)] && !bevelled(Q, cx + ex, cz + ez));
         const gi = fresh ? gaps(inn).find(free(P, occL)) : stack.go;   // carried on up: you step off where the shaft below lets you out
         const go = gaps(e).find(free(Up, occU));
         if (gi && go && whole(P, occL, gi) && whole(Up, occU, go)) return { cx, cz, s0, e, gi, go, walls };
