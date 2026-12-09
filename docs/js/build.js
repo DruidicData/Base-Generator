@@ -27,7 +27,7 @@ export const ROLES = [
   { key: 'support', label: 'Support pillars', hint: 'Shaft of the pillars under parts of an upper floor that overhang the floor below', overhang: true },
   { key: 'supportCap', label: 'Pillar bases and capitals', hint: 'The wider plinth at the foot of each support pillar and the capital at its top (and their slopes)', overhang: true },
   { key: 'road', label: 'Roads and parking lots', hint: 'Asphalt of the streets, service roads and parking lots in district layouts', ground: true },
-  { key: 'roadLine', label: 'Road markings', hint: 'Dashed centre lines and parking bay lines', ground: true },
+  { key: 'roadLine', label: 'Road markings', hint: 'Parking bay lines', ground: true },
   { key: 'sidewalk', label: 'Sidewalks and driveways', hint: 'Paving beside the roads, alleys and driveways', ground: true },
   { key: 'yard', label: 'Yards', hint: 'Loading and storage yards of warehouses and factories', ground: true },
   { key: 'green', label: 'Lawns and gardens', hint: 'Grass of parks, gardens, lawns and the village green', ground: true },

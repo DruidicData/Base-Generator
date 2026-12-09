@@ -170,6 +170,8 @@ Run them with `npm test` (needs Node 20 or newer).
 - There are no unguarded drops. Spiral stairs are railed, and they never block a doorway or cut a room in two.
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
+<!-- test: district roads have no centre line: the only road markings are parking bay lines, runs of four across a lot -->
+- District roads are plain asphalt with no centre line. The only road markings are the parking bay lines in a lot.
 
 **Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; one axis or both; districts below)**
 <!-- test: symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works -->

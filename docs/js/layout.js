@@ -478,18 +478,11 @@ function disc(p, cx, cz, rad, g, only = null) {
 // asphalt plus a sidewalk of wk cells along both long sides; axis 'x' runs east-west. Roads are painted
 // together by paveRoads, so crossings stay clear of sidewalks and centre lines.
 const road = (p, r, axis, wk = 1, line = true) => { if (valid(r)) p.roads.push({ r, axis, wk, line }); };
+// plain asphalt between sidewalks (no centre line: road markings are only the parking bays)
 function paveRoads(p) {
-  const { W } = p, cover = new Uint8Array(W * p.L);
   const asphalt = ({ r, axis, wk }) => axis === 'x' ? R(r.x0, r.z0 + wk, r.x1, r.z1 - wk) : R(r.x0 + wk, r.z0, r.x1 - wk, r.z1);
   for (const rd of p.roads) paint(p, rd.r, G.WALK, g => g !== G.ROAD && g !== G.LINE);
-  for (const rd of p.roads) { const a = asphalt(rd); paint(p, a, G.ROAD);
-    for (let z = Math.max(0, a.z0); z <= Math.min(p.L - 1, a.z1); z++) for (let x = Math.max(0, a.x0); x <= Math.min(W - 1, a.x1); x++) cover[x + z * W]++; }
-  for (const rd of p.roads) {                    // a dashed centre line, broken where another road crosses
-    const a = asphalt(rd), across = rd.axis === 'x' ? rl(a) : rw(a);
-    if (!rd.line || across < 5) continue;
-    if (rd.axis === 'x') { const zc = a.z0 + (across >> 1); for (let x = a.x0; x <= a.x1; x++) if (gIn(p, x, zc) && cover[x + zc * W] === 1 && ((x - a.x0) & 3) < 2) p.ground[x + zc * W] = G.LINE; }
-    else { const xc = a.x0 + (across >> 1); for (let z = a.z0; z <= a.z1; z++) if (gIn(p, xc, z) && cover[xc + z * W] === 1 && ((z - a.z0) & 3) < 2) p.ground[xc + z * W] = G.LINE; }
-  }
+  for (const rd of p.roads) paint(p, asphalt(rd), G.ROAD);
 }
 // a parking lot: asphalt with painted bays in rows along its long side
 function lot(p, r) {

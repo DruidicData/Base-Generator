@@ -1067,6 +1067,15 @@ for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym && STYLES[s].d
   });
 }
 
+test('district roads have no centre line: the only road markings are parking bay lines, runs of four across a lot', () => {
+  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const [w, l, seed] of [[96, 72, 1], [128, 96, 3], [104, 104, 5]]) {
+    const g = generate({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), seed, corridor: 6 });
+    const { W, L } = g, line = (x, z) => x >= 0 && z >= 0 && x < W && z < L && g.ground[x + z * W] === GROUND.LINE;
+    const run = (x, z, dx, dz) => { let n = 1; for (let k = 1; line(x + k * dx, z + k * dz); k++) n++; for (let k = 1; line(x - k * dx, z - k * dz); k++) n++; return n; };
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (line(x, z)) assert.ok(Math.max(run(x, z, 1, 0), run(x, z, 0, 1)) >= 4, `${style} ${w}x${l}: a marking at ${x},${z} is a dash, not a parking bay line`);
+  }
+});
+
 test('only districts have outdoor ground and light poles', () => {
   for (const style of Object.keys(STYLES)) {
     const g = generate({ ...base, style });
