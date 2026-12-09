@@ -363,6 +363,13 @@ export function build(layIn, cfg, palette, roomAccent) {
         const v = y === top && crown ? ref(palette.glass) : y === top && cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
         set(x, h + 1 + y, z, v);
       }
+      // glowpainted dome lights: the shell block that faces the room (the lowest of the column), on an even
+      // lattice twice as close as the light grid and centred on the room, glowbrushed so the dome glows from
+      // inside without lamps in it. A light up at the top of a column is mostly hidden behind the blocks
+      // under it, which is why domes come out dark.
+      const b0 = Math.max(0, lo), low = vox[idx(x, Y + h + 1 + b0, z)];
+      if (cfg.domeGlow && !(b0 === top && crown) && !emits(low) && isSlot(axes(sp.box, x, z, Math.max(2, Math.round(S / 2)))))
+        set(x, h + 1 + b0, z, hidden(roleBlock('ceiling', s)));
     };
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const t = Tk(x, z);

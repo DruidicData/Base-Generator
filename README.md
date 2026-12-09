@@ -132,7 +132,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Lighting**
 - Light is simulated block by block, just as Minecraft spreads it.
 - The layer view marks any floor block at light 7 or less, where mobs can spawn.
-- Auto-lighting keeps lighting the darkest spot until none are left. It glowbrushes the floor block there rather than adding a light block, so the extra light hides in the floor design. Outdoors in districts, every added ground light is hidden the same way. A grass path that can't be glowbrushed takes the grass or paving beside it.
+- Auto-lighting keeps lighting the darkest spot until none are left. It glowbrushes the floor block there rather than adding a light block, so the extra light hides in the floor design. Domes over circular rooms can have glowpainted lights ("Glowpainted lights in domes", on by default): the shell blocks facing the room are glowbrushed on an even lattice centred on the room, so domes aren't dark inside. Outdoors in districts, every added ground light is hidden the same way. A grass path that can't be glowbrushed takes the grass or paving beside it.
 - A chart shows how well lit the air is at each height above the floor.
 
 **Views and export**

@@ -60,7 +60,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     lightSpacing: opts.symmetric ? pick([5, 7]) : int(4, 7),
     autoLight: true,                                   // always: no spot may be left dark
     floorLights: chance(0.7), ceilingLights: chance(0.85), wallBars: chance(0.7), bands: chance(0.7),
-    courtWindows: chance(0.7), courtLights: chance(0.7), streetLamps: chance(0.7), parapet: chance(0.8),
+    courtWindows: chance(0.7), courtLights: chance(0.7), domeGlow: chance(0.8), streetLamps: chance(0.7), parapet: chance(0.8),
     shapes: chance(0.85), chamfer: chance(0.8), trim: chance(0.8), bevel: chance(0.6), roofSlope: chance(0.8),
     preset: pick(presets), perRoom: chance(0.8), accentShift: int(0, 14),
     roomOverrides: {}, roomNames: {},

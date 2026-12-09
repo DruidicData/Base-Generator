@@ -1391,3 +1391,33 @@ test('"Allow slope seams": the randomizer can tell the slope seam warning from e
   assert.ok(others.length > 3);
   for (const l of others) assert.ok(!isSeamWarning(l), `not a seam warning: ${l.trim().slice(0, 80)}`);
 });
+
+test('glowpainted dome lights: glowbrushed ceiling blocks on the inside of each dome, facing the room, and much brighter domes; none with the option off', () => {
+  const res = {};
+  for (const domeGlow of [false, true]) {
+    const S = { ...base, style: 'cross', roomShape: 'round', roundRoof: 'dome', floors: 1, roomH: 8, width: 88, length: 88, floorPlans: [], domeGlow };
+    const { lays } = floorLays(S); const m = build(lays, S, palette, []); computeLight(m);
+    const { W, L, H, vox, pal, light } = m, l = lays[0], WL = W * L;
+    let n = 0, sum = 0, glow = 0;
+    for (let i = 0; i < WL; i++) {
+      const sp = l.spaces[l.sid[i]]; if (!sp || !sp.round || l.type[i] !== FLOOR) continue;
+      for (let y = 9; y < H; y++) {
+        const j = i + WL * y, p = pal[vox[j]];
+        if (p) {
+          if (p.glow) {
+            glow++;
+            assert.ok(p.id === palette.ceiling.id && p.meta === palette.ceiling.meta, 'the ceiling block, glowbrushed');
+            assert.ok(!vox[j - WL] || pal[vox[j - WL]].shape != null, 'it faces the room below (air, or a ceiling chamfer that lets light through)');
+          }
+          continue;
+        }
+        let roofed = false; for (let yy = y + 1; yy < H && !roofed; yy++) if (vox[i + WL * yy]) roofed = true;
+        if (roofed) { n++; sum += light[j]; }
+      }
+    }
+    res[domeGlow] = { glow, avg: sum / n };
+  }
+  assert.equal(res.false.glow, 0, 'no glowpainted blocks with the option off');
+  assert.ok(res.true.glow > 50, `${res.true.glow} glowpainted dome blocks`);
+  assert.ok(res.true.avg > res.false.avg + 1.5, `dome air light ${res.false.avg.toFixed(1)} → ${res.true.avg.toFixed(1)}`);
+});
