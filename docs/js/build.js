@@ -1169,16 +1169,30 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
   const lv = lightRef.light || 15;
   const fixed = model.pal.map(p => !!(p && p.fixed));
   const levels = walkLevels(model, lay, true);       // doorways too: an outside doorway can be dark
-  const glowOf = v => {
-    const p = model.pal[v];
-    if (!p || p.glow || p.shape != null || p.light || (p.flags & (1 | 4))) return 0;
+  // Glowbrushing needs a full, solid block: not glass, slabs, paths or shapes (grass is fine). A spot whose
+  // own block can't be glowbrushed takes the commonest block beside it that can (a grass path cell becomes
+  // the grass or paving it runs through), so the light still hides in the ground; only where there is
+  // none does the light block go in.
+  const canGlow = p => !!p && !p.glow && p.shape == null && !p.light && !(p.flags & 1) && (!(p.flags & 4) || p.id === 'minecraft:grass');
+  const glowIdx = p => {
     let g = model.pal.findIndex(q => q && q.id === p.id && q.meta === p.meta && q.glow && q.shape == null);
     if (g < 0) {
       g = model.pal.length;
-      model.pal.push({ ...p, glow: true, label: `Glowing ${p.label || p.id}` });
+      model.pal.push({ ...p, glow: true, flags: p.flags & ~4, label: `Glowing ${p.label || p.id}` });
       model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts);
     }
     return g;
+  };
+  const glowOf = (v, f) => {
+    if (canGlow(model.pal[v])) return glowIdx(model.pal[v]);
+    const x = f % W, z = ((f / W) | 0) % L, tally = new Map();
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      if (x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L) continue;
+      const q = model.pal[vox[f + dx + dz * W]];
+      if (canGlow(q)) { const k = `${q.id}|${q.meta}`; tally.set(k, { q, n: (tally.get(k)?.n || 0) + 1 }); }
+    }
+    const best = [...tally.values()].sort((a, b) => b.n - a.n)[0];
+    return best ? glowIdx(best.q) : 0;
   };
   const WL = W * L;
   let added = 0;
@@ -1194,7 +1208,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
     const old = vox[worst];
     // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
     // shapes can't be, so they get the light block
-    const g = glowOf(old), put = g || li;
+    const g = glowOf(old, worst), put = g || li;
     model.counts[old]--; model.counts[put]++;
     vox[worst] = put;
     spread(model, worst, g ? 15 : lv);

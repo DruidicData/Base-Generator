@@ -1331,3 +1331,29 @@ test('service floors: the dark base lines above and below the crawl space run ro
     }
   assert.ok(n > 20, `${n} corner cells`);
 });
+
+test('districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block', () => {
+  const ground = {
+    road: mk('minecraft:cobblestone', 0, { flags: 2 }), roadLine: mk('minecraft:double_stone_slab', 8), sidewalk: mk('minecraft:brick_block', 0),
+    yard: mk('minecraft:gravel', 0, { flags: 2 }), green: mk('minecraft:grass', 0, { flags: 4 }), path: mk('etfuturum:grass_path', 0, { flags: 4 }),
+    plaza: mk('minecraft:stonebrick', 0), lampPost: mk('minecraft:nether_brick_fence', 0, { flags: 4 }), streetLight: mk('minecraft:glowstone', 0, { light: 15 }),
+  };
+  for (const style of ['village', 'suburb', 'industrial']) {
+    const S = { ...base, style, width: 96, length: 96, floors: 1, floorPlans: [] };
+    const { lays } = floorLays(S);
+    const m = build(lays, S, { ...palette, ...ground }, []);
+    computeLight(m);
+    const n = fixDarkSpots(m, lays[0], palette.light);
+    const { W, L, vox, pal } = m;
+    let hidden = 0;
+    for (let i = 0; i < W * L; i++) {
+      if (!m.outdoor[i]) continue;
+      const p = pal[vox[i + W * L * m.floorY]];
+      assert.ok(!p || p.id !== palette.light.id, `${style}: a light block on the ground at ${i % W},${(i / W) | 0}`);
+      assert.ok(!p || !p.glow || !(p.flags & 4) || p.id === 'minecraft:grass', `${style}: a glowbrushed partial block`);
+      if (p && p.glow) hidden++;
+    }
+    assert.ok(n > 0 && hidden > 0, `${style}: ${n} lights added, ${hidden} hidden`);
+    assert.equal(lightStats(m, lays[0]).dark, 0, `${style}: dark ground`);
+  }
+});
