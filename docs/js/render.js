@@ -97,6 +97,7 @@ export function drawLayer(cv, model, y, opt = {}) {
     }
   }
   ctx.putImageData(img, 0, 0);
+  if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks[0], opt.chunks[1], dpr);
   if (opt.labels && opt.spaces) {
     ctx.font = `600 ${Math.max(10, Math.min(15, cell * 2.2))}px "IBM Plex Sans Condensed", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -111,6 +112,31 @@ export function drawLayer(cv, model, y, opt = {}) {
     }
   }
   return cell;
+}
+
+// Minecraft chunk borders (every 16 blocks of world X and Z, so they follow the placement ox, oz),
+// with each chunk's coordinates in its corner when there is room to read them.
+const cmod = v => ((v % 16) + 16) % 16;
+function drawChunks(ctx, W, L, cell, ox, oz, dpr = 1) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,214,64,.9)'; ctx.lineWidth = Math.max(1, Math.round(cell / 5));
+  ctx.setLineDash([Math.max(3, cell), Math.max(2, cell / 2)]);
+  ctx.beginPath();
+  for (let x = (16 - cmod(ox)) % 16 || 16; x < W; x += 16) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, L * cell); }
+  for (let z = (16 - cmod(oz)) % 16 || 16; z < L; z += 16) { ctx.moveTo(0, z * cell); ctx.lineTo(W * cell, z * cell); }
+  ctx.stroke();
+  if (cell * 16 >= 60 * dpr) {
+    ctx.setLineDash([]);
+    ctx.font = `600 ${Math.round(12 * dpr)}px "IBM Plex Sans Condensed", sans-serif`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineWidth = 3 * dpr;
+    ctx.strokeStyle = 'rgba(8,16,18,.8)'; ctx.fillStyle = 'rgb(255,214,64)';
+    for (let z = 0; z < L; z = z ? z + 16 : (16 - cmod(oz)) % 16 || 16) for (let x = 0; x < W; x = x ? x + 16 : (16 - cmod(ox)) % 16 || 16) {
+      if ((W - x) * cell < 44 * dpr || (L - z) * cell < 18 * dpr) continue;   // too thin a sliver to label
+      const t = `${Math.floor((ox + x) / 16)}, ${Math.floor((oz + z) / 16)}`;
+      ctx.strokeText(t, x * cell + 4 * dpr, z * cell + 3 * dpr); ctx.fillText(t, x * cell + 4 * dpr, z * cell + 3 * dpr);
+    }
+  }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- isometric view

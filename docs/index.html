@@ -303,6 +303,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
         <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex2" checked>Textures</label>
         <label class="chk"><input type="checkbox" id="showLight">Dark spots</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked>Room names</label>
+        <label class="chk" title="Dashed lines every 16 blocks of world X and Z, where Minecraft chunks meet, placed from the coordinates under Placement and export. Each chunk is labelled with its chunk X, Z."><input type="checkbox" id="showChunks">Chunk borders</label>
       </div>
     </div>
     <div class="view" id="view">
@@ -339,8 +340,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=e6c056e152","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=31a31240cf","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
-<script type="module" src="js/app.js?v=e6c056e152"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=3dd91d3a1b","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=31a31240cf","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=c104de507c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
+<script type="module" src="js/app.js?v=3dd91d3a1b"></script>
 <!-- /modules -->
 </body>
 </html>

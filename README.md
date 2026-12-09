@@ -124,6 +124,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Stats**
 - Under the view: footprint (with its width and length in chunks), height, rooms, blocks, darkest floor light and dark spots.
 - A chunk count shows how many 16 × 16 Minecraft chunks hold part of the build at its placement coordinates, which matters for chunk loaders. Moving the placement across a chunk border can change it.
+- In the layer view, **Chunk borders** draws dashed lines where chunks meet, with each chunk's X, Z in its corner, and the hover readout names the chunk under the cursor. Both follow the placement coordinates.
 
 **Lighting**
 - Light is simulated block by block, just as Minecraft spreads it.

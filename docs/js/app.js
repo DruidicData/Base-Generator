@@ -187,7 +187,7 @@ const DEFAULT = () => ({
 
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
-const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, tex: localStorage.getItem('gtnh-tex') !== '0' };
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
 
 // ---------------------------------------------------------------- persistence
 const b64u = {
@@ -763,7 +763,7 @@ function drawView() {
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, chunks: view.chunks ? [S.origin[0], S.origin[2]] : null, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
     $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
 }
@@ -859,6 +859,11 @@ function bindView() {
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));
   $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
   $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
+  $('showChunks').checked = view.chunks;
+  $('showChunks').addEventListener('change', () => {
+    view.chunks = $('showChunks').checked; drawView();
+    try { localStorage.setItem('gtnh-chunks', view.chunks ? '1' : '0'); } catch (e) { /* storage blocked */ }
+  });
   for (const id of ['showTex', 'showTex2']) $(id).addEventListener('change', () => {
     view.tex = $(id).checked; $('showTex').checked = $('showTex2').checked = view.tex;
     try { localStorage.setItem('gtnh-tex', view.tex ? '1' : '0'); } catch (e) { /* ignore */ }
@@ -881,7 +886,7 @@ function bindView() {
     const s = sl.sid[x + z * MODEL.W];
     const lv = MODEL.light[x + MODEL.W * (z + MODEL.L * y)];
     const room = s >= 0 ? sl.spaces[s].name + (MODEL.storeys.length > 1 && y >= MODEL.floorY ? ` (floor ${storeyAt(y).k + 1})` : '') : '';
-    $('read').textContent = `X ${S.origin[0] + x}  Y ${worldY(y)}  Z ${S.origin[2] + z} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
+    $('read').textContent = `X ${S.origin[0] + x}  Y ${worldY(y)}  Z ${S.origin[2] + z} · chunk ${Math.floor((S.origin[0] + x) / 16)}, ${Math.floor((S.origin[2] + z) / 16)} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
   };
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
