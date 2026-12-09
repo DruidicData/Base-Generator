@@ -1,7 +1,7 @@
 import { STYLES } from './layout.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
-import { problems, chunkSpan } from './check.js';
+import { problems, chunkSpan, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso, loadAtlas, useTextures } from './render.js';
@@ -300,6 +300,7 @@ function syncControls() {
   for (const k of NUMS) { $(k).value = S[k]; if ($(k + 'R')) $(k + 'R').value = S[k]; }
   for (const k of SELS) $(k).value = S[k];
   for (const k of CHKS) $(k).checked = !!S[k];
+  $('allowSeams').checked = !!S.allowSeams;
   document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
   $('seed').value = S.seed;
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
@@ -415,29 +416,28 @@ function randomize() {
   const names = Object.keys(presets());
   $('busy').classList.add('on');
   setTimeout(() => {
-    let tried = 0, found = null, last = [], spare = null;
-    // a usable base with slope seams is kept as a spare while a few more tries look for one without any
-    for (; tried < 15 && !found && !(spare && tried >= spare.at + 4); tried++) {
+    let tried = 0, found = null, last = [];
+    // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
+    const seamOnly = isSeamWarning;
+    for (; tried < 15 && !found; tried++) {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric }) };
       if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
       try {
         const r = compute();
         last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric });
-        if (!last.length && r.model.seams.length && (!spare || r.model.seams.length < spare.r.model.seams.length)) spare = { r, S, at: spare ? spare.at : tried };
-        else if (!last.length && !r.model.seams.length) found = r;
+        if (before.allowSeams) last = last.filter(w => !seamOnly(w));
+        if (!last.length) found = r;
       } catch (e) { last = [String(e.message || e)]; }
     }
-    const settled = !found && spare;
-    if (settled) ({ r: found, S } = spare);
     if (!found) {
       S = before;
-      $('randNote').textContent = `No usable base in ${tried} tries (last problem: ${last[0]}). Try again.`;
+      $('randNote').textContent = `No usable base in ${tried} tries (last problem: ${last[0]}). Try again${seamOnly(last[0] || '') ? ', or turn on "Allow slope seams" to keep bases whose sloped edges don\'t all line up' : ''}.`;
       $('busy').classList.remove('on');
       return;
     }
     undoStack.push(before); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
-    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots${settled ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} left (no try was free of them)` : ''}. Undo goes back to your previous settings.`;
+    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots${found.model.seams.length ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} allowed` : ''}. Undo goes back to your previous settings.`;
     $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
     syncControls(); run(found); saveLocal();
   }, 20);
@@ -485,6 +485,7 @@ function bindControls() {
   setTheme(saved);
   themeBtns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   $('bRandom').addEventListener('click', randomize);
+  $('allowSeams').addEventListener('change', () => { S.allowSeams = $('allowSeams').checked; saveLocal(); });
   $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });

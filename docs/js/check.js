@@ -48,3 +48,5 @@ export function chunkSpan(model, ox, oz) {
 
 // slopeSeams lives with the shapes (the builder uses it too); the check reports it
 export { slopeSeams };
+// the warning the builder gives for slope seams; Randomize skips bases with it unless slope seams are allowed
+export const isSeamWarning = w => /sloped edges don't line up/.test(w);

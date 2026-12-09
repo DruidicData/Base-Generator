@@ -205,11 +205,13 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: randomizer keeps locked settings, and fits the other picks around them -->
 <!-- test: randomizer picks a room shape per floor, kept when the room shape is locked; each floor is built with its own -->
 <!-- test: usability check catches bad bases: too many rooms for the footprint, and a build above the world -->
+<!-- test: "Allow slope seams": the randomizer can tell the slope seam warning from every other problem -->
 - Every pick stays in range.
 - The app finds a usable base within its 15 tries.
 - Locked settings are kept, and the other picks fit around them.
 - Each floor gets its own room shape unless the room shape is locked.
 - The usability check rejects bad bases, such as too many rooms for the footprint or a build above the world's height limit.
+- Randomize skips a base with slope seams unless "Allow slope seams" is on. The check tells the slope seam warning apart from every other problem, so turning it on lets only seams through.
 
 **Export and files**
 <!-- test: schematic export: sizes, ids and glowing tile entities -->

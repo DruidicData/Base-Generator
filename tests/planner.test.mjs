@@ -1381,3 +1381,13 @@ test('districts without light poles: no poles; the paving at each pole spot is g
     assert.equal(lightStats(m, lays[0]).dark, 0, `${style}: dark ground`);
   }
 });
+
+test('"Allow slope seams": the randomizer can tell the slope seam warning from every other problem', async () => {
+  const { isSeamWarning } = await import('../docs/js/check.js');
+  const src = readFileSync(new URL('../docs/js/build.js', import.meta.url), 'utf8');
+  const line = src.split('\n').find(l => l.includes('model.seams.length') && l.includes('warnings.push'));
+  assert.ok(line && isSeamWarning(line), 'the builder\'s slope seam warning is recognised');
+  const others = src.split('\n').filter(l => l.includes('warnings.push') && l !== line);
+  assert.ok(others.length > 3);
+  for (const l of others) assert.ok(!isSeamWarning(l), `not a seam warning: ${l.trim().slice(0, 80)}`);
+});
