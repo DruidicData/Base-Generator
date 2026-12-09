@@ -11,14 +11,16 @@ import { STYLES } from './layout.js';
 // and colours with the per-room colour switch, the block choices with the preset
 export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
 
-export function randomSettings(rand, presets, fixed = {}) {
+// opts.symmetric: only styles whose plans can be mirrored on both axes, and a light grid that can be
+// centred (an odd spacing), so the lights and wall bars mirror too
+export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const pick = a => a[Math.floor(rand() * a.length)];
   const int = (a, b) => a + Math.floor(rand() * (Math.max(a, b) - a + 1));
   const chance = p => rand() < p;
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  const style = v('style', () => pick(Object.keys(STYLES)));
+  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !opts.symmetric || STYLES[k].sym)));
   const district = !!(STYLES[style] && STYLES[style].district);
   const width = v('width', () => int(district ? 9 : 6, 18) * 8);                      // 48 (districts 72) … 144
   const length = v('length', () => Math.max(district ? 64 : 48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
@@ -54,7 +56,7 @@ export function randomSettings(rand, presets, fixed = {}) {
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick(['aisle', 'border', 'plain']), corridorEdges: pick(['light', 'accent', 'none']),
     windows: pick(['slots', 'tall', 'none']), courtyard: chance(0.75) ? 'glass' : 'open',
-    lightSpacing: int(4, 7),
+    lightSpacing: opts.symmetric ? pick([5, 7]) : int(4, 7),
     autoLight: true,                                   // always: no spot may be left dark
     floorLights: chance(0.7), ceilingLights: chance(0.85), wallBars: chance(0.7), bands: chance(0.7),
     courtWindows: chance(0.7), courtLights: chance(0.7), parapet: chance(0.8),

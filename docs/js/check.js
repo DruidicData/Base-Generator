@@ -2,10 +2,18 @@
 // and by the tests. Returns a list of plain-language problems; an empty list means usable.
 import { usable } from './layout.js';
 
-export function problems(lays, model, stats, origin = [0, 64, 0]) {
+// a plan that reads the same mirrored left to right and front to back
+export function isSymmetric(l) {
+  const { W, L, type } = l;
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { const t = type[x + z * W]; if (t !== type[W - 1 - x + z * W] || t !== type[x + (L - 1 - z) * W]) return false; }
+  return true;
+}
+// opts.symmetric: every floor's plan must be symmetric too (the Symmetric switch)
+export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   const out = [];
   lays.forEach((l, k) => {
     const name = `floor ${k + 1}`;
+    if (opts.symmetric && !isSymmetric(l)) out.push(`${name} is not symmetric`);
     if (l.unreachable.length) out.push(`${name}: ${l.unreachable.join(', ')} cannot be reached`);
     const rooms = l.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
     if (!rooms.length) out.push(`${name} has no rooms`);

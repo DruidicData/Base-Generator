@@ -175,6 +175,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     <div class="rbar">
       <button class="btn pri" id="bRandom" type="button" title="Random settings for a new base; only bases that pass the usability check are kept">Randomize</button>
       <button class="btn" id="bUndo" type="button" disabled>Undo</button>
+      <label class="chk" id="symF" title="Mirror the plan on both axes, so the left matches the right and the front the back. Works with Cross, Ring, Spine and Campus grid; Randomize then picks only those."><input type="checkbox" id="symmetric">Symmetric</label>
       <p class="hint" id="randNote">Random settings for a unique base. Each one is built and checked first: every room reachable and big enough to use, stairs between floors, no dark spots, inside the world's height.</p>
       <p class="hint lkhint">Click a padlock to keep that setting, or a section's padlock to keep the whole section. <span id="lockNote" hidden><b id="lockCount"></b> · <button class="linkb" id="bUnlock" type="button">Unlock all</button></span></p>
     </div>
@@ -336,8 +337,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=19ba1d1ebf","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=245e694ac1","./js/layout.js":"./js/layout.js?v=7bfc6034bc","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=65af1fafb6","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
-<script type="module" src="js/app.js?v=19ba1d1ebf"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=04022cb9bb","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=230cc239a5","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
+<script type="module" src="js/app.js?v=04022cb9bb"></script>
 <!-- /modules -->
 </body>
 </html>

@@ -74,6 +74,7 @@ function fallHazards(m, lay) {
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, nz = z + dz;
         if (!inside(nx, nz)) continue;
+        if (y <= (m.floorY | 0) && m.storeys[0].lay.type[nx + nz * W] === OUT) continue;   // outdoors at ground level: the terrain (under an overhang too)
         if (!v(nx, y + 1, nz) && !v(nx, y, nz) && !v(nx, y - 1, nz)) out.push([x, y, z, nx, nz]);
       }
     }
@@ -571,7 +572,7 @@ test('block catalogue is well formed', () => {
 
 // ---------------------------------------------------------------- randomizer
 import { floorLays } from '../docs/js/plans.js';
-import { problems } from '../docs/js/check.js';
+import { problems, isSymmetric } from '../docs/js/check.js';
 import { randomSettings } from '../docs/js/randomize.js';
 
 const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -1038,5 +1039,58 @@ test('only districts have outdoor ground and light poles', () => {
     const g = generate({ ...base, style });
     assert.equal(!!g.ground, !!STYLES[style].district, style);
     if (!STYLES[style].district) assert.equal(build(g, base, palette, []).poles, 0);
+  }
+});
+
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym)) for (const [w, l, rooms, floors, extra] of [[88, 88, 9, 1, {}], [72, 96, 7, 2, { roomShape: 'mixed', basement: true, basementH: 4 }], [97, 81, 12, 3, { atrium: 3 }], [104, 104, 10, 2, { overhang: 2 }]]) {
+  test(`symmetric (${style} ${w}x${l}, ${rooms} rooms, ${floors} floor${floors > 1 ? 's' : ''}${extra.roomShape ? ', round rooms' : ''}${extra.basement ? ', basement' : ''}${extra.atrium ? ', atrium' : ''}${extra.overhang ? ', overhang' : ''}): every floor mirrors left to right and front to back, and still works`, () => {
+    const S = { ...base, style, width: w, length: l, rooms, floors, storeyH: 6, symmetric: true, lightSpacing: 5, ...extra };
+    const { lays } = floorLays(S);
+    lays.forEach((ly, k) => {
+      assert.ok(isSymmetric(ly), `floor ${k + 1} is symmetric`);
+      assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`);
+      assert.deepEqual(ly.warnings, [], `floor ${k + 1}`);
+      // mirrored doors are doorways of their own, and entrances stay outside doors
+      for (const e of ly.entrances) for (const [x, z] of e.cells) assert.equal(ly.type[x + z * ly.W], DOOR);
+    });
+    const m = build(lays, S, palette, []);
+    assert.deepEqual(m.warnings, []);
+    const can = walk(m, lays[0]);
+    m.storeys.forEach((st, k) => {
+      for (const sp of st.lay.spaces) {
+        if (!sp.area) continue;
+        let ok = false;
+        for (let i = 0; i < m.W * m.L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % m.W, st.y + 1, (i / m.W) | 0)) ok = true;
+        assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+      }
+    });
+    assert.deepEqual(fallHazards(m, lays[0]).slice(0, 5), []);
+  });
+}
+
+test('symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged', () => {
+  for (const style of Object.keys(STYLES).filter(s => !STYLES[s].sym)) {
+    const a = generate({ ...base, style }), b = generate({ ...base, style, symmetric: true });
+    assert.deepEqual([...b.type], [...a.type], style);
+  }
+});
+
+test('randomizer with Symmetric on: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries', () => {
+  for (let run = 1; run <= 5; run++) {
+    const rand = seeded(run * 104729);
+    let found = null;
+    for (let t = 0; t < 15 && !found; t++) {
+      const r = randomSettings(rand, ['White lab', 'Neo lab'], {}, { symmetric: true });
+      assert.ok(STYLES[r.style].sym, `${r.style} can be mirrored`);
+      assert.equal(r.lightSpacing % 2, 1, 'odd light spacing, so the light grid is centred');
+      const S = { ...base, ...r, symmetric: true, origin: [0, 64, 0] };
+      const { lays } = floorLays(S);
+      const m = build(lays, S, palette, []);
+      computeLight(m);
+      fixDarkSpots(m, lays[0], palette.light);
+      if (!problems(lays, m, lightStats(m, lays[0]), S.origin, { symmetric: true }).length) found = lays;
+    }
+    assert.ok(found, `run ${run}: no usable symmetric base in 15 tries`);
+    found.forEach((ly, k) => assert.ok(isSymmetric(ly), `run ${run}: floor ${k + 1} symmetric`));
   }
 });

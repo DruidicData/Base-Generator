@@ -810,10 +810,10 @@ function genSuburb(W, L, n, o, rand) {
 }
 
 export const STYLES = {
-  cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross },
-  ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing },
-  spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine },
-  grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid },
+  cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross, sym: true },
+  ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing, sym: true },
+  spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine, sym: true },
+  grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid, sym: true },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
   warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
   industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
@@ -830,7 +830,7 @@ export const STYLES = {
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub' };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
@@ -839,6 +839,7 @@ export function generate(cfg, mask = null, atrium = null) {
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
+  o.sym = !!cfg.symmetric && !!style.sym;        // mirrored on both axes, for the styles that allow it
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }
@@ -984,6 +985,9 @@ function rasterize(plan, o, mask = null, atrium = null) {
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   const warnings = [];
+  // symmetric plans: a doorway sits exactly in the middle of its wall, so it is one wider (or narrower) when
+  // its width and the wall's length differ in odd and even
+  const fitW = (w, span) => !o.sym || (span - w) % 2 === 0 ? w : w + 1 <= span ? w + 1 : Math.max(1, w - 1);
   for (const s of plan.spaces) {
     let area = 0;
     for (const r of s.rects) {
@@ -1005,6 +1009,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     grow(s => s === g, i => atrium.base[i]);      // the gallery takes the rest of the floor around the well
     mergeSmall();                                  // scraps of the room the well was cut from join it
   }
+  if (o.sym) symmetrize();
   // walls: any non-floor cell touching floor (8-neighbourhood)
   for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const i = at(x, z);
@@ -1045,13 +1050,14 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
     if (!best.length && mask) continue;   // clipped apart; reconnect() joins the pieces up again
     if (!best.length) { warnings.push(`No shared wall between ${plan.spaces[lk.a].name} and ${plan.spaces[lk.b].name}`); continue; }
-    const w = Math.min(lk.width, best.length);
+    const w = fitW(Math.min(lk.width, best.length), best.length);
     const st = Math.floor((best.length - w) / 2);
     for (let j = st; j < st + w; j++) { const [x, z] = best[j]; type[at(x, z)] = DOOR; }
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
   if (mask) reconnect();
   if (o.roomShape !== 'rect') roundRooms();
+  if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize();   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
   const q = [];
@@ -1113,7 +1119,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     let lo = c0.t, hi = c0.t;
     while (run.includes(lo - 1)) lo--;
     while (run.includes(hi + 1)) hi++;
-    const w = Math.min(o.corridor, hi - lo + 1, 6);
+    const w = fitW(Math.min(o.corridor, hi - lo + 1, 6), hi - lo + 1);
     const st = Math.round((lo + hi - w + 1) / 2);
     const cells = [];
     for (let t = Math.max(lo, Math.min(st, hi - w + 1)); cells.length < w && t <= hi; t++) {
@@ -1136,7 +1142,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const ns = side === 'N' || side === 'S';
       const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
       const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
-      const w = Math.min((s.doorWidth || dw(o, o.corridor)) - shrink, hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
+      const w = fitW(Math.min((s.doorWidth || dw(o, o.corridor)) - shrink, hi - lo + 1), hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
       if (w < Math.min(2, s.doorWidth || dw(o, o.corridor))) continue;   // never narrower than the doorway setting asks
       const cells = [];
       for (let t = t0; t < t0 + w; t++) cells.push(ns ? [t, line] : [line, t]);
@@ -1149,6 +1155,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       break;
     }
   }
+  if (o.sym) symDoors();
   // reachability from the hub (or the first space)
   const live = plan.spaces.filter(s => s.area > 0);
   const start = live.find(s => s.kind === 'hub') || live.slice().sort((a, b) => b.area - a.area)[0];
@@ -1174,7 +1181,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // bounding boxes and display data
   for (const s of plan.spaces) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1;
-    if (mask) {           // clipped: the box of the cells that are left
+    if (mask || o.sym) {  // clipped or mirrored: the box of the cells that are left
       for (let i = 0; i < N; i++) if (sid[i] === s.id && type[i] === FLOOR) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     } else for (const r of s.rects) { x0 = Math.min(x0, r.x0); z0 = Math.min(z0, r.z0); x1 = Math.max(x1, r.x1); z1 = Math.max(z1, r.z1); }
     s.box = x1 >= 0 ? { x0, z0, x1, z1 } : null;
@@ -1195,7 +1202,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     for (const s of plan.spaces) {
       if (s.kind === 'corridor' || !s.area) continue;
       if (o.roomShape === 'hub' && s.kind !== 'hub') continue;
-      if (o.roomShape === 'mixed' && !roundPick(o.seed, s)) continue;
+      if (o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
       let x0 = W, z0 = L, x1 = -1, z1 = -1;
       for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === s.id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       const w = x1 - x0 + 1, l = z1 - z0 + 1;
@@ -1368,9 +1375,97 @@ function rasterize(plan, o, mask = null, atrium = null) {
         return;
       }
       const [ax, line] = best.key.split('|');
-      const w = Math.min(o.door, best.len), t0 = best.from + Math.floor((best.len - w) / 2);
+      const w = fitW(Math.min(o.door, best.len), best.len), t0 = best.from + Math.floor((best.len - w) / 2);
       for (let t = t0; t < t0 + w; t++) type[ax === 'x' ? at(+line, t) : at(t, +line)] = DOOR;
     }
+  }
+
+  // Symmetric plans: every doorway gets its mirror images too (an entrance placed beside the middle of a side,
+  // or one of two equal wall runs, picked one side of a centre line). An outside door stays an entrance.
+  function symDoors() {
+    const mx = ([x, z]) => [W - 1 - x, z], mz = ([x, z]) => [x, L - 1 - z];
+    const key = cells => cells.map(c => c.join(',')).sort().join(' ');
+    const flipSide = { x: { E: 'W', W: 'E' }, z: { N: 'S', S: 'N' } };
+    for (const [ax, m] of [['x', mx], ['z', mz]]) {
+      const seen = new Set(entrances.map(e => key(e.cells)));
+      for (const e of entrances.slice()) {
+        const cells = e.cells.map(m);
+        if (seen.has(key(cells)) || !cells.every(c => inb(...c) && (type[at(...c)] === WALL || type[at(...c)] === DOOR))) continue;
+        cells.forEach(c => type[at(...c)] = DOOR);
+        const side = flipSide[ax][e.side] || e.side, [ix, iz] = cells[0], d = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[side];
+        entrances.push({ side, cells, space: sid[at(ix + d[0], iz + d[1])] >= 0 ? sid[at(ix + d[0], iz + d[1])] : e.space });
+        seen.add(key(cells));
+      }
+      for (const dr of doors.slice()) {
+        const cells = dr.cells.map(m);
+        if (!cells.every(c => inb(...c) && (type[at(...c)] === WALL || type[at(...c)] === DOOR))) continue;
+        if (cells.every(c => type[at(...c)] === DOOR)) continue;
+        const [x, z] = cells[0], horiz = sid[at(x - 1, z)] >= 0 && sid[at(x + 1, z)] >= 0;
+        const a = horiz ? sid[at(x - 1, z)] : sid[at(x, z - 1)], b = horiz ? sid[at(x + 1, z)] : sid[at(x, z + 1)];
+        if (a < 0 || b < 0 || a === b) continue;
+        cells.forEach(c => type[at(...c)] = DOOR);
+        doors.push({ a, b, cells });
+      }
+      // any other doorway (one that rejoins a clipped room, say): the walls and floors already mirror, so
+      // its mirror image is a wall that can take a doorway too
+      for (let i = 0; i < N; i++) if (type[i] === DOOR) { const j = at(...m([i % W, (i / W) | 0])); if (type[j] === WALL) type[j] = DOOR; }
+    }
+  }
+
+  // Symmetric plans: the floor's north-west quarter is mirrored onto the other three, east-west then
+  // north-south. A space that crosses a centre line stays one space and is mirrored onto itself; one on
+  // one side gets a mirrored twin (a new space, linked as the original is). A space that reaches the line
+  // without crossing it joins up with its twin there, into one space across the line.
+  function symmetrize() {
+    for (const ax of ['x', 'z']) {
+      const n = ax === 'x' ? W : L, half = n >> 1;           // cells 0..half-1 are copied onto n-1..n-half
+      const mir = i => { const x = i % W, z = (i / W) | 0; return ax === 'x' ? at(W - 1 - x, z) : at(x, L - 1 - z); };
+      const pos = i => ax === 'x' ? i % W : (i / W) | 0;
+      // which spaces cross the line now
+      const lo = new Set(), hi = new Set();
+      for (let i = 0; i < N; i++) if (type[i] === FLOOR) {
+        const p = pos(i);
+        if (p < half) lo.add(sid[i]); else if (p >= n - half) hi.add(sid[i]); else { lo.add(sid[i]); hi.add(sid[i]); }   // the centre line of an odd width
+      }
+      const twin = (plan.twins = plan.twins || { x: new Map(), z: new Map() })[ax];   // kept for a second pass
+      const twinOf = id => {
+        if (lo.has(id) && hi.has(id)) return id;               // crosses the line: its own mirror image
+        if (!twin.has(id) || twin.get(id) === id) {
+          const a = plan.spaces[id], flip = r => ax === 'x' ? { ...r, x0: W - 1 - r.x1, x1: W - 1 - r.x0 } : { ...r, z0: L - 1 - r.z1, z1: L - 1 - r.z0 };
+          const b = { ...a, id: plan.spaces.length, rects: a.rects.map(flip), area: 0, twinOf: a.twinOf ?? a.id };
+          delete b.box; delete b.round;
+          if (a.door) b.door = a.door.map(d => ax === 'x' ? ({ E: 'W', W: 'E' })[d] || d : ({ N: 'S', S: 'N' })[d] || d);
+          plan.spaces.push(b); twin.set(id, b.id);
+        }
+        return twin.get(id);
+      };
+      for (let i = 0; i < N; i++) {
+        if (pos(i) >= half) continue;
+        const j = mir(i);
+        if (type[i] === FLOOR) { type[j] = FLOOR; sid[j] = twinOf(sid[i]); } else { type[j] = type[i]; sid[j] = -1; }
+      }
+      // even width: the cells either side of the line touch, so a space that reaches the line meets its own
+      // twin there: the two become one space across the line (no wall to cut the floor in two)
+      if (n % 2 === 0) {
+        const merge = new Map();
+        for (let i = 0; i < N; i++) {
+          if (pos(i) !== half - 1) continue;
+          const j = mir(i);
+          if (type[i] === FLOOR && type[j] === FLOOR && sid[i] !== sid[j]) merge.set(sid[j], sid[i]);
+        }
+        if (merge.size) {
+          for (let i = 0; i < N; i++) if (type[i] === FLOOR && merge.has(sid[i])) sid[i] = merge.get(sid[i]);
+          for (const [tw, orig] of merge) if (twin.get(orig) === tw) twin.delete(orig);
+        }
+      }
+      // links follow their spaces across
+      const add = [];
+      for (const lk of plan.links) if (twin.has(lk.a) || twin.has(lk.b)) add.push({ ...lk, a: twin.has(lk.a) ? twin.get(lk.a) : lk.a, b: twin.has(lk.b) ? twin.get(lk.b) : lk.b });
+      plan.links.push(...add.filter(l => l.a !== l.b));
+    }
+    for (const sp of plan.spaces) sp.area = 0;
+    for (let i = 0; i < N; i++) if (type[i] === FLOOR) plan.spaces[sid[i]].area++;
+    plan.links = plan.links.filter(lk => plan.spaces[lk.a].area > 0 && plan.spaces[lk.b].area > 0);
   }
 
   // after clipping: keep only parts of each space at least 3 wide (cells inside some 3×3 square of the

@@ -20,6 +20,8 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 - Every floor has at least one room.
 - Every room is big enough to use.
 - The ground floor has at least two rooms.
+<!-- check: ${name} is not symmetric -->
+- With **Symmetric** on, Randomize only keeps a base whose every floor mirrors exactly, left to right and front to back.
 
 **Getting between floors**
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
@@ -148,6 +150,15 @@ Run them with `npm test` (needs Node 20 or newer).
 - There are no unguarded drops. Spiral stairs are railed, and they never block a doorway or cut a room in two.
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
+
+**Symmetric plans (Cross, Ring, Spine and Campus grid; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs)**
+<!-- test: symmetric (${style} ${w}x${l}, ${rooms} rooms, ${floors} floor${floors > 1 ? 's' : ''}${extra.roomShape ? ', round rooms' : ''}${extra.basement ? ', basement' : ''}${extra.atrium ? ', atrium' : ''}${extra.overhang ? ', overhang' : ''}): every floor mirrors left to right and front to back, and still works -->
+<!-- test: symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged -->
+<!-- test: randomizer with Symmetric on: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries -->
+- Every floor's plan mirrors exactly, left to right and front to back, doorways included.
+- Every room is still reachable, with no warnings, every outside entrance is a real doorway, and there are no unguarded drops.
+- Pavilions and the district layouts ignore the switch, and their plans are unchanged.
+- With Symmetric on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable symmetric base within its 15 tries.
 
 **Randomizer**
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
