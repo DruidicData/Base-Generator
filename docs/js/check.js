@@ -3,18 +3,21 @@
 import { usable } from './layout.js';
 import { slopeSeams } from './shapes.js';
 
-// a plan that reads the same mirrored left to right and front to back
-export function isSymmetric(l) {
+// a plan that reads the same mirrored left to right ('x') or front to back ('z')
+export function isMirrored(l, ax) {
   const { W, L, type } = l;
-  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { const t = type[x + z * W]; if (t !== type[W - 1 - x + z * W] || t !== type[x + (L - 1 - z) * W]) return false; }
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (type[x + z * W] !== type[ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W]) return false;
   return true;
 }
-// opts.symmetric: every floor's plan must be symmetric too (the Symmetric switch)
+// a plan that reads the same mirrored left to right and front to back
+export const isSymmetric = l => isMirrored(l, 'x') && isMirrored(l, 'z');
+// opts.symmetric: every floor's plan must be mirrored both ways (Symmetric: both planes); opts.mirror: at
+// least one way (Symmetric: one plane)
 export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   const out = [];
   lays.forEach((l, k) => {
     const name = `floor ${k + 1}`;
-    if (opts.symmetric && !isSymmetric(l)) out.push(`${name} is not symmetric`);
+    if (opts.symmetric ? !isSymmetric(l) : opts.mirror && !isMirrored(l, 'x') && !isMirrored(l, 'z')) out.push(`${name} is not symmetric`);
     if (l.unreachable.length) out.push(`${name}: ${l.unreachable.join(', ')} cannot be reached`);
     const rooms = l.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
     if (!rooms.length) out.push(`${name} has no rooms`);

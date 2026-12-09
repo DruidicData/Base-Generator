@@ -178,7 +178,7 @@ function presets() {
 
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
-  hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false,
+  hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
@@ -215,7 +215,7 @@ function adopt(obj) {
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
-const CHKS = ['basement', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric'];
+const CHKS = ['basement', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -421,11 +421,11 @@ function randomize() {
     // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
     const seamOnly = isSeamWarning;
     for (; tried < 15 && !found; tried++) {
-      S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric }) };
+      S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
       if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
       try {
         const r = compute();
-        last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric });
+        last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror });
         if (before.allowSeams) last = last.filter(w => !seamOnly(w));
         if (!last.length) found = r;
       } catch (e) { last = [String(e.message || e)]; }
@@ -474,7 +474,11 @@ function bindControls() {
     if (k === 'style' && S.style === 'tower' && S.roundRoof === 'dome') { S.roundRoof = 'spire'; }   // towers wear spires
     syncControls(); changed();
   });
-  for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement' || k === 'service' || k === 'shapes') syncControls(); changed(); });
+  for (const k of CHKS) $(k).addEventListener('change', () => {
+    S[k] = $(k).checked;
+    // Symmetric: one plane, or both planes: one or the other
+    if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
+    if (k === 'basement' || k === 'service' || k === 'shapes') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));

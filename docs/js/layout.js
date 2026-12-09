@@ -410,14 +410,18 @@ function genTowers(W, L, n, o, rand) {
   const gap = clamp(o.corridor | 0, 2, 4);                                  // passage length
   let turrets = clamp(Math.round(n / 4), 0, 2);
   while (turrets && D + turrets * (gap + d + 2) + 2 > W) turrets--;
+  // mirrored left to right: turrets come in pairs, one each side, so the main tower stays in the middle
+  const mx = o.sym && o.sym.includes('x'), mz = o.sym && o.sym.includes('z');
+  if (mx && turrets === 1) turrets = D + 2 * (gap + d + 2) + 2 <= W ? 2 : 0;
   // the turrets stand east (and west) of the main tower; with one, the group is centred as a whole
   const span = D + turrets * (gap + 2 + d);
   const x0 = Math.floor((W - span) / 2) + (turrets === 2 ? gap + 2 + d : 0), z0 = Math.floor((L - D) / 2);
   const main = R(x0, z0, x0 + D - 1, z0 + D - 1);
   const ms = p.add('room', 'Wizard Tower', [main]);
   const side = rand() < 0.5;                                                // a turret sits high or low on its side
+  const shift = mz ? 0 : (side ? -1 : 1) * Math.floor((D - d) / 4);         // (in the middle when mirrored front to back)
   [1, -1].slice(0, turrets).forEach(dir => {
-    const off = Math.floor((D - d) / 2) + (side ? -1 : 1) * Math.floor((D - d) / 4);
+    const off = Math.floor((D - d) / 2) + shift;
     const tz = z0 + off;
     const tx = dir > 0 ? main.x1 + gap + 2 : main.x0 - gap - 1 - d;
     const t = R(tx, tz, tx + d - 1, tz + d - 1);
@@ -431,7 +435,7 @@ function genTowers(W, L, n, o, rand) {
   // tower, sharing a wall and a doorway with it, with nothing under it
   if (o.hang) {
     const h = odd(Math.max(7, Math.round(D * 0.5))), hx = x0 + Math.floor((D - h) / 2);
-    const north = (o.seed & 1) === 0;
+    const north = mz || (o.seed & 1) === 0;                                 // mirrored front to back: north, twinned south
     const hz = north ? z0 - 1 - h : main.z1 + 2;
     if (hz >= 1 && hz + h - 1 <= L - 2) {
       const hs = p.add('room', `${north ? 'North' : 'South'} Hanging Turret`, [R(hx, hz, hx + h - 1, hz + h - 1)], { hanging: true });
@@ -859,7 +863,7 @@ export const STYLES = {
   spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine, sym: true },
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid, sym: true },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
-  tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true },
+  tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true, sym: true, mirrorAxis: 'x' },
   warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
   industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
   city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true },
@@ -884,10 +888,19 @@ export function generate(cfg, mask = null, atrium = null) {
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
-  o.sym = !!cfg.symmetric && !!style.sym;        // mirrored on both axes, for the styles that allow it
+  o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
+}
+
+// Symmetry: cfg.symmetric mirrors the plan on both axes; cfg.mirror on one plane only: left to right ('x')
+// on a plot wider than long, front to back ('z') on one longer than wide, either (the seed picks) on a
+// square plot, unless the style names its own axis. Returns the axes, or null for none.
+export function symAxes(cfg, W, L, style = STYLES[cfg.style] || STYLES.cross) {
+  if (cfg.symmetric) return ['x', 'z'];
+  if (!cfg.mirror) return null;
+  return [style.mirrorAxis || (W > L ? 'x' : L > W ? 'z' : ((cfg.seed | 0) >> 2) & 1 ? 'z' : 'x')];
 }
 
 const isBuilt = t => t === FLOOR || t === WALL || t === DOOR || t === VOID;
@@ -1432,7 +1445,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     const mx = ([x, z]) => [W - 1 - x, z], mz = ([x, z]) => [x, L - 1 - z];
     const key = cells => cells.map(c => c.join(',')).sort().join(' ');
     const flipSide = { x: { E: 'W', W: 'E' }, z: { N: 'S', S: 'N' } };
-    for (const [ax, m] of [['x', mx], ['z', mz]]) {
+    for (const [ax, m] of [['x', mx], ['z', mz]].filter(([ax]) => o.sym.includes(ax))) {
       const seen = new Set(entrances.map(e => key(e.cells)));
       for (const e of entrances.slice()) {
         const cells = e.cells.map(m);
@@ -1463,7 +1476,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // one side gets a mirrored twin (a new space, linked as the original is). A space that reaches the line
   // without crossing it joins up with its twin there, into one space across the line.
   function symmetrize() {
-    for (const ax of ['x', 'z']) {
+    for (const ax of o.sym) {
       const n = ax === 'x' ? W : L, half = n >> 1;           // cells 0..half-1 are copied onto n-1..n-half
       const mir = i => { const x = i % W, z = (i / W) | 0; return ax === 'x' ? at(W - 1 - x, z) : at(x, L - 1 - z); };
       const pos = i => ax === 'x' ? i % W : (i / W) | 0;

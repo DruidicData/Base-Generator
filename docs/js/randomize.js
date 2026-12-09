@@ -12,7 +12,7 @@ import { STYLES } from './layout.js';
 // and colours with the per-room colour switch, the block choices with the preset
 export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
 
-// opts.symmetric: only styles whose plans can be mirrored on both axes, and a light grid that can be
+// opts.symmetric / opts.mirror: only styles whose plans can be mirrored (on both axes, or one plane), and a light grid that can be
 // centred (an odd spacing), so the lights and wall bars mirror too
 export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const pick = a => a[Math.floor(rand() * a.length)];
@@ -21,7 +21,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !opts.symmetric || STYLES[k].sym)));
+  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !(opts.symmetric || opts.mirror) || STYLES[k].sym)));
   const district = !!(STYLES[style] && STYLES[style].district);
   const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
   const width = v('width', () => tower ? int(5, 10) * 8 : int(district ? 9 : 6, 18) * 8);   // 48 (districts 72, towers 40) … 144
@@ -58,7 +58,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick([...DESIGN_KEYS.filter(k => k !== 'plain'), 'mixed', 'mixed', 'mixed']), corridorEdges: pick(['light', 'accent', 'none']),
     windows: pick(['slots', 'tall', 'none']), courtyard: chance(0.75) ? 'glass' : 'open',
-    lightSpacing: opts.symmetric ? pick([5, 7]) : int(4, 7),
+    lightSpacing: opts.symmetric || opts.mirror ? pick([5, 7]) : int(4, 7),
     autoLight: true,                                   // always: no spot may be left dark
     floorLights: chance(0.7), ceilingLights: chance(0.85), wallBars: chance(0.7), bands: chance(0.7),
     courtWindows: chance(0.7), courtLights: chance(0.7), domeGlow: chance(0.8), hangTurrets: chance(0.8), streetLamps: chance(0.7), parapet: chance(0.8),
