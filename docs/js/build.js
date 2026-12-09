@@ -494,7 +494,30 @@ export function build(layIn, cfg, palette, roomAccent) {
       if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
     }
     for (const sp of spired) spire(sp);
+    if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
     return wallTop;
+
+    // Under a hanging turret where nothing stands below it: no pillars, but a corbel. A cone of the base
+    // block hangs from the turret's floor and walls and narrows to a point, with a glowing pendant at its tip,
+    // like the turrets of a wizard's tower that jut out from its upper floors.
+    function corbel(sp) {
+      const below = plans[st.k - 1], s = sp.id, b = sp.box;
+      // as deep as it can be while its pendant stays well clear of the ground (headroom under it)
+      const Rw = sp.round.r + 1.5, depth = Math.min(Math.max(3, Math.round(Rw * 1.7)), Y - storeys[0].y - 6);
+      if (depth < 1) return;
+      const mat = role('base', s);
+      let tip = null;
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+        if (!inb(x, z) || below.type[at(x, z)] !== OUT) continue;
+        const t = Tk(x, z), mine = (t === FLOOR && sid[at(x, z)] === s) || ((t === WALL || t === DOOR) && adj(x, z).every(q => q === s));
+        if (!mine) continue;
+        const d = segDist(x + 0.5, z + 0.5, sp.round);
+        const k = Math.max(0, 1 - d / Rw), n = Math.max(1, Math.round(depth * Math.pow(k, 1.3)));
+        for (let y = 1; y <= n; y++) if (!vox[idx(x, Y - y, z)]) setAbs(x, Y - y, z, mat);
+        if (!tip || n > tip.n) tip = { x, z, n };
+      }
+      if (tip) { setAbs(tip.x, Y - tip.n - 1, tip.z, role('pillar', s)); setAbs(tip.x, Y - tip.n - 2, tip.z, role('bar', s)); }
+    }
 
     // A wizard tower's roof over a round room: a steep cone that flares out in a brim one block past the
     // walls, its sides curving in towards a tall point (each step of the cone is a column of the roof

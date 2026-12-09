@@ -1428,7 +1428,8 @@ test('wizard towers: a round tower and its turrets rise floor on floor, joined b
   for (const [rooms, floors, w, l] of [[1, 3, 40, 40], [4, 4, 56, 48], [9, 5, 72, 64]]) {
     const S = { ...base, style: 'tower', rooms, floors, width: w, length: l, roomH: 6, storeyH: 6, roundRoof: 'spire', domeGlow: true, floorPlans: [] };
     const { lays } = floorLays(S);
-    for (let k = 1; k < floors; k++) assert.equal(lays[k], lays[0], `floor ${k + 1} repeats the ground floor`);
+    // every floor repeats the one below, but for the floor a hanging turret starts on
+    for (let k = 1; k < floors; k++) if (k !== Math.max(1, Math.floor(floors / 2))) assert.equal(lays[k], lays[k - 1], `floor ${k + 1} repeats the floor below`);
     const rs = lays[0].spaces.filter(s => s.kind === 'room' && s.area);
     assert.ok(rs.length >= 1 && rs.every(s => s.round), `${rooms} rooms: every tower is round`);
     if (rooms >= 4) assert.ok(rs.length >= 2, 'turrets beside the main tower');
@@ -1481,4 +1482,44 @@ test('wizard tower spires: a steep cone over each top-floor round room, flaring 
       assert.ok(tip, `${sp.name}: a glowing finial`);
     }
   }
+});
+
+test('wizard towers: a hanging turret juts out from the middle floor up, on a pointed corbel with nothing under it (no pillars), reachable, with its own spire; none with the option off', () => {
+  for (const [rooms, floors] of [[1, 3], [4, 4], [4, 2]]) {
+    const S = { ...base, style: 'tower', rooms, floors, width: 56, length: 56, roomH: 6, storeyH: 6, roundRoof: 'spire', floorPlans: [], seed: 3 };
+    const { lays } = floorLays(S);
+    const from = Math.max(1, Math.floor(floors / 2));
+    const hangOf = l => l.spaces.find(s => s.hanging && s.area);
+    lays.forEach((l, k) => assert.equal(!!hangOf(l), k >= from, `floor ${k + 1}: hanging turret ${k >= from ? 'there' : 'absent'}`));
+    const ht = hangOf(lays[from]);
+    assert.ok(ht.round, 'the turret is round');
+    const m = build(lays, S, palette, []);
+    assert.deepEqual(m.warnings, []);
+    assert.equal(m.supports, 0, 'no pillars');
+    const { W, L, vox, pal } = m, WL = W * L, Y = m.storeys[from].y;
+    // nothing below it on the floor under it, and the ground under it stays clear
+    let cells = 0, deepest = 0;
+    for (let i = 0; i < WL; i++) {
+      if (lays[from].sid[i] !== ht.id || lays[from].type[i] !== FLOOR) continue;
+      assert.equal(lays[from - 1].type[i], OUT, 'nothing built under the turret');
+      cells++;
+      let n = 0; while (vox[i + WL * (Y - 1 - n)] && Y - 1 - n > 0) n++;
+      deepest = Math.max(deepest, n);
+      assert.equal(vox[i + WL * m.floorY], 0, 'no pillar or anything else down at the ground');
+    }
+    assert.ok(cells > 20 && deepest >= Math.min(Math.round(ht.round.r), Y - m.floorY - 6), `a corbel ${deepest} deep under a turret of radius ${ht.round.r}`);
+    assert.ok(deepest <= Y - m.floorY - 4, 'the corbel and its pendant stay clear of the ground');
+    // reachable on every floor it is on, and a spire on top
+    const can = walk(m, lays[0]);
+    for (const st of m.storeys.slice(from)) assert.ok([...Array(WL).keys()].some(i => st.lay.sid[i] === ht.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)), `turret on floor ${st.k + 1} reachable`);
+    const c = [...Array(WL).keys()].find(i => lays[floors - 1].sid[i] === ht.id && Math.abs((i % W) + 0.5 - ht.round.ax) < 1 && Math.abs(((i / W) | 0) + 0.5 - ht.round.az) < 1);
+    let roofed = 0;
+    for (let y = m.storeys[floors - 1].y + 2; y < m.H; y++) if (vox[c + WL * y]) roofed++;
+    assert.ok(roofed >= 5, `a spire over the turret (${roofed} blocks above its middle)`);
+    assert.deepEqual(fallHazards(m, lays[0]).slice(0, 3), [], 'no unguarded drops');
+    computeLight(m); fixDarkSpots(m, lays[0], palette.light);
+    assert.equal(lightStats(m, lays[0]).dark, 0);
+  }
+  const off = floorLays({ ...base, style: 'tower', rooms: 4, floors: 4, width: 56, length: 56, storeyH: 6, floorPlans: [], hangTurrets: false }).lays;
+  assert.ok(off.every(l => !l.spaces.some(s => s.hanging)), 'no hanging turret with the option off');
 });

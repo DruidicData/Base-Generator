@@ -427,6 +427,17 @@ function genTowers(W, L, n, o, rand) {
     const hs = p.add('corridor', 'Passage', [hall]);
     p.link(ms, hs, dw(o, w)); p.link(hs, ts, dw(o, w));
   });
+  // a hanging turret (upper floors only, o.hang): a smaller round room off the north or south of the main
+  // tower, sharing a wall and a doorway with it, with nothing under it
+  if (o.hang) {
+    const h = odd(Math.max(7, Math.round(D * 0.5))), hx = x0 + Math.floor((D - h) / 2);
+    const north = (o.seed & 1) === 0;
+    const hz = north ? z0 - 1 - h : main.z1 + 2;
+    if (hz >= 1 && hz + h - 1 <= L - 2) {
+      const hs = p.add('room', `${north ? 'North' : 'South'} Hanging Turret`, [R(hx, hz, hx + h - 1, hz + h - 1)], { hanging: true });
+      p.link(ms, hs, dw(o, 3));
+    }
+  }
   p.entranceSides = o.entrances;
   return p;
 }
@@ -864,7 +875,7 @@ export const STYLES = {
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
   const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
