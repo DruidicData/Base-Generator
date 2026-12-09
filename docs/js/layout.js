@@ -398,6 +398,39 @@ function genPavilions(W, L, n, o, rand) {
   return p;
 }
 
+// ---------------------------------------------------------------- wizard towers
+// A tall round tower in the middle of the plot, with up to two slimmer turrets beside it, each joined to it
+// by a short passage. Every room is made circular, every floor repeats the ground floor so the towers rise
+// straight up, and the floors are joined by 3 × 3 spiral stairs. More rooms make more turrets (one per four).
+function genTowers(W, L, n, o, rand) {
+  const p = new Plan(W, L);
+  const odd = v => v - (1 - v % 2);
+  const D = odd(clamp(Math.round(Math.min(W, L) * 0.32), 9, 21));          // the main tower's width: slim
+  const d = odd(Math.max(7, Math.round(D * 0.6)));                          // a turret's width
+  const gap = clamp(o.corridor | 0, 2, 4);                                  // passage length
+  let turrets = clamp(Math.round(n / 4), 0, 2);
+  while (turrets && D + turrets * (gap + d + 2) + 2 > W) turrets--;
+  // the turrets stand east (and west) of the main tower; with one, the group is centred as a whole
+  const span = D + turrets * (gap + 2 + d);
+  const x0 = Math.floor((W - span) / 2) + (turrets === 2 ? gap + 2 + d : 0), z0 = Math.floor((L - D) / 2);
+  const main = R(x0, z0, x0 + D - 1, z0 + D - 1);
+  const ms = p.add('room', 'Wizard Tower', [main]);
+  const side = rand() < 0.5;                                                // a turret sits high or low on its side
+  [1, -1].slice(0, turrets).forEach(dir => {
+    const off = Math.floor((D - d) / 2) + (side ? -1 : 1) * Math.floor((D - d) / 4);
+    const tz = z0 + off;
+    const tx = dir > 0 ? main.x1 + gap + 2 : main.x0 - gap - 1 - d;
+    const t = R(tx, tz, tx + d - 1, tz + d - 1);
+    const ts = p.add('room', `${dir > 0 ? 'East' : 'West'} Turret`, [t]);
+    const w = Math.min(3, o.corridor | 0 || 3), cz = tz + Math.floor((d - w) / 2);
+    const hall = dir > 0 ? R(main.x1 + 2, cz, tx - 2, cz + w - 1) : R(t.x1 + 2, cz, main.x0 - 2, cz + w - 1);
+    const hs = p.add('corridor', 'Passage', [hall]);
+    p.link(ms, hs, dw(o, w)); p.link(hs, ts, dw(o, w));
+  });
+  p.entranceSides = o.entrances;
+  return p;
+}
+
 // ---------------------------------------------------------------- districts
 // Outdoor layouts: separate buildings, each with its own door, standing on outdoor ground (roads,
 // sidewalks, yards, lawns, paths, plazas) that the builder paves. ground[] holds a GROUND code for each
@@ -815,6 +848,7 @@ export const STYLES = {
   spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine, sym: true },
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid, sym: true },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
+  tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true },
   warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
   industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
   city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true },
@@ -840,6 +874,7 @@ export function generate(cfg, mask = null, atrium = null) {
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
   o.sym = !!cfg.symmetric && !!style.sym;        // mirrored on both axes, for the styles that allow it
+  if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }

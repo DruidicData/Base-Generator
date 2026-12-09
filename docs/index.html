@@ -196,7 +196,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
       <div class="fld"><span id="roomsLbl">Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
       <label class="fld"><span>Room shape</span><select id="roomShape"><option value="rect">Rectangular</option><option value="round">Circular</option><option value="mixed">Mix of circular and rectangular</option><option value="hub">Circular core only</option></select></label>
-      <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="flat">Flat</option></select></label>
+      <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="spire">Wizard tower spire</option><option value="flat">Flat</option></select></label>
       <p class="hint" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them.</p>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="grp" id="pavF">
@@ -356,8 +356,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=09455a0d8a","./js/build.js":"./js/build.js?v=fbae169fb5","./js/check.js":"./js/check.js?v=bdd0693f3e","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=7ac64f0d3b","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
-<script type="module" src="js/app.js?v=09455a0d8a"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=9812cb1499","./js/build.js":"./js/build.js?v=7807f5c56f","./js/check.js":"./js/check.js?v=bdd0693f3e","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=907f099556","./js/plans.js":"./js/plans.js?v=5997e5d0f3","./js/randomize.js":"./js/randomize.js?v=6f0ba5608d","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
+<script type="module" src="js/app.js?v=9812cb1499"></script>
 <!-- /modules -->
 </body>
 </html>

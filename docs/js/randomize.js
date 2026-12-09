@@ -23,8 +23,9 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
 
   const style = v('style', () => pick(Object.keys(STYLES).filter(k => !opts.symmetric || STYLES[k].sym)));
   const district = !!(STYLES[style] && STYLES[style].district);
-  const width = v('width', () => int(district ? 9 : 6, 18) * 8);                      // 48 (districts 72) … 144
-  const length = v('length', () => Math.max(district ? 64 : 48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
+  const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
+  const width = v('width', () => tower ? int(5, 10) * 8 : int(district ? 9 : 6, 18) * 8);   // 48 (districts 72, towers 40) … 144
+  const length = v('length', () => tower ? Math.max(40, Math.min(80, Math.round(width * (0.8 + rand() * 0.3) / 8) * 8)) : Math.max(district ? 64 : 48, Math.min(144, Math.round(width * (0.7 + rand() * 0.6) / 8) * 8)));
   // about one room per 650–1100 square blocks; pavilions need space for hallways; districts: one building per 500–900
   const per = style === 'pavilion' ? int(900, 1400) : district ? int(500, 900) : int(650, 1100);
   const rooms = v('rooms', () => Math.max(3, Math.min(20, Math.round(width * length / per))));
@@ -32,7 +33,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const corridor = v('corridor', () => int(Math.max(3, minDoor), Math.max(6, minDoor)));
   const door = v('door', () => int(2, Math.min(corridor, 5)));
   // a locked atrium needs at least that many floors
-  const floors = v('floors', () => Math.max(pick([1, 1, 2, 2, 2, 3, 3, 4]), has('atrium') ? fixed.atrium | 0 : 1));
+  const floors = v('floors', () => Math.max(tower ? int(3, 6) : pick([1, 1, 2, 2, 2, 3, 3, 4]), has('atrium') ? fixed.atrium | 0 : 1));
   const lockedHub = has('hubH') ? fixed.hubH : null;
   const roomH = v('roomH', () => int(6, lockedHub ? Math.min(14, lockedHub) : 14));
   const corrH = v('corrH', () => int(5, roomH));
@@ -45,14 +46,14 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const floorPlans = Array.from({ length: floors - 1 }, () => !has('roomShape') && chance(0.5) ? { roomShape: pick(SHAPES) } : {});
   const out = {
     style, width, length, rooms, corridor, door,
-    roomShape, roundRoof: chance(0.7) ? 'dome' : 'flat',
+    roomShape, roundRoof: tower ? (chance(0.85) ? 'spire' : 'dome') : pick(['dome', 'dome', 'dome', 'spire', 'flat', 'flat']),
     hall: int(4, 14), skybridge: chance(0.85), floatBridges: style === 'pavilion' && floors > 1 && chance(0.4),
     center: pick(centers),
     entrances: dirs.length >= 2 ? dirs : ['N', 'S'],
     seed: int(1, 99999),
     floors, storeyH: int(5, 8), service: floors > 1 && chance(0.25), serviceH: int(2, 3), floorPlans,
-    atrium: floors > 1 && chance(0.6) ? int(2, floors) : 1,
-    overhang: floors > 1 && chance(0.3) ? int(1, 3) : 0, pillarSpacing: int(6, 12),
+    atrium: floors > 1 && !tower && chance(0.6) ? int(2, floors) : 1,
+    overhang: floors > 1 && !tower && chance(0.3) ? int(1, 3) : 0, pillarSpacing: int(6, 12),
     roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick([...DESIGN_KEYS.filter(k => k !== 'plain'), 'mixed', 'mixed', 'mixed']), corridorEdges: pick(['light', 'accent', 'none']),

@@ -150,7 +150,8 @@ for (const style of Object.keys(STYLES)) for (const [floors, basement] of [[2, f
     const top = m.storeys[floors - 1].y;
     // (a district's buildings each have their own stairs: straight flights, or spirals with a step on
     // every layer between two floors)
-    const many = !!STYLES[style].district, floorYs = new Set(m.storeys.map(s => s.y));
+    // (wizard towers use spirals too, one step a layer)
+    const many = !!STYLES[style].district || !!STYLES[style].spiral, floorYs = new Set(m.storeys.map(s => s.y));
     for (let y = 1; y <= top; y++) {
       const flights = (basement && y <= F ? 1 : 0) + (y > F ? 1 : 0), got = perLayer.get(y) || 0;
       if (many && y > F) { if (!floorYs.has(y)) assert.ok(got >= 1, `stairs on layer ${y}: ${got}`); }
@@ -1420,4 +1421,64 @@ test('glowpainted dome lights: glowbrushed ceiling blocks on the inside of each 
   assert.equal(res.false.glow, 0, 'no glowpainted blocks with the option off');
   assert.ok(res.true.glow > 50, `${res.true.glow} glowpainted dome blocks`);
   assert.ok(res.true.avg > res.false.avg + 1.5, `dome air light ${res.false.avg.toFixed(1)} → ${res.true.avg.toFixed(1)}`);
+});
+
+// ------------------------------------------------ wizard towers
+test('wizard towers: a round tower and its turrets rise floor on floor, joined by 3 × 3 spiral stairs only; every room reachable and lit', () => {
+  for (const [rooms, floors, w, l] of [[1, 3, 40, 40], [4, 4, 56, 48], [9, 5, 72, 64]]) {
+    const S = { ...base, style: 'tower', rooms, floors, width: w, length: l, roomH: 6, storeyH: 6, roundRoof: 'spire', domeGlow: true, floorPlans: [] };
+    const { lays } = floorLays(S);
+    for (let k = 1; k < floors; k++) assert.equal(lays[k], lays[0], `floor ${k + 1} repeats the ground floor`);
+    const rs = lays[0].spaces.filter(s => s.kind === 'room' && s.area);
+    assert.ok(rs.length >= 1 && rs.every(s => s.round), `${rooms} rooms: every tower is round`);
+    if (rooms >= 4) assert.ok(rs.length >= 2, 'turrets beside the main tower');
+    assert.deepEqual(lays[0].unreachable, []);
+    const m = build(lays, S, palette, []);
+    assert.deepEqual(m.warnings, [], `${rooms} rooms: ${m.warnings[0]}`);
+    assert.equal(m.stairs.spiral, floors - 1, 'a spiral between every pair of floors');
+    assert.equal(m.stairs.flight, 0, 'no straight flights');
+    const can = walk(m, lays[0]);
+    for (const st of m.storeys) for (const sp of rs) {
+      const ok = [...Array(m.W * m.L).keys()].some(i => lays[0].sid[i] === sp.id && lays[0].type[i] === FLOOR && can(i % m.W, st.y + 1, (i / m.W) | 0));
+      assert.ok(ok, `${sp.name} on floor ${st.k + 1} can be reached`);
+    }
+    computeLight(m); fixDarkSpots(m, lays[0], palette.light);
+    assert.equal(lightStats(m, lays[0]).dark, 0);
+  }
+});
+
+test('wizard tower spires: a steep cone over each top-floor round room, flaring past the walls, closed, with a glowing finial; in the room\'s accent unless a tower roof block is set', () => {
+  for (const spireBlock of [null, mk('minecraft:nether_brick', 0)]) {
+    const pal2 = spireBlock ? { ...palette, spire: spireBlock } : palette;
+    const S = { ...base, style: 'cross', roomShape: 'round', roundRoof: 'spire', floors: 1, roomH: 8, width: 88, length: 88, floorPlans: [] };
+    const { lays } = floorLays(S);
+    const accs = [[]];
+    const rooms = lays[0].spaces.filter(s => s.round && s.area);
+    rooms.forEach((s, k) => { accs[0][s.id] = { accent: mk('etfuturum:concrete', 1 + k) }; });
+    const m = build(lays, S, pal2, accs);
+    const { W, L, H, vox, pal } = m, WL = W * L, l = lays[0];
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    for (const sp of rooms) {
+      const roof = spireBlock || accs[0][sp.id].accent;
+      const isRoof = p => p && p.id === roof.id && p.meta === roof.meta && p.shape == null;
+      let wallTop = 0, peak = 0, brim = 0, cells = 0;
+      for (let i = 0; i < WL; i++) {
+        if (l.sid[i] !== sp.id || l.type[i] !== FLOOR) continue;
+        cells++;
+        let top = -1, covered = false;
+        for (let y = 0; y < H; y++) { const p = pal[vox[i + WL * y]]; if (isRoof(p)) { top = y; covered = true; } }
+        assert.ok(covered, `${sp.name}: the spire covers every cell`);
+        peak = Math.max(peak, top);
+      }
+      wallTop = m.storeys[0].y + 8 + 1;
+      assert.ok(peak - wallTop >= Math.round(sp.round.r * 1.5), `${sp.name}: spire ${peak - wallTop} tall over radius ${sp.round.r}`);
+      // the brim: roof blocks outside the walls
+      for (let i = 0; i < WL; i++) if (l.type[i] === OUT && isRoof(pal[vox[i + WL * (wallTop + 1)]])) brim++;
+      if (sp.kind === 'room') assert.ok(brim > 0, `${sp.name}: a brim past the walls`);   // the core is ringed by corridors
+      // the finial's tip glows
+      let tip = false;
+      for (let i = 0; i < WL && !tip; i++) if (l.sid[i] === sp.id) for (let y = peak; y < H; y++) { const p = pal[vox[i + WL * y]]; if (p && (p.glow || p.light)) tip = true; }
+      assert.ok(tip, `${sp.name}: a glowing finial`);
+    }
+  }
 });

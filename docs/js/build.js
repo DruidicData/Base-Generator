@@ -1,5 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES } from './layout.js';
+const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
@@ -34,6 +35,7 @@ export const ROLES = [
   { key: 'plaza', label: 'Plazas and squares', hint: 'Paved squares, plazas and the middle of parks', ground: true },
   { key: 'lampPost', label: 'Light pole posts', hint: 'The post of each light pole along the roads and paths', ground: true },
   { key: 'streetLight', label: 'Light pole lamps', hint: 'The lamp on top of each light pole', ground: true },
+  { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs; left unset, each tower takes its room\'s accent colour', spire: true },
 ];
 // a palette saved before a role existed falls back to a similar role
 const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
@@ -65,9 +67,11 @@ export function build(layIn, cfg, palette, roomAccent) {
   const storeys = [];
   for (let k = 0, y = F; k < N; k++, y += rise) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
   // domes over round rooms rise above the roof: room for the tallest
-  const domes = cfg.roundRoof === 'dome';
+  const domes = cfg.roundRoof === 'dome', spires = cfg.roundRoof === 'spire';
   const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
-  const maxRise = domes ? Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.round && s.area > 0).map(domeRise))) : 0;
+  // a wizard tower's spire: a steep cone about one and a half times as tall as the tower is wide
+  const spireRise = sp => Math.min(56, Math.round(sp.round.r * 3.2 + 3));
+  const maxRise = domes || spires ? Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.round && s.area > 0).map(sp => spires ? spireRise(sp) + 5 : domeRise(sp)))) : 0;
   const H = storeys[N - 1].y + maxTop + 3 + maxRise;
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -163,6 +167,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const used = new Map();                          // floor layer -> cells taken by a stairwell
   const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];   // a spiral's steps, clockwise
   const spirals = new Map();                       // building -> the spiral shaft that its next floor carries on up
+  const stairKinds = { flight: 0, spiral: 0 };       // how the floors were joined (flights include the basement's)
   const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
   curAcc = accs[0];
   const sub = F ? basement() : null;
@@ -192,6 +197,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       continue;
     }
+    // wizard towers take the 3 × 3 spiral first, to save room in the round towers
+    if (STYLES_SPIRAL.has(cfg.style) && spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
     if (flight(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
     if (spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
     if (ladder(storeys[k].y, rise, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
@@ -232,7 +239,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports,
-    outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, groundLights: outdoor ? outdoor.groundLights : 0 };
+    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -339,11 +346,13 @@ export function build(layIn, cfg, palette, roomAccent) {
     };
     // round rooms with nothing built above them get a dome instead of a flat ceiling
     const domeTop = new Int16Array(W * L).fill(-1), domeOf = new Int16Array(W * L).fill(-1), domed = new Set();
-    if (domes) for (const sp of spaces) {
+    const spireOf = new Int16Array(W * L).fill(-1), spired = [];
+    if (domes || spires) for (const sp of spaces) {
       if (!sp.round || !sp.area) continue;
       const cells = [];
       for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
       if (up && cells.some(i => isB(up.type[i]) || up.type[i] === VOID)) continue;
+      if (spires) { for (const i of cells) spireOf[i] = sp.id; spired.push(sp); domed.add(sp.id); continue; }
       const R = sp.round.r + 0.5, rise = domeRise(sp);
       for (const i of cells) {
         const d = segDist(i % W + 0.5, ((i / W) | 0) + 0.5, sp.round);
@@ -411,6 +420,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
         const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
         if (domeOf[at(x, z)] >= 0) dome(x, z, h, s);
+        else if (spireOf[at(x, z)] >= 0) { /* the spire is raised over the whole tower once its walls stand */ }
         else if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
         continue;
       }
@@ -483,7 +493,52 @@ export function build(layIn, cfg, palette, roomAccent) {
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
       if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
     }
+    for (const sp of spired) spire(sp);
     return wallTop;
+
+    // A wizard tower's roof over a round room: a steep cone that flares out in a brim one block past the
+    // walls, its sides curving in towards a tall point (each step of the cone is a column of the roof
+    // block, from the lowest neighbouring step up, so the shell is closed), and a finial with a glowing tip.
+    // Its block is the "Tower roofs" block, or else the room's accent colour, so every tower's spire has
+    // its own colour. Inside, the shell is glowpainted on an even lattice when dome lights are on.
+    function spire(sp) {
+      const s = sp.id, h = spaceH(sp), B = Y + h + 1;           // B: the ceiling layer, level with the wall tops
+      const R = sp.round.r + 0.5, Rb = R + 1.6, rise = spireRise(sp);
+      const roof = ref(palette.spire || roleBlock('accent', s));
+      const cells = new Map();                                  // footprint cell -> { top, base }
+      const b = sp.box;
+      for (let z = b.z0 - 3; z <= b.z1 + 3; z++) for (let x = b.x0 - 3; x <= b.x1 + 3; x++) {
+        if (!inb(x, z)) continue;
+        const i = at(x, z), d = segDist(x + 0.5, z + 0.5, sp.round);
+        if (d > Rb) continue;
+        const own = spireOf[i] === s, t = Tk(x, z);
+        // the room, its own walls (not a passage's), and the brim over the outside
+        const wallOwn = (t === WALL || t === DOOR) && adj(x, z).every(q => q === s);
+        if (!own && !wallOwn && !(t === OUT && !vox[idx(x, B + 1, z)])) continue;
+        const k = Math.max(0, 1 - d / Rb);
+        const top = Math.max(1, Math.round(rise * Math.pow(k, 1.6)));
+        // a ledge of ceiling all round inside the walls, so the chamfers along the walls hang from a ceiling
+        const rim = own && D4.some(([, dx, dz]) => spireOf[at(x + dx, z + dz)] !== s);
+        cells.set(i, { x, z, top, base: own ? 0 : 1, rim });
+      }
+      const topOf = (x, z) => inb(x, z) && cells.has(at(x, z)) ? cells.get(at(x, z)).top : -1;
+      let apex = null;
+      for (const c of cells.values()) {
+        let lo = c.top;
+        for (const [, dx, dz] of D4) { const t2 = topOf(c.x + dx, c.z + dz); lo = Math.min(lo, t2 < 0 ? c.base : t2); }
+        lo = c.rim ? 0 : Math.max(c.base, Math.min(lo, c.top));
+        for (let y = lo; y <= c.top; y++) setAbs(c.x, B + y, c.z, roof);
+        c.lo = lo;
+        if (!apex || c.top > apex.top) apex = c;
+      }
+      // the finial: two posts and a glowing tip
+      if (apex) { setAbs(apex.x, B + apex.top + 1, apex.z, role('pillar', s)); setAbs(apex.x, B + apex.top + 2, apex.z, role('pillar', s)); setAbs(apex.x, B + apex.top + 3, apex.z, role('bar', s)); }
+      // glowpainted lights on the inside of the shell (see dome)
+      if (cfg.domeGlow) for (const c of cells.values()) {
+        if (c.base || !isSlot(axes(b, c.x, c.z, Math.max(2, Math.round(S / 2))))) continue;
+        setAbs(c.x, B + c.lo, c.z, hidden(roleBlock(palette.spire ? 'spire' : 'accent', s)));
+      }
+    }
 
     // The 45° cuts along the outside of the building, in place of its edge blocks: the top block of an
     // outside wall slopes down to the outside (top), and an outside corner is cut on the diagonal all the
@@ -997,6 +1052,7 @@ export function build(layIn, cfg, palette, roomAccent) {
               for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) if (!vox[idx(wx, y, wz)]) setAbs(wx, y, wz, rail);
             });
             for (const [u, v] of foot) { const c = at(...map(u, v)); occL[c] = occU[c] = 1; }
+            stairKinds.flight++;
             return true;
           }
         }
@@ -1100,6 +1156,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     // keep the way in and the way out clear of later stairs
     for (const [Q, occ, g] of [[P, occL, gi], [Up, occU, go]]) if (g) for (const [ex, ez] of [g, beyondOf(g)]) if (inb(cx + ex, cz + ez)) occ[at(cx + ex, cz + ez)] = 1;
     spirals.set(key, { cx, cz, e, go, y: yU });
+    stairKinds.spiral++;
     return true;
   }
 

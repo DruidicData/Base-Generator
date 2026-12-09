@@ -79,7 +79,7 @@ Run them with `npm test` (needs Node 20 or newer).
 **Multiple floors (every style, 2 to 4 floors, with and without a basement)**
 <!-- test: ${style}, ${floors} floors${basement ? ' and a basement' : ''}: railed stairs join every floor -->
 <!-- test: own plan per floor: ${s0}, ${s1}, ${s2}${basement ? ', basement' : ''}: every room on every floor can be walked to -->
-- A railed flight of stairs joins every pair of floors.
+- A railed flight of stairs joins every pair of floors (Wizard towers use a 3 × 3 spiral, with a step on every layer).
 - Outside doors are on the ground floor only.
 - Every floor is lit.
 - Nowhere indoors can you step off an edge and drop 2 or more blocks.
@@ -196,6 +196,15 @@ Run them with `npm test` (needs Node 20 or newer).
 - In districts (village, suburb, industrial), auto-lighting leaves no light block on the outdoor ground. Each added light is a glowbrushed ground block. Where the ground block can't be glowbrushed (a grass path), it takes the commonest block beside it that can, such as the grass or paving the path runs through. No ground is left dark. Light poles are unchanged.
 - With "Light poles in districts" off (city, village, warehouse), no light pole is built. The paving at each spot a pole would have stood is glowbrushed instead. After auto-lighting, the outdoor ground has no light block and no dark spot.
 - With "Glowpainted lights in domes" on, each dome has glowbrushed ceiling blocks on an even lattice, on the inside of the shell where they face the room. The air under the domes is clearly brighter, more than 1.5 light on average. With it off there are none.
+
+**Wizard towers**
+<!-- test: wizard towers: a round tower and its turrets rise floor on floor, joined by 3 × 3 spiral stairs only; every room reachable and lit -->
+<!-- test: wizard tower spires: a steep cone over each top-floor round room, flaring past the walls, closed, with a glowing finial; in the room's accent unless a tower roof block is set -->
+- The Wizard towers layout (one tower alone; a tower with a turret; a larger plot) repeats the ground floor on every floor. Every room is round, and from four rooms up there is at least one turret.
+- Every pair of floors is joined by a 3 × 3 spiral stair, never a straight flight.
+- The build has no warnings, every tower on every floor can be walked to, and nothing is dark after auto-lighting.
+- Wizard tower spires: over every round room on the top floor, the spire covers every cell. It rises at least one and a half times the room's radius above the wall tops, flares in a brim past the walls of any room on the outside (a core ringed by corridors has none), and has a glowing finial tip.
+- The spire leaves no slope seams. It is in the room's accent colour, or in the "Tower roofs" block when one is set.
 
 **Chunk count**
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->

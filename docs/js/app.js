@@ -321,7 +321,7 @@ function syncControls() {
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
-  const anyRound = S.roomShape !== 'rect' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
+  const anyRound = S.roomShape !== 'rect' || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
   $('roundRoofF').hidden = $('roundHint').hidden = !anyRound;
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
@@ -468,7 +468,11 @@ function bindControls() {
     n.addEventListener('change', () => set(n.value));
     if (r) r.addEventListener('input', () => set(r.value));
   }
-  for (const k of SELS) $(k).addEventListener('change', () => { S[k] = $(k).value; syncControls(); changed(); });
+  for (const k of SELS) $(k).addEventListener('change', () => {
+    S[k] = $(k).value;
+    if (k === 'style' && S.style === 'tower' && S.roundRoof === 'dome') { S.roundRoof = 'spire'; }   // towers wear spires
+    syncControls(); changed();
+  });
   for (const k of CHKS) $(k).addEventListener('change', () => { S[k] = $(k).checked; if (k === 'basement' || k === 'service' || k === 'shapes') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
@@ -531,13 +535,14 @@ function renderRoles() {
     if (r.shapes && !S.shapes) continue;
     if (r.overhang && (S.floors < 2 || !S.overhang)) continue;
     if (r.ground && !STYLES[S.style]?.district) continue;
+    if (r.spire && S.roundRoof !== 'spire') continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);
     const t = document.createElement('span');
     t.innerHTML = `<b></b><small></small>`;
     t.querySelector('b').textContent = r.label;
-    t.querySelector('small').textContent = i ? i.label : '—';
+    t.querySelector('small').textContent = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—';
     b.append(swatch(S.palette[r.key]), t);
     b.addEventListener('click', () => openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
       S.palette[r.key] = ref; S.preset = null;
