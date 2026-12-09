@@ -33,7 +33,7 @@ export const ROLES = [
   { key: 'green', label: 'Lawns and gardens', hint: 'Grass of parks, gardens, lawns and the village green', ground: true },
   { key: 'path', label: 'Paths', hint: 'Footpaths through villages and parks', ground: true },
   { key: 'plaza', label: 'Plazas and squares', hint: 'Paved squares, plazas and the middle of parks', ground: true },
-  { key: 'lampPost', label: 'Light pole posts', hint: 'The post of each light pole along the roads and paths', ground: true },
+  { key: 'lampPost', label: 'Light pole posts', hint: 'The post of each light pole along the curbs', ground: true },
   { key: 'streetLight', label: 'Light pole lamps', hint: 'The lamp on top of each light pole', ground: true },
   { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs; left unset, each tower takes its room\'s accent colour', spire: true },
 ];
@@ -239,7 +239,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports,
-    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, groundLights: outdoor ? outdoor.groundLights : 0 };
+    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -264,7 +264,6 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
     const G = GROUND, post = role('lampPost'), lamp = role('streetLight');
     const isRoad = i => g[i] === G.ROAD || g[i] === G.LINE;
-    const hard = i => paved[i] && g[i] !== G.GREEN;             // paving the poles should light
     const poles = [];
     const nearDoor = (x, z) => { for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (P0.T(x + dx, z + dz) === DOOR) return true; return false; };
     const clear = (x, z, gap) => {
@@ -291,37 +290,48 @@ export function build(layIn, cfg, palette, roomAccent) {
       else { setAbs(x, F, z, groundGlow(x, z)); hiddenAt.push([x, z]); }
       poles.push([x, z]);
     };
-    // lining: curbs (sidewalk beside the road) and path edges, about five apart
-    const n4 = (x, z, f) => D4.some(([, dx, dz]) => inb(x + dx, z + dz) && f(at(x + dx, z + dz)));
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const i = at(x, z);
-      if (!paved[i]) continue;
-      const curb = g[i] === G.WALK && n4(x, z, isRoad);
-      const edge = g[i] === G.PATH && n4(x, z, j => g[j] !== G.PATH);
-      if ((curb || edge) && clear(x, z, 5)) put(x, z);
-    }
-    // filling in: a lamp three up lights the ground to 8 or more within five steps (estimated; walls can
-    // shade it, and auto-lighting covers what is left)
-    const R5 = [];
-    for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) if (Math.abs(dx) + Math.abs(dz) <= 5) R5.push([dx, dz]);
-    const lit = new Uint8Array(W * L);
-    const mark = (x, z) => { for (const [dx, dz] of R5) if (inb(x + dx, z + dz)) lit[at(x + dx, z + dz)] = 1; };
-    for (const [x, z] of poles) mark(x, z);
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const i = at(x, z);
-      if (!hard(i) || isRoad(i) || lit[i]) continue;
-      let best = null, bestN = 0;
-      for (const [dx, dz] of R5) {
-        const cx = x + dx, cz = z + dz;
-        if (!clear(cx, cz, 3)) continue;
-        let gain = 0;
-        for (const [ex, ez] of R5) { const j = at(cx + ex, cz + ez); if (inb(cx + ex, cz + ez) && hard(j) && !isRoad(j) && !lit[j]) gain++; }
-        if (gain > bestN) { bestN = gain; best = [cx, cz]; }
+    // Poles stand only on the curbs (sidewalk beside the road), evenly spaced along each straight curb
+    // run, both ends included, about POLE_GAP apart. Spots by a door (or under something) split a run
+    // into parts, each spaced on its own, so poles flank a door instead of leaving a hole. Facing curbs
+    // of a street are runs of the same length, so their poles line up across it. Paths, plazas and yards
+    // get none: auto-lighting lights them from the floor. Rounding is mirror-even (half-steps round
+    // toward the middle of the part), so a mirrored plan gets mirrored poles.
+    const POLE_GAP = 6;
+    const curbAx = (x, z, dx, dz) => { const i = at(x, z); if (!paved[i] || g[i] !== G.WALK) return false;
+      return [[dz, dx], [-dz, -dx]].some(([ex, ez]) => inb(x + ex, z + ez) && isRoad(at(x + ex, z + ez))); };
+    const parts = [];
+    for (const [dx, dz] of [[1, 0], [0, 1]]) {                          // runs along x (road beside in z), then along z
+      const N = dx ? L : W, M = dx ? W : L, xy = (u, v) => dx ? [u, v] : [v, u];
+      for (let v = 0; v < N; v++) for (let u = 0; u < M; u++) {
+        const [x, z] = xy(u, v);
+        if (!curbAx(x, z, dx, dz) || !clear(x, z, 0)) continue;
+        if (u > 0 && curbAx(...xy(u - 1, v), dx, dz) && clear(...xy(u - 1, v), 0)) continue;
+        let e = u; while (e + 1 < M && curbAx(...xy(e + 1, v), dx, dz) && clear(...xy(e + 1, v), 0)) e++;
+        // which ends of the part stop at a door's spots rather than the end of the curb
+        parts.push({ xy, v, a: u, n: e - u + 1, cut0: u > 0 && curbAx(...xy(u - 1, v), dx, dz), cut1: e + 1 < M && curbAx(...xy(e + 1, v), dx, dz) });
       }
-      if (best) { put(...best); mark(...best); }
+    }
+    // Two spots closer than 3 (a short curb part meets a long one at a corner) keep the one on the longer
+    // part; on parts of equal length both go. Deciding by length, not by scan order, keeps it mirror-even.
+    const cand = new Map();
+    for (const { xy, v, a, n, cut0, cut1 } of parts) {
+      let k = Math.round((n - 1) / POLE_GAP); const mid = (n - 1) / 2;
+      // an even part with an even count of gaps would want a pole on its middle half-block: one gap more
+      // or fewer, whichever spacing is nearer POLE_GAP, keeps the poles in mirrored pairs
+      if (k && n % 2 === 0 && k % 2 === 0) k += Math.abs((n - 1) / (k + 1) - POLE_GAP) < Math.abs((n - 1) / (k - 1 || 1e9) - POLE_GAP) ? 1 : -1;
+      const offs = k ? Array.from({ length: k + 1 }, (_, j) => { const t = j * (n - 1) / k; return t <= mid ? Math.ceil(t - 0.5) : Math.floor(t + 0.5); })
+        : n % 2 ? [mid] : n === 2 && cut0 !== cut1 ? [cut0 ? 1 : 0] : [];   // a two-block part: the end away from the door
+      for (const o of offs) { const [x, z] = xy(a + o, v), key = at(x, z); if (!cand.has(key) || cand.get(key).n < n) cand.set(key, { x, z, n }); }
+    }
+    const byLen = new Map();
+    for (const c of cand.values()) byLen.set(c.n, (byLen.get(c.n) || []).concat(c));
+    for (const n of [...byLen.keys()].sort((p, q) => q - p)) {
+      const grp = byLen.get(n);
+      const ok = grp.filter(c => clear(c.x, c.z, 3) && !grp.some(d => d !== c && Math.max(Math.abs(d.x - c.x), Math.abs(d.z - c.z)) < 3));
+      for (const c of ok) put(c.x, c.z);
     }
     if (lamps) for (const [x, z] of poles) paved[at(x, z)] = 0;           // nobody stands on a pole
-    return { paved, poles: lamps ? poles.length : 0, groundLights: hiddenAt.length };
+    return { paved, poles: lamps ? poles.length : 0, poleSpots: poles, groundLights: hiddenAt.length };
   }
 
   // ------------------------------------------------ one floor of the plan
@@ -1320,13 +1330,23 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
       if (light[a] < wl) { wl = light[a]; worst = f; }
     }
     if (worst < 0) break;
-    const old = vox[worst];
     // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
-    // shapes can't be, so they get the light block
-    const g = glowOf(old, worst), put = g || li;
+    // shapes can't be, so they get the light block. Outdoors (a wide grass path) the nearest paving
+    // within three that can be, open above, glows instead.
+    const out = model.outdoor, i0 = worst % WL;
+    let at = worst, g = glowOf(vox[worst], worst);
+    if (!g && out && out[i0]) {
+      const x = worst % W, z = ((worst / W) | 0) % L;
+      near: for (let r = 2; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L) continue;
+        const f2 = worst + dx + dz * W;
+        if (out[i0 + dx + dz * W] && !vox[f2 + WL] && !fixed[vox[f2]] && canGlow(model.pal[vox[f2]])) { at = f2; g = glowIdx(model.pal[vox[f2]]); break near; }
+      }
+    }
+    const old = vox[at], put = g || li;
     model.counts[old]--; model.counts[put]++;
-    vox[worst] = put;
-    spread(model, worst, g ? 15 : lv);
+    vox[at] = put;
+    spread(model, at, g ? 15 : lv);
     added++;
   }
   return added;

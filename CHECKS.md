@@ -41,7 +41,7 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 **Lighting**
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
 - No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner glowbrushes the floor block at each spot that needs light (an ArchitectureCraft glowing block), so the light hides in the floor design, and tells you how many.
-- In district layouts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass. Light poles line the roads and paths, and auto-lighting covers any spot they miss.
+- In district layouts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass. Light poles stand only on the curbs beside the roads. Auto-lighting lights the paths, plazas and yards, and any spot the poles miss.
 
 **Sloped edges (a soft check)**
 <!-- check: ${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them. -->
@@ -157,7 +157,7 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every block has a door out and stairs up.
 
 **Districts (warehouse, industrial, city, village, town, suburb; several sizes, 1 to 3 floors, with service floors or a basement)**
-<!-- test: districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along roads and paths -->
+<!-- test: districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along the curbs -->
 <!-- test: only districts have outdoor ground and light poles -->
 - There are at least two buildings, and each one has its own door out onto the paving.
 - Every building rises the full height: each one has floor on every floor, not just walls.
@@ -165,7 +165,8 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every building has stairs to each of its floors, with no ladders and no warnings.
 - Every outdoor spot is paved (road, sidewalk, path, yard, plaza or grass).
 - Every light pole stands on the paving and has its lamp on top.
-- Every curb and path edge has a light pole within 7 blocks, except right by a door.
+- Light poles stand only on curbs (sidewalk beside a road), never on paths, plazas or yards. A district with roads has poles; the village, which has none, has no poles.
+- Every curb has a light pole within 7 blocks, except right by a door.
 - Every room on every floor can be walked to, crossing between buildings outdoors.
 - There are no unguarded drops. Spiral stairs are railed, and they never block a doorway or cut a room in two.
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
@@ -189,8 +190,8 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every district style with round rooms and a basement passes every district check. A stair flight standing a few blocks in from a round room's curved wall never stands across a doorway in that wall, so every building can be walked into.
 <!-- test: districts of three and four floors: a spiral never relies on the floor of an angled room corner to be reached, so every upstairs room can be walked to -->
 - Districts of three and four floors pass every district check, including plans that once left an upstairs room cut off. A spiral stair in a narrow room is only placed where you can walk to it without crossing an angled room corner, which is built solid.
-<!-- test: mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks and yards all mirror, and the district still works -->
-- Mirrored districts (Warehouse district, Industrial zone, Cityscape and Town square; wide, long and square plots; 1 to 3 floors, with a basement or service floors; one axis or both): every floor's buildings mirror exactly, and so do the roads, sidewalks, yards and lawns around them.
+<!-- test: mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks, yards and light poles all mirror, and the district still works -->
+- Mirrored districts (Warehouse district, Industrial zone, Cityscape and Town square; wide, long and square plots; 1 to 3 floors, with a basement or service floors; one axis or both): every floor's buildings mirror exactly, and so do the roads, sidewalks, yards and lawns around them. Every light pole has a twin across each mirror.
 - Each passes every district check: every building has its own door and stairs, with no ladders. The outdoor ground is all paved, and light poles line the curbs. Every room can be walked to, there are no unguarded drops, and nothing is dark.
 - With either switch on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable base, mirrored as asked, within its 15 tries.
 
@@ -207,8 +208,8 @@ Run them with `npm test` (needs Node 20 or newer).
 - After everything else is built, the final floor pass leaves visible light blocks only on each room's grid. A ceiling light of the room below that has to stay elsewhere becomes the design's own block, glowbrushed. No floor is dark afterwards (tried with the woven medallion, framed tiles and mixed designs on two floors).
 - Auto-lighting fixes a dark spot by glowbrushing the floor block there, so the light hides in the pattern, and leaves no dark floor.
 - A floor design picked for one room in the Rooms list applies to that room only.
-- In districts (village, suburb, industrial), auto-lighting leaves no light block on the outdoor ground. Each added light is a glowbrushed ground block. Where the ground block can't be glowbrushed (a grass path), it takes the commonest block beside it that can, such as the grass or paving the path runs through. No ground is left dark. Light poles are unchanged.
-- With "Light poles in districts" off (city, village, warehouse), no light pole is built. The paving at each spot a pole would have stood is glowbrushed instead. After auto-lighting, the outdoor ground has no light block and no dark spot.
+- In districts (village, suburb, industrial), auto-lighting leaves no light block on the outdoor ground. Each added light is a glowbrushed ground block. Where the ground block can't be glowbrushed (a grass path), it takes the commonest block beside it that can, such as the grass or paving the path runs through. In the middle of a wide grass path, the nearest paving within 3 blocks that can be glowbrushed glows instead. No ground is left dark. Light poles are unchanged.
+- With "Light poles in districts" off (city, town, warehouse), no light pole is built. The paving at each spot a pole would have stood is glowbrushed instead. After auto-lighting, the outdoor ground has no light block and no dark spot.
 - With "Glowpainted lights in domes" on, each dome has glowbrushed ceiling blocks on an even lattice, on the inside of the shell where they face the room. The air under the domes is clearly brighter, more than 1.5 light on average. With it off there are none.
 
 **Wizard towers**
