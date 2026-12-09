@@ -176,7 +176,7 @@ function presets() {
 }
 
 const DEFAULT = () => ({
-  style: 'cross', width: 88, length: 88, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
+  style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false,
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, parapet: true,
