@@ -80,8 +80,9 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 - The planner can use ArchitectureCraft slopes for the angled, chamfered look of late-game bases:
   - **Chamfered ceilings:** a slope hangs along the top of every wall, with the inside-corner piece in corners.
   - **Neon trim:** a glowing strip runs just under the chamfers, on the outside walls too.
-  - **Angled room corners:** a full-height slope across each corner, so rooms read as octagons.
+  - **Angled room corners:** a full-height slope across each corner, so rooms read as octagons. Under a chamfered ceiling, the top of each one is an ArchitectureCraft Bevelled Inner Corner, which meets the chamfers on both sides.
   - **Cut outside edges:** the top block of every outside wall is a slope in the wall's own column, level with the roof, so the edge runs at 45° from the wall face to the roof with no overhang. The building's outside corners are cut on the diagonal from the ground to the roof; the top of each cut corner is an ArchitectureCraft Bevelled Outer Corner (one block cuts three on the Sawbench). It stands on the cut and rises to a point, meeting both edge slopes face to face. Inside corners of the outline get a valley piece. Courtyard walls keep square edges so their glass roofs still meet them.
+- **Continuous slopes:** sloped edges run on without breaks wherever they can. After the chamfers are placed, every ceiling cell along the walls gets whichever hanging piece (straight, inside or outside corner, bevelled inside or outside corner) best carries on the slopes around it, so chamfers follow round rooms and stepped walls instead of stopping short. An upper floor's corner cut stops above the floor below, so the lower roof has no notch. Any break that is left is listed as a warning, and **Slope seams** in the Layers view marks it. It is a soft rule: Randomize prefers bases without breaks but doesn't reject the rest.
 - Slopes have their own block (support pillars under overhangs are full blocks of their own block), and each piece is turned to face the right way. Each option can be switched off, or you can turn ArchitectureCraft shapes off altogether.
 - Light passes through slopes in the lighting simulation, as it does in game.
 
@@ -172,7 +173,7 @@ The slope directions come from ArchitectureCraft's own rotation tables and model
 | `docs/index.html` | Page layout and styling |
 | `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
 | `docs/js/build.js` | Turns a plan into a 3D block model: stairs, atrium, slopes, support pillars; lighting simulation and auto-lighting |
-| `docs/js/acmodels.js` | Meshes of the ArchitectureCraft shapes that have model files (round pillar, bevelled outer corner), generated from the mod under its MIT licence. Don't edit by hand. |
+| `docs/js/acmodels.js` | Meshes of the ArchitectureCraft shapes that have model files (round pillar, bevelled outer and inner corners), generated from the mod under its MIT licence. Don't edit by hand. |
 | `tools/build_shapes.mjs` | Builds `docs/js/acmodels.js` from an ArchitectureCraft checkout |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids, and the side and turn that point each slope the right way |
 | `docs/js/render.js` | Layer and 3D drawing |

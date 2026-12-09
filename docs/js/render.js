@@ -97,6 +97,18 @@ export function drawLayer(cv, model, y, opt = {}) {
     }
   }
   ctx.putImageData(img, 0, 0);
+  if (opt.seams) {
+    // slope seams on this layer: a ring round the block and a tick on the side that doesn't line up
+    ctx.save();
+    ctx.strokeStyle = 'rgb(255,64,200)'; ctx.lineWidth = Math.max(2, Math.round(cell / 5));
+    for (const q of opt.seams) {
+      if (q.y !== y) continue;
+      const px = q.x * cell, pz = q.z * cell, r = ctx.lineWidth / 2;
+      ctx.strokeRect(px + r, pz + r, cell - 2 * r, cell - 2 * r);
+      if (q.d[1] === 0) { ctx.beginPath(); ctx.moveTo(px + cell / 2, pz + cell / 2); ctx.lineTo(px + cell / 2 + q.d[0] * cell * 0.7, pz + cell / 2 + q.d[2] * cell * 0.7); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
   if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks[0], opt.chunks[1], dpr);
   if (opt.labels && opt.spaces) {
     ctx.font = `600 ${Math.max(10, Math.min(15, cell * 2.2))}px "IBM Plex Sans Condensed", sans-serif`;

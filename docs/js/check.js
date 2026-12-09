@@ -1,6 +1,7 @@
 // Is a generated base usable? Used by the randomizer to throw away settings that make a poor base,
 // and by the tests. Returns a list of plain-language problems; an empty list means usable.
 import { usable } from './layout.js';
+import { slopeSeams } from './shapes.js';
 
 // a plan that reads the same mirrored left to right and front to back
 export function isSymmetric(l) {
@@ -44,3 +45,6 @@ export function chunkSpan(model, ox, oz) {
   }
   return { x, z, total: used.reduce((a, b) => a + b, 0) };
 }
+
+// slopeSeams lives with the shapes (the builder uses it too); the check reports it
+export { slopeSeams };

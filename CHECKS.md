@@ -43,6 +43,14 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 - No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner adds extra floor lights where needed and tells you how many.
 - In district layouts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass. Light poles line the roads and paths, and auto-lighting covers any spot they miss.
 
+**Sloped edges (a soft check)**
+<!-- check: ${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them. -->
+- Sloped edges should run on without a break in every direction: a ceiling chamfer carries on round a corner, meets a 45° room corner cleanly, and doesn't stop short in mid-air; a roof edge meets the corner cuts.
+- After the chamfers are placed, the builder goes over every ceiling cell along the walls and picks, from every way a slope can hang from a ceiling (straight, inside and outside corners, bevelled inside and outside corners), the piece that best carries on the slopes around it. The top of a 45° room corner gets a bevelled inside corner, so it meets the chamfers on both sides.
+- An upper floor's corner cut stops above the floor below it, so the lower roof keeps no notch.
+- Any place still left with a break is listed as a warning, and **Slope seams** in the Layers view marks it. A slope end that sits flush with a full block beside it (the underside of an overhang's cut corner, say) is not a break.
+- This is not a hard rule. Randomize keeps a base with breaks as a spare and tries up to 4 more setups for one without any; if none turns up, it uses the spare with the fewest.
+
 **World fit**
 <!-- check: the build runs from Y ${bottom} to Y ${top}, outside the world's height -->
 - The whole build fits between bedrock and the build limit (Y 1 to 255).
@@ -121,6 +129,12 @@ Run them with `npm test` (needs Node 20 or newer).
 - Roof edges never overhang: every shaped block stands only on solid parts of the block below it.
 - Cut outside corners get a bevelled corner piece that meets both edge slopes face to face.
 - The shape geometry matches ArchitectureCraft's own models.
+<!-- test: sloped edges run on: almost no slope seams across styles, room shapes, floors, atriums and overhangs -->
+<!-- test: a 45° room corner under a chamfered ceiling is capped by a bevelled inner corner that meets the chamfers -->
+<!-- test: slope seams: a slope that stops short in the air, and two that meet at different angles, are found; flush ends are not -->
+- Sloped edges run on without breaks across 20 builds: every style, room shape (rectangular, circular, core only, mixed), 1 to 3 floors, with and without an atrium or overhangs. At least 85% of them have no seam at all, and there is at most one seam per build on average.
+- In the build from the report that found the problem (round rooms on two floors), every 45° room corner under a chamfered ceiling is capped by a bevelled inner corner. It stands on the corner and meets the ceiling, and the build has no seams. The cap's bottom matches the corner's top exactly.
+- The seam finder spots a chamfer that stops short in the air, and two chamfers that meet at different angles. An end against a full block counts as hidden.
 
 **Circular rooms**
 <!-- test: circular rooms (${style}): round, reachable, domed where open above, and usable -->

@@ -404,12 +404,12 @@ test('slopes: chamfers lean into the wall, corners and roof edges are Architectu
   for (let y = 1; y < H; y++) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
     const p = pal[vox[x + W * (z + L * y)]];
     if (!p || p.shape !== SHAPE.roof || p.side !== 1) continue;
-    // a hanging chamfer: solid at the top against its wall, open at the bottom away from it
-    const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => { const q = pal[vox[x + dx + W * (z + dz + L * y)]]; return q && q.shape == null; });
-    assert.equal(wall.length, 1, `chamfer at ${x},${y},${z} has one wall`);
-    const [dx, dz] = wall[0];
-    assert.ok(solidAt(p, dx * 0.4, 0.4, dz * 0.4), 'solid high against the wall');
-    assert.ok(!solidAt(p, -dx * 0.4, -0.4, -dz * 0.4), 'open low away from the wall');
+    // a hanging chamfer: solid at the top on its thick side, open at the bottom away from it, and its
+    // thick side against a wall (it may run into a second wall at its end, which hides that end)
+    const thick = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => solidAt(p, dx * 0.45, -0.3, dz * 0.45) && !solidAt(p, -dx * 0.45, 0.3, -dz * 0.45));
+    assert.equal(thick.length, 1, `chamfer at ${x},${y},${z} hangs from one side`);
+    const [dx, dz] = thick[0], q = pal[vox[x + dx + W * (z + dz + L * y)]];
+    assert.ok(q && q.shape == null, `chamfer at ${x},${y},${z} leans into a wall`);
     checked++;
   }
   assert.ok(checked > 50, `${checked} chamfers checked`);
@@ -1109,4 +1109,65 @@ test('chunk count: footprint span and chunks holding blocks, at any placement', 
   const cfg = { ...cases[0], style: 'cross', width: 64, length: 64, rooms: 9, seed: 7 };
   const mod = build(generate(cfg), cfg, palette, []);
   assert.deepEqual(chunkSpan(mod, 0, 0), { x: 4, z: 4, total: 16 });
+});
+
+import { slopeSeams, bevelInDown, wedgeDown } from '../docs/js/shapes.js';
+// a build from settings the way the app makes one (floor plans per floor, atrium, overhang)
+const buildOf = S => { const r = floorLays(S); return build(r.lays, S, palette, []); };
+const SLOPE_CASES = [];
+for (const style of ['cross', 'ring', 'spine', 'grid', 'pavilion']) for (const roomShape of ['rect', 'round', 'hub', 'mixed'])
+  SLOPE_CASES.push({ style, roomShape, floors: 1 + (SLOPE_CASES.length % 3), atrium: SLOPE_CASES.length % 4 === 1 ? 2 : 1, overhang: SLOPE_CASES.length % 5 === 2 ? 2 : 0 });
+
+test('sloped edges run on: almost no slope seams across styles, room shapes, floors, atriums and overhangs', () => {
+  let total = 0, clean = 0;
+  const worst = [];
+  for (const c of SLOPE_CASES) {
+    const S = { ...base, ...c, width: 88, length: 88, rooms: 9, storeyH: 6, floorPlans: [], seed: 11 };
+    const m = buildOf(S);
+    const n = m.seams.length;
+    assert.equal(n, slopeSeams(m).length, 'the model carries its seams');
+    total += n; if (!n) clean++;
+    if (n) worst.push(`${c.style}/${c.roomShape}/${c.floors}f: ${n}`);
+  }
+  // a soft rule: nearly every build is seamless and none has more than a handful
+  assert.ok(clean >= SLOPE_CASES.length * 0.85, `${clean} of ${SLOPE_CASES.length} seamless (${worst.join(', ')})`);
+  assert.ok(total <= SLOPE_CASES.length, `${total} seams in all (${worst.join(', ')})`);
+});
+
+test('a 45° room corner under a chamfered ceiling is capped by a bevelled inner corner that meets the chamfers', () => {
+  // the build from the report that showed the problem: round rooms on two floors, mirrored
+  const S = { ...base, style: 'cross', roomShape: 'round', width: 96, length: 96, rooms: 9, door: 3, floors: 2, storeyH: 5, roomH: 8, hubH: 8, corrH: 6, symmetric: true, floorPlans: [], seed: 98050 };
+  const m = buildOf(S), { W, L, H, vox, pal } = m;
+  let caps = 0;
+  for (let y = 1; y < H - 1; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const p = pal[vox[x + W * (z + L * y)]];
+    if (!p || p.shape !== SHAPE.bevelInner) continue;
+    caps++;
+    const below = pal[vox[x + W * (z + L * (y - 1))]], above = pal[vox[x + W * (z + L * (y + 1))]];
+    assert.ok(below && below.shape === SHAPE.roof && below.side >= 2, `cap at ${x},${y},${z} stands on a 45° corner`);
+    assert.ok(above && above.shape == null, `cap at ${x},${y},${z} meets the ceiling`);
+  }
+  assert.ok(caps >= 12, `${caps} bevelled caps`);
+  assert.equal(m.seams.length, 0, 'no seams');
+  // the shape itself: its bottom is the 45° wedge's top and its open sides are the chamfers' ends
+  const B = bevelInDown('N', 'W');
+  for (const [px, py, pz] of [[-0.4, -0.45, -0.4], [0.3, -0.45, -0.4], [0.4, 0.45, 0.4], [-0.4, 0, 0.4]]) assert.ok(solidAt(B, px, py, pz), `solid at ${px},${py},${pz}`);
+  assert.ok(!solidAt(B, 0.4, -0.45, 0.4), 'open at the bottom corner facing the room');
+  const V = wedgeVertical('N', 'W');
+  for (const pz of [-0.27, 0.07, 0.33]) for (const px of [-0.31, 0.04, 0.29]) assert.equal(solidAt(B, px, -0.499, pz), solidAt(V, px, 0.499, pz), 'bottom matches the wedge top');
+});
+
+test('slope seams: a slope that stops short in the air, and two that meet at different angles, are found; flush ends are not', () => {
+  const pal = [null, { id: 'stone', meta: 0 }, { id: 'stone', meta: 0, ...wedgeDown('N') }, { id: 'stone', meta: 0, ...wedgeDown('W') }];
+  const W = 5, L = 3, H = 3, vox = new Uint16Array(W * L * H), set = (x, y, z, v) => { vox[x + W * (z + L * y)] = v; };
+  for (let x = 0; x < W; x++) { set(x, 2, 0, 1); set(x, 2, 1, 1); set(x, 2, 2, 1); set(x, 1, 0, 1); }   // ceiling and a north wall
+  set(1, 1, 1, 2); set(2, 1, 1, 2);                                     // a chamfer along the wall, two long
+  let s = slopeSeams({ W, L, H, vox, pal });
+  assert.deepEqual(s.map(q => `${q.x}${q.kind}${q.d}`).sort(), ['1open-1,0,0', '2open1,0,0'], 'both ends stop short');
+  set(3, 1, 1, 3);                                                      // a chamfer at another angle beside it
+  s = slopeSeams({ W, L, H, vox, pal });
+  assert.ok(s.some(q => q.kind === 'mismatch' && q.x === 2 && q.d[0] === 1), 'meeting at another angle');
+  set(3, 1, 1, 1);                                                      // a full block ends it: hidden
+  set(0, 1, 1, 1);
+  assert.deepEqual(slopeSeams({ W, L, H, vox, pal }), [], 'ends against full blocks are hidden');
 });

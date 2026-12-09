@@ -187,7 +187,7 @@ const DEFAULT = () => ({
 
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
-const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
 
 // ---------------------------------------------------------------- persistence
 const b64u = {
@@ -414,16 +414,20 @@ function randomize() {
   const names = Object.keys(presets());
   $('busy').classList.add('on');
   setTimeout(() => {
-    let tried = 0, found = null, last = [];
-    for (; tried < 15 && !found; tried++) {
+    let tried = 0, found = null, last = [], spare = null;
+    // a usable base with slope seams is kept as a spare while a few more tries look for one without any
+    for (; tried < 15 && !found && !(spare && tried >= spare.at + 4); tried++) {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric }) };
       if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
       try {
         const r = compute();
         last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric });
-        if (!last.length) found = r;
+        if (!last.length && r.model.seams.length && (!spare || r.model.seams.length < spare.r.model.seams.length)) spare = { r, S, at: spare ? spare.at : tried };
+        else if (!last.length && !r.model.seams.length) found = r;
       } catch (e) { last = [String(e.message || e)]; }
     }
+    const settled = !found && spare;
+    if (settled) ({ r: found, S } = spare);
     if (!found) {
       S = before;
       $('randNote').textContent = `No usable base in ${tried} tries (last problem: ${last[0]}). Try again.`;
@@ -432,7 +436,7 @@ function randomize() {
     }
     undoStack.push(before); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
-    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots. Undo goes back to your previous settings.`;
+    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots${settled ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} left (no try was free of them)` : ''}. Undo goes back to your previous settings.`;
     $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
     syncControls(); run(found); saveLocal();
   }, 20);
@@ -763,7 +767,7 @@ function drawView() {
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, chunks: view.chunks ? [S.origin[0], S.origin[2]] : null, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, seams: view.seams ? MODEL.seams : null, chunks: view.chunks ? [S.origin[0], S.origin[2]] : null, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
     $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
 }
@@ -859,6 +863,7 @@ function bindView() {
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));
   $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
   $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
+  $('showSeams').addEventListener('change', () => { view.seams = $('showSeams').checked; drawView(); });
   $('showChunks').checked = view.chunks;
   $('showChunks').addEventListener('change', () => {
     view.chunks = $('showChunks').checked; drawView();

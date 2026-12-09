@@ -12,6 +12,7 @@ export const SHAPE = {
   roofInner: 2,       // Roof Inner Corner (valley)
   pillar: 15,         // Round Pillar
   bevelOuter: 18,     // Bevelled Outer Corner: a tetrahedron, where two edge slopes meet a cut corner
+  bevelInner: 19,     // Bevelled Inner Corner: a cube with one corner cut off on the diagonal
   slab: 90,
   roofGlow: 112,      // Roof Tile (Glow)
   squareGlow: 113,    // Square (Glow): a full cube that gives light 15
@@ -19,7 +20,7 @@ export const SHAPE = {
 };
 // glowing versions (block ArchitectureCraft:shapeSE); shapes without one stay unlit
 export const GLOW_OF = { [SHAPE.roof]: SHAPE.roofGlow, [SHAPE.slab]: SHAPE.slabGlow };
-export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 90: 'slab' };
+export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 19: 'bevelled inner corner', 90: 'slab' };
 
 // solid part of each shape in its own frame, coordinates centred on the block (-0.5..0.5).
 // From gcewing.architecture.client.render.RenderRoof: the Roof Tile's sloped face runs from the
@@ -31,6 +32,8 @@ const LOCAL = {
   // models/shape/bevelled_outer_corner.objson: corners (±0.5) at (0.5,-,0.5), (-0.5,-,0.5), (-0.5,-,-0.5)
   // and (-0.5,0.5,0.5); the sloped face is the plane x + y - z = -0.5
   [SHAPE.bevelOuter]: (x, y, z) => y < z - x - 0.5,
+  // models/shape/bevelled_inner_corner.objson: the cube less the corner at (0.5, 0.5, -0.5), cut by x + y - z = 0.5
+  [SHAPE.bevelInner]: (x, y, z) => x + y - z < 0.5,
   // models/shape/cylinder_r6h16.objson: a cylinder of radius 6/16 standing on y (drawn as 24 sides)
   [SHAPE.pillar]: (x, y, z) => x * x + z * z < 0.375 ** 2,
 };
@@ -93,6 +96,101 @@ export const cornerCap = (a, b) => ({ shape: SHAPE.bevelOuter, ...orient(SHAPE.b
 export const cornerOutDown = (a, b) => ({ shape: SHAPE.roofOuter, ...orient(SHAPE.roofOuter, `odn${a}${b}`, (x, y, z) => y > -Math.min(dot(x, z, DIRS[a]), dot(x, z, DIRS[b]))) });
 // Ceiling chamfer in a room's inside corner, thick against the walls at a and b.
 export const cornerInDown = (a, b) => ({ shape: SHAPE.roofInner, ...orient(SHAPE.roofInner, `idn${a}${b}`, (x, y, z) => y > Math.min(-dot(x, z, DIRS[a]), -dot(x, z, DIRS[b]))) });
+
+// Bevelled inner corner hanging from the ceiling, thick towards the corner between walls a and b: it
+// caps a vertical wedge (wedgeVertical(a, b)) under a ceiling, so its bottom matches the wedge's top and
+// its two open sides match the ends of the ceiling chamfers along a and b (wedgeDown(a), wedgeDown(b)).
+export const bevelInDown = (a, b) => ({ shape: SHAPE.bevelInner, ...orient(SHAPE.bevelInner, `bidn${a}${b}`, (x, y, z) => dot(x, z, DIRS[a]) + dot(x, z, DIRS[b]) + y > -0.5) });
+// Bevelled outer corner hanging from the ceiling: a small point tucked into the top corner between a
+// and b, where a diagonal chamfer meets two straight ones.
+export const bevelOutDown = (a, b) => ({ shape: SHAPE.bevelOuter, ...orient(SHAPE.bevelOuter, `bodn${a}${b}`, (x, y, z) => dot(x, z, DIRS[a]) + dot(x, z, DIRS[b]) + y > 0.5) });
+// Every way a slope can hang from a ceiling, for the pass that picks the piece that best carries the
+// slopes around it on (build.js smoothCeiling).
+export const HANGING = (() => {
+  const out = [], P = [['N', 'E'], ['E', 'S'], ['S', 'W'], ['W', 'N']];
+  for (const d of ['N', 'E', 'S', 'W']) out.push({ kind: 'chamfer', a: d, sh: wedgeDown(d) });
+  for (const [a, b] of P) out.push({ kind: 'in', a, b, sh: cornerInDown(a, b) }, { kind: 'out', a, b, sh: cornerOutDown(a, b) },
+    { kind: 'bevelIn', a, b, sh: bevelInDown(a, b) }, { kind: 'bevelOut', a, b, sh: bevelOutDown(a, b) });
+  return out;
+})();
+
+// The face of a block towards d ([dx, dy, dz], one of the six), sampled on a 4×4 grid just inside it:
+// a 16-bit mask, 0 for air and 0xffff for a full block. s = -1 samples the face on the far side instead,
+// so a block's face towards d and its neighbour's face back towards it compare bit for bit.
+// the two axes use slightly different points so none lies on a 45° slope's face, where shapes
+// that meet exactly could still read differently
+const FU = [-0.36, -0.12, 0.13, 0.37], FW = [-0.38, -0.14, 0.11, 0.35];
+const faceCache = new WeakMap();                  // palette entry -> its 12 face masks, worked out once
+const dirIndex = d => d[0] ? (d[0] > 0 ? 0 : 1) : d[1] ? (d[1] > 0 ? 2 : 3) : d[2] > 0 ? 4 : 5;
+export function faceMask(p, d, s = 1) {
+  if (!p) return 0;
+  if (p.shape == null) return 0xffff;
+  let t = faceCache.get(p);
+  if (!t) { t = new Int32Array(12).fill(-1); faceCache.set(p, t); }
+  const k = dirIndex(d) * 2 + (s > 0 ? 0 : 1);
+  if (t[k] >= 0) return t[k];
+  let m = 0;
+  const ax = d.findIndex(c => c !== 0), [u, w] = [0, 1, 2].filter(i => i !== ax);
+  let i = 0;
+  for (const a of FU) for (const b of FW) {
+    const q = [0, 0, 0]; q[ax] = d[ax] * 0.4999 * s; q[u] = a; q[w] = b;
+    if (solidAt(p, q[0], q[1], q[2])) m |= 1 << i;
+    i++;
+  }
+  return (t[k] = m);
+}
+// Whether the faces of two neighbouring blocks leave a seam in a sloped surface: one of them is only
+// partly solid there and the other neither matches it nor hides it behind a full block.
+export function seamBetween(pa, pb, d) {
+  const a = faceMask(pa, d, 1), b = faceMask(pb, d, -1);
+  if (a === b) return false;
+  const part = m => m !== 0 && m !== 0xffff;
+  return (part(a) && !(pb && pb.shape == null)) || (part(b) && !(pa && pa.shape == null));
+}
+
+// A seam on the face between block (x, y, z) and its neighbour towards d, with P(x, y, z) giving the
+// palette entry there (null for air). A slope whose end is open to the air is still fine when it is
+// flush: a full block beside it ends on the same plane (the triangle under an overhang's cut corner
+// lies in the floor's flat underside; a chamfer stopping with its wall at a doorway).
+const PERP = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+export function faceSeam(P, x, y, z, d) {
+  const pa = P(x, y, z), pb = P(x + d[0], y + d[1], z + d[2]);
+  if (!seamBetween(pa, pb, d)) return false;
+  const flush = (cx, cy, cz, dd) => PERP.some(e => {
+    if (e[0] * dd[0] + e[1] * dd[1] + e[2] * dd[2]) return false;
+    const n = P(cx + e[0], cy + e[1], cz + e[2]);
+    return n && n.shape == null && !P(cx + e[0] + dd[0], cy + e[1] + dd[1], cz + e[2] + dd[2]);
+  });
+  if (!pb) return !flush(x, y, z, d);
+  if (!pa) return !flush(x + d[0], y + d[1], z + d[2], d.map(c => -c));
+  return true;
+}
+
+// Seams in the sloped surfaces: faces where a shaped block's cross-section is only partly solid (the
+// triangular end of a slope, say) and the block beyond does not carry it on: air ('open', a slope
+// that stops short and shows its end) or a shape with a different cross-section there ('mismatch',
+// two slopes that meet at different angles). Full blocks beyond a slope end hide it, so they count
+// as continuous, as does an end flush with a full block beside it and the ground under the bottom layer. Each seam is { x, y, z, d, kind } in
+// model coordinates, counted once per face.
+const FACE = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+export function slopeSeams(model) {
+  const { W, L, H, vox, pal } = model;
+  const out = [];
+  const at = (x, y, z) => x < 0 || z < 0 || y < 0 || x >= W || z >= L || y >= H ? 0 : vox[x + W * (z + L * y)];
+  const P = (x, y, z) => { const v = at(x, y, z); return v ? pal[v] : null; };
+  for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const v = vox[x + W * (z + L * y)];
+    if (!v || pal[v].shape == null) continue;
+    for (const d of FACE) {
+      if (y === 0 && d[1] < 0) continue;                    // standing on the ground
+      const n = at(x + d[0], y + d[1], z + d[2]);
+      if (n && pal[n].shape != null && d[0] + d[1] + d[2] < 0) continue;   // a pair of shapes: once
+      if (!faceSeam(P, x, y, z, d)) continue;
+      out.push({ x, y, z, d, kind: n ? 'mismatch' : 'open' });
+    }
+  }
+  return out;
+}
 
 // solid test in world coordinates for a placed shape (used by the 3D view)
 export function solidAt(p, x, y, z) {

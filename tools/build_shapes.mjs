@@ -12,7 +12,7 @@ const root = process.argv[2];
 if (!root) { console.error('usage: node tools/build_shapes.mjs <ArchitectureCraft checkout>'); process.exit(1); }
 
 // shape id (gcewing.architecture.common.shape.Shape) -> model file
-const MODELS = { 15: 'cylinder_r6h16', 18: 'bevelled_outer_corner' };
+const MODELS = { 15: 'cylinder_r6h16', 18: 'bevelled_outer_corner', 19: 'bevelled_inner_corner' };
 
 const dir = join(root, 'src/main/resources/assets/architecturecraft/models/shape');
 const r = v => Math.round(v * 1e4) / 1e4;

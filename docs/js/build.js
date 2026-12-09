@@ -1,6 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist } from './layout.js';
-import { SHAPE, GLOW_OF, SHAPE_NAME, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
+import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -225,6 +225,10 @@ export function build(layIn, cfg, palette, roomAccent) {
     outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
+  // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
+  // warning and marked in the layer view; the randomizer prefers bases without any)
+  model.seams = AC ? slopeSeams(model) : [];
+  if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   return model;
 
   // ------------------------------------------------ outdoor ground (district layouts)
@@ -421,7 +425,11 @@ export function build(layIn, cfg, palette, roomAccent) {
       const winCol = rel >= 2 && rel <= S - 2 && !corner && !jamb;
       const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
       const mid = Math.round(h / 2);
-      set(x, 0, z, cut && cut.side ? shaped('slope', cut.side) : role('base', own));
+      // the corner cut runs down through the floor slab only where nothing is built below it: over the
+      // floor below, the slab is that floor's roof and stays whole, so the roof has no notch
+      const lo = st.k > 0 ? plans[st.k - 1].type[at(x, z)] : OUT;
+      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID);
+      set(x, 0, z, slabCut ? shaped('slope', cut.side) : role('base', own));
       for (let y = 1; y <= h; y++) {
         let r;
         if (cut && cut.side) r = shaped('slope', cut.side);
@@ -473,6 +481,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && P.entrance[at(x, z)] ? WALL : t; };
     const busy = used.get(Y);
     const wallish = t => t === WALL || t === DOOR;
+    const ceil = [];                               // the top cell of every room cell, under a ceiling
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (Tk(x, z) !== FLOOR) continue;
       const c = at(x, z);
@@ -481,6 +490,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (bridge(sp)) continue;                     // skybridges stay clear glass
       const h = st.top ? topH(sp) : lowH;
       if (h < 4) continue;
+      if (cfg.chamfer !== false && !(up && up.type[c] === VOID)) ceil.push([x, Y + h, z]);
       const walls = D4.filter(([, dx, dz]) => wallish(Tk(x + dx, z + dz))).map(([d]) => d);
       if (!walls.length || walls.length > 2) continue;
       if (walls.length === 2 && OPP[walls[0]] === walls[1]) continue;   // a one-wide passage
@@ -499,6 +509,63 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (up && up.type[c] === VOID) continue;
       if (!vox[idx(x, Y + h + 1, z)] || vox[idx(x, Y + h, z)]) continue;
       setAbs(x, Y + h, z, shaped('slope', corner ? cornerInDown(a, b) : wedgeDown(a)));
+    }
+    smoothCeiling(ceil);
+  }
+
+  // The chamfers above follow each wall on its own, so where walls step (round rooms, angled corners,
+  // pillars) their ends can stop short in the air or meet a slope at another angle. This pass looks at
+  // every ceiling cell along the walls and picks, from every way a slope can hang from a ceiling
+  // (straight, inner and outer corners, bevelled inner and outer corners) or none, the piece that leaves
+  // the fewest seams with the blocks around it, preferring what is already there. It sweeps until
+  // nothing changes. Cells holding anything but air or a slope are left alone.
+  function smoothCeiling(cells) {
+    const F6 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, 1, 0]];
+    const opts = HANGING.map(o => shaped('slope', o.sh));
+    const get = (x, y, z) => inb(x, z) && y >= 0 && y < H ? vox[idx(x, y, z)] : 0;
+    const P = (x, y, z) => { const v = get(x, y, z); return v ? pal[v] : null; };
+    const items = [];
+    for (const [x, y, z] of cells) {
+      const v = vox[idx(x, y, z)];
+      if (v && pal[v].shape == null) continue;                 // lights, rails, stairs: keep
+      const ceilingAbove = get(x, y + 1, z) && pal[get(x, y + 1, z)].shape == null;
+      if (!ceilingAbove) continue;
+      // only cells beside something solid at this height: the middle of a ceiling stays flat
+      let near = !!v;
+      for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1 && !near; dx++) if ((dx || dz) && get(x + dx, y, z + dz)) near = true;
+      if (!near) continue;
+      items.push({ i: idx(x, y, z), x, y, z, orig: v });
+    }
+    const cost = (it, v) => {
+      let c = v === it.orig ? 0 : !it.orig ? 0.35 : !v ? 0.6 : 0.1;
+      const was = vox[it.i];
+      vox[it.i] = v;                                 // try it in place: flush ends look at the blocks around
+      for (const d of F6) if (faceSeam(P, it.x, it.y, it.z, d)) c += 1;
+      vox[it.i] = was;
+      return c;
+    };
+    // only cells with a seam, and then the neighbours of any cell that changes, are looked at again
+    const byIdx = new Map(items.map(it => [it.i, it]));
+    let work = items.filter(it => cost(it, vox[it.i]) > 0);
+    for (let pass = 0; pass < 6 && work.length; pass++) {
+      const next = new Set();
+      for (const it of work) {
+        const cur = vox[it.i];
+        let best = cur, bc = cost(it, cur);
+        if (bc === 0) continue;
+        for (const v of [0, it.orig, ...opts]) {
+          if (v === best) continue;
+          const c = cost(it, v);
+          if (c < bc - 1e-9) { bc = c; best = v; }
+        }
+        if (best === cur) continue;
+        vox[it.i] = best;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const n = inb(it.x + dx, it.z + dz) && byIdx.get(idx(it.x + dx, it.y + dy, it.z + dz));
+          if (n && n !== it) next.add(n);
+        }
+      }
+      work = [...next];
     }
   }
 
