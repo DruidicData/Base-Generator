@@ -92,13 +92,13 @@ function presets() {
       slope: B('minecraft:planks', 5), trim: B('minecraft:planks', 4, true), support: B('minecraft:log2', 1), supportCap: B('minecraft:planks', 5),
       road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:planks', 5), lampPost: B('BiomesOPlenty:redwoodFence', 0), streetLight: B('chisel:lantern', 0),
     },
-    // cobblestone and stone brick walls, mossy footings and spruce beams
+    // cobblestone and stone brick walls, cobblestone tile footings and spruce beams
     'Stone keep': {
-      wall: B('minecraft:stonebrick', 0), base: B('minecraft:cobblestone', 0), pillar: B('chisel:cobblestone', 1), skirting: B('minecraft:stonebrick', 1),
+      wall: B('minecraft:stonebrick', 0), base: B('minecraft:cobblestone', 0), pillar: B('chisel:cobblestone', 1), skirting: B('chisel:cobblestone', 4),
       accent: B('minecraft:stonebrick', 3), frame: B('chisel:cobblestone', 2), floor: B('chisel:stonebricksmooth', 4),
       aisle: B('chisel:cobblestone', 10), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
       bar: B('chisel:lantern', 0), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
-      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:cobblestone_wall', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('chisel:cobblestone', 4), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:cobblestone_wall', 0),
       slope: B('minecraft:stonebrick', 0), trim: B('chisel:lantern', 0), support: B('chisel:cobblestone', 1), supportCap: B('minecraft:stonebrick', 3),
       road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('chisel:lantern', 0),
     },
@@ -136,11 +136,11 @@ function presets() {
     },
     // cobblestone and dark oak, cut copper bands and lantern light
     "Alchemist's tower": {
-      wall: B('chisel:cobblestone', 1), base: B('minecraft:mossy_cobblestone', 0), pillar: B('minecraft:log2', 1), skirting: B('minecraft:planks', 5),
+      wall: B('chisel:cobblestone', 1), base: B('chisel:cobblestone', 4), pillar: B('minecraft:log2', 1), skirting: B('minecraft:planks', 5),
       accent: B('etfuturum:copper_block', 4), frame: B('minecraft:log2', 1), floor: B('minecraft:planks', 5),
       aisle: B('chisel:cobblestone', 4), ceiling: B('minecraft:planks', 5), light: B('chisel:glowstone', 9),
       bar: B('etfuturum:copper_block', 0, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
-      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:dark_oak_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('chisel:cobblestone', 4), stairs: B('minecraft:dark_oak_stairs', 0), rail: B('minecraft:iron_bars', 0),
       slope: B('minecraft:planks', 5), trim: B('etfuturum:copper_block', 0, true), support: B('minecraft:log2', 1), supportCap: B('etfuturum:chiseled_copper', 0),
       road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('chisel:cobblestone', 10), lampPost: B('BiomesOPlenty:darkFence', 0), streetLight: B('chisel:glowstone', 9),
     },
@@ -154,13 +154,13 @@ function presets() {
       slope: B('minecraft:planks', 1), trim: B('chisel:nether_brassBlock', 4, true), support: B('chisel:nether_brassBlock', 2), supportCap: B('chisel:stonebricksmooth', 11),
       road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('BiomesOPlenty:redwoodFence', 0), streetLight: B('chisel:lantern', 1),
     },
-    // mossy stone and spruce under dark oak, prismarine bands and sea-green lamps
+    // cobblestone tiles and spruce under dark oak, prismarine bands and sea-green lamps
     'Tidecaller': {
-      wall: B('minecraft:stonebrick', 1), base: B('minecraft:mossy_cobblestone', 0), pillar: B('minecraft:log', 1), skirting: B('minecraft:planks', 1),
+      wall: B('chisel:cobblestone', 4), base: B('chisel:cobblestone', 10), pillar: B('minecraft:log', 1), skirting: B('minecraft:planks', 1),
       accent: B('chisel:prismarineBlock', 7), frame: B('chisel:prismarineBlock', 1), floor: B('minecraft:planks', 1),
       aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 5), light: B('chisel:lantern', 7),
       bar: B('chisel:prismarineBlock', 7, true), glass: B('minecraft:stained_glass', 9), window: B('minecraft:stained_glass', 9),
-      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('BiomesOPlenty:magicFence', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('chisel:cobblestone', 4), stairs: B('minecraft:spruce_stairs', 0), rail: B('BiomesOPlenty:magicFence', 0),
       slope: B('minecraft:planks', 1), trim: B('chisel:prismarineBlock', 7, true), support: B('minecraft:log', 1), supportCap: B('chisel:prismarineBlock', 6),
       road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:prismarineBlock', 1), lampPost: B('BiomesOPlenty:magicFence', 0), streetLight: B('chisel:lantern', 7),
     },

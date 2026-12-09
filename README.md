@@ -111,14 +111,14 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
   - **Neo lab**: dark concrete with green neon.
   - **Dark industrial**: steel machine casings and orange neon.
   - **Timber hall**: spruce and dark oak timber, oak floors, redwood fences and lantern light.
-  - **Stone keep**: cobblestone and stone brick, with Chisel's cobblestone and stone brick variants, mossy footings and spruce beams.
+  - **Stone keep**: cobblestone and stone brick, with Chisel's cobblestone and stone brick variants, cobblestone tile footings and spruce beams.
   - **Nether fortress**: nether brick, red nether brick and polished blackstone, glowstone light and glowing magma bars.
   - **End city**: purpur and end stone bricks, purple glass, obsidian streets and pale violet light.
   - Four magical themes for wizard towers, each built from dark woods and old stone or cobble. Their accents are amethyst purple, copper, brass and prismarine. With "a colour per room" on, rooms take turns through all four, and their glowing wall bars follow:
     - **Arcane sanctum**: Thaumcraft arcane stone and greatwood, dark oak, amethyst bands and purple lamps.
     - **Alchemist's tower**: cobblestone bricks and dark oak, cut copper bands and glowstone lanterns.
     - **Brass observatory**: stone brick and spruce, brass bands and gold-edged glass.
-    - **Tidecaller**: mossy stone brick, spruce and dark oak, prismarine bands, magic wood fences and sea-green lamps.
+    - **Tidecaller**: Chisel cobblestone tiles, spruce and dark oak, prismarine bands, magic wood fences and sea-green lamps.
   - **Industrial**: sheet metal, GregTech steel casings and hazard stripes.
   - **Research lab**: Chisel enamelled lab panels and tiles, with quartz lamps.
   - **Space station**: plain Tyrian armour panels, dark glass and blue light.

@@ -14,7 +14,7 @@ const body = src.slice(src.indexOf('function presets()'), src.indexOf('const DEF
 const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
 const presets = new Function('B', 'byLabel', `${body}; return presets();`)(B, (label, fallback) => fallback);
 
-test('themes: every block of every theme is in the pack catalogue, and every solid one has a real texture; the classic and magical themes are there', () => {
+test('themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy; the classic and magical themes are there', () => {
   const roles = Object.keys(presets['White lab']);
   for (const [name, p] of Object.entries(presets)) {
     assert.deepEqual(Object.keys(p).sort(), [...roles].sort(), `${name}: every role has a block`);
@@ -22,6 +22,7 @@ test('themes: every block of every theme is in the pack catalogue, and every sol
       const row = byKey.get(`${ref.id}:${ref.meta | 0}`);
       assert.ok(row, `${name}: ${role} ${ref.id}:${ref.meta} is not in the catalogue`);
       if (!(row[5] & (TRANSP | PARTIAL))) assert.ok(row[7] >= 0, `${name}: ${role} ${row[2]} has no texture`);
+      assert.ok(!/mossy/i.test(row[2]), `${name}: ${role} is a mossy block (${row[2]})`);
     }
   }
   for (const name of ['Timber hall', 'Stone keep', 'Nether fortress', 'End city', 'Arcane sanctum', "Alchemist's tower", 'Brass observatory', 'Tidecaller'])

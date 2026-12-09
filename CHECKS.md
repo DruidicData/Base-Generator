@@ -242,9 +242,9 @@ Run them with `npm test` (needs Node 20 or newer).
 - Randomize skips a base with slope seams unless "Allow slope seams" is on. The check tells the slope seam warning apart from every other problem, so turning it on lets only seams through.
 
 **Themes**
-<!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture; the classic and magical themes are there -->
+<!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy; the classic and magical themes are there -->
 - Every theme gives a block for every part of the build, and every block is one the pack has.
-- Every solid block of every theme shows its real texture in the preview (glass and partial blocks such as fences are exempt).
+- Every solid block of every theme shows its real texture in the preview (glass and partial blocks such as fences are exempt). No theme uses a mossy block.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical themes (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are offered, and Stone and quartz and Reactor are gone.
 
 **Export and files**
