@@ -21,7 +21,7 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 - Every room is big enough to use.
 - The ground floor has at least two rooms.
 <!-- check: ${name} is not symmetric -->
-- With **Symmetric: both planes** on, Randomize only keeps a base whose every floor mirrors exactly, left to right and front to back. With **Symmetric: one plane** on, every floor has to mirror exactly at least one way.
+- With **Symmetric X/Y** on, Randomize only keeps a base whose every floor mirrors exactly, left to right and front to back. With **Symmetric X** on, every floor has to mirror exactly left to right.
 
 **Getting between floors**
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
@@ -171,17 +171,17 @@ Run them with `npm test` (needs Node 20 or newer).
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
 
-**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; one plane or both planes)**
+**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; Symmetric X or X/Y)**
 <!-- test: symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works -->
-<!-- test: one-plane symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors on its plane, and still works -->
-<!-- test: wizard towers can be symmetric: one plane mirrors the turrets left to right, both planes twin the hanging turret front and back; still reachable, no pillars -->
-<!-- test: one-plane symmetry mirrors left to right on a wide plot, front to back on a long one, either on a square one (by seed), and wizard towers left to right -->
+<!-- test: Symmetric X (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right, and still works -->
+<!-- test: wizard towers can be symmetric: X mirrors the turrets left to right, X/Y twins the hanging turret front and back; still reachable, no pillars -->
+<!-- test: Symmetric X mirrors left to right on any plot; Symmetric X/Y both ways; with both switches on, both ways -->
 <!-- test: symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged -->
 <!-- test: randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries -->
-- With both planes, every floor's plan mirrors exactly, left to right and front to back, doorways included. With one plane, it mirrors exactly on that plane.
+- With Symmetric X/Y, every floor's plan mirrors exactly, left to right and front to back, doorways included. With Symmetric X, it mirrors exactly left to right.
 - Every room is still reachable, with no warnings, every outside entrance is a real doorway, and there are no unguarded drops.
-- One plane mirrors left to right on a plot wider than long and front to back on one longer than wide. On a square plot the seed picks the plane, and wizard towers always mirror left to right. Both switches on at once count as both planes.
-- Wizard towers (1 to 9 rooms, 2 to 5 floors): side turrets come in pairs, one each side of the main tower. With one plane there is one hanging turret; with both planes it is twinned front and back. Neither has pillars under it.
+- Symmetric X mirrors left to right on any plot, wide, long or square. Both switches on at once count as Symmetric X/Y.
+- Wizard towers (1 to 9 rooms, 2 to 5 floors): side turrets come in pairs, one each side of the main tower. With Symmetric X there is one hanging turret; with Symmetric X/Y it is twinned front and back. Neither has pillars under it.
 - Pavilions and the district layouts ignore both switches, and their plans are unchanged.
 - With either switch on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable base, mirrored as asked, within its 15 tries.
 

@@ -12,7 +12,7 @@ import { STYLES } from './layout.js';
 // and colours with the per-room colour switch, the block choices with the preset
 export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
 
-// opts.symmetric / opts.mirror: only styles whose plans can be mirrored (on both axes, or one plane), and a light grid that can be
+// opts.symmetric / opts.mirror: only styles whose plans can be mirrored (both ways, or left to right), and a light grid that can be
 // centred (an odd spacing), so the lights and wall bars mirror too
 export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const pick = a => a[Math.floor(rand() * a.length)];
