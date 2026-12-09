@@ -979,60 +979,78 @@ test('capitals meet the ceiling: a full block over every capital block, and a cu
   assert.ok(caps > 0, 'some capitals');
 });
 
+// a district works: a door each, stairs in every building, paved and lit outside, light poles along roads
+// and paths, every room reachable. Returns the plans and the model.
+function districtWorks(S) {
+  const { lays } = floorLays(S);
+  const g = lays[0], m = build(lays, S, palette, []);
+  const { W, L } = m, F = m.floorY;
+  const v = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : m.vox[x + W * (z + L * y)];
+  assert.ok(g.district && g.ground, 'a district plan with outdoor ground');
+  assert.equal(g.courts.length, 0, 'no enclosed courtyards between buildings');
+  lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
+  assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
+  // each building has its own door out, onto paving
+  const blds = new Map();
+  for (const sp of g.spaces) if (sp.area > 0 && sp.kind !== 'corridor') blds.set(sp.bld, (blds.get(sp.bld) || []).concat(sp.id));
+  assert.ok(blds.size >= 2, `${blds.size} buildings`);
+  // every building rises the full height: none is left a hollow shell of walls upstairs
+  lays.forEach((ly, k) => { for (const b of blds.keys()) assert.ok(ly.spaces.some(sp => sp.bld === b && sp.area > 0), `building ${b} has floor on floor ${k + 1}`); });
+  for (const [b, ids] of blds) {
+    const e = g.entrances.find(en => ids.includes(en.space));
+    assert.ok(e, `building ${b} has a door`);
+  }
+  // every outdoor cell is paved (or holds a light pole)
+  for (let i = 0; i < W * L; i++) if (g.type[i] === OUT) assert.ok(v(i % W, F, (i / W) | 0), `outdoor cell ${i % W},${(i / W) | 0} paved`);
+  // light poles line the curbs and the paths
+  const pb = palette.lampPost || palette.frame, post = m.pal.findIndex(p => p && p.id === pb.id && p.meta === pb.meta);
+  const poles = [];
+  for (let i = 0; i < W * L; i++) if (g.type[i] === OUT && m.vox[i + W * L * (F + 1)] === post && m.pal[m.vox[i + W * L * (F + 3)]]?.light) poles.push([i % W, (i / W) | 0]);
+  assert.equal(poles.length, m.poles, 'every pole stands on the paving, with its lamp on top');
+  assert.ok(poles.length > 0, 'light poles');
+  const G = GROUND, gr = i => g.ground[i];
+  const nearDoor = (x, z) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (g.type[(x + dx) + (z + dz) * W] === DOOR) return true; return false; };
+  for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const i = x + z * W, n4 = [i - 1, i + 1, i - W, i + W];
+    const curb = gr(i) === G.WALK && n4.some(j => gr(j) === G.ROAD || gr(j) === G.LINE);
+    const edge = gr(i) === G.PATH && n4.some(j => gr(j) !== G.PATH);
+    if (!(curb || edge) || nearDoor(x, z)) continue;
+    assert.ok(poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 7), `${curb ? 'curb' : 'path edge'} at ${x},${z} has a light pole nearby`);
+  }
+  // every room on every floor can be walked to, from one building to the next over the paving
+  const can = walk(m, g);
+  m.storeys.forEach((st, k) => {
+    for (const sp of st.lay.spaces) {
+      if (!sp.area) continue;
+      let ok = false;
+      for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
+      assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+    }
+  });
+  assert.deepEqual(fallHazards(m, g).slice(0, 5), [], 'no unguarded drops (spiral stairs are railed)');
+  // nothing indoors or out is dark enough for mobs once auto-lighting has run
+  computeLight(m);
+  fixDarkSpots(m, g, palette.light);
+  const ls = lightStats(m, g);
+  assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
+  return { lays, m };
+}
 for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
   test(`districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along roads and paths`, () => {
-    const S = { ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra };
-    const { lays } = floorLays(S);
-    const g = lays[0], m = build(lays, S, palette, []);
-    const { W, L } = m, F = m.floorY;
-    const v = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : m.vox[x + W * (z + L * y)];
-    assert.ok(g.district && g.ground, 'a district plan with outdoor ground');
-    assert.equal(g.courts.length, 0, 'no enclosed courtyards between buildings');
-    lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
-    assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
-    // each building has its own door out, onto paving
-    const blds = new Map();
-    for (const sp of g.spaces) if (sp.area > 0 && sp.kind !== 'corridor') blds.set(sp.bld, (blds.get(sp.bld) || []).concat(sp.id));
-    assert.ok(blds.size >= 2, `${blds.size} buildings`);
-    // every building rises the full height: none is left a hollow shell of walls upstairs
-    lays.forEach((ly, k) => { for (const b of blds.keys()) assert.ok(ly.spaces.some(sp => sp.bld === b && sp.area > 0), `building ${b} has floor on floor ${k + 1}`); });
-    for (const [b, ids] of blds) {
-      const e = g.entrances.find(en => ids.includes(en.space));
-      assert.ok(e, `building ${b} has a door`);
-    }
-    // every outdoor cell is paved (or holds a light pole)
-    for (let i = 0; i < W * L; i++) if (g.type[i] === OUT) assert.ok(v(i % W, F, (i / W) | 0), `outdoor cell ${i % W},${(i / W) | 0} paved`);
-    // light poles line the curbs and the paths
-    const pb = palette.lampPost || palette.frame, post = m.pal.findIndex(p => p && p.id === pb.id && p.meta === pb.meta);
-    const poles = [];
-    for (let i = 0; i < W * L; i++) if (g.type[i] === OUT && m.vox[i + W * L * (F + 1)] === post && m.pal[m.vox[i + W * L * (F + 3)]]?.light) poles.push([i % W, (i / W) | 0]);
-    assert.equal(poles.length, m.poles, 'every pole stands on the paving, with its lamp on top');
-    assert.ok(poles.length > 0, 'light poles');
-    const G = GROUND, gr = i => g.ground[i];
-    const nearDoor = (x, z) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (g.type[(x + dx) + (z + dz) * W] === DOOR) return true; return false; };
-    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
-      const i = x + z * W, n4 = [i - 1, i + 1, i - W, i + W];
-      const curb = gr(i) === G.WALK && n4.some(j => gr(j) === G.ROAD || gr(j) === G.LINE);
-      const edge = gr(i) === G.PATH && n4.some(j => gr(j) !== G.PATH);
-      if (!(curb || edge) || nearDoor(x, z)) continue;
-      assert.ok(poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 7), `${curb ? 'curb' : 'path edge'} at ${x},${z} has a light pole nearby`);
-    }
-    // every room on every floor can be walked to, from one building to the next over the paving
-    const can = walk(m, g);
-    m.storeys.forEach((st, k) => {
-      for (const sp of st.lay.spaces) {
-        if (!sp.area) continue;
-        let ok = false;
-        for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
-        assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
-      }
+    districtWorks({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra });
+  });
+}
+
+// a plan's outdoor ground mirrors as its buildings do
+const groundMirrored = (g, ax) => { const { W, L } = g; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (g.ground[x + z * W] !== g.ground[ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W]) return false; return true; };
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym && STYLES[s].district)) for (const [w, l, floors, seed, extra] of [[128, 96, 2, 3, {}], [72, 96, 2, 7, { basement: true, basementH: 4 }], [104, 104, 3, 8, { service: true, serviceH: 2 }], [96, 72, 1, 13, {}]]) for (const [label, mode] of [['one axis', { mirror: true }], ['both axes', { symmetric: true }]]) {
+  test(`mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks and yards all mirror, and the district still works`, () => {
+    const S = { ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, seed, storeyH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra, ...mode };
+    const { lays } = districtWorks(S);
+    for (const ax of symAxes(S, w, l)) lays.forEach((ly, k) => {
+      assert.ok(isMirrored(ly, ax), `floor ${k + 1} mirrors on ${ax}`);
+      if (ly.ground) assert.ok(groundMirrored(ly, ax), `floor ${k + 1}: the outdoor ground mirrors on ${ax}`);
     });
-    assert.deepEqual(fallHazards(m, g).slice(0, 5), [], 'no unguarded drops (spiral stairs are railed)');
-    // nothing indoors or out is dark enough for mobs once auto-lighting has run
-    computeLight(m);
-    fixDarkSpots(m, g, palette.light);
-    const ls = lightStats(m, g);
-    assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
   });
 }
 
@@ -1071,7 +1089,7 @@ function symmetricWorks(style, w, l, rooms, floors, extra, mode) {
 }
 const SYM_SIZES = [[88, 88, 9, 1, {}], [72, 96, 7, 2, { roomShape: 'mixed', basement: true, basementH: 4 }], [97, 81, 12, 3, { atrium: 3 }], [104, 104, 10, 2, { overhang: 2 }]];
 const symName = (style, w, l, rooms, floors, extra) => `${style} ${w}x${l}, ${rooms} rooms, ${floors} floor${floors > 1 ? 's' : ''}${extra.roomShape ? ', round rooms' : ''}${extra.basement ? ', basement' : ''}${extra.atrium ? ', atrium' : ''}${extra.overhang ? ', overhang' : ''}`;
-for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym)) for (const [w, l, rooms, floors, extra] of SYM_SIZES) {
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym && !STYLES[s].district)) for (const [w, l, rooms, floors, extra] of SYM_SIZES) {
   test(`symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works`, () => symmetricWorks(style, w, l, rooms, floors, extra, { symmetric: true }));
   test(`mirror one axis (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors on its axis, and still works`, () => symmetricWorks(style, w, l, rooms, floors, extra, { mirror: true }));
 }
@@ -1103,7 +1121,7 @@ test('Mirror one axis: left to right on a wide plot, front to back on a long one
   assert.ok(isMirrored(generate({ ...base, style: 'spine', width: 72, length: 96, rooms: 7, seed: 5, mirror: true }), 'z'), 'long plot mirrors front to back');
 });
 
-test('symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged', () => {
+test('mirroring is ignored by styles that cannot be mirrored (pavilions, village, suburb): their plans are unchanged', () => {
   for (const style of Object.keys(STYLES).filter(s => !STYLES[s].sym)) {
     const a = generate({ ...base, style });
     for (const mode of [{ symmetric: true }, { mirror: true }]) assert.deepEqual([...generate({ ...base, style, ...mode }).type], [...a.type], style);

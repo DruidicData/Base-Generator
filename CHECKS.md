@@ -171,18 +171,21 @@ Run them with `npm test` (needs Node 20 or newer).
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
 
-**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; one axis or both)**
+**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; one axis or both; districts below)**
 <!-- test: symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works -->
 <!-- test: mirror one axis (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors on its axis, and still works -->
 <!-- test: wizard towers can be symmetric: one axis mirrors the turrets left to right, both axes twin the hanging turret front and back; still reachable, no pillars -->
 <!-- test: Mirror one axis: left to right on a wide plot, front to back on a long one, either on a square one (by seed), wizard towers left to right; Mirror both axes both ways, also with both switches on -->
-<!-- test: symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged -->
+<!-- test: mirroring is ignored by styles that cannot be mirrored (pavilions, village, suburb): their plans are unchanged -->
 <!-- test: randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries -->
 - With Mirror both axes, every floor's plan mirrors exactly, left to right and front to back, doorways included. With Mirror one axis, it mirrors exactly on that axis.
 - Every room is still reachable, with no warnings, every outside entrance is a real doorway, and there are no unguarded drops.
 - Mirror one axis mirrors left to right on a plot wider than long and front to back on one longer than wide. On a square plot the seed picks the axis, and wizard towers always mirror left to right. Both switches on at once count as Mirror both axes.
 - Wizard towers (1 to 9 rooms, 2 to 5 floors): side turrets come in pairs, one each side of the main tower. With one axis there is one hanging turret; with both axes it is twinned front and back. Neither has pillars under it.
-- Pavilions and the district layouts ignore both switches, and their plans are unchanged.
+- Pavilions, Village and Suburb ignore both switches, and their plans are unchanged.
+<!-- test: mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks and yards all mirror, and the district still works -->
+- Mirrored districts (Warehouse district, Industrial zone, Cityscape and Town square; wide, long and square plots; 1 to 3 floors, with a basement or service floors; one axis or both): every floor's buildings mirror exactly, and so do the roads, sidewalks, yards and lawns around them.
+- Each passes every district check: every building has its own door and stairs, with no ladders. The outdoor ground is all paved, and light poles line the curbs. Every room can be walked to, there are no unguarded drops, and nothing is dark.
 - With either switch on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable base, mirrored as asked, within its 15 tries.
 
 **Room floor designs**

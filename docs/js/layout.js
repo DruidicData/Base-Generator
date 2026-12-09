@@ -864,11 +864,11 @@ export const STYLES = {
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid, sym: true },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
   tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true, sym: true, mirrorAxis: 'x' },
-  warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
-  industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
-  city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true },
+  warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true, sym: true },
+  industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true, sym: true },
+  city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true, sym: true },
   village: { label: 'Village (cottages along paths round a green)', gen: genVillage, district: true },
-  town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true },
+  town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true, sym: true },
   suburb: { label: 'Suburb (houses with lawns along cul-de-sacs)', gen: genSuburb, district: true },
 };
 
@@ -1480,6 +1480,50 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const n = ax === 'x' ? W : L, half = n >> 1;           // cells 0..half-1 are copied onto n-1..n-half
       const mir = i => { const x = i % W, z = (i / W) | 0; return ax === 'x' ? at(W - 1 - x, z) : at(x, L - 1 - z); };
       const pos = i => ax === 'x' ? i % W : (i / W) | 0;
+      // a district copies from the half with more building in it: when that is the far half, the plan is
+      // flipped first (the street grid need not be centred, so the near half can be nearly empty)
+      if (plan.district) {
+        let nearN = 0, farN = 0;
+        for (let i = 0; i < N; i++) if (type[i] === FLOOR) { if (pos(i) < half) nearN++; else if (pos(i) >= n - half) farN++; }
+        if (farN > nearN) {
+          for (let i = 0; i < N; i++) {
+            const j = mir(i);
+            if (j <= i) continue;
+            [type[i], type[j]] = [type[j], type[i]]; [sid[i], sid[j]] = [sid[j], sid[i]];
+            if (plan.ground) [plan.ground[i], plan.ground[j]] = [plan.ground[j], plan.ground[i]];
+          }
+          const flipD = ax === 'x' ? { E: 'W', W: 'E' } : { N: 'S', S: 'N' };
+          for (const sp of plan.spaces) {
+            sp.rects = sp.rects.map(r => ax === 'x' ? { ...r, x0: W - 1 - r.x1, x1: W - 1 - r.x0 } : { ...r, z0: L - 1 - r.z1, z1: L - 1 - r.z0 });
+            if (sp.door) sp.door = sp.door.map(d => flipD[d] || d);
+          }
+        }
+      }
+      // a district building across the line with it (or any of its rooms) lying mostly on the far side would
+      // shrink when the near side is mirrored over it (too small for its rooms or stairs), or lose a room lying
+      // wholly on the far side: it is left out, and its plot becomes lawn (so with the two below)
+      if (plan.district) {
+        const near = new Map(), far = new Map(), reach = new Map();
+        for (let i = 0; i < N; i++) if (type[i] === FLOOR && plan.spaces[sid[i]].bld != null) {
+          const b = plan.spaces[sid[i]].bld, p = pos(i), m = p < half ? near : p >= n - half ? far : null;
+          if (m) for (const k of ['b' + b, 's' + sid[i]]) m.set(k, (m.get(k) || 0) + 1);
+          if (p < half) reach.set(b, Math.max(reach.get(b) ?? -1, p));
+        }
+        const drop = new Set();
+        // a building wholly on the near side that stops just short of the line would stand back to back with
+        // its twin (walls touching, or under two blocks apart), walling the street off: it is left out too.
+        // One that reaches the line joins its twin into one building instead.
+        for (const [b, p] of reach) if (!far.has('b' + b) && 2 * p < n - 2 && 2 * p > n - 6) drop.add(b);
+        for (const k of far.keys()) {
+          const b = k[0] === 'b' ? +k.slice(1) : plan.spaces[+k.slice(1)].bld;
+          if (near.has(k) && near.get(k) < far.get(k)) drop.add(b);
+          // a room wholly on the far side of a building across the line would be lost (with its door, maybe)
+          else if (k[0] === 's' && !near.has(k) && near.has('b' + b)) drop.add(b);
+        }
+        // (unless that leaves fewer than two buildings: then they stay, mirrored as they are)
+        const left = new Set([...near.keys(), ...far.keys()].filter(k => k[0] === 'b' && !drop.has(+k.slice(1))));
+        if (drop.size && left.size >= 2) for (let i = 0; i < N; i++) if (type[i] === FLOOR && drop.has(plan.spaces[sid[i]].bld)) { type[i] = OUT; sid[i] = -1; if (plan.ground) plan.ground[i] = 0; }
+      }
       // which spaces cross the line now
       const lo = new Set(), hi = new Set();
       for (let i = 0; i < N; i++) if (type[i] === FLOOR) {
@@ -1487,12 +1531,17 @@ function rasterize(plan, o, mask = null, atrium = null) {
         if (p < half) lo.add(sid[i]); else if (p >= n - half) hi.add(sid[i]); else { lo.add(sid[i]); hi.add(sid[i]); }   // the centre line of an odd width
       }
       const twin = (plan.twins = plan.twins || { x: new Map(), z: new Map() })[ax];   // kept for a second pass
+      const across = new Set([...lo].filter(id => hi.has(id) && plan.spaces[id].bld != null).map(id => plan.spaces[id].bld));
       const twinOf = id => {
         if (lo.has(id) && hi.has(id)) return id;               // crosses the line: its own mirror image
         if (!twin.has(id) || twin.get(id) === id) {
           const a = plan.spaces[id], flip = r => ax === 'x' ? { ...r, x0: W - 1 - r.x1, x1: W - 1 - r.x0 } : { ...r, z0: L - 1 - r.z1, z1: L - 1 - r.z0 };
           const b = { ...a, id: plan.spaces.length, rects: a.rects.map(flip), area: 0, twinOf: a.twinOf ?? a.id };
           delete b.box; delete b.round;
+          // a district building's twin is a building of its own (its own stairs and door), shared by the
+          // twins of all the original's rooms; a building that straddles the line stays one building
+          // (numbered from the original's, so every floor numbers its twins alike and the stairs line up)
+          if (a.bld != null && !across.has(a.bld)) b.bld = a.bld + (ax === 'x' ? 1000 : 2000);
           if (a.door) b.door = a.door.map(d => ax === 'x' ? ({ E: 'W', W: 'E' })[d] || d : ({ N: 'S', S: 'N' })[d] || d);
           plan.spaces.push(b); twin.set(id, b.id);
         }
@@ -1502,6 +1551,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
         if (pos(i) >= half) continue;
         const j = mir(i);
         if (type[i] === FLOOR) { type[j] = FLOOR; sid[j] = twinOf(sid[i]); } else { type[j] = type[i]; sid[j] = -1; }
+        if (plan.ground) plan.ground[j] = plan.ground[i];   // a district's roads, walks and yards mirror with its buildings
       }
       // even width: the cells either side of the line touch, so a space that reaches the line meets its own
       // twin there: the two become one space across the line (no wall to cut the floor in two)
@@ -1515,6 +1565,10 @@ function rasterize(plan, o, mask = null, atrium = null) {
         if (merge.size) {
           for (let i = 0; i < N; i++) if (type[i] === FLOOR && merge.has(sid[i])) sid[i] = merge.get(sid[i]);
           for (const [tw, orig] of merge) if (twin.get(orig) === tw) twin.delete(orig);
+          // a district building joined to its twin across the line is one building: its other rooms' twins
+          // belong to it too
+          const joined = new Set([...merge.values()].map(o => plan.spaces[o].bld).filter(b => b != null));
+          for (const [orig, tw] of twin) if (joined.has(plan.spaces[orig].bld)) plan.spaces[tw].bld = plan.spaces[orig].bld;
         }
       }
       // links follow their spaces across
