@@ -476,7 +476,7 @@ function bindControls() {
   });
   for (const k of CHKS) $(k).addEventListener('change', () => {
     S[k] = $(k).checked;
-    // Symmetric X or Symmetric X/Y: one or the other
+    // Mirror one axis or Mirror both axes: one or the other
     if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
     if (k === 'basement' || k === 'service' || k === 'shapes') syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {

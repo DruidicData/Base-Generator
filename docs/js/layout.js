@@ -863,7 +863,7 @@ export const STYLES = {
   spine: { label: 'Spine (central corridor with rooms both sides)', gen: genSpine, sym: true },
   grid: { label: 'Campus grid (blocks of rooms between streets)', gen: genGrid, sym: true },
   pavilion: { label: 'Pavilions (separate rooms joined by hallways)', gen: genPavilions },
-  tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true, sym: true },
+  tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true, sym: true, mirrorAxis: 'x' },
   warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true },
   industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true },
   city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true },
@@ -888,16 +888,19 @@ export function generate(cfg, mask = null, atrium = null) {
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
   const style = STYLES[cfg.style] || STYLES.cross;
-  o.sym = style.sym ? symAxes(cfg) : null;   // the axes the plan mirrors on, for the styles that allow it
+  o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }
 
-// Symmetry: cfg.symmetric (Symmetric X/Y) mirrors the plan on both axes; cfg.mirror (Symmetric X) left to
-// right only, across the X axis. Returns the axes, or null for none.
-export function symAxes(cfg) {
-  return cfg.symmetric ? ['x', 'z'] : cfg.mirror ? ['x'] : null;
+// Symmetry: cfg.symmetric (Mirror both axes) mirrors the plan on both axes; cfg.mirror (Mirror one axis)
+// on one only: left to right ('x') on a plot wider than long, front to back ('z') on one longer than wide,
+// either (the seed picks) on a square plot, unless the style names its own axis. Returns the axes, or null.
+export function symAxes(cfg, W = cfg.width | 0, L = cfg.length | 0, style = STYLES[cfg.style] || STYLES.cross) {
+  if (cfg.symmetric) return ['x', 'z'];
+  if (!cfg.mirror) return null;
+  return [style.mirrorAxis || (W > L ? 'x' : L > W ? 'z' : ((cfg.seed | 0) >> 2) & 1 ? 'z' : 'x')];
 }
 
 const isBuilt = t => t === FLOOR || t === WALL || t === DOOR || t === VOID;

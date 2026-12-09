@@ -1073,10 +1073,10 @@ const SYM_SIZES = [[88, 88, 9, 1, {}], [72, 96, 7, 2, { roomShape: 'mixed', base
 const symName = (style, w, l, rooms, floors, extra) => `${style} ${w}x${l}, ${rooms} rooms, ${floors} floor${floors > 1 ? 's' : ''}${extra.roomShape ? ', round rooms' : ''}${extra.basement ? ', basement' : ''}${extra.atrium ? ', atrium' : ''}${extra.overhang ? ', overhang' : ''}`;
 for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym)) for (const [w, l, rooms, floors, extra] of SYM_SIZES) {
   test(`symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works`, () => symmetricWorks(style, w, l, rooms, floors, extra, { symmetric: true }));
-  test(`Symmetric X (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right, and still works`, () => symmetricWorks(style, w, l, rooms, floors, extra, { mirror: true }));
+  test(`mirror one axis (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors on its axis, and still works`, () => symmetricWorks(style, w, l, rooms, floors, extra, { mirror: true }));
 }
 
-test('wizard towers can be symmetric: X mirrors the turrets left to right, X/Y twins the hanging turret front and back; still reachable, no pillars', () => {
+test('wizard towers can be symmetric: one axis mirrors the turrets left to right, both axes twin the hanging turret front and back; still reachable, no pillars', () => {
   for (const [rooms, floors, seed] of [[1, 3, 1], [4, 4, 3], [4, 5, 6], [8, 4, 2], [9, 2, 5]]) for (const mode of [{ mirror: true }, { symmetric: true }]) {
     const extra = { seed, roomH: 6, storeyH: 6, roundRoof: 'spire', floorPlans: [] };
     symmetricWorks('tower', 56, 56, rooms, floors, extra, mode);
@@ -1091,12 +1091,16 @@ test('wizard towers can be symmetric: X mirrors the turrets left to right, X/Y t
   }
 });
 
-test('Symmetric X mirrors left to right on any plot; Symmetric X/Y both ways; with both switches on, both ways', () => {
-  assert.deepEqual(symAxes({ mirror: true }), ['x']);
-  assert.deepEqual(symAxes({ symmetric: true }), ['x', 'z']);
-  assert.deepEqual(symAxes({ symmetric: true, mirror: true }), ['x', 'z']);
-  assert.equal(symAxes({}), null);
-  for (const [w, l] of [[96, 72], [72, 96], [88, 88]]) assert.ok(isMirrored(generate({ ...base, style: 'spine', width: w, length: l, rooms: 7, seed: 5, mirror: true }), 'x'), `${w}x${l}`);
+test('Mirror one axis: left to right on a wide plot, front to back on a long one, either on a square one (by seed), wizard towers left to right; Mirror both axes both ways, also with both switches on', () => {
+  assert.deepEqual(symAxes({ style: 'cross', mirror: true }, 100, 80), ['x']);
+  assert.deepEqual(symAxes({ style: 'cross', mirror: true }, 80, 100), ['z']);
+  assert.deepEqual(new Set([0, 4, 8, 12].map(seed => symAxes({ style: 'ring', mirror: true, seed }, 90, 90)[0])), new Set(['x', 'z']));
+  assert.deepEqual(symAxes({ style: 'tower', mirror: true }, 60, 90), ['x']);
+  assert.deepEqual(symAxes({ style: 'cross', symmetric: true }, 80, 100), ['x', 'z']);
+  assert.deepEqual(symAxes({ style: 'cross', symmetric: true, mirror: true }, 80, 100), ['x', 'z']);
+  assert.equal(symAxes({ style: 'cross' }, 80, 100), null);
+  assert.ok(isMirrored(generate({ ...base, style: 'spine', width: 96, length: 72, rooms: 7, seed: 5, mirror: true }), 'x'), 'wide plot mirrors left to right');
+  assert.ok(isMirrored(generate({ ...base, style: 'spine', width: 72, length: 96, rooms: 7, seed: 5, mirror: true }), 'z'), 'long plot mirrors front to back');
 });
 
 test('symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged', () => {
@@ -1106,7 +1110,7 @@ test('symmetric is ignored by styles that cannot be mirrored (pavilions, distric
   }
 });
 
-for (const [label, mode, ok] of [['Symmetric X/Y on', { symmetric: true }, isSymmetric], ['Symmetric X on', { mirror: true }, ly => isMirrored(ly, 'x')]]) test(`randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries`, () => {
+for (const [label, mode, ok] of [['Mirror both axes on', { symmetric: true }, isSymmetric], ['Mirror one axis on', { mirror: true }, ly => isMirrored(ly, 'x') || isMirrored(ly, 'z')]]) test(`randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries`, () => {
   for (let run = 1; run <= 5; run++) {
     const rand = seeded(run * 104729);
     let found = null;

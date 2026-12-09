@@ -21,7 +21,7 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 - Every room is big enough to use.
 - The ground floor has at least two rooms.
 <!-- check: ${name} is not symmetric -->
-- With **Symmetric X/Y** on, Randomize only keeps a base whose every floor mirrors exactly, left to right and front to back. With **Symmetric X** on, every floor has to mirror exactly left to right.
+- With **Mirror both axes** on, Randomize only keeps a base whose every floor mirrors exactly, left to right and front to back. With **Mirror one axis** on, every floor has to mirror exactly at least one way.
 
 **Getting between floors**
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
@@ -171,17 +171,17 @@ Run them with `npm test` (needs Node 20 or newer).
 - After auto-lighting, nothing indoors or outdoors is at light 7 or less.
 - Only district layouts have outdoor ground and light poles.
 
-**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; Symmetric X or X/Y)**
+**Symmetric plans (Cross, Ring, Spine, Campus grid and Wizard towers; several sizes, 1 to 3 floors, with round rooms, a basement, an atrium or overhangs; one axis or both)**
 <!-- test: symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works -->
-<!-- test: Symmetric X (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right, and still works -->
-<!-- test: wizard towers can be symmetric: X mirrors the turrets left to right, X/Y twins the hanging turret front and back; still reachable, no pillars -->
-<!-- test: Symmetric X mirrors left to right on any plot; Symmetric X/Y both ways; with both switches on, both ways -->
+<!-- test: mirror one axis (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors on its axis, and still works -->
+<!-- test: wizard towers can be symmetric: one axis mirrors the turrets left to right, both axes twin the hanging turret front and back; still reachable, no pillars -->
+<!-- test: Mirror one axis: left to right on a wide plot, front to back on a long one, either on a square one (by seed), wizard towers left to right; Mirror both axes both ways, also with both switches on -->
 <!-- test: symmetric is ignored by styles that cannot be mirrored (pavilions, districts): their plans are unchanged -->
 <!-- test: randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries -->
-- With Symmetric X/Y, every floor's plan mirrors exactly, left to right and front to back, doorways included. With Symmetric X, it mirrors exactly left to right.
+- With Mirror both axes, every floor's plan mirrors exactly, left to right and front to back, doorways included. With Mirror one axis, it mirrors exactly on that axis.
 - Every room is still reachable, with no warnings, every outside entrance is a real doorway, and there are no unguarded drops.
-- Symmetric X mirrors left to right on any plot, wide, long or square. Both switches on at once count as Symmetric X/Y.
-- Wizard towers (1 to 9 rooms, 2 to 5 floors): side turrets come in pairs, one each side of the main tower. With Symmetric X there is one hanging turret; with Symmetric X/Y it is twinned front and back. Neither has pillars under it.
+- Mirror one axis mirrors left to right on a plot wider than long and front to back on one longer than wide. On a square plot the seed picks the axis, and wizard towers always mirror left to right. Both switches on at once count as Mirror both axes.
+- Wizard towers (1 to 9 rooms, 2 to 5 floors): side turrets come in pairs, one each side of the main tower. With one axis there is one hanging turret; with both axes it is twinned front and back. Neither has pillars under it.
 - Pavilions and the district layouts ignore both switches, and their plans are unchanged.
 - With either switch on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable base, mirrored as asked, within its 15 tries.
 
