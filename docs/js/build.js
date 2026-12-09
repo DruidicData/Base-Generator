@@ -1,5 +1,6 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist } from './layout.js';
+import { designFor, designAt, roundDesignAt, axes, isSlot } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -107,6 +108,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
+  // lights of a room: an even grid from the middle of the room (see floors.js), not the building's grid
+  const roomGrid = sp => sp && sp.kind === 'room' && !sp.round;
+  const lightAt = (sp, x, z) => roomGrid(sp) ? isSlot(axes(sp.box, x, z, S)) : onGrid(x, z);
+  const emits = v => !!v && pal[v].shape == null && (pal[v].glow || pal[v].light > 0);
   const prio = { hub: 3, room: 2, corridor: 1 };
   const isB = t => t === FLOOR || t === WALL || t === DOOR;
   const bridge = sp => !!(sp && sp.bridge) && cfg.skybridge !== false;   // pavilion hallways as glass skybridges
@@ -217,6 +222,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const supports = cfg.overhang > 0 ? pillars() : 0;
   const outdoor = lay.ground ? outdoors() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
+  // last of all, with stairs, railings and shapes in place: the floor design of every room
+  for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
 
   // trim empty top layers
@@ -366,20 +373,11 @@ export function build(layIn, cfg, palette, roomAccent) {
           const d = Math.floor(Math.max(Math.abs(x - hx), Math.abs(z - hz)));
           f = d === 0 ? role('light', s) : (d % 4 === 0 ? role('accent', s) : role('floor', s));
           if ((x === b.x0 || x === b.x1) && (z === b.z0 || z === b.z1)) f = role('light', s);
-        } else if (cfg.floorStyle === 'border') {
-          if (x === b.x0 + 1 || x === b.x1 - 1 || z === b.z0 + 1 || z === b.z1 - 1) {
-            if (x >= b.x0 + 1 && x <= b.x1 - 1 && z >= b.z0 + 1 && z <= b.z1 - 1) f = role('accent', s);
-          }
-        } else if (cfg.floorStyle === 'aisle') {
-          const long = (b.x1 - b.x0) >= (b.z1 - b.z0) ? 'x' : 'z';
-          const width = Math.max(2, Math.min(cfg.corridor, (long === 'x' ? b.z1 - b.z0 : b.x1 - b.x0) - 3));
-          const c0 = long === 'x' ? Math.floor((b.z0 + b.z1 - width + 1) / 2) : Math.floor((b.x0 + b.x1 - width + 1) / 2);
-          const v = long === 'x' ? z : x;
-          if (v === c0 || v === c0 + width - 1) f = role('accent', s);
-          else if (v > c0 && v < c0 + width - 1) f = role('aisle', s);
         }
-        if (cfg.floorLights && onGrid(x, z) && sp.kind !== 'corridor') f = role('light', s);
-        if (!ground && cfg.ceilingLights && onGrid(x, z)) f = role('light', s);   // keeps the ceiling lights of the floor below
+        // rooms get their floor design and their floor lights in the final floor pass (floorDesign)
+        if (cfg.floorLights && onGrid(x, z) && sp.kind === 'hub') f = role('light', s);
+        const below = vox[idx(x, Y, z)];
+        if (!ground && emits(below)) f = below;          // keeps the ceiling lights of the floor below
         if (!ground && nearVoid(x, z)) {
           // the edge of an atrium gallery: a glowing edge and a railing
           set(x, 0, z, AC && cfg.trim !== false ? role('trim') : role('accent', s));
@@ -389,7 +387,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
         const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
         if (domeOf[at(x, z)] >= 0) dome(x, z, h, s);
-        else if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
+        else if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
         continue;
       }
       // walls and doors
@@ -481,6 +479,47 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       return null;
     }
+  }
+
+  // ------------------------------------------------ room floor designs (the final pass)
+  // Every room's floor is laid out again as one design centred on the room (floors.js), over the plain
+  // floor laid with the walls. Only cells still holding the room's floor, aisle, accent or light block
+  // are changed: stair steps, stairwells, atrium gallery edges and railings stay. The room's lights go
+  // on an even grid from its middle. A light that has to stay where the design has no light (most often
+  // a ceiling light of the room below, which shares this layer) is hidden: the design's own block at that
+  // cell, glowbrushed, so it still gives light but keeps the pattern.
+  function floorDesign(st) {
+    const Y = st.y, P = plans[st.k];
+    const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; };
+    for (const sp of P.spaces) {
+      if (!sp.area || bridge(sp)) continue;
+      const s = sp.id, over = curAcc && curAcc[s] && curAcc[s].floor;
+      if (sp.kind !== 'room' && !(sp.kind === 'hub' && over)) continue;   // corridors and the core keep their own floors
+      const key = designFor(cfg.floorStyle, over, cfg.seed, st.k, s);
+      const mine = new Set(['floor', 'aisle', 'accent', 'light'].map(n => role(n, s)).concat(ref(palette.light)));
+      const opts = { S, corridor: cfg.corridor };
+      const b = sp.box;
+      for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
+        const c = at(x, z);
+        if (P.sid[c] !== s || P.type[c] !== FLOOR || nearVoid(x, z)) continue;
+        const i = idx(x, Y, z), cur = vox[i];
+        if (!mine.has(cur)) continue;
+        const ax = axes(b, x, z, S);
+        const part = (sp.round && roundDesignAt(key, segDist(x + 0.5, z + 0.5, sp.round), sp.round.r)) || designAt(key, ax, opts);
+        const slot = !sp.round && isSlot(ax) || sp.round && onGrid(x, z);
+        const lit = emits(cur);
+        let v = role(part, s);
+        if (slot && (lit || cfg.floorLights)) v = role('light', s);
+        else if (lit) v = hidden(roleBlock(part, s));
+        vox[i] = v;
+      }
+    }
+  }
+  // a block glowbrushed (an ArchitectureCraft glowing square cut from it); glass and blocks that already
+  // give light can't be, so they become a light
+  function hidden(r) {
+    if (!r || r.glow || r.light || (r.flags & 1)) return role('light');
+    return ref({ ...r, glow: true, label: `Glowing ${r.label || r.id}` });
   }
 
   // ------------------------------------------------ ArchitectureCraft shapes inside rooms
@@ -1127,6 +1166,17 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
   const lv = lightRef.light || 15;
   const fixed = model.pal.map(p => !!(p && p.fixed));
   const levels = walkLevels(model, lay, true);       // doorways too: an outside doorway can be dark
+  const glowOf = v => {
+    const p = model.pal[v];
+    if (!p || p.glow || p.shape != null || p.light || (p.flags & (1 | 4))) return 0;
+    let g = model.pal.findIndex(q => q && q.id === p.id && q.meta === p.meta && q.glow && q.shape == null);
+    if (g < 0) {
+      g = model.pal.length;
+      model.pal.push({ ...p, glow: true, label: `Glowing ${p.label || p.id}` });
+      model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts);
+    }
+    return g;
+  };
   const WL = W * L;
   let added = 0;
   for (let pass = 0; pass < maxAdd; pass++) {
@@ -1139,9 +1189,12 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
     }
     if (worst < 0) break;
     const old = vox[worst];
-    model.counts[old]--; model.counts[li]++;
-    vox[worst] = li;
-    spread(model, worst, lv);
+    // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
+    // shapes can't be, so they get the light block
+    const g = glowOf(old), put = g || li;
+    model.counts[old]--; model.counts[put]++;
+    vox[worst] = put;
+    spread(model, worst, g ? 15 : lv);
     added++;
   }
   return added;

@@ -100,6 +100,7 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .room{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:6px;align-items:center;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px}
 .room input{border:0;background:transparent;font-weight:600;font-size:14px;width:100%;padding:2px}
 .room small{grid-column:1;color:var(--mute);font-size:12px;padding-left:2px}
+.room .fdsel{grid-column:1/-1;font-size:12px;padding:3px 4px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:inherit}
 .room .swb{grid-row:1/3;width:34px;height:34px;border:1px solid var(--rule);border-radius:5px;padding:2px;background:var(--bg)}
 .room .swb .sw{width:100%;height:100%}
 .main{display:flex;flex-direction:column;gap:0;min-width:0}
@@ -256,7 +257,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     </div></details>
 
     <details><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
-      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="plain">Plain</option></select></label>
+      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="tiles">Framed tiles (lights at the crossings)</option><option value="checker">Large checkerboard with border</option><option value="chess">Fine checkerboard</option><option value="bosses">Framed lights</option><option value="lattice">Crossing straps</option><option value="brackets">Corner brackets</option><option value="plaid">Plaid</option><option value="dots">Dotted</option><option value="stripes">Stripes</option><option value="chevron">Chevrons</option><option value="bond">Brick bond</option><option value="spiral">Square spiral</option><option value="star">Compass star</option><option value="rosette">Rosette</option><option value="banded">Checker band border</option><option value="cross">Cross inlay</option><option value="medallion">Woven medallion</option><option value="rings">Concentric squares</option><option value="diamond">Concentric diamonds</option><option value="weave">Basket weave</option><option value="plain">Plain</option><option value="mixed">Mixed: a design per room</option></select></label>
       <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
       <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
       <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
@@ -352,8 +353,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=6e2d5ac0d7","./js/build.js":"./js/build.js?v=0aa6cc0b3e","./js/check.js":"./js/check.js?v=5aaa825a9b","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
-<script type="module" src="js/app.js?v=6e2d5ac0d7"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=4cbf724a4e","./js/build.js":"./js/build.js?v=c31870791d","./js/check.js":"./js/check.js?v=5aaa825a9b","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=76e15d29d8","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
+<script type="module" src="js/app.js?v=4cbf724a4e"></script>
 <!-- /modules -->
 </body>
 </html>

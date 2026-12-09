@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { generate, generateUpper, padLay, atriumVoid, usable, STYLES, GROUND, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
 import { solidAt, SHAPE, wedgeVertical } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
+import { FLOOR_DESIGNS, designAt, axes as fAxes, isSlot as fSlot, lines as fLines, designFor } from '../docs/js/floors.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
 const base = {
@@ -1219,4 +1220,98 @@ test('cut outside corners: the 45° face runs flush through the floor slab betwe
   }
   assert.ok(cols > 20, `only ${cols} cut corner cells checked`);
   assert.ok(striped > 0, 'no accent stripe runs round a cut corner');
+});
+
+// ------------------------------------------------ room floor designs
+
+test('floor designs: every design is mirrored about the middle of the room both ways, and its lights are an even grid', () => {
+  const boxes = [{ x0: 0, z0: 0, x1: 16, z1: 12 }, { x0: 3, z0: 5, x1: 16, z1: 18 }, { x0: 0, z0: 0, x1: 6, z1: 21 }, { x0: 0, z0: 0, x1: 4, z1: 4 }];
+  // the designs that repeat across the room (stripes, bricks, chevrons) run on rather than mirror
+  const repeat = new Set(['chess', 'dots', 'chevron', 'bond', 'spiral', 'banded']);
+  assert.ok(FLOOR_DESIGNS.length >= 20, `${FLOOR_DESIGNS.length} designs`);
+  for (const S of [4, 5, 7]) for (const box of boxes) {
+    const at = (key, x, z) => designAt(key, fAxes(box, x, z, S), { S, corridor: 4 });
+    for (const { key } of FLOOR_DESIGNS) {
+      if (key === 'mixed') continue;
+      for (let z = box.z0; z <= box.z1; z++) for (let x = box.x0; x <= box.x1; x++) {
+        const v = at(key, x, z);
+        assert.ok(['floor', 'aisle', 'accent'].includes(v), `${key}: ${v}`);
+        if (repeat.has(key)) continue;
+        const mx = box.x0 + box.x1 - x, mz = box.z0 + box.z1 - z;
+        assert.equal(at(key, mx, z), v, `${key} mirrors across x at ${x},${z} in ${JSON.stringify(box)}`);
+        assert.equal(at(key, x, mz), v, `${key} mirrors across z at ${x},${z}`);
+      }
+    }
+    // the light grid: mirrored, no two lines more than S apart, none more than half a step from a wall,
+    // and an even wall has no doubled line at its middle
+    for (const n of [box.x1 - box.x0 + 1, box.z1 - box.z0 + 1]) {
+      const ps = [...fLines(n, S)].sort((a, b) => a - b);
+      for (const p of ps) assert.ok(ps.includes(n - 1 - p), `line ${p} of ${n} mirrored`);
+      for (let k = 1; k < ps.length; k++) assert.ok(ps[k] - ps[k - 1] <= S && ps[k] - ps[k - 1] > 1, `lines ${ps} of ${n} at spacing ${S}`);
+      assert.ok(ps[0] <= Math.ceil(S / 2), `first line ${ps[0]} of ${n} at spacing ${S}`);
+    }
+  }
+  // a mixed building deals designs out per room, the same every time
+  const seen = new Set();
+  for (let s = 0; s < 40; s++) seen.add(designFor('mixed', null, 7, 0, s));
+  assert.ok(seen.size >= 8 && !seen.has('mixed') && !seen.has('plain'), [...seen].join(' '));
+  assert.equal(designFor('mixed', null, 7, 1, 3), designFor('mixed', null, 7, 1, 3));
+  assert.equal(designFor('mixed', 'spiral', 7, 1, 3), 'spiral');
+});
+
+test('final floor pass: room lights only on the room\'s even grid; a ceiling light of the room below that falls elsewhere is hidden as a glowbrushed block of the design; the floors stay lit', () => {
+  for (const floorStyle of ['medallion', 'tiles', 'mixed']) {
+    const S = { ...base, floorStyle, floors: 2, roomH: 8, hubH: 10, corrH: 6, storeyH: 6, rooms: 9, roomShape: 'rect', floorPlans: [], seed: 4 };
+    const { lays } = floorLays(S);
+    const m = build(lays, S, palette, []);
+    const { W, L, vox, pal } = m;
+    let lights = 0, hidden = 0;
+    for (const st of m.storeys) {
+      const l = st.lay;
+      for (const sp of l.spaces) {
+        if (sp.kind !== 'room' || !sp.area || sp.round) continue;
+        for (let z = sp.box.z0; z <= sp.box.z1; z++) for (let x = sp.box.x0; x <= sp.box.x1; x++) {
+          if (l.sid[x + z * W] !== sp.id || l.type[x + z * W] !== FLOOR) continue;
+          const p = pal[vox[x + W * (z + L * st.y)]];
+          if (!p || p.shape != null) continue;
+          const slot = fSlot(fAxes(sp.box, x, z, S.lightSpacing));
+          if (p.id === palette.light.id) { lights++; assert.ok(slot, `${floorStyle}: a light off the room's grid at ${x},${st.y},${z}`); }
+          if (p.glow) { hidden++; assert.ok(!slot && st.k > 0, `${floorStyle}: a glowbrushed floor block at ${x},${st.y},${z}`); }
+        }
+      }
+    }
+    assert.ok(lights > 20, `${floorStyle}: ${lights} room lights`);
+    assert.ok(hidden > 0, `${floorStyle}: no hidden light on the upper floor`);
+    computeLight(m);
+    assert.equal(lightStats(m, lays[0]).dark, 0, `${floorStyle}: dark floor`);
+  }
+});
+
+test('auto lights hide in the floor: a dark spot is fixed by glowbrushing the floor block there, not by a light block', () => {
+  const S = { ...base, floorLights: false, ceilingLights: false, lightSpacing: 9, floorStyle: 'checker', floors: 1, floorPlans: [] };
+  const { lays } = floorLays(S);
+  const m = build(lays, S, palette, []);
+  computeLight(m);
+  const n = fixDarkSpots(m, lays[0], palette.light);
+  assert.ok(n > 0, 'some dark spots fixed');
+  const glowing = m.pal.reduce((s, p, i) => s + (p && p.glow && p.shape == null && p.id !== palette.bar.id && p.id !== palette.trim.id ? m.counts[i] : 0), 0);
+  assert.ok(glowing >= n * 0.8, `${glowing} of ${n} hidden`);
+  assert.equal(lightStats(m, lays[0]).dark, 0);
+});
+
+test('a room\'s own floor design overrides the building\'s', () => {
+  const S = { ...base, floorStyle: 'plain', floorLights: false, floors: 1, floorPlans: [] };
+  const { lays } = floorLays(S);
+  const room = lays[0].spaces.find(s => s.kind === 'room' && s.area > 40 && !s.round);
+  const accs = [[]]; accs[0][room.id] = { floor: 'tiles' };
+  const m = build(lays, S, palette, accs);
+  const { W, L, vox, pal } = m;
+  let acc = 0, other = 0;
+  for (const sp of lays[0].spaces) if (sp.kind === 'room') for (let z = sp.box.z0; z <= sp.box.z1; z++) for (let x = sp.box.x0; x <= sp.box.x1; x++) {
+    if (lays[0].sid[x + z * W] !== sp.id || lays[0].type[x + z * W] !== FLOOR) continue;
+    const p = pal[vox[x + W * (z + L * m.floorY)]];
+    if (p && p.id === palette.accent.id && p.meta === palette.accent.meta) { if (sp.id === room.id) acc++; else other++; }
+  }
+  assert.ok(acc > 10, `${acc} accent cells in the tiled room`);
+  assert.equal(other, 0, 'plain rooms stay plain');
 });

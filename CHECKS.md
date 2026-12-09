@@ -40,7 +40,7 @@ The randomizer runs these on every base it picks. It tries up to 15 random setup
 
 **Lighting**
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
-- No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner adds extra floor lights where needed and tells you how many.
+- No floor spot is dark enough for mobs to spawn (light 7 or less). With auto-lighting on, the planner glowbrushes the floor block at each spot that needs light (an ArchitectureCraft glowing block), so the light hides in the floor design, and tells you how many.
 - In district layouts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass. Light poles line the roads and paths, and auto-lighting covers any spot they miss.
 
 **Sloped edges (a soft check)**
@@ -177,6 +177,17 @@ Run them with `npm test` (needs Node 20 or newer).
 - Every room is still reachable, with no warnings, every outside entrance is a real doorway, and there are no unguarded drops.
 - Pavilions and the district layouts ignore the switch, and their plans are unchanged.
 - With Symmetric on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable symmetric base within its 15 tries.
+
+**Room floor designs**
+<!-- test: floor designs: every design is mirrored about the middle of the room both ways, and its lights are an even grid -->
+<!-- test: final floor pass: room lights only on the room's even grid; a ceiling light of the room below that falls elsewhere is hidden as a glowbrushed block of the design; the floors stay lit -->
+<!-- test: auto lights hide in the floor: a dark spot is fixed by glowbrushing the floor block there, not by a light block -->
+<!-- test: a room's own floor design overrides the building's -->
+- There are at least 20 floor designs. Each uses only the room's floor, second-tone and accent blocks. All but the repeating ones (fine checkerboard, dots, chevrons, brick bond, spiral, checker band) mirror about the middle of the room both ways, in rooms of odd and even sizes. "Mixed" gives each room its own design, the same every time for the same seed.
+- Room lights sit on an even grid centred on the room. Its lines are mirrored and at most one light spacing apart, and the outer lines are at most half a step from the walls. An even-sized room gets mirrored pairs, never a doubled line at its middle.
+- After everything else is built, the final floor pass leaves visible light blocks only on each room's grid. A ceiling light of the room below that has to stay elsewhere becomes the design's own block, glowbrushed. No floor is dark afterwards (tried with the woven medallion, framed tiles and mixed designs on two floors).
+- Auto-lighting fixes a dark spot by glowbrushing the floor block there, so the light hides in the pattern, and leaves no dark floor.
+- A floor design picked for one room in the Rooms list applies to that room only.
 
 **Chunk count**
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->

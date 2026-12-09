@@ -1,4 +1,5 @@
 import { STYLES } from './layout.js';
+import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems, chunkSpan } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
@@ -582,7 +583,7 @@ function roomAccents(lay, f = 0) {
       bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
     }
     const ov = S.roomOverrides[rk(f, s.name)] || {};
-    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar };
+    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };
   }
   // corridors share the core's accent
   for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
@@ -628,7 +629,19 @@ function renderRooms() {
         }));
         return btn;
       };
-      row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), sm);
+      // the room's own floor design, or the building's
+      const fd = document.createElement('select');
+      fd.className = 'fdsel'; fd.title = 'Floor design'; fd.setAttribute('aria-label', `Floor design for ${s.name}`);
+      fd.append(new Option('Floor: as building', ''));
+      for (const d of FLOOR_DESIGNS) if (d.key !== 'mixed') fd.append(new Option(d.label, d.key));
+      fd.value = (S.roomOverrides[rk(f, s.name)] || {}).floor || '';
+      fd.addEventListener('change', () => {
+        const ov = { ...(S.roomOverrides[rk(f, s.name)] || {}) };
+        if (fd.value) ov.floor = fd.value; else delete ov.floor;
+        if (Object.keys(ov).length) S.roomOverrides[rk(f, s.name)] = ov; else delete S.roomOverrides[rk(f, s.name)];
+        changed();
+      });
+      row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), fd, sm);
       box.append(row);
     }
   });

@@ -73,7 +73,9 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 
 **Shape and detail**
 - Room, hub and corridor ceiling heights, plus doorway height.
-- Floor style: an aisle pattern, a border or plain.
+- Room floor designs: 23 patterns, after common Minecraft floor designs. They include a centre aisle, an accent border, framed tiles, large and fine checkerboards, framed lights, crossing straps, corner brackets, plaid, dots, stripes, chevrons, brick bond, a square spiral, a compass star, a rosette, a checker band border, a cross inlay, a woven medallion, concentric squares and diamonds, basket weave and plain. "Mixed" gives each room its own design. Each room can also pick its own design in the Rooms list.
+  - The floors are laid in a final pass, after stairs, railings and shapes. Each design is centred on its room and mirrored, so it reads as one composed floor.
+  - Room lights sit on an even grid from the middle of each room. A light that has to stay somewhere else (usually a ceiling light of the room below, which shares the layer) is hidden: it becomes the design's own block, glowbrushed (an ArchitectureCraft glowing block), so it still gives light without breaking the pattern.
 - Optional parts: windows, pillars, accent bands, roof parapet, lights in courtyard roofs.
 
 **Angles (ArchitectureCraft)**
@@ -130,7 +132,7 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Lighting**
 - Light is simulated block by block, just as Minecraft spreads it.
 - The layer view marks any floor block at light 7 or less, where mobs can spawn.
-- Auto-lighting keeps adding floor lights at the darkest spots until none are left.
+- Auto-lighting keeps lighting the darkest spot until none are left. It glowbrushes the floor block there rather than adding a light block, so the extra light hides in the floor design.
 - A chart shows how well lit the air is at each height above the floor.
 
 **Views and export**
