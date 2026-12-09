@@ -898,7 +898,30 @@ test('support pillars get a plinth, a capital and sloped flares, in the pillar c
   }
 });
 
-test('pillars keep the set spacing, and a base or capital is whole and wholly under the floor above, or absent', () => {
+test('pillars: evenly spaced along each overhanging edge, and mirrored wherever the floors mirror', () => {
+  // the reported plan: a mirrored spine base under a grid floor of round rooms that overhangs it by 6
+  const S = { ...base, style: 'spine', width: 96, length: 64, rooms: 7, corridor: 6, door: 5, entrances: ['N', 'S', 'W'], seed: 20454,
+    hall: 6, roomH: 9, hubH: 15, corrH: 9, doorH: 3, basement: true, basementH: 4, floors: 2, storeyH: 8, service: true, serviceH: 2,
+    floorPlans: [{ own: true, style: 'grid', rooms: 4, seed: 66178, roomShape: 'mixed' }], symmetric: true, atrium: 2, overhang: 6,
+    pillarSpacing: 7, roomShape: 'mixed', roundRoof: 'dome', shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true };
+  const { lays } = floorLays(S);
+  const m = build(lays, S, palette, []);
+  const { W, L } = m, sp = m.pillarSpots.filter(p => p.k === 1), has = (x, z) => sp.some(p => p.x === x && p.z === z);
+  assert.ok(sp.length > 20);
+  for (const p of sp) {
+    assert.ok(has(W - 1 - p.x, p.z), `pillar at ${p.x},${p.z} has a twin across the east-west mirror line`);
+    assert.ok(has(p.x, L - 1 - p.z), `pillar at ${p.x},${p.z} has a twin across the north-south mirror line`);
+  }
+  // the long west side (cut by a corridor opening, flanked by a pillar each side): every gap between
+  // neighbouring pillars is within a block of their average, which is within a block of the spacing
+  const west = sp.filter(p => p.x <= 6).map(p => p.z).sort((a, b) => a - b);
+  const gaps = west.slice(1).map((z, i) => z - west[i]);
+  assert.ok(gaps.length >= 5, `west side has ${west.length} pillars`);
+  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  assert.ok(gaps.every(g => Math.abs(g - mean) <= 1) && Math.abs(mean - 7) <= 1, `west side gaps ${gaps}`);
+});
+
+test('pillars stand at least half the spacing apart, and a base or capital is whole and wholly under the floor above, or absent', () => {
   const counts = [];
   for (const [style, gap] of [['cross', 5], ['cross', 8], ['cross', 12], ['ring', 8], ['spine', 6]]) {
     const cfg = { ...base, style, seed: 7, floors: 3, storeyH: 7, atrium: 1, overhang: 4, pillarSpacing: gap };
@@ -914,10 +937,13 @@ test('pillars keep the set spacing, and a base or capital is whole and wholly un
       const st = m.storeys[k], top = st.y - 1, shafts = [];
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++)
         if (isSup(at(x, top, z)) && !isSup(at(x, top + 1, z)) && !built(lays[k - 1].type[x + z * W])) shafts.push([x, z]);   // this floor's own pillars
-      // spacing between the pillars of one floor
+      // spacing between the pillars of one floor: evenly spaced edges can bring them under the set
+      // spacing, but never under half of it (a pillar and its own mirror twin across a mirror line excepted)
       for (let i = 0; i < shafts.length; i++) for (let j = i + 1; j < shafts.length; j++) {
-        const d = Math.max(Math.abs(shafts[i][0] - shafts[j][0]), Math.abs(shafts[i][1] - shafts[j][1]));
-        assert.ok(d >= gap, `${style}: pillars at ${shafts[i]} and ${shafts[j]} are ${d} apart, under the spacing ${gap}`);
+        const [a, b] = [shafts[i], shafts[j]];
+        const d = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+        const twins = (a[0] === W - 1 - b[0] && a[1] === b[1]) || (a[1] === L - 1 - b[1] && a[0] === b[0]);
+        if (!twins) assert.ok(d >= Math.ceil(gap / 2), `${style}: pillars at ${a} and ${b} are ${d} apart, under half the spacing ${gap}`);
       }
       for (const [x, z] of shafts) {
         if (at(x, top, z).shape != null) continue;   // cut corner pillars keep their half capital

@@ -106,14 +106,16 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: ${style}: upper floors overhang by up to 3 and stand on pillars -->
 <!-- test: pillars under cut outside corners carry the 45° cut down (seen in the overhang cases above) -->
 <!-- test: support pillars get a plinth, a capital and sloped flares, in the pillar cap block -->
-<!-- test: pillars keep the set spacing, and a base or capital is whole and wholly under the floor above, or absent -->
+<!-- test: pillars stand at least half the spacing apart, and a base or capital is whole and wholly under the floor above, or absent -->
+<!-- test: pillars: evenly spaced along each overhanging edge, and mirrored wherever the floors mirror -->
 <!-- test: capitals meet the ceiling: a full block over every capital block, and a cut piece only under a matching cut -->
 - No part reaches more than the set overhang past the ground floor.
 - No unsupported part is far from a pillar or the floor below.
 - Pillars reach the ground.
 - Pillars are full blocks, not round ArchitectureCraft pillars.
 - A pillar under a 45° cut corner is cut the same way all the way down.
-- Pillars of the same floor are at least the set spacing apart, and wider spacing means fewer pillars.
+- Pillars stand evenly along each overhanging outer wall, as near the set spacing as fits, with one at each sharp corner and one at each side of an opening in the wall. So pillars of the same floor can stand a little under the set spacing apart, but never under half of it (except a pillar and its own twin just across a mirror line). Wider spacing means fewer pillars.
+- On the example plan that was reported (a mirrored base under a floor of round rooms overhanging by 6), every pillar has a twin across both mirror lines, and the gaps along the long west side are all within a block of their average, which is within a block of the spacing.
 - A pillar's base and capital are either complete and fully under the floor above, or left off.
 - No pillar or base block has air under it, and the base sits at the very bottom of the pillar.
 - Every capital block has a full ceiling block above it, or a matching slope (checked in 40 random setups).

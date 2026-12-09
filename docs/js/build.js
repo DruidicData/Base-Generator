@@ -226,6 +226,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!groups.length || groups.some(g => !hatch(sv, g && g.map(sp => sp.id)))) warnings.push(`No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it.`);
   }
 
+  const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
   const outdoor = lay.ground ? outdoors() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
@@ -238,7 +239,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports,
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports, pillarSpots,
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
@@ -757,7 +758,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const st of storeys) {
       if (!st.k) continue;
       const P = plans[st.k], lo = plans[st.k - 1];
-      const unsup = new Uint8Array(W * L), covered = new Uint8Array(W * L), near = new Uint8Array(W * L), spots = [];
+      const unsup = new Uint8Array(W * L), covered = new Uint8Array(W * L), spots = [];
       const mark = (arr, c, r) => {
         const x = c % W, z = (c / W) | 0;
         for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (inb(x + dx, z + dz)) arr[at(x + dx, z + dz)] = 1;
@@ -767,21 +768,20 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (isB(lo.type[i]) || lo.type[i] === VOID) continue;   // only pillars count as cover, so edges get them at the spacing
         if (!P.spaces[P.sid[i]]?.bridge && !nearBridge(P, i)) unsup[i] = 1;   // floating bridges stand on nothing
       }
-      // candidates, best first: outer wall corners, walls on the light grid, other walls, then floor
-      const cand = [[], [], [], []];
+      // what is left once the edge has its pillars: walls on the light grid, other walls, then floor
+      const cand = [[], [], []];
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
         const c = at(x, z);
         if (!unsup[c]) continue;
         const t = P.T(x, z);
         if (t === WALL) {
           const n4 = D4.map(([, dx, dz]) => P.T(x + dx, z + dz));
-          if (!n4.includes(OUT) && !n4.includes(COURT)) { cand[3].push(c); continue; }
+          if (!n4.includes(OUT) && !n4.includes(COURT)) { cand[2].push(c); continue; }
           const wl = t2 => t2 === WALL || t2 === DOOR;
-          const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
-          if (horiz && vert) cand[0].push(c);
-          else if ((((horiz ? x - cx : z - cz) % S) + S) % S === 0) cand[1].push(c);
-          else cand[2].push(c);
-        } else cand[3].push(c);
+          const horiz = wl(n4[0]) || wl(n4[1]);
+          if ((((horiz ? x - cx : z - cz) % S) + S) % S === 0) cand[0].push(c);
+          else cand[1].push(c);
+        } else cand[2].push(c);
       }
       const column = (x, z) => {                     // the empty run under the floor, or null
         if (vox[idx(x, st.y - 1, z)]) return null;
@@ -789,18 +789,19 @@ export function build(layIn, cfg, palette, roomAccent) {
         while (y >= F && !vox[idx(x, y, z)]) y--;
         return y + 1;
       };
-      const place = c => {
+      // place a pillar at cell c (or a block in from it); fixed: exactly there. Returns the cell used, or -1.
+      const place = (c, fixed) => {
         let x = c % W, z = (c / W) | 0;
         // under a corner cut on the diagonal, the pillar is cut the same way, so it carries the cut down
         const held = pal[vox[idx(x, st.y, z)]];
         const cut = held && held.shape === SHAPE.roof && VERTICAL.find(w => w.side === held.side && w.turn === held.turn);
         let low = column(x, z);
-        if (low == null) return;
+        if (low == null || !unsup[c]) return -1;
         // a plain pillar whose base and capital would stick out from under the floor moves one block in, if they fit there
-        if (!cut && !dressable(x, z, st.k, st.y - 1, low, null)) {
-          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        if (!fixed && !cut && !dressable(x, z, st.k, st.y - 1, low, null)) {
+          for (const [dx, dz] of inward(P, x, z)) {
             const nx = x + dx, nz = z + dz;
-            if (!inb(nx, nz) || !unsup[at(nx, nz)] || isB(lo.T(nx, nz)) || spots.some(([px, pz]) => Math.max(Math.abs(px - nx), Math.abs(pz - nz)) < gap)) continue;
+            if (!inb(nx, nz) || !unsup[at(nx, nz)] || isB(lo.T(nx, nz)) || spots.some(([px, pz]) => Math.max(Math.abs(px - nx), Math.abs(pz - nz)) < 3)) continue;
             const nl = column(nx, nz);
             if (nl != null && dressable(nx, nz, st.k, st.y - 1, nl, null)) { x = nx; z = nz; low = nl; break; }
           }
@@ -808,14 +809,204 @@ export function build(layIn, cfg, palette, roomAccent) {
         const v = cut ? shaped('support', cut) : pv;
         for (let y = st.y - 1; y >= low; y--) setAbs(x, y, z, v);
         cols.push({ x, z, k: st.k, top: st.y - 1, low, cut });
-        mark(covered, at(x, z), reach); mark(near, at(x, z), gap - 1); spots.push([x, z]); count++;
+        mark(covered, at(x, z), reach); spots.push([x, z]); count++;
+        return at(x, z);
       };
-      // corners first, but never closer than the spacing to another pillar; then fill what is still uncovered
-      for (const c of cand[0]) if (!near[c]) place(c);
-      for (const list of [cand[1], cand[2], cand[3]]) for (const c of list) if (!covered[c]) place(c);
+      // Where this floor and the one under it both mirror on a line, pillars are chosen on one side and
+      // copied across, so they mirror too: each pillar is placed on the near side and its copies go
+      // exactly where it ended up, mirrored. A pillar whose copy would stand close by, across the line,
+      // goes on the line where the line runs through a row of cells, or else far enough from it.
+      const flips = [];
+      for (const ax of [0, 1]) {
+        const f = ax ? i => i % W + W * (L - 1 - ((i / W) | 0)) : i => W - 1 - i % W + W * ((i / W) | 0);
+        if (P.type.every((t, i) => t === P.type[f(i)]) && lo.type.every((t, i) => t === lo.type[f(i)])) flips.push({ ax, f, size: ax ? L : W });
+      }
+      const near2 = Math.ceil(gap / 2);
+      const side = (c, fl) => fl.size - 1 - 2 * (fl.ax ? (c / W) | 0 : c % W);   // > 0 on the near side, 0 on the line
+      const orbit = c => { let o = [c]; for (const fl of flips) o = o.concat(o.map(fl.f)); return [...new Set(o)]; };
+      const canon = c => {
+        for (const fl of flips) if (side(c, fl) < 0) c = fl.f(c);
+        for (const fl of flips) {
+          const d = side(c, fl);
+          if (d <= 0 || d >= near2) continue;
+          const onLine = fl.ax ? at(c % W, (fl.size - 1) / 2) : at((fl.size - 1) / 2, (c / W) | 0);
+          if (fl.size % 2 && unsup[onLine]) { c = onLine; continue; }
+          // the nearest cell that stands on nothing, far enough from this line and on the near side of the others
+          let m = -1, md = Infinity;
+          const x0 = c % W, z0 = (c / W) | 0;
+          for (let dz = -near2 - 1; dz <= near2 + 1; dz++) for (let dx = -near2 - 1; dx <= near2 + 1; dx++) {
+            const x = x0 + dx, z = z0 + dz;
+            if (!inb(x, z) || !unsup[at(x, z)] || side(at(x, z), fl) < near2 || flips.some(o => o !== fl && side(at(x, z), o) < 0)) continue;
+            const e = Math.max(Math.abs(dx), Math.abs(dz)) + (Math.abs(dx) + Math.abs(dz)) / 100;
+            if (e < md) { md = e; m = at(x, z); }
+          }
+          if (m >= 0) c = m;
+        }
+        return c;
+      };
+      const group = c => {
+        const fin = place(canon(c));
+        if (fin >= 0) for (const t of orbit(fin)) if (t !== fin) place(t, true);
+      };
+      // the outer edge first, evenly spaced along each run (a pillar too near one already chosen is
+      // dropped, as where two runs end side by side); then fill what is still uncovered
+      const chosen = [];
+      for (const c0 of edgeSpots(P, unsup, gap, flips)) {
+        const c = canon(c0), x = c % W, z = (c / W) | 0;
+        if (chosen.some(o => orbit(o).some(q => Math.max(Math.abs(q % W - x), Math.abs(((q / W) | 0) - z)) < near2))) continue;
+        chosen.push(c);
+      }
+      for (const c of chosen) group(c);
+      for (const list of cand) for (const c of list) if (!covered[c]) group(c);
     }
-    for (const c of cols) dress(c);
+    for (const c of cols) { dress(c); pillarSpots.push({ x: c.x, z: c.z, k: c.k }); }
     return count;
+  }
+
+  // The cells one block from (x, z), those facing away from the outside first, so a pillar that has to
+  // move goes in under the floor. The order is the same on both sides of a mirror line.
+  function inward(P, x, z) {
+    let ox = 0, oz = 0;
+    for (const [, dx, dz] of D4) { const t = P.T(x + dx, z + dz); if (t === OUT || t === COURT) { ox += dx; oz += dz; } }
+    const ix = -Math.sign(ox), iz = -Math.sign(oz);
+    const all = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const score = ([dx, dz]) => -(dx * ix + dz * iz) * 4 + (dx && dz ? 1 : 0);
+    return all.sort((a, b) => score(a) - score(b));
+  }
+
+  // Pillars along the outer edge of an overhang. The outer wall cells that stand on nothing are walked
+  // in order as runs; each run is cut at its sharp corners, which get a pillar, and every stretch between
+  // gets pillars evenly spaced, as near the chosen spacing as fits. A run's open end that meets the
+  // floor below is held up by it; one that stops at an opening takes a pillar. Rounding goes towards each stretch's middle, so mirrored runs get
+  // mirrored pillars. flips: the floor's mirror lines. Returns the cells, in order.
+  function edgeSpots(P, unsup, gap, flips) {
+    const N = W * L, edge = new Uint8Array(N);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const c = at(x, z);
+      if (!unsup[c] || P.T(x, z) !== WALL) continue;
+      if (D4.some(([, dx, dz]) => { const t = P.T(x + dx, z + dz); return t === OUT || t === COURT; })) edge[c] = 1;
+    }
+    const E = (x, z) => inb(x, z) && edge[at(x, z)];
+    // a run's end touches floor that the floor below holds up (else it stops at an opening, and takes a pillar)
+    const held = c => {
+      const x = c % W, z = (c / W) | 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++)
+        if (inb(x + dx, z + dz) && isB(P.T(x + dx, z + dz)) && !unsup[at(x + dx, z + dz)]) return true;
+      return false;
+    };
+    // neighbours along the run: side by side, or corner to corner where no cell joins the two
+    const nb = c => {
+      const x = c % W, z = (c / W) | 0, o = [];
+      for (const [, dx, dz] of D4) if (E(x + dx, z + dz)) o.push(at(x + dx, z + dz));
+      for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]])
+        if (E(x + dx, z + dz) && !E(x + dx, z) && !E(x, z + dz)) o.push(at(x + dx, z + dz));
+      return o;
+    };
+    const seen = new Uint8Array(N), runs = [];
+    const walk = (c0, closed) => {
+      const run = [c0]; seen[c0] = 1;
+      for (let c = c0; ;) {
+        const n = nb(c).filter(d => !seen[d]);
+        if (!n.length) break;
+        c = n[0]; seen[c] = 1; run.push(c);
+      }
+      runs.push({ run, closed: closed && run.length > 2 && nb(run[run.length - 1]).includes(c0) });
+    };
+    for (let c = 0; c < N; c++) if (edge[c] && !seen[c] && nb(c).length <= 1) walk(c, false);
+    // closed loops: start at the middle of the loop's top row, so the start lies on the mirror line
+    for (let c = 0; c < N; c++) if (edge[c] && !seen[c]) {
+      const z = (c / W) | 0; let e = c;
+      while (e + 1 < (z + 1) * W && edge[e + 1] && !seen[e + 1]) e++;
+      walk(c + ((e - c) >> 1), true);
+    }
+    const out = [];
+    for (const { run, closed } of runs) {
+      const n = run.length;
+      if (n < 2) continue;
+      const pt = i => { const c = run[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))]; return [c % W, (c / W) | 0]; };
+      // the turn at each cell, measured over five cells each way
+      const w = 5, turn = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        if (!closed && (i < 1 || i > n - 2)) continue;
+        const [ax, az] = pt(i - w), [bx, bz] = pt(i), [cx2, cz2] = pt(i + w);
+        const u = [bx - ax, bz - az], v = [cx2 - bx, cz2 - bz], lu = Math.hypot(...u), lv = Math.hypot(...v);
+        if (lu && lv) turn[i] = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv))));
+      }
+      // corners: the sharpest cell of each stretch that turns by 60° or more (the middle one on a tie)
+      const corners = [], sharp = i => turn[((i % n) + n) % n] >= Math.PI / 3 - 1e-9;
+      let i0 = 0;
+      if (closed && sharp(0)) { while (i0 < n && sharp(i0)) i0++; if (i0 === n) i0 = 0; }
+      for (let k = 0; k < n; k++) {
+        const i = i0 + k;
+        if (!sharp(i) || (k > 0 && sharp(i - 1))) continue;
+        let j = i; while (j + 1 < i0 + n && sharp(j + 1)) j++;
+        let best = -1, ties = [];
+        for (let q = i; q <= j; q++) { const t = turn[q % n]; if (t > best + 1e-9) { best = t; ties = [q]; } else if (Math.abs(t - best) <= 1e-9) ties.push(q); }
+        corners.push(ties[(ties.length - 1) >> 1] + (ties.length % 2 ? 0 : 0.5));
+      }
+      // the two bends of a cut corner are one corner: corners a few cells apart merge at their middle
+      for (let q = 0; q + 1 < corners.length; q++) if (corners[q + 1] - corners[q] <= 4) { corners.splice(q, 2, (corners[q] + corners[q + 1]) / 2); q--; }
+      if (closed && corners.length > 1 && corners[0] + n - corners[corners.length - 1] <= 4) {
+        const mm = (corners[corners.length - 1] + corners[0] + n) / 2; corners.pop(); corners.shift(); corners.push(mm >= n ? mm - n : mm); corners.sort((a, b) => a - b);
+      }
+      // distance along the run, measured on the run smoothed over five cells, so steps on a curve don't count double
+      const sm = i => { let x = 0, z = 0; for (let d = -2; d <= 2; d++) { const [a, b] = pt(i + d); x += a; z += b; } return [x / 5, z / 5]; };
+      const s = new Float64Array(n + 1);
+      for (let i = 1; i <= n; i++) {
+        if (!closed && i === n) { s[i] = s[i - 1]; break; }
+        const [a, b] = sm(i - 1), [c2, d2] = sm(i); s[i] = s[i - 1] + Math.hypot(c2 - a, d2 - b);
+      }
+      const total = closed ? s[n] : s[n - 1];
+      const sAt = i => { const f = Math.floor(i / n); return s[i - f * n] + f * total; };
+      const sFr = i => i % 1 ? (sAt(Math.floor(i)) + sAt(Math.ceil(i))) / 2 : sAt(i);
+      // stretches between anchors: corners hold a pillar, open ends don't
+      const anchors = corners.map(i => ({ i, p: true }));
+      if (!closed) { anchors.unshift({ i: 0, p: !held(run[0]) }); anchors.push({ i: n - 1, p: !held(run[n - 1]) }); }
+      else if (!anchors.length) anchors.push({ i: 0, p: true });
+      // an end at an opening close to a corner leaves its pillar to the corner's
+      if (!closed && anchors.length > 2) {
+        const A = anchors.length;
+        if (anchors[0].p && sFr(anchors[1].i) - sFr(0) < gap * 0.75) anchors[0].p = false;
+        if (anchors[A - 1].p && sFr(n - 1) - sFr(anchors[A - 2].i) < gap * 0.75) anchors[A - 1].p = false;
+      }
+      const cellAt = i => run[((i % n) + n) % n];
+      const add = c => { if (!out.includes(c)) out.push(c); };
+      const put = i => add(cellAt(Math.round(i)));
+      // a corner between two cells: on a step of the run, the cell inside the step, which mirrors to itself
+      const putCorner = i => {
+        if (i % 1 === 0) return put(i);
+        const a = cellAt(Math.floor(i)), b = cellAt(Math.ceil(i)), ax = a % W, az = (a / W) | 0, bx = b % W, bz = (b / W) | 0;
+        if (ax !== bx && az !== bz) for (const c of [at(bx, az), at(ax, bz)]) if (unsup[c] && !edge[c]) return add(c);
+        put(Math.floor(i));
+      };
+      for (const a of anchors) if (a.p) putCorner(a.i);
+      const segs = [];
+      for (let k = 0; k + 1 < anchors.length; k++) segs.push([anchors[k], anchors[k + 1]]);
+      if (closed) segs.push([anchors[anchors.length - 1], { ...anchors[0], i: anchors[0].i + n }]);
+      for (const [a, b] of segs) {
+        const d = sFr(b.i) - sFr(a.i), m = b.i - a.i, mid = (a.i + b.i) / 2;
+        if (m < 1) continue;
+        let k = Math.max(1, Math.round(d / gap));
+        if (!a.p && !b.p && k === 1 && d > gap - 1) k = 2;
+        // on a stretch that mirrors onto itself, an even count would put the middle pillar between two
+        // cells, which can't be mirrored: one more or one fewer
+        // (the one nearer the spacing, as a ratio, if the gaps it leaves are still covered)
+        if (k % 2 === 0 && m % 2 === 1 && flips.some(fl => fl.f(cellAt(Math.floor(mid))) === cellAt(Math.ceil(mid)))) {
+          const off = q => Math.max(d / q / gap, gap * q / d), fewer = k - 1 >= (a.p || b.p ? 1 : 2) && d / (k - 1) <= 2 * (gap - 1);
+          k = fewer && off(k - 1) <= off(k + 1) ? k - 1 : k + 1;
+        }
+        for (let j = 1; j < k; j++) {
+          const t = sFr(a.i) + j * d / k;
+          let bi = -1, bd = Infinity;
+          for (let q = Math.ceil(a.i); q <= Math.floor(b.i); q++) {
+            const e = Math.abs(sAt(q) - t);
+            if (e < bd - 1e-6 || (Math.abs(e - bd) <= 1e-6 && Math.abs(q - mid) < Math.abs(bi - mid))) { bd = e; bi = q; }
+          }
+          if (bi >= 0) put(bi);
+        }
+      }
+    }
+    return out;
   }
 
   // The 3×3 ring round a shaft that its plinth and capital fill. Under a cut corner only the inner half
