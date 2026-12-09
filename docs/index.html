@@ -25,6 +25,8 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 .top{background:var(--band);color:#e6f1f2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-bottom:3px solid var(--glow)}
 .top .sub{color:#9fb3b7;font-size:14px}
+.top .sub a{color:#8fe3ee;text-decoration:underline;text-underline-offset:2px}
+.top .sub a:hover{color:#fff}
 .top .grow{flex:1}
 .top a{color:#bfeff4}
 .tb{display:flex;gap:8px;flex-wrap:wrap}
@@ -158,7 +160,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </head>
 <body>
 <header class="top">
-  <div><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 · rooms, paths, blocks, lighting, schematic</div></div>
+  <div><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 · rooms, paths, blocks, lighting, schematic · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a></div></div>
   <div class="grow"></div>
   <div class="theme" role="group" aria-label="Colour theme" id="theme">
     <button type="button" data-theme="auto" title="Follow your device's light or dark setting">Auto</button>
@@ -282,7 +284,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
       <div class="row"><label for="oy">Y (floor)</label><input class="num" id="oy" type="number"></div>
       <div class="row"><label for="oz">Z</label><input class="num" id="oz" type="number"></div>
-      <div class="presets"><button class="chip" id="bCmds" type="button">Download setblock commands</button><button class="chip" id="bCsv" type="button">Download materials list</button></div>
+      <div class="presets"><button class="chip" id="bSchem2" type="button" title="One .schematic for Schematica and for WorldEdit (//schem load, then //paste)">Download schematic</button><button class="chip" id="bCmds" type="button">Download setblock commands</button><button class="chip" id="bCsv" type="button">Download materials list</button></div>
     </div></details>
   </aside>
   <main class="main">
@@ -340,8 +342,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=3dd91d3a1b","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=31a31240cf","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=c104de507c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
-<script type="module" src="js/app.js?v=3dd91d3a1b"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=5034451386","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=31a31240cf","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=c104de507c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
+<script type="module" src="js/app.js?v=5034451386"></script>
 <!-- /modules -->
 </body>
 </html>

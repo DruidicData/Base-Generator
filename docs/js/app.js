@@ -922,10 +922,12 @@ const howTo = p => p.shape != null ? `${p.label.replace(/^.*\((.*)\)$/, '$1')} s
   : p.glow ? `Square (Glow) shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench, then glowbrushed` : '';
 const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAYS.reduce((n, l) => n + l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length, 0)}rooms${MODEL.storeys.length > 1 ? `_${MODEL.storeys.length}floors` : ''}`;
 function bindExport() {
-  $('bSchem').addEventListener('click', async () => {
+  const schem = async () => {
     try { download(fileBase() + '.schematic', await gzip(schematicNBT(MODEL)), 'application/octet-stream'); }
     catch (e) { alert(e.message); }
-  });
+  };
+  $('bSchem').addEventListener('click', schem);
+  $('bSchem2').addEventListener('click', schem);
   $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
