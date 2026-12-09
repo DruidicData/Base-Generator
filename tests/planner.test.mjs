@@ -1357,3 +1357,27 @@ test('districts: auto-lighting outdoors leaves no light block on the ground, eve
     assert.equal(lightStats(m, lays[0]).dark, 0, `${style}: dark ground`);
   }
 });
+
+test('districts without light poles: no poles; the paving at each pole spot is glowbrushed instead, and with auto-lighting nothing outside is dark or a light block', () => {
+  for (const style of ['city', 'village', 'warehouse']) {
+    const S = { ...base, style, width: 96, length: 96, floors: 1, floorPlans: [], streetLamps: false };
+    const { lays } = floorLays(S);
+    const m = build(lays, S, palette, []);
+    const { W, L, vox, pal } = m, F = m.floorY;
+    assert.equal(m.poles, 0, `${style}: no poles`);
+    assert.ok(m.groundLights > 0, `${style}: hidden ground lights`);
+    let posts = 0, glow = 0;
+    for (let i = 0; i < W * L; i++) {
+      if (!m.outdoor[i]) continue;
+      const above = pal[vox[i + W * L * (F + 1)]];
+      if (above && above.id === (palette.lampPost || palette.pillar).id && pal[vox[i + W * L * (F + 3)]]?.light) posts++;
+      if (pal[vox[i + W * L * F]]?.glow) glow++;
+    }
+    assert.equal(posts, 0, `${style}: a light pole`);
+    assert.ok(glow >= m.groundLights, `${style}: ${glow} glowbrushed ground blocks`);
+    computeLight(m);
+    fixDarkSpots(m, lays[0], palette.light);
+    for (let i = 0; i < W * L; i++) if (m.outdoor[i]) assert.notEqual(pal[vox[i + W * L * F]]?.id, palette.light.id, `${style}: a light block on the ground`);
+    assert.equal(lightStats(m, lays[0]).dark, 0, `${style}: dark ground`);
+  }
+});

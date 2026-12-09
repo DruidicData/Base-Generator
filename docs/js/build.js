@@ -232,7 +232,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports,
-    outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0 };
+    outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -266,7 +266,24 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let y = F + 1; y <= F + 3; y++) if (vox[idx(x, y, z)]) return false;
       return !poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) < gap);
     };
-    const put = (x, z) => { setAbs(x, F + 1, z, post); setAbs(x, F + 2, z, post); setAbs(x, F + 3, z, lamp); poles.push([x, z]); };
+    // Without light poles (streetLamps off), each pole's spot gets a hidden light instead: the paving
+    // itself, glowbrushed, flush with the ground. A block that can't be glowbrushed (a grass path, gravel
+    // shows fine) takes the paving beside it.
+    const lamps = cfg.streetLamps !== false, hiddenAt = [];
+    const canGlow = r => !!r && !r.glow && !r.light && !(r.flags & 1) && (!(r.flags & 4) || r.id === 'minecraft:grass');
+    const groundGlow = (x, z) => {
+      let r = roleBlock(ROLE[g[at(x, z)]]);
+      if (!canGlow(r)) {
+        for (const [, dx, dz] of D4) { const j = at(x + dx, z + dz); if (inb(x + dx, z + dz) && paved[j] && canGlow(roleBlock(ROLE[g[j]]))) { r = roleBlock(ROLE[g[j]]); break; } }
+        if (!canGlow(r)) r = [palette.sidewalk, palette.plaza].find(canGlow);
+      }
+      return r ? ref({ ...r, glow: true, flags: r.flags & ~4, label: `Glowing ${r.label || r.id}` }) : role('light');
+    };
+    const put = (x, z) => {
+      if (lamps) { setAbs(x, F + 1, z, post); setAbs(x, F + 2, z, post); setAbs(x, F + 3, z, lamp); }
+      else { setAbs(x, F, z, groundGlow(x, z)); hiddenAt.push([x, z]); }
+      poles.push([x, z]);
+    };
     // lining: curbs (sidewalk beside the road) and path edges, about five apart
     const n4 = (x, z, f) => D4.some(([, dx, dz]) => inb(x + dx, z + dz) && f(at(x + dx, z + dz)));
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
@@ -296,8 +313,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       if (best) { put(...best); mark(...best); }
     }
-    for (const [x, z] of poles) paved[at(x, z)] = 0;           // nobody stands on a pole
-    return { paved, poles: poles.length };
+    if (lamps) for (const [x, z] of poles) paved[at(x, z)] = 0;           // nobody stands on a pole
+    return { paved, poles: lamps ? poles.length : 0, groundLights: hiddenAt.length };
   }
 
   // ------------------------------------------------ one floor of the plan

@@ -186,12 +186,14 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: auto lights hide in the floor: a dark spot is fixed by glowbrushing the floor block there, not by a light block -->
 <!-- test: a room's own floor design overrides the building's -->
 <!-- test: districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block -->
+<!-- test: districts without light poles: no poles; the paving at each pole spot is glowbrushed instead, and with auto-lighting nothing outside is dark or a light block -->
 - There are at least 20 floor designs. Each uses only the room's floor, second-tone and accent blocks. All but the repeating ones (fine checkerboard, dots, chevrons, brick bond, spiral, checker band) mirror about the middle of the room both ways, in rooms of odd and even sizes. "Mixed" gives each room its own design, the same every time for the same seed.
 - Room lights sit on an even grid centred on the room. Its lines are mirrored and at most one light spacing apart, and the outer lines are at most half a step from the walls. An even-sized room gets mirrored pairs, never a doubled line at its middle.
 - After everything else is built, the final floor pass leaves visible light blocks only on each room's grid. A ceiling light of the room below that has to stay elsewhere becomes the design's own block, glowbrushed. No floor is dark afterwards (tried with the woven medallion, framed tiles and mixed designs on two floors).
 - Auto-lighting fixes a dark spot by glowbrushing the floor block there, so the light hides in the pattern, and leaves no dark floor.
 - A floor design picked for one room in the Rooms list applies to that room only.
 - In districts (village, suburb, industrial), auto-lighting leaves no light block on the outdoor ground. Each added light is a glowbrushed ground block. Where the ground block can't be glowbrushed (a grass path), it takes the commonest block beside it that can, such as the grass or paving the path runs through. No ground is left dark. Light poles are unchanged.
+- With "Light poles in districts" off (city, village, warehouse), no light pole is built. The paving at each spot a pole would have stood is glowbrushed instead. After auto-lighting, the outdoor ground has no light block and no dark spot.
 
 **Chunk count**
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->
