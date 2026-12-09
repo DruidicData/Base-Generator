@@ -807,8 +807,11 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (AC && cfg.roofSlope !== false) {
           const outs = D4.filter(([, dx, dz]) => !inZ(x + dx, z + dz) && P.T(x + dx, z + dz) === OUT).map(([d]) => d);
           if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {
-            const v = shaped('slope', wedgeVertical(OPP[outs[0]], OPP[outs[1]]));
-            for (let y = y0; y <= top; y++) setAbs(x, y, z, v);     // from the wall top of the floor below
+            const sh = wedgeVertical(OPP[outs[0]], OPP[outs[1]]), v = shaped('slope', sh);
+            // from the wall top of the floor below, which stays in the base block so the dark line along
+            // the top of that wall runs round the corner too
+            setAbs(x, y0, z, shaped('base', sh));
+            for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, v);
             continue;
           }
         }

@@ -1315,3 +1315,19 @@ test('a room\'s own floor design overrides the building\'s', () => {
   assert.ok(acc > 10, `${acc} accent cells in the tiled room`);
   assert.equal(other, 0, 'plain rooms stay plain');
 });
+
+test('service floors: the dark base lines above and below the crawl space run round the cut outside corners', () => {
+  const pal2 = { ...palette, slope: mk('etfuturum:concrete', 0) };          // slopes unlike the base block
+  const S = { ...base, style: 'cross', floors: 3, service: true, serviceH: 3, storeyH: 6, roomH: 8, width: 72, length: 72, floorPlans: [] };
+  const m = build(floorLays(S).lays, S, pal2, []);
+  const { W, L, vox, pal } = m;
+  let n = 0;
+  for (const y of [...m.storeys.slice(1).map(s => s.y), ...m.services.map(s => s.y)])
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const p = pal[vox[x + W * (z + L * y)]];
+      if (!(p && p.shape === SHAPE.roof && p.side >= 2)) continue;
+      n++;
+      assert.ok(p.id === pal2.base.id && p.meta === pal2.base.meta, `corner at ${x},${y},${z} is ${p.id}:${p.meta}, not the base block`);
+    }
+  assert.ok(n > 20, `${n} corner cells`);
+});
