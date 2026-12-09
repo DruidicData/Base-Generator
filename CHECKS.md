@@ -241,6 +241,12 @@ Run them with `npm test` (needs Node 20 or newer).
 - The usability check rejects bad bases, such as too many rooms for the footprint or a build above the world's height limit.
 - Randomize skips a base with slope seams unless "Allow slope seams" is on. The check tells the slope seam warning apart from every other problem, so turning it on lets only seams through.
 
+**Themes**
+<!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture; the classic and magical themes are there -->
+- Every theme gives a block for every part of the build, and every block is one the pack has.
+- Every solid block of every theme shows its real texture in the preview (glass and partial blocks such as fences are exempt).
+- The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical themes (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are offered, and Stone and quartz and Reactor are gone.
+
 **Export and files**
 <!-- test: schematic export: sizes, ids and glowing tile entities -->
 <!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->

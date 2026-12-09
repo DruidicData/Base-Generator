@@ -273,6 +273,75 @@ def main(mods, client_jar, out_path):
                                  ('cherry_planks', 'Cherry Planks', 'cherry_planks', 'Wood')]:
         add('etfuturum:' + bid, 0, label, grp, et(tex), 0, 15 if grp == 'Light sources' else 0)
 
+    # vanilla, Et Futurum and mod blocks for the classic, nether, end and magical themes
+    for bid, meta, label, grp, tex in [
+        ('minecraft:cobblestone', 0, 'Cobblestone', 'Stone & brick', 'cobblestone'),
+        ('minecraft:mossy_cobblestone', 0, 'Mossy Cobblestone', 'Stone & brick', 'cobblestone_mossy'),
+        ('minecraft:netherrack', 0, 'Netherrack', 'Stone & brick', 'netherrack'),
+        ('minecraft:soul_sand', 0, 'Soul Sand', 'Stone & brick', 'soul_sand'),
+        ('minecraft:bookshelf', 0, 'Bookshelf', 'Wood', 'bookshelf'),
+        ('minecraft:hay_block', 0, 'Hay Bale', 'Other', 'hay_block_side'),
+        ('minecraft:gravel', 0, 'Gravel', 'Stone & brick', 'gravel'),
+        ('minecraft:log', 0, 'Oak Log', 'Wood', 'log_oak'), ('minecraft:log', 1, 'Spruce Log', 'Wood', 'log_spruce'),
+        ('minecraft:log', 2, 'Birch Log', 'Wood', 'log_birch'), ('minecraft:log', 3, 'Jungle Log', 'Wood', 'log_jungle'),
+        ('minecraft:log2', 0, 'Acacia Log', 'Wood', 'log_acacia'), ('minecraft:log2', 1, 'Dark Oak Log', 'Wood', 'log_big_oak'),
+    ]:
+        add(bid, meta, label, grp, vt(tex))
+    for bid, meta, label, grp, tex in [
+        ('purpur_block', 0, 'Purpur Block', 'Stone & brick', 'purpur_block'),
+        ('purpur_pillar', 0, 'Purpur Pillar', 'Stone & brick', 'purpur_pillar'),
+        ('end_bricks', 0, 'End Stone Bricks', 'Stone & brick', 'end_bricks'),
+        ('red_netherbrick', 0, 'Red Nether Bricks', 'Stone & brick', 'red_nether_bricks'),
+        ('red_netherbrick', 1, 'Cracked Nether Bricks', 'Stone & brick', 'cracked_nether_bricks'),
+        ('red_netherbrick', 2, 'Chiseled Nether Bricks', 'Stone & brick', 'chiseled_nether_bricks'),
+        ('blackstone', 1, 'Polished Blackstone', 'Stone & brick', 'polished_blackstone'),
+        ('blackstone', 2, 'Polished Blackstone Bricks', 'Stone & brick', 'polished_blackstone_bricks'),
+        ('blackstone', 3, 'Cracked Polished Blackstone Bricks', 'Stone & brick', 'cracked_polished_blackstone_bricks'),
+        ('blackstone', 4, 'Chiseled Polished Blackstone', 'Stone & brick', 'chiseled_polished_blackstone'),
+        ('polished_deepslate', 0, 'Polished Deepslate', 'Stone & brick', 'polished_deepslate'),
+        ('magma', 0, 'Magma Block', 'Stone & brick', 'magma'),
+        ('soul_soil', 0, 'Soul Soil', 'Stone & brick', 'soul_soil'),
+        ('nether_wart', 0, 'Nether Wart Block', 'Other', 'nether_wart_block'),
+        ('copper_block', 1, 'Exposed Copper', 'Metal & machine casings', 'exposed_copper'),
+        ('copper_block', 2, 'Weathered Copper', 'Metal & machine casings', 'weathered_copper'),
+        ('copper_block', 3, 'Oxidized Copper', 'Metal & machine casings', 'oxidized_copper'),
+        ('copper_block', 4, 'Cut Copper', 'Metal & machine casings', 'cut_copper'),
+        ('copper_block', 5, 'Exposed Cut Copper', 'Metal & machine casings', 'exposed_cut_copper'),
+        ('copper_block', 6, 'Weathered Cut Copper', 'Metal & machine casings', 'weathered_cut_copper'),
+        ('copper_block', 7, 'Oxidized Cut Copper', 'Metal & machine casings', 'oxidized_cut_copper'),
+        ('chiseled_copper', 1, 'Exposed Chiseled Copper', 'Metal & machine casings', 'exposed_chiseled_copper'),
+        ('chiseled_copper', 2, 'Weathered Chiseled Copper', 'Metal & machine casings', 'weathered_chiseled_copper'),
+        ('chiseled_copper', 3, 'Oxidized Chiseled Copper', 'Metal & machine casings', 'oxidized_chiseled_copper'),
+    ]:
+        add('etfuturum:' + bid, meta, label, grp, et(tex))
+    add('etfuturum:coarse_dirt', 0, 'Coarse Dirt', 'Other', et('coarse_dirt'))
+    add('minecraft:iron_bars', 0, 'Iron Bars', 'Metal & machine casings', vt('iron_bars'), TRANSP | PARTIAL)
+    add('etfuturum:lantern', 0, 'Lantern', 'Light sources', et('lantern'), PARTIAL, 15)
+    add('etfuturum:soul_lantern', 0, 'Soul Lantern', 'Light sources', et('soul_lantern'), PARTIAL, 10)
+    tc = J('Thaumcraft-')
+    tt = lambda n: tc.color(f'assets/thaumcraft/textures/blocks/{n}.png')
+    for bid, meta, label, grp, tex in [
+        ('blockCosmeticSolid', 0, 'Obsidian Tile', 'Stone & brick', 'obsidiantile'),
+        ('blockCosmeticSolid', 2, 'Paving Stone of Travel', 'Stone & brick', 'paving_stone_travel'),
+        ('blockCosmeticSolid', 3, 'Paving Stone of Warding', 'Stone & brick', 'paving_stone_warding'),
+        ('blockCosmeticSolid', 4, 'Block of Thaumium', 'Metal & machine casings', 'thaumiumblock'),
+        ('blockCosmeticSolid', 6, 'Arcane Stone Block', 'Stone & brick', 'pedestal_top'),
+        ('blockCosmeticSolid', 7, 'Arcane Stone Bricks', 'Stone & brick', 'arcane_stone'),
+        ('blockWoodenDevice', 6, 'Greatwood Planks', 'Wood', 'planks_greatwood'),
+        ('blockWoodenDevice', 7, 'Silverwood Planks', 'Wood', 'planks_silverwood'),
+        ('blockMagicalLog', 0, 'Greatwood Log', 'Wood', 'greatwoodside'),
+        ('blockMagicalLog', 1, 'Silverwood Log', 'Wood', 'silverwoodside'),
+    ]:
+        add('Thaumcraft:' + bid, meta, label, grp, tt(tex))
+    bop = J('BiomesOPlenty-')
+    for w, label in [('dark', 'Dark Wood'), ('redwood', 'Redwood'), ('magic', 'Magic Wood'), ('cherry', 'Cherry'), ('fir', 'Fir'), ('pine', 'Pine'),
+                     ('mahogany', 'Mahogany'), ('willow', 'Willow'), ('hell_bark', 'Hellbark')]:
+        add(f'BiomesOPlenty:{w}Fence', 0, f'{label} Fence', 'Wood', bop.color(f'assets/biomesoplenty/textures/blocks/plank_{w}.png'), PARTIAL)
+    wj = J('witchery-')
+    for i, w in enumerate(['rowan', 'alder', 'hawthorn']):
+        add('witchery:witchwood', i, f'{w.title()} Planks', 'Wood', wj.color(f'assets/witchery/textures/blocks/planks_{w}.png'))
+        add('witchery:witchlog', i, f'{w.title()} Log', 'Wood', wj.color(f'assets/witchery/textures/blocks/log_{w}.png'))
+
     # ---------- Chisel ----------
     cj_path = next(p for p in glob.glob(os.path.join(mods, 'chisel-*.jar')))
     cj = jars[Path(cj_path).name]

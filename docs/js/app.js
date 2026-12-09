@@ -41,6 +41,14 @@ const CONCRETE = ['White', 'Orange', 'Magenta', 'Light Blue', 'Yellow', 'Lime', 
 const NEON_FOR = { 0: 3, 1: 1, 2: 13, 3: 7, 4: 2, 5: 4, 6: 14, 7: 8, 8: 3, 9: 6, 10: 12, 11: 7, 12: 1, 13: 5, 14: 0, 15: 10 };
 const DYED = new Set(['etfuturum:concrete', 'etfuturum:concrete_powder', 'minecraft:stained_hardened_clay', 'minecraft:wool']);
 const ACCENT_SEQ = [11, 14, 5, 1, 10, 2, 4, 13, 3, 6, 12, 0, 8, 7, 15];
+// the magical accents rooms take turns through, each with the wall bar block that glows in its colour
+const MAGIC = [
+  { accent: B('etfuturum:amethyst_block', 0), bar: B('etfuturum:amethyst_block', 0) },
+  { accent: B('etfuturum:copper_block', 4), bar: B('etfuturum:copper_block', 0) },
+  { accent: B('chisel:nether_brassBlock', 1), bar: B('chisel:nether_brassBlock', 4) },
+  { accent: B('chisel:prismarineBlock', 7), bar: B('chisel:prismarineBlock', 7) },
+];
+const same = (a, b) => !!a && !!b && a.id === b.id && (a.meta | 0) === (b.meta | 0);
 const CROSS_ACCENT = { 'North Hall': 11, 'South Hall': 14, 'West Wing': 5, 'East Wing': 1, 'North-West Lab': 10, 'North-East Lab': 2, 'South-East Lab': 4, 'South-West Lab': 13 };
 
 function presets() {
@@ -73,14 +81,88 @@ function presets() {
       slope: B('etfuturum:concrete', 15), trim: B('chisel:neonite', 1, true), support: byLabel('Clean Stainless Steel Machine Casing', B('etfuturum:concrete', 15)), supportCap: B('gregtech:gt.blockcasings2', 0),
       road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('chisel:nucrete', 3), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('gregtech:gt.blockcasings2', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 1),
     },
-    'Stone and quartz': {
-      wall: B('minecraft:stonebrick', 0), base: B('minecraft:stonebrick', 3), pillar: B('minecraft:quartz_block', 2), skirting: B('minecraft:stonebrick', 0),
-      accent: B('minecraft:quartz_block', 1), frame: B('minecraft:quartz_block', 0), floor: B('minecraft:double_stone_slab', 8),
-      aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
-      bar: B('minecraft:quartz_block', 2, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
-      subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:stone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:glass', 0),
-      slope: B('minecraft:quartz_block', 0), trim: B('minecraft:quartz_block', 0, true), support: B('minecraft:quartz_block', 2), supportCap: B('minecraft:quartz_block', 1),
-      road: B('chisel:road', 0), roadLine: B('chisel:road', 8), sidewalk: B('minecraft:double_stone_slab', 8), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:quartz_block', 0), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('minecraft:glowstone', 0),
+    // ---- classic themes: vanilla blocks and their Chisel and Et Futurum variants
+    // spruce and dark oak timber, oak floors and lantern light
+    'Timber hall': {
+      wall: B('minecraft:planks', 1), base: B('minecraft:log', 1), pillar: B('minecraft:log2', 1), skirting: B('minecraft:planks', 5),
+      accent: B('minecraft:planks', 4), frame: B('minecraft:log2', 1), floor: B('minecraft:planks', 0),
+      aisle: B('minecraft:planks', 5), ceiling: B('minecraft:planks', 1), light: B('chisel:lantern', 0),
+      bar: B('minecraft:planks', 4, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:stonebrick', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('BiomesOPlenty:redwoodFence', 0),
+      slope: B('minecraft:planks', 5), trim: B('minecraft:planks', 4, true), support: B('minecraft:log2', 1), supportCap: B('minecraft:planks', 5),
+      road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:planks', 5), lampPost: B('BiomesOPlenty:redwoodFence', 0), streetLight: B('chisel:lantern', 0),
+    },
+    // cobblestone and stone brick walls, mossy footings and spruce beams
+    'Stone keep': {
+      wall: B('minecraft:stonebrick', 0), base: B('minecraft:cobblestone', 0), pillar: B('chisel:cobblestone', 1), skirting: B('minecraft:stonebrick', 1),
+      accent: B('minecraft:stonebrick', 3), frame: B('chisel:cobblestone', 2), floor: B('chisel:stonebricksmooth', 4),
+      aisle: B('chisel:cobblestone', 10), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
+      bar: B('chisel:lantern', 0), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:cobblestone_wall', 0),
+      slope: B('minecraft:stonebrick', 0), trim: B('chisel:lantern', 0), support: B('chisel:cobblestone', 1), supportCap: B('minecraft:stonebrick', 3),
+      road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('chisel:lantern', 0),
+    },
+    // nether brick and polished blackstone, glowstone light and magma glow
+    'Nether fortress': {
+      wall: B('minecraft:nether_brick', 0), base: B('etfuturum:blackstone', 2), pillar: B('etfuturum:blackstone', 1), skirting: B('etfuturum:red_netherbrick', 0),
+      accent: B('etfuturum:red_netherbrick', 0), frame: B('etfuturum:red_netherbrick', 2), floor: B('etfuturum:blackstone', 2),
+      aisle: B('etfuturum:red_netherbrick', 0), ceiling: B('minecraft:nether_brick', 0), light: B('minecraft:glowstone', 0),
+      bar: B('etfuturum:magma', 0, true), glass: B('etfuturum:tinted_glass', 0), window: B('etfuturum:tinted_glass', 0),
+      subFloor: B('minecraft:netherrack', 0), subWall: B('etfuturum:blackstone', 0), stairs: B('minecraft:nether_brick_stairs', 0), rail: B('minecraft:nether_brick_fence', 0),
+      slope: B('minecraft:nether_brick', 0), trim: B('etfuturum:magma', 0, true), support: B('etfuturum:blackstone', 1), supportCap: B('etfuturum:blackstone', 4),
+      road: B('etfuturum:blackstone', 0), roadLine: B('etfuturum:red_netherbrick', 0), sidewalk: B('etfuturum:blackstone', 2), yard: B('etfuturum:soul_soil', 0), green: B('etfuturum:nether_wart', 0), path: B('etfuturum:soul_soil', 0), plaza: B('minecraft:nether_brick', 0), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('minecraft:glowstone', 0),
+    },
+    // purpur and end stone bricks, obsidian streets and pale violet light
+    'End city': {
+      wall: B('etfuturum:purpur_block', 0), base: B('etfuturum:end_bricks', 0), pillar: B('etfuturum:purpur_pillar', 0), skirting: B('etfuturum:end_bricks', 0),
+      accent: B('chisel:purpur', 8), frame: B('etfuturum:end_bricks', 0), floor: B('etfuturum:end_bricks', 0),
+      aisle: B('chisel:purpur', 3), ceiling: B('etfuturum:purpur_block', 0), light: B('chisel:froglight', 1),
+      bar: B('chisel:purpur', 5, true), glass: B('minecraft:stained_glass', 10), window: B('minecraft:stained_glass', 10),
+      subFloor: B('minecraft:end_stone', 0), subWall: B('etfuturum:end_bricks', 0), stairs: B('etfuturum:purpur_stairs', 0), rail: B('etfuturum:end_brick_wall', 0),
+      slope: B('etfuturum:purpur_block', 0), trim: B('chisel:purpur', 5, true), support: B('etfuturum:purpur_pillar', 0), supportCap: B('etfuturum:end_bricks', 0),
+      road: B('chisel:obsidian', 12), roadLine: B('etfuturum:end_bricks', 0), sidewalk: B('etfuturum:end_bricks', 0), yard: B('chisel:end_Stone', 0), green: B('minecraft:end_stone', 0), path: B('chisel:purpur', 4), plaza: B('chisel:purpur', 9), lampPost: B('etfuturum:end_brick_wall', 0), streetLight: B('chisel:froglight', 1),
+    },
+    // ---- magical themes, for wizard towers: dark woods, old stone and cobble, accents in amethyst purple,
+    // copper, brass and prismarine (with a colour per room, rooms take turns through all four)
+    // Thaumcraft arcane stone and greatwood, amethyst glow
+    'Arcane sanctum': {
+      wall: B('Thaumcraft:blockCosmeticSolid', 7), base: B('Thaumcraft:blockCosmeticSolid', 6), pillar: B('Thaumcraft:blockMagicalLog', 0), skirting: B('minecraft:planks', 5),
+      accent: B('etfuturum:amethyst_block', 0), frame: B('chisel:arcane', 0), floor: B('Thaumcraft:blockWoodenDevice', 6),
+      aisle: B('chisel:arcane', 2), ceiling: B('minecraft:planks', 5), light: B('chisel:lantern', 8),
+      bar: B('etfuturum:amethyst_block', 0, true), glass: B('minecraft:stained_glass', 10), window: B('minecraft:stained_glass', 10),
+      subFloor: B('Thaumcraft:blockCosmeticSolid', 6), subWall: B('minecraft:cobblestone', 0), stairs: B('Thaumcraft:blockStairsGreatwood', 0), rail: B('BiomesOPlenty:darkFence', 0),
+      slope: B('minecraft:planks', 5), trim: B('etfuturum:amethyst_block', 0, true), support: B('Thaumcraft:blockMagicalLog', 0), supportCap: B('Thaumcraft:blockCosmeticSolid', 6),
+      road: B('minecraft:cobblestone', 0), roadLine: B('Thaumcraft:blockCosmeticSolid', 6), sidewalk: B('Thaumcraft:blockCosmeticSolid', 2), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('Thaumcraft:blockCosmeticSolid', 7), lampPost: B('BiomesOPlenty:darkFence', 0), streetLight: B('chisel:lantern', 8),
+    },
+    // cobblestone and dark oak, cut copper bands and lantern light
+    "Alchemist's tower": {
+      wall: B('chisel:cobblestone', 1), base: B('minecraft:mossy_cobblestone', 0), pillar: B('minecraft:log2', 1), skirting: B('minecraft:planks', 5),
+      accent: B('etfuturum:copper_block', 4), frame: B('minecraft:log2', 1), floor: B('minecraft:planks', 5),
+      aisle: B('chisel:cobblestone', 4), ceiling: B('minecraft:planks', 5), light: B('chisel:glowstone', 9),
+      bar: B('etfuturum:copper_block', 0, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:dark_oak_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      slope: B('minecraft:planks', 5), trim: B('etfuturum:copper_block', 0, true), support: B('minecraft:log2', 1), supportCap: B('etfuturum:chiseled_copper', 0),
+      road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('chisel:cobblestone', 10), lampPost: B('BiomesOPlenty:darkFence', 0), streetLight: B('chisel:glowstone', 9),
+    },
+    // stone brick and spruce, brass bands and gold-edged glass
+    'Brass observatory': {
+      wall: B('minecraft:stonebrick', 0), base: B('chisel:stonebricksmooth', 5), pillar: B('minecraft:log', 1), skirting: B('minecraft:planks', 1),
+      accent: B('chisel:nether_brassBlock', 1), frame: B('chisel:nether_brassBlock', 2), floor: B('minecraft:planks', 1),
+      aisle: B('chisel:stonebricksmooth', 9), ceiling: B('minecraft:planks', 1), light: B('chisel:lantern', 1),
+      bar: B('chisel:nether_brassBlock', 4, true), glass: B('ExtraUtilities:decorativeBlock2', 3), window: B('ExtraUtilities:decorativeBlock2', 3),
+      subFloor: B('minecraft:stonebrick', 0), subWall: B('minecraft:cobblestone', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('chisel:iron_bars', 7),
+      slope: B('minecraft:planks', 1), trim: B('chisel:nether_brassBlock', 4, true), support: B('chisel:nether_brassBlock', 2), supportCap: B('chisel:stonebricksmooth', 11),
+      road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('BiomesOPlenty:redwoodFence', 0), streetLight: B('chisel:lantern', 1),
+    },
+    // mossy stone and spruce under dark oak, prismarine bands and sea-green lamps
+    'Tidecaller': {
+      wall: B('minecraft:stonebrick', 1), base: B('minecraft:mossy_cobblestone', 0), pillar: B('minecraft:log', 1), skirting: B('minecraft:planks', 1),
+      accent: B('chisel:prismarineBlock', 7), frame: B('chisel:prismarineBlock', 1), floor: B('minecraft:planks', 1),
+      aisle: B('minecraft:stonebrick', 0), ceiling: B('minecraft:planks', 5), light: B('chisel:lantern', 7),
+      bar: B('chisel:prismarineBlock', 7, true), glass: B('minecraft:stained_glass', 9), window: B('minecraft:stained_glass', 9),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('minecraft:mossy_cobblestone', 0), stairs: B('minecraft:spruce_stairs', 0), rail: B('BiomesOPlenty:magicFence', 0),
+      slope: B('minecraft:planks', 1), trim: B('chisel:prismarineBlock', 7, true), support: B('minecraft:log', 1), supportCap: B('chisel:prismarineBlock', 6),
+      road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:prismarineBlock', 1), lampPost: B('BiomesOPlenty:magicFence', 0), streetLight: B('chisel:lantern', 7),
     },
     // ---- themes: each one only uses blocks from the GTNH 2.9.2 pack
     // GregTech casings, rusty plate and hazard stripes
@@ -152,16 +234,6 @@ function presets() {
       subFloor: B('etfuturum:calcite', 0), subWall: B('minecraft:quartz_block', 0), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       slope: B('minecraft:quartz_block', 0), trim: B('chisel:neonite', 4, true), support: B('appliedenergistics2:tile.BlockQuartzPillar', 0), supportCap: B('minecraft:quartz_block', 1),
       road: B('etfuturum:concrete', 8), roadLine: B('etfuturum:concrete', 0), sidewalk: B('minecraft:quartz_block', 0), yard: B('minecraft:sandstone', 2), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('minecraft:quartz_block', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
-    },
-    // tungstensteel and radiation-proof casings, warning signs, green glow
-    'Reactor': {
-      wall: B('gregtech:gt.blockcasings4', 0), base: B('gregtech:gt.blockcasings3', 12), pillar: B('gregtech:gt.blockcasings2', 15), skirting: B('gregtech:gt.blockcasings3', 2),
-      accent: B('etfuturum:concrete', 5), frame: B('gregtech:gt.blockcasings3', 0), floor: B('gregtech:gt.blockcasings3', 10),
-      aisle: B('chisel:leadblock', 0), ceiling: B('gregtech:gt.blockcasings4', 0), light: B('chisel:froglight', 5),
-      bar: B('chisel:neonite', 5, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
-      subFloor: B('gregtech:gt.blockcasings3', 10), subWall: B('gregtech:gt.blockcasings3', 12), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
-      slope: B('gregtech:gt.blockcasings4', 0), trim: B('chisel:neonite', 5, true), support: B('gregtech:gt.blockcasings2', 15), supportCap: B('gregtech:gt.blockcasings3', 12),
-      road: B('chisel:concrete', 10), roadLine: B('etfuturum:concrete', 4), sidewalk: B('gregtech:gt.blockconcretes', 8), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('gregtech:gt.blockcasings2', 0), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:lantern', 3),
     },
     // deepslate and blackstone vaults lit by lanterns
     'Deep bunker': {
@@ -581,6 +653,7 @@ function roomAccents(lay, f = 0) {
   const out = [];
   const hub = lay.spaces.find(s => s.kind === 'hub' && s.area > 0);
   let seq = (S.accentShift || 0) + 4 * f;                 // each floor starts further along the colour list
+  let mseq = (S.accentShift || 0) + f;                    // the same for the four magical accents
   const style = f ? floorPlan(f).style : S.style;
   for (const s of lay.spaces) {
     if (s.kind === 'corridor') continue;
@@ -592,6 +665,14 @@ function roomAccents(lay, f = 0) {
       acc = pacc && DYED.has(pacc.id) ? B(pacc.id, m) : null;
       const pbar = S.palette.bar;
       bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
+      // a magical accent (amethyst, copper, brass, prismarine): rooms take turns through the four, and a
+      // wall bar of one of them glows in the room's own
+      const k = MAGIC.findIndex(c => same(c.accent, pacc));
+      if (k >= 0) {
+        const c = MAGIC[(k + mseq++) % MAGIC.length];
+        acc = c.accent;
+        if (MAGIC.some(d => same(d.bar, pbar) && !!pbar.glow)) bar = { ...c.bar, glow: true };
+      }
     }
     const ov = S.roomOverrides[rk(f, s.name)] || {};
     out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };

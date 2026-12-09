@@ -106,11 +106,19 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 **Blocks**
 - About 6,300 blocks from the pack: vanilla, Et Futurum, Chisel, Ztones, GregTech casings, Extra Utilities, AE2 and more. You can search them, filter them by group, or type any `id:meta`.
 - Every part of the build has its own block: walls, base, pillars, skirting, accents, frames, floor, aisle, ceiling, lights, wall bars, glass and windows. Stairs, railings, slopes, neon trim, support pillars and their plinths and capitals have their own blocks too. Stair blocks are turned to face the right way automatically.
-- Thirteen themed block palettes, all from blocks in the pack:
+- Nineteen themed block palettes, all from blocks in the pack:
   - **White lab**: white concrete with teal neon.
   - **Neo lab**: dark concrete with green neon.
   - **Dark industrial**: steel machine casings and orange neon.
-  - **Stone and quartz**: stone bricks and quartz.
+  - **Timber hall**: spruce and dark oak timber, oak floors, redwood fences and lantern light.
+  - **Stone keep**: cobblestone and stone brick, with Chisel's cobblestone and stone brick variants, mossy footings and spruce beams.
+  - **Nether fortress**: nether brick, red nether brick and polished blackstone, glowstone light and glowing magma bars.
+  - **End city**: purpur and end stone bricks, purple glass, obsidian streets and pale violet light.
+  - Four magical themes for wizard towers, each built from dark woods and old stone or cobble. Their accents are amethyst purple, copper, brass and prismarine. With "a colour per room" on, rooms take turns through all four, and their glowing wall bars follow:
+    - **Arcane sanctum**: Thaumcraft arcane stone and greatwood, dark oak, amethyst bands and purple lamps.
+    - **Alchemist's tower**: cobblestone bricks and dark oak, cut copper bands and glowstone lanterns.
+    - **Brass observatory**: stone brick and spruce, brass bands and gold-edged glass.
+    - **Tidecaller**: mossy stone brick, spruce and dark oak, prismarine bands, magic wood fences and sea-green lamps.
   - **Industrial**: sheet metal, GregTech steel casings and hazard stripes.
   - **Research lab**: Chisel enamelled lab panels and tiles, with quartz lamps.
   - **Space station**: plain Tyrian armour panels, dark glass and blue light.
@@ -118,10 +126,9 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
   - **Cityscape**: brutalist cement, asphalt walkways and yellow street light.
   - **Warehouse**: sheet metal, hazard-striped columns and concrete floors.
   - **Utopia**: porcelain, quartz and calcite, with planted walkways and green light.
-  - **Reactor**: tungstensteel and radiation-proof casings, hazard signs and green glow.
   - **Deep bunker**: deepslate and blackstone lit by soul lanterns.
 
-  With "a colour per room" on, rooms take other dye colours of the theme's accent block: concrete for most themes, terracotta for Steam era and Deep bunker.
+  With "a colour per room" on, rooms take other dye colours of the theme's accent block: concrete for most themes, terracotta for Steam era and Deep bunker. A theme whose accent is one of the four magical ones (amethyst, cut copper, cut brass, polished prismarine) rotates through those four instead.
 - Each room can have its own accent colour and name.
 - Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
 
@@ -257,19 +264,20 @@ ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](ht
 - **Chisel** by tterrag, Drullkus, minecreatr (1180 textures): [github.com/GTNewHorizons/Chisel](https://github.com/GTNewHorizons/Chisel)
 - **Ztones** by riciJak (551 textures): [github.com/GTNewHorizons/Ztones](https://github.com/GTNewHorizons/Ztones)
 - **GregTech** by Gregorius Techneticies, Blood Asp (266 textures): [github.com/GTNewHorizons/GT5-Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)
-- **Minecraft** by Mojang Studios (83 textures): [minecraft.net](https://www.minecraft.net/), used under the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [usage guidelines](https://www.minecraft.net/en-us/usage-guidelines)
-- **Et Futurum Requiem** by ganymedes01, Roadhog360, embeddedt, jss2a98aj, makamys, KryptonCaptain (72 textures): [github.com/Roadhog360/Et-Futurum-Requiem](https://github.com/Roadhog360/Et-Futurum-Requiem)
+- **Et Futurum Requiem** by ganymedes01, Roadhog360, embeddedt, jss2a98aj, makamys, KryptonCaptain (98 textures): [github.com/Roadhog360/Et-Futurum-Requiem](https://github.com/Roadhog360/Et-Futurum-Requiem)
+- **Minecraft** by Mojang Studios (97 textures): [minecraft.net](https://www.minecraft.net/), used under the [Minecraft EULA](https://www.minecraft.net/en-us/eula) and [usage guidelines](https://www.minecraft.net/en-us/usage-guidelines)
 - **Botania** by Vazkii (68 textures): [www.botaniamod.net](http://www.botaniamod.net)
-- **Witchery** by Emoniph (51 textures): [sites.google.com/site/witcherymod](http://sites.google.com/site/witcherymod/)
+- **Witchery** by Emoniph (57 textures): [sites.google.com/site/witcherymod](http://sites.google.com/site/witcherymod/)
 - **GalaxySpace** by BlesseNtumble, glowredman (43 textures): [www.minecraftforum.net/forums/mapping-and-modding-java-edition/minecraft-mods/2412548-1-12-2-1-7-10-galaxy-space-addon-for-galacticraft](https://www.minecraftforum.net/forums/mapping-and-modding-java-edition/minecraft-mods/2412548-1-12-2-1-7-10-galaxy-space-addon-for-galacticraft)
 - **Malisis' Doors** by Ordinastie (41 textures): [github.com/Ordinastie/MalisisDoors](https://github.com/Ordinastie/MalisisDoors)
+- **Biomes O' Plenty** by Adubbz, Amnet, Forstride, ted80 (36 textures): [www.minecraftforum.net/topic/1495041-](https://www.minecraftforum.net/topic/1495041-)
 - **Pam's HarvestCraft** by Pamela Collins (35 textures): [minecraft.curseforge.com/members/MatrexsVigil/projects](http://minecraft.curseforge.com/members/MatrexsVigil/projects)
 - **Extra Utilities** by RWTema (33 textures): [github.com/GTNewHorizons/ExtraUtilities](https://github.com/GTNewHorizons/ExtraUtilities)
 - **OpenBlocks** by Mikee, NeverCast, boq, Lyqyd (32 textures): [openmods.info](http://openmods.info/)
 - **Open Modular Turrets** by Poenjabiesous, UntouchedWagons, Keridos (31 textures): `OpenModularTurrets-2.4.8.jar`
-- **Biomes O' Plenty** by Adubbz, Amnet, Forstride, ted80 (27 textures): [www.minecraftforum.net/topic/1495041-](https://www.minecraftforum.net/topic/1495041-)
 - **Hardcore Ender Expansion** by Programmed by chylex | https://hee.chylex.com/authors (27 textures): [hee.chylex.com](https://hee.chylex.com)
 - **Ender IO** by CrazyPants, tterrag (26 textures): [enderio.com](http://enderio.com)
+- **Thaumcraft** by Azanor (25 textures): [www.minecraftforum.net/topic/2011841-thaumcraft](http://www.minecraftforum.net/topic/2011841-thaumcraft)
 - **OpenComputers** by Florian 'Sangar' Nuecke, Johannes 'Lord Joda' Lohrer, Everyone who contributed to the mod on Github - thank you! (23 textures): [oc.cil.li](https://oc.cil.li/)
 - **The Twilight Forest** by Benimatic (Ben Mazur) (22 textures): [www.minecraftforum.net/topic/561673-](http://www.minecraftforum.net/topic/561673-)
 - **Natura** by mDiyo, Slime Knights (20 textures): [www.minecraftforum.net/topic/1753754-natura](https://www.minecraftforum.net/topic/1753754-natura/)
@@ -278,7 +286,6 @@ ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](ht
 - **Blood Arsenal** by Arcratus (16 textures): [github.com/GTNewHorizons/BloodArsenal](https://github.com/GTNewHorizons/BloodArsenal)
 - **Draconic Evolution** by brandon3055 (16 textures): [www.brandon3055.com](http://www.brandon3055.com/)
 - **RandomThings** by Lumien (15 textures): [minecraft.curseforge.com/mc-mods/59816-random-things](http://minecraft.curseforge.com/mc-mods/59816-random-things)
-- **Thaumcraft** by Azanor (15 textures): [www.minecraftforum.net/topic/2011841-thaumcraft](http://www.minecraftforum.net/topic/2011841-thaumcraft)
 - **Forestry** by SirSengir (13 textures): [forestry.sengir.net](http://forestry.sengir.net/)
 - **Railcraft** by CovertJaguar (12 textures): [railcraft.info](http://railcraft.info/)
 - **Fether** by glowredman (12 textures): [github.com/GTNewHorizons/Nood](https://github.com/GTNewHorizons/Nood)
