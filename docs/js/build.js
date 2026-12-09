@@ -94,13 +94,16 @@ export function build(layIn, cfg, palette, roomAccent) {
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
   const shaped = (name, sh, s) => ref(palette[name] || palette[FALLBACK[name]], sh);
   let curAcc = accs[0];                            // accents of the floor being built
-  const role = (name, s) => {
+  const roleBlock = (name, s) => {
     if (s != null && curAcc && curAcc[s]) {
-      if (name === 'accent' && curAcc[s].accent) return ref(curAcc[s].accent);
-      if (name === 'bar' && curAcc[s].bar) return ref(curAcc[s].bar);
+      if (name === 'accent' && curAcc[s].accent) return curAcc[s].accent;
+      if (name === 'bar' && curAcc[s].bar) return curAcc[s].bar;
     }
-    return ref(palette[name] || palette[FALLBACK[name]]);
+    return palette[name] || palette[FALLBACK[name]];
   };
+  const role = (name, s) => ref(roleBlock(name, s));
+  // the block a part of the wall is made of, cut to an ArchitectureCraft shape
+  const shapedRole = (name, s, sh) => ref(roleBlock(name, s), sh);
   const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
@@ -427,12 +430,21 @@ export function build(layIn, cfg, palette, roomAccent) {
       const mid = Math.round(h / 2);
       // the corner cut runs down through the floor slab only where nothing is built below it: over the
       // floor below, the slab is that floor's roof and stays whole, so the roof has no notch
+      // Where the floor below has the same cut corner, the wall runs on through the slab, so the slab
+      // edge is cut too and does not stick out of the wall.
       const lo = st.k > 0 ? plans[st.k - 1].type[at(x, z)] : OUT;
-      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID);
-      set(x, 0, z, slabCut ? shaped('slope', cut.side) : role('base', own));
+      const loCut = st.k > 0 && (lo === WALL || lo === DOOR) ? outline(x, z, plans[st.k - 1].T) : null;
+      const sameBelow = loCut && loCut.side && cut && cut.side && loCut.side.side === cut.side.side && loCut.side.turn === cut.side.turn;
+      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow);
+      set(x, 0, z, slabCut ? shapedRole('base', own, cut.side) : role('base', own));
       for (let y = 1; y <= h; y++) {
         let r;
-        if (cut && cut.side) r = shaped('slope', cut.side);
+        if (cut && cut.side) {
+          // the cut corner carries the wall's stripes: skirting, trim and accent bands run round it
+          const band = y === 1 ? 'skirting' : trimOn && h >= 5 && y === h - 1 ? 'trim'
+            : cfg.bands && h >= 6 && (y === 2 || y === h - 1) ? 'accent' : null;
+          r = band ? shapedRole(band, band === 'trim' ? null : own, cut.side) : shaped('slope', cut.side);
+        }
         else if (corner) r = role('pillar', own);
         else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
@@ -455,8 +467,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     // outside wall slopes down to the outside (top), and an outside corner is cut on the diagonal all the
     // way up (side), capped by a bevelled corner piece that meets both edge slopes. Inside corners of the
     // outline get the valley piece. Courtyard walls keep square edges, so their glass roofs still meet them.
-    function outline(x, z) {
-      const outside = (dx, dz) => Tk(x + dx, z + dz) === OUT;
+    function outline(x, z, TT = Tk) {
+      const outside = (dx, dz) => TT(x + dx, z + dz) === OUT;
       const outs = D4.filter(([, dx, dz]) => outside(dx, dz)).map(([d]) => d);
       if (outs.length === 1) return { top: wedgeUp(OPP[outs[0]]) };
       if (outs.length === 2 && OPP[outs[0]] !== outs[1]) {

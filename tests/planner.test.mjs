@@ -1196,3 +1196,27 @@ test('square room corners: the 45° column stops under a bevelled cap, never bar
     assert.ok(caps > 0, `${style}: bevelled caps placed`);
   }
 });
+
+test('cut outside corners: the 45° face runs flush through the floor slab between storeys and carries the wall stripes', () => {
+  let cols = 0, striped = 0;
+  for (const style of ['cross', 'ring']) {
+    const S = { ...base, style, roomShape: 'round', floors: 2, width: 80, length: 80, rooms: 9, storeyH: 6, roomH: 8, bands: true, floorPlans: [], seed: 7 };
+    const lays = floorLays(S).lays, m = build(lays, S, palette, []);
+    const { W, L, H, vox, pal } = m;
+    const g = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H ? null : pal[vox[x + W * (z + L * y)]];
+    const isV = p => p && p.shape === SHAPE.roof && p.side >= 2;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!lays.every(l => l.type[x + z * W] === WALL)) continue;            // a wall on every floor
+      for (let y = 1; y < H - 1; y++) {
+        const p = g(x, y, z), a = g(x, y - 1, z), b = g(x, y + 1, z);
+        if (isV(a) && isV(b) && a.side === b.side && a.turn === b.turn) {
+          cols++;
+          assert.ok(isV(p), `${style}: a full block sticks out of the cut corner at ${x},${y},${z}`);
+        }
+        if (isV(p) && p.id === palette.accent.id && p.meta === (palette.accent.meta | 0)) striped++;
+      }
+    }
+  }
+  assert.ok(cols > 20, `only ${cols} cut corner cells checked`);
+  assert.ok(striped > 0, 'no accent stripe runs round a cut corner');
+});

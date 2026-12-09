@@ -133,9 +133,11 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: a 45° room corner under a chamfered ceiling is capped by a bevelled inner corner that meets the chamfers -->
 <!-- test: slope seams: a slope that stops short in the air, and two that meet at different angles, are found; flush ends are not -->
 <!-- test: square room corners: the 45° column stops under a bevelled cap, never bare against the ceiling between corner pieces -->
+<!-- test: cut outside corners: the 45° face runs flush through the floor slab between storeys and carries the wall stripes -->
 - Sloped edges run on without breaks across 20 builds: every style, room shape (rectangular, circular, core only, mixed), 1 to 3 floors, with and without an atrium or overhangs. At least 85% of them have no seam at all, and there is at most one seam per build on average.
 - In the build from the report that found the problem (round rooms on two floors), every 45° room corner under a chamfered ceiling is capped by a bevelled inner corner. It stands on the corner and meets the ceiling, and the build has no seams. The cap's bottom matches the corner's top exactly.
 - In ordinary square room corners (several styles, one and two floors), the 45° corner column always stops under a bevelled cap. It never runs bare up to the ceiling with small corner pieces beside it, which left a triangular gap.
+- On cut outside corners of buildings with more than one floor, the 45° face runs on through the floor slab between storeys, so no slab edge sticks out of the wall. The face also carries the wall's skirting, trim and accent stripes, so they run round the corner without a gap.
 - The seam finder spots a chamfer that stops short in the air, and two chamfers that meet at different angles. An end against a full block counts as hidden.
 
 **Circular rooms**
