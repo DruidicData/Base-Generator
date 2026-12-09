@@ -200,13 +200,13 @@ Run them with `npm test` (needs Node 20 or newer).
 **Wizard towers**
 <!-- test: wizard towers: a round tower and its turrets rise floor on floor, joined by 3 × 3 spiral stairs only; every room reachable and lit -->
 <!-- test: wizard tower spires: a steep cone over each top-floor round room, flaring past the walls, closed, with a glowing finial; in the room's accent unless a tower roof block is set -->
-<!-- test: wizard towers: a hanging turret juts out from the middle floor up, on a pointed corbel with nothing under it (no pillars), reachable, with its own spire; none with the option off -->
+<!-- test: wizard towers: a hanging turret juts out from the second floor from the top or the top floor up, on a pointed corbel with nothing under it (no pillars), reachable, with its own spire; none with the option off -->
 - The Wizard towers layout (one tower alone; a tower with a turret; a larger plot) repeats the floor below on every floor, except the floor where a hanging turret starts. Every room is round, and from four rooms up there is at least one turret.
 - Every pair of floors is joined by a 3 × 3 spiral stair, never a straight flight.
 - The build has no warnings, every tower on every floor can be walked to, and nothing is dark after auto-lighting.
 - Wizard tower spires: over every round room on the top floor, the spire covers every cell. It rises at least one and a half times the room's radius above the wall tops, flares in a brim past the walls of any room on the outside (a core ringed by corridors has none), and has a glowing finial tip.
 - The spire leaves no slope seams. It is in the room's accent colour, or in the "Tower roofs" block when one is set.
-- Hanging turrets (towers of 2 to 4 floors): from the middle floor up, a round turret juts out from the main tower with nothing built under it and no pillars. Under its lowest floor hangs a pointed corbel as deep as the turret's radius, or as deep as headroom allows. The corbel and its pendant stay clear of the ground, which is left empty below. The turret can be reached on every floor it's on, has a spire, and has no unguarded drops, and nothing is dark. With the option off there is no hanging turret.
+- Hanging turrets (towers of 2 to 6 floors): from the second floor from the top, or from the top floor (the seed picks which; with two floors always the top), up to the top, a round turret juts out from the main tower with nothing built under it and no pillars. Under its lowest floor hangs a pointed corbel as deep as the turret's radius, or as deep as headroom allows. The corbel and its pendant stay clear of the ground, which is left empty below. The turret can be reached on every floor it's on, has a spire, and has no unguarded drops, and nothing is dark. With the option off there is no hanging turret.
 
 **Chunk count**
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->

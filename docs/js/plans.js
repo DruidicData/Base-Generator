@@ -15,8 +15,9 @@ export function floorPlan(S, k) {
   return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
 }
 
-// the floor a wizard tower's hanging turret starts on: the middle floor (the second of two)
-export const hangFrom = S => Math.max(1, Math.floor((S.floors | 0) / 2));
+// the floor a wizard tower's hanging turret starts on: the second floor from the top or the top floor,
+// picked by the seed (never the ground floor, so with two floors it is always the top one)
+export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 1) & 1));
 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
@@ -29,7 +30,7 @@ export function floorLays(S, bump = []) {
   const withHalls = float ? padLay(generate({ ...S }), pad) : null;
   for (let k = 0; k < S.floors; k++) {
     const fp = k ? floorPlan(S, k) : null;
-    // wizard towers: from the middle floor up, a hanging turret juts out from the main tower
+    // wizard towers: from the second floor from the top (or the top floor) up, a hanging turret juts out from the main tower
     if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1 }), pad); l.floor = k; lays.push(l); continue; }
     if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };

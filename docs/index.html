@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="fld"><span>Room shape</span><select id="roomShape"><option value="rect">Rectangular</option><option value="round">Circular</option><option value="mixed">Mix of circular and rectangular</option><option value="hub">Circular core only</option></select></label>
       <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="spire">Wizard tower spire</option><option value="flat">Flat</option></select></label>
       <p class="hint" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them.</p>
-      <label class="chk" id="hangTurretsF" title="From the middle floor up, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars"><input type="checkbox" id="hangTurrets">Hanging turrets on upper floors</label>
+      <label class="chk" id="hangTurretsF" title="On the top floor, or the top two floors, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars"><input type="checkbox" id="hangTurrets">Hanging turrets on upper floors</label>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="grp" id="pavF">
         <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
@@ -357,7 +357,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=2e000447a3","./js/build.js":"./js/build.js?v=2600a6d827","./js/check.js":"./js/check.js?v=bdd0693f3e","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=364a46d0f4","./js/plans.js":"./js/plans.js?v=6d0e3071f0","./js/randomize.js":"./js/randomize.js?v=59807bc864","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=2e000447a3","./js/build.js":"./js/build.js?v=2600a6d827","./js/check.js":"./js/check.js?v=bdd0693f3e","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/layout.js":"./js/layout.js?v=364a46d0f4","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=59807bc864","./js/render.js":"./js/render.js?v=c9ffe0302c","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554"}}</script>
 <script type="module" src="js/app.js?v=2e000447a3"></script>
 <!-- /modules -->
 </body>
