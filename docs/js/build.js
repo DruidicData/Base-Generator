@@ -48,6 +48,10 @@ export function gridOffset(n, S) {
 
 // layIn: one plan for every floor, or an array with one plan per floor (ground first).
 // roomAccent: per-space accents, or (with an array of plans) an array of those, one per floor.
+// The 3×3 ring round a pillar's shaft that its plinth and capital fill.
+const CAP_RING = [];
+for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) CAP_RING.push({ dx, dz });
+
 export function build(layIn, cfg, palette, roomAccent) {
   const N = Math.max(1, Math.min(8, Array.isArray(layIn) ? layIn.length : (cfg.floors | 0 || 1)));   // floors, counting the ground floor
   const lays = Array.isArray(layIn) ? layIn : Array(N).fill(layIn);
@@ -794,18 +798,23 @@ export function build(layIn, cfg, palette, roomAccent) {
         let x = c % W, z = (c / W) | 0;
         // under a corner cut on the diagonal, the pillar is cut the same way, so it carries the cut down
         const held = pal[vox[idx(x, st.y, z)]];
-        const cut = held && held.shape === SHAPE.roof && VERTICAL.find(w => w.side === held.side && w.turn === held.turn);
+        let cut = held && held.shape === SHAPE.roof && VERTICAL.find(w => w.side === held.side && w.turn === held.turn);
         let low = column(x, z);
         if (low == null || !unsup[c]) return -1;
-        // a plain pillar whose base and capital would stick out from under the floor moves one block in, if they fit there
-        if (!fixed && !cut && !dressable(x, z, st.k, st.y - 1, low, null)) {
+        // a pillar whose base and capital would stick out from under the floor, or that stands under a
+        // cut corner (which can't have a base and capital at all), moves up to two blocks in if a whole one fits there
+        if (!fixed && (cut || !dressable(x, z, st.k, st.y - 1, low, null))) {
           for (const [dx, dz] of inward(P, x, z)) {
             const nx = x + dx, nz = z + dz;
-            if (!inb(nx, nz) || !unsup[at(nx, nz)] || isB(lo.T(nx, nz)) || spots.some(([px, pz]) => Math.max(Math.abs(px - nx), Math.abs(pz - nz)) < 3)) continue;
+            if (!inb(nx, nz) || !unsup[at(nx, nz)] || isB(lo.T(nx, nz)) || spots.some(([px, pz]) => Math.max(Math.abs(px - nx), Math.abs(pz - nz)) < Math.max(3, Math.ceil(gap / 2)))) continue;
+            const over = pal[vox[idx(nx, st.y, nz)]];
+            if (!over || over.shape != null) continue;           // under a whole block of the floor above
             const nl = column(nx, nz);
-            if (nl != null && dressable(nx, nz, st.k, st.y - 1, nl, null)) { x = nx; z = nz; low = nl; break; }
+            if (nl != null && dressable(nx, nz, st.k, st.y - 1, nl, null)) { x = nx; z = nz; low = nl; cut = null; break; }
           }
         }
+        // never under half the spacing from a pillar already standing (the fill pass covers what this one would have)
+        if (!fixed && spots.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) < Math.ceil(gap / 2))) return -1;
         const v = cut ? shaped('support', cut) : pv;
         for (let y = st.y - 1; y >= low; y--) setAbs(x, y, z, v);
         cols.push({ x, z, k: st.k, top: st.y - 1, low, cut });
@@ -859,18 +868,20 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const c of chosen) group(c);
       for (const list of cand) for (const c of list) if (!covered[c]) group(c);
     }
-    for (const c of cols) { dress(c); pillarSpots.push({ x: c.x, z: c.z, k: c.k }); }
+    for (const c of cols) { dress(c); pillarSpots.push({ x: c.x, z: c.z, k: c.k, cut: !!c.cut }); }
     return count;
   }
 
-  // The cells one block from (x, z), those facing away from the outside first, so a pillar that has to
-  // move goes in under the floor. The order is the same on both sides of a mirror line.
+  // The cells up to two blocks from (x, z) that are not towards the outside: nearest first, those facing
+  // away from the outside first, so a pillar that has to move goes in under the floor. The order is the
+  // same on both sides of a mirror line.
   function inward(P, x, z) {
     let ox = 0, oz = 0;
     for (const [, dx, dz] of D4) { const t = P.T(x + dx, z + dz); if (t === OUT || t === COURT) { ox += dx; oz += dz; } }
-    const ix = -Math.sign(ox), iz = -Math.sign(oz);
-    const all = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-    const score = ([dx, dz]) => -(dx * ix + dz * iz) * 4 + (dx && dz ? 1 : 0);
+    const ix = -Math.sign(ox), iz = -Math.sign(oz), all = [];
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if ((dx || dz) && dx * ix + dz * iz >= 0) all.push([dx, dz]);
+    // nearest first; at one distance, most inwards, then straight before diagonal
+    const score = ([dx, dz]) => Math.max(Math.abs(dx), Math.abs(dz)) * 100 - (dx * ix + dz * iz) * 4 + (Math.abs(dx) + Math.abs(dz));
     return all.sort((a, b) => score(a) - score(b));
   }
 
@@ -1009,18 +1020,6 @@ export function build(layIn, cfg, palette, roomAccent) {
     return out;
   }
 
-  // The 3×3 ring round a shaft that its plinth and capital fill. Under a cut corner only the inner half
-  // (d ≥ 0) is used, and the cells on the cut's own diagonal (d = 0) take the same cut.
-  function ringOf(cut) {
-    const u = cut ? [(cut.a === 'E') - (cut.a === 'W') + (cut.b === 'E') - (cut.b === 'W'), (cut.a === 'S') - (cut.a === 'N') + (cut.b === 'S') - (cut.b === 'N')] : null;
-    const ring = [];
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      if (!dx && !dz) continue;
-      const d = u ? dx * u[0] + dz * u[1] : 1;
-      if (d >= 0) ring.push({ dx, dz, edge: d === 0 });
-    }
-    return ring;
-  }
   function dirName(dx, dz) { return dx > 0 ? 'E' : dx < 0 ? 'W' : dz > 0 ? 'S' : 'N'; }
   function pillarSpan(top, low) { return { base: low, h: top - low + 1 }; }   // the plinth sits at the foot of the shaft
   // a ring cell the plinth or capital may take: inside the build, empty, under the floor the pillar
@@ -1030,37 +1029,35 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (let j = 0; j < k; j++) if (isB(plans[j].T(cx, cz))) return false;
     return !D4.some(([, dx, dz]) => plans[0].T(cx + dx, cz + dz) === DOOR || plans[k - 1].T(cx + dx, cz + dz) === DOOR);
   }
-  // all or nothing: the whole plinth and capital (and their slopes) fit wholly under the floor above
+  // all or nothing: the whole plinth and capital (and their slopes) fit wholly under the floor above.
+  // A pillar under a cut corner is never dressed: only half a plinth and capital would fit under the cut.
   function dressable(x, z, k, top, low, cut) {
     const { base, h } = pillarSpan(top, low);
-    if (h < 4) return false;
-    const slopes = AC && h >= 6 && !cut;
+    if (h < 4 || cut) return false;
+    const slopes = AC && h >= 6;
     // nothing hangs in the air: on the ground, or with a block under every plinth cell
-    // and the capital meets the ceiling: a full, solid block over each of its blocks (a cut edge may sit under the cut)
-    const meets = (cx, cz, edge) => { const o = pal[vox[idx(cx, top + 1, cz)]]; return !!o && (o.shape == null ? !(o.flags & 1) : !!(cut && edge && o.shape === cut.shape && o.side === cut.side && o.turn === cut.turn)); };
-    return ringOf(cut).every(({ dx, dz, edge }) => (base <= F || vox[idx(x + dx, base - 1, z + dz)]) && meets(x + dx, z + dz, edge) && ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
+    // and the capital meets the ceiling: a full, solid block over each of its blocks
+    const meets = (cx, cz) => { const o = pal[vox[idx(cx, top + 1, cz)]]; return !!o && o.shape == null && !(o.flags & 1); };
+    return CAP_RING.every(({ dx, dz }) => (base <= F || vox[idx(x + dx, base - 1, z + dz)]) && meets(x + dx, z + dz) && ringFree(x + dx, z + dz, base, k) && ringFree(x + dx, z + dz, top, k)
       && (!slopes || (ringFree(x + dx, z + dz, base + 1, k) && ringFree(x + dx, z + dz, top - 1, k))));
   }
 
   // A pillar as a column in three parts: a 3×3 plinth on the ground with a sloped skirt up to the shaft,
   // the shaft with a light band on tall pillars, and a 3×3 capital under the floor it carries, flared
   // out to with slopes. Where that does not fit wholly under the floor above, the pillar stays a plain
-  // 1×1 column.
+  // 1×1 column (cut to match, under a cut corner).
   function dress({ x, z, k, top, low, cut }) {
     if (!dressable(x, z, k, top, low, cut)) return;
     const { base, h } = pillarSpan(top, low);
-    const slopes = AC && h >= 6 && !cut;
-    const cap = role('supportCap'), ring = ringOf(cut);
-    // a cut edge block takes the cut only where the block over it is cut too; under a full block it is full
-    const cutOver = (cx, cz, y) => { const o = pal[vox[idx(cx, y + 1, cz)]]; return !!o && o.shape != null; };
-    for (const r of ring) setAbs(x + r.dx, base, z + r.dz, r.edge && cut ? shaped('supportCap', cut) : cap);
-    for (const r of ring) setAbs(x + r.dx, top, z + r.dz, r.edge && cut && cutOver(x + r.dx, z + r.dz, top) ? shaped('supportCap', cut) : cap);
-    if (slopes) for (const { dx, dz } of ring) {
+    const slopes = AC && h >= 6;
+    const cap = role('supportCap');
+    for (const r of CAP_RING) { setAbs(x + r.dx, base, z + r.dz, cap); setAbs(x + r.dx, top, z + r.dz, cap); }
+    if (slopes) for (const { dx, dz } of CAP_RING) {
       const toward = dx && dz ? [dirName(-dx, 0), dirName(0, -dz)] : [dirName(-dx, -dz)];
       setAbs(x + dx, base + 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutUp(...toward) : wedgeUp(toward[0])));
       setAbs(x + dx, top - 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutDown(...toward) : wedgeDown(toward[0])));
     }
-    if (h >= 7 && !cut && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
+    if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
   }
 
   // ------------------------------------------------ service basement

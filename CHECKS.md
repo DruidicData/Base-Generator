@@ -107,16 +107,16 @@ Run them with `npm test` (needs Node 20 or newer).
 <!-- test: pillars under cut outside corners carry the 45° cut down (seen in the overhang cases above) -->
 <!-- test: support pillars get a plinth, a capital and sloped flares, in the pillar cap block -->
 <!-- test: pillars stand at least half the spacing apart, and a base or capital is whole and wholly under the floor above, or absent -->
-<!-- test: pillars: evenly spaced along each overhanging edge, and mirrored wherever the floors mirror -->
+<!-- test: pillars: evenly spaced along each overhanging edge, mirrored wherever the floors mirror, no plinth half built -->
 <!-- test: capitals meet the ceiling: a full block over every capital block, and a cut piece only under a matching cut -->
 - No part reaches more than the set overhang past the ground floor.
 - No unsupported part is far from a pillar or the floor below.
 - Pillars reach the ground.
 - Pillars are full blocks, not round ArchitectureCraft pillars.
-- A pillar under a 45° cut corner is cut the same way all the way down.
+- A pillar that lands under a 45° cut corner first moves up to two blocks in, to where a whole base and capital fit. Only if none fits does it stay, cut the same way all the way down, as a plain column with no base or capital.
 - Pillars stand evenly along each overhanging outer wall, as near the set spacing as fits, with one at each sharp corner and one at each side of an opening in the wall. So pillars of the same floor can stand a little under the set spacing apart, but never under half of it (except a pillar and its own twin just across a mirror line). Wider spacing means fewer pillars.
-- On the example plan that was reported (a mirrored base under a floor of round rooms overhanging by 6), every pillar has a twin across both mirror lines, and the gaps along the long west side are all within a block of their average, which is within a block of the spacing.
-- A pillar's base and capital are either complete and fully under the floor above, or left off.
+- On the example plan that was reported (a mirrored base under a floor of round rooms overhanging by 6), every pillar has a twin across both mirror lines, no plinth is left half built (each pillar has all 8 plinth blocks or none), and the gaps along the long west side are all within a block of their average, which is within a block of the spacing.
+- A pillar's base and capital are either complete and fully under the floor above, or left off. This holds for cut corner pillars too: none is left with half a base.
 - No pillar or base block has air under it, and the base sits at the very bottom of the pillar.
 - Every capital block has a full ceiling block above it, or a matching slope (checked in 40 random setups).
 - Base and capital blocks only sit right next to a pillar, and they only use slopes when ArchitectureCraft is on.

@@ -898,7 +898,7 @@ test('support pillars get a plinth, a capital and sloped flares, in the pillar c
   }
 });
 
-test('pillars: evenly spaced along each overhanging edge, and mirrored wherever the floors mirror', () => {
+test('pillars: evenly spaced along each overhanging edge, mirrored wherever the floors mirror, no plinth half built', () => {
   // the reported plan: a mirrored spine base under a grid floor of round rooms that overhangs it by 6
   const S = { ...base, style: 'spine', width: 96, length: 64, rooms: 7, corridor: 6, door: 5, entrances: ['N', 'S', 'W'], seed: 20454,
     hall: 6, roomH: 9, hubH: 15, corrH: 9, doorH: 3, basement: true, basementH: 4, floors: 2, storeyH: 8, service: true, serviceH: 2,
@@ -908,6 +908,16 @@ test('pillars: evenly spaced along each overhanging edge, and mirrored wherever 
   const m = build(lays, S, palette, []);
   const { W, L } = m, sp = m.pillarSpots.filter(p => p.k === 1), has = (x, z) => sp.some(p => p.x === x && p.z === z);
   assert.ok(sp.length > 20);
+  // no plinth is left half built: each pillar has all 8 blocks of its plinth round its foot, or none
+  // (pillars under the round rooms' cut corners move in to where a whole one fits, or stay plain)
+  const isCap = p => !!p && p.id === palette.supportCap.id && p.meta === palette.supportCap.meta;
+  const blk = (x, y, z) => m.pal[m.vox[x + W * (z + L * y)]];
+  for (const p of sp) {
+    let y = m.storeys[1].y - 1;
+    while (y > 0 && blk(p.x, y - 1, p.z) && !isCap(blk(p.x - 1, y, p.z)) && !isCap(blk(p.x + 1, y, p.z))) y--;
+    const n = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].filter(([dx, dz]) => isCap(blk(p.x + dx, y, p.z + dz))).length;
+    assert.ok(n === 0 || n === 8, `pillar at ${p.x},${p.z} has ${n} of its 8 plinth blocks`);
+  }
   for (const p of sp) {
     assert.ok(has(W - 1 - p.x, p.z), `pillar at ${p.x},${p.z} has a twin across the east-west mirror line`);
     assert.ok(has(p.x, L - 1 - p.z), `pillar at ${p.x},${p.z} has a twin across the north-south mirror line`);
@@ -946,7 +956,6 @@ test('pillars stand at least half the spacing apart, and a base or capital is wh
         if (!twins) assert.ok(d >= Math.ceil(gap / 2), `${style}: pillars at ${a} and ${b} are ${d} apart, under half the spacing ${gap}`);
       }
       for (const [x, z] of shafts) {
-        if (at(x, top, z).shape != null) continue;   // cut corner pillars keep their half capital
         const ring = [];
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) ring.push([x + dx, z + dz]);
         // the foot of the shaft stands on the ground (y 0) or on a block, and so does its plinth
