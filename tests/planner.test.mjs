@@ -1171,3 +1171,28 @@ test('slope seams: a slope that stops short in the air, and two that meet at dif
   set(0, 1, 1, 1);
   assert.deepEqual(slopeSeams({ W, L, H, vox, pal }), [], 'ends against full blocks are hidden');
 });
+
+test('square room corners: the 45° column stops under a bevelled cap, never bare against the ceiling between corner pieces', () => {
+  for (const [style, floors, seed] of [['cross', 1, 7], ['cross', 2, 5], ['ring', 2, 4], ['spine', 2, 9]]) {
+    const S = { ...base, style, roomShape: 'rect', width: 80, length: 64, rooms: 9, floors, storeyH: 5, roomH: 8, hubH: 10, corrH: 6, floorPlans: [], seed };
+    const m = buildOf(S), { W, L, H, vox, pal } = m;
+    const P = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H ? null : pal[vox[x + W * (z + L * y)]];
+    const full = q => q && q.shape == null;
+    let caps = 0;
+    for (let y = 1; y < H - 1; y++) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const p = P(x, y, z);
+      if (p && p.shape === SHAPE.bevelInner) caps++;
+      if (!p || p.shape !== SHAPE.roof || p.side < 2 || !full(P(x, y + 1, z))) continue;
+      // a plain square corner: walls on two sides that both run on past the room-side cells
+      for (const [ax, az] of [[-1, 0], [1, 0]]) for (const [bx, bz] of [[0, -1], [0, 1]]) {
+        if (!full(P(x + ax, y, z + az)) || !full(P(x + bx, y, z + bz))) continue;
+        if (!full(P(x + ax - bx, y, z + az - bz)) || !full(P(x + bx - ax, y, z + bz - az))) continue;
+        // ...with slopes hanging beside it on the room side (a corner with no chamfers is fine bare)
+        const beside = [P(x - ax, y, z - az), P(x - bx, y, z - bz)];
+        if (!beside.some(q => q && q.shape != null)) continue;
+        assert.fail(`${style}, ${floors} floor(s): the 45° corner at ${x},${y},${z} runs bare up to the ceiling`);
+      }
+    }
+    assert.ok(caps > 0, `${style}: bevelled caps placed`);
+  }
+});

@@ -534,10 +534,15 @@ export function build(layIn, cfg, palette, roomAccent) {
       let near = !!v;
       for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1 && !near; dx++) if ((dx || dz) && get(x + dx, y, z + dz)) near = true;
       if (!near) continue;
-      items.push({ i: idx(x, y, z), x, y, z, orig: v });
+      // the top of a 45° room corner (a vertical wedge) is settled first, so it gets its bevelled cap
+      // before the chamfers beside it bend to fit a bare corner
+      const col = !!v && pal[v].shape === SHAPE.roof && pal[v].side >= 2;
+      items.push({ i: idx(x, y, z), x, y, z, orig: v, col });
     }
     const cost = (it, v) => {
-      let c = v === it.orig ? 0 : !it.orig ? 0.35 : !v ? 0.6 : 0.1;
+      // keeping what is there costs nothing; capping a corner column is cheap, while turning a straight
+      // chamfer into a corner piece, adding a piece or taking one away cost more
+      let c = v === it.orig ? 0 : !it.orig ? 0.35 : !v ? 0.6 : it.col ? 0.05 : 0.25;
       const was = vox[it.i];
       vox[it.i] = v;                                 // try it in place: flush ends look at the blocks around
       for (const d of F6) if (faceSeam(P, it.x, it.y, it.z, d)) c += 1;
@@ -546,7 +551,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     };
     // only cells with a seam, and then the neighbours of any cell that changes, are looked at again
     const byIdx = new Map(items.map(it => [it.i, it]));
-    let work = items.filter(it => cost(it, vox[it.i]) > 0);
+    const order = list => list.sort((a, b) => b.col - a.col);
+    let work = order(items.filter(it => cost(it, vox[it.i]) > 0));
     for (let pass = 0; pass < 6 && work.length; pass++) {
       const next = new Set();
       for (const it of work) {
@@ -565,7 +571,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (n && n !== it) next.add(n);
         }
       }
-      work = [...next];
+      work = order([...next]);
     }
   }
 
