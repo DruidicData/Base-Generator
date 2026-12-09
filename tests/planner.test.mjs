@@ -1094,3 +1094,19 @@ test('randomizer with Symmetric on: only styles that mirror, an odd light spacin
     found.forEach((ly, k) => assert.ok(isSymmetric(ly), `run ${run}: floor ${k + 1} symmetric`));
   }
 });
+
+import { chunkSpan } from '../docs/js/check.js';
+test('chunk count: footprint span and chunks holding blocks, at any placement', () => {
+  // a 40×20 model with blocks only in its first and last columns
+  const W = 40, L = 20, H = 2, vox = new Uint16Array(W * L * H);
+  for (let z = 0; z < L; z++) { vox[0 + W * z] = 1; vox[W - 1 + W * z] = 1; }
+  const m = { W, L, H, vox };
+  assert.deepEqual(chunkSpan(m, 0, 0), { x: 3, z: 2, total: 4 });     // X 0..39, Z 0..19; middle column empty
+  assert.deepEqual(chunkSpan(m, 8, 0), { x: 3, z: 2, total: 4 });     // X 8..47
+  assert.deepEqual(chunkSpan(m, 9, 13), { x: 4, z: 3, total: 6 });    // X 9..48 and Z 13..32 each cross into one more chunk
+  assert.deepEqual(chunkSpan(m, -16, -20), { x: 3, z: 2, total: 4 }); // X -16..23, Z -20..-1
+  // a real default-sized base fills every chunk it spans
+  const cfg = { ...cases[0], style: 'cross', width: 64, length: 64, rooms: 9, seed: 7 };
+  const mod = build(generate(cfg), cfg, palette, []);
+  assert.deepEqual(chunkSpan(mod, 0, 0), { x: 4, z: 4, total: 16 });
+});

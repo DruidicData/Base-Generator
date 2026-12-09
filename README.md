@@ -121,6 +121,10 @@ The padlock in a section header locks or unlocks the whole section; it shows an 
 - Each room can have its own accent colour and name.
 - Any block can be made **glowing**. In game, cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. It then gives light 15 and keeps its look.
 
+**Stats**
+- Under the view: footprint (with its width and length in chunks), height, rooms, blocks, darkest floor light and dark spots.
+- A chunk count shows how many 16 × 16 Minecraft chunks hold part of the build at its placement coordinates, which matters for chunk loaders. Moving the placement across a chunk border can change it.
+
 **Lighting**
 - Light is simulated block by block, just as Minecraft spreads it.
 - The layer view marks any floor block at light 7 or less, where mobs can spawn.

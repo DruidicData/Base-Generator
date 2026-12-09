@@ -115,9 +115,11 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .busy{position:absolute;inset:0;display:none;place-items:center;color:#bfeff4;background:rgba(15,29,31,.55);font-weight:600}
 .busy.on{display:grid}
 .res{padding:16px;display:grid;gap:18px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
-.figs div{background:var(--bg);padding:10px 12px}
+.figs{display:flex;flex-wrap:wrap;gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.figs div{background:var(--bg);padding:10px 12px;flex:1 1 7.5em}
 .fig-n{font-size:24px;font-weight:700}
+.fig-sub{font-size:17px;font-weight:600;opacity:.65;white-space:nowrap}
+.figs .fig-wide{flex:1.4 0 auto}
 .figs small{display:block;color:var(--mute);font-size:13px}
 .warn{border-left:3px solid var(--warn);padding:6px 12px;background:var(--panel)}
 .warn:empty{display:none}
@@ -337,8 +339,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=7d5a7196d7","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=230cc239a5","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
-<script type="module" src="js/app.js?v=7d5a7196d7"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=85d6bb4691","./js/app.js":"./js/app.js?v=e6c056e152","./js/build.js":"./js/build.js?v=571d7daf5c","./js/check.js":"./js/check.js?v=31a31240cf","./js/layout.js":"./js/layout.js?v=e5f5ba3135","./js/plans.js":"./js/plans.js?v=d6fbf68906","./js/randomize.js":"./js/randomize.js?v=a688168615","./js/render.js":"./js/render.js?v=fc1781f108","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=f2a80df8f6"}}</script>
+<script type="module" src="js/app.js?v=e6c056e152"></script>
 <!-- /modules -->
 </body>
 </html>

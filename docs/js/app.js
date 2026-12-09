@@ -1,6 +1,6 @@
 import { STYLES } from './layout.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
-import { problems } from './check.js';
+import { problems, chunkSpan } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso, loadAtlas, useTextures } from './render.js';
@@ -801,8 +801,10 @@ function renderResults() {
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
   const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
-  const fig = (n, l) => `<div><span class="fig-n">${n}</span><small>${l}</small></div>`;
-  $('figs').innerHTML = fig(`${m.W} × ${m.L}`, 'footprint') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
+  const fig = (n, l, tip, cls) => `<div${cls ? ` class="${cls}"` : ''}${tip ? ` title="${tip}"` : ''}><span class="fig-n">${n}</span><small>${l}</small></div>`;
+  const ch = chunkSpan(m, S.origin[0], S.origin[2]);
+  $('figs').innerHTML = fig(`${m.W} × ${m.L} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
+    fig(ch.total, ch.total === 1 ? 'chunk' : 'chunks', ch.total < ch.x * ch.z ? `${ch.x * ch.z - ch.total} of the ${ch.x * ch.z} chunks it spans hold none of its blocks` : 'Minecraft chunks (16 × 16) the build sits in, at its placement') +
     fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
   const w = [];
   LAYS.forEach((l, k) => {

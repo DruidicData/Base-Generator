@@ -28,3 +28,19 @@ export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   if (bottom < 1 || top > 255) out.push(`the build runs from Y ${bottom} to Y ${top}, outside the world's height`);
   return out;
 }
+
+// Minecraft chunks (16×16 columns) the build covers, placed with its corner at world X ox, Z oz.
+// x and z count the chunks its footprint spans along each axis; total counts the chunks holding at
+// least one of its blocks (a cross or ring can leave a corner chunk empty).
+export function chunkSpan(model, ox, oz) {
+  const { W, L, H, vox } = model;
+  const c0x = Math.floor(ox / 16), c0z = Math.floor(oz / 16);
+  const x = Math.floor((ox + W - 1) / 16) - c0x + 1, z = Math.floor((oz + L - 1) / 16) - c0z + 1;
+  const used = new Uint8Array(x * z);
+  for (let lz = 0; lz < L; lz++) for (let lx = 0; lx < W; lx++) {
+    const c = (Math.floor((ox + lx) / 16) - c0x) + (Math.floor((oz + lz) / 16) - c0z) * x;
+    if (used[c]) continue;
+    for (let y = 0; y < H; y++) if (vox[lx + W * (lz + L * y)]) { used[c] = 1; break; }
+  }
+  return { x, z, total: used.reduce((a, b) => a + b, 0) };
+}

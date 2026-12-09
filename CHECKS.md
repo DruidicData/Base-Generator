@@ -160,6 +160,11 @@ Run them with `npm test` (needs Node 20 or newer).
 - Pavilions and the district layouts ignore the switch, and their plans are unchanged.
 - With Symmetric on, Randomize picks only styles that can be mirrored, and an odd light spacing so the light grid is centred. It finds a usable symmetric base within its 15 tries.
 
+**Chunk count**
+<!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->
+- The chunks shown next to the footprint are the ones its width and length span at the chosen placement. A build that crosses a chunk border counts the extra chunk, and negative coordinates count correctly.
+- The chunk total counts only chunks that hold at least one block of the build.
+
 **Randomizer**
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
 <!-- test: randomizer keeps locked settings, and fits the other picks around them -->
