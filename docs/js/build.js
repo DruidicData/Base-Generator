@@ -41,6 +41,12 @@ export const ROLES = [
 const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
   road: 'base', roadLine: 'wall', sidewalk: 'floor', yard: 'subFloor', green: 'aisle', path: 'floor', plaza: 'floor', lampPost: 'frame', streetLight: 'light' };
 
+// the earth round a basement (the app passes the catalogue's own entries as palette.fillDirt and fillGrass)
+const SOIL = {
+  dirt: { id: 'minecraft:dirt', meta: 0, label: 'Dirt', color: '8e6945', flags: 0, light: 0, tile: -1 },
+  grass: { id: 'minecraft:grass', meta: 0, label: 'Grass', color: '6c9a3f', flags: 0, light: 0, tile: -1 },
+};
+
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
   return Math.floor(((n - 1) % S) / 2);
@@ -237,13 +243,14 @@ export function build(layIn, cfg, palette, roomAccent) {
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  const earth = cfg.groundFill && F > 0 ? fillEarth() : 0;
 
   // trim empty top layers
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports, pillarSpots,
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports, pillarSpots, earth,
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
@@ -1058,6 +1065,21 @@ export function build(layIn, cfg, palette, roomAccent) {
       setAbs(x + dx, top - 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutDown(...toward) : wedgeDown(toward[0])));
     }
     if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
+  }
+
+  // ------------------------------------------------ earth round the basement
+  // Below the ground the plot is open air, so a pasted schematic would leave a pit round a basement.
+  // With the option on, every column outside the building's footprint (and its basement's) gets dirt
+  // below the ground and grass at it, to meet the terrain round it. Only air is replaced: paving, pillar
+  // bases and everything inside the building and its basement stay as they are. Returns the blocks added.
+  function fillEarth() {
+    const dirt = ref(palette.fillDirt || SOIL.dirt), grass = ref(palette.fillGrass || SOIL.grass);
+    let n = 0;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (isB(plans[0].T(x, z)) || (sub && sub[at(x, z)])) continue;
+      for (let y = 0; y <= F; y++) if (!vox[idx(x, y, z)]) { vox[idx(x, y, z)] = y === F ? grass : dirt; n++; }
+    }
+    return n;
   }
 
   // ------------------------------------------------ service basement

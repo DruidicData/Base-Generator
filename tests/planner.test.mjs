@@ -898,6 +898,28 @@ test('support pillars get a plinth, a capital and sloped flares, in the pillar c
   }
 });
 
+test('earth round the basement: dirt below the ground and grass at it outside the building, no air left there, and nothing else changed', () => {
+  for (const style of ['spine', 'cross', 'town']) {
+    const cfg = { ...base, style, width: 72, length: 56, rooms: 6, basement: true, basementH: 4 };
+    const lay = generate(cfg);
+    const off = build(lay, { ...cfg, groundFill: false }, palette, []), on = build(lay, { ...cfg, groundFill: true }, palette, []);
+    const { W, L } = off, F = off.floorY, inside = i => [FLOOR, WALL, DOOR].includes(lay.type[i % (W * L)]);
+    assert.equal(on.H, off.H);
+    let added = 0;
+    for (let i = 0; i < off.vox.length; i++) {
+      const a = off.pal[off.vox[i]], b = on.pal[on.vox[i]], y = (i / (W * L)) | 0;
+      if (a) { assert.ok(b && a.id === b.id && a.meta === b.meta && a.shape === b.shape, `${style}: block ${i} changed`); continue; }
+      if (inside(i) || y > F) { assert.ok(!b, `${style}: air at ${i % W},${y},${((i / W) | 0) % L} inside the building or above the ground was filled`); continue; }
+      assert.ok(b, `${style}: air left at ${i % W},${y},${((i / W) | 0) % L} round the basement`);
+      assert.equal(b.id, y === F ? 'minecraft:grass' : 'minecraft:dirt', `${style}: ${y === F ? 'grass at' : 'dirt below'} the ground`);
+      added++;
+    }
+    assert.ok(added > 0 && added === on.earth, `${style}: the model counts the earth it added`);
+    // without a basement there is nothing below the ground, and the option adds nothing
+    assert.equal(build(lay, { ...cfg, basement: false, groundFill: true }, palette, []).earth, 0);
+  }
+});
+
 test('pillars: evenly spaced along each overhanging edge, mirrored wherever the floors mirror, no plinth half built', () => {
   // the reported plan: a mirrored spine base under a grid floor of round rooms that overhangs it by 6
   const S = { ...base, style: 'spine', width: 96, length: 64, rooms: 7, corridor: 6, door: 5, entrances: ['N', 'S', 'W'], seed: 20454,
