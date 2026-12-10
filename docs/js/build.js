@@ -1069,13 +1069,20 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // ------------------------------------------------ earth round the basement
   // Below the ground the plot is open air, so a pasted schematic would leave a pit round a basement.
-  // With the option on, every column outside the building's footprint (and its basement's) gets dirt
-  // below the ground and grass at it, to meet the terrain round it. Only air is replaced: paving, pillar
+  // With the option on, every column outside the building's footprint (and its basement's), within the
+  // building's own extent (no further out than its outermost block on any side), gets dirt below the
+  // ground and grass at it, to meet the terrain round it. Only air is replaced: paving, pillar
   // bases and everything inside the building and its basement stay as they are. Returns the blocks added.
   function fillEarth() {
     const dirt = ref(palette.fillDirt || SOIL.dirt), grass = ref(palette.fillGrass || SOIL.grass);
+    // only within the building's own extent: from its outermost block on each side, at any height
+    let x0 = W, x1 = -1, z0 = L, z1 = -1;
+    for (let i = 0; i < vox.length; i++) if (vox[i]) {
+      const x = i % W, z = ((i / W) | 0) % L;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
     let n = 0;
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       if (isB(plans[0].T(x, z)) || (sub && sub[at(x, z)])) continue;
       for (let y = 0; y <= F; y++) if (!vox[idx(x, y, z)]) { vox[idx(x, y, z)] = y === F ? grass : dirt; n++; }
     }
