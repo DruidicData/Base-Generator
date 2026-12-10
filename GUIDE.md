@@ -1,0 +1,292 @@
+# GTNH Base Planner: full guide
+
+Everything the planner can do, section by section. For a quick overview, see the [README](README.md).
+
+**Contents**
+- [The page](#the-page)
+- [Randomize, Mirror and Locks](#randomize-mirror-and-locks)
+- [1 Layout](#1-layout)
+- [2 Floors](#2-floors)
+- [Overhangs and pillars](#overhangs-and-pillars)
+- [Service basement](#service-basement)
+- [Service floors](#service-floors)
+- [3 Heights and floor designs](#3-heights-and-floor-designs)
+- [4 Blocks and themes](#4-blocks-and-themes)
+- [5 Angles (ArchitectureCraft)](#5-angles-architecturecraft)
+- [7 Lighting](#7-lighting)
+- [Views](#views)
+- [9 Placement and export](#9-placement-and-export)
+
+---
+
+## The page
+
+- **Settings panel:** the sections run in the order you'd decide things:
+  1. Layout
+  2. Floors (including the service basement and service floors)
+  3. Ceiling heights
+  4. Blocks
+  5. Angles
+  6. Details
+  7. Lighting
+  8. Rooms
+  9. Placement and export
+- Each section header shows a short summary, so you can read the settings with the section closed.
+- Options that don't apply are hidden. For example, the hallway settings only appear for Pavilions.
+- **Light and dark mode:** the Auto / Light / Dark switch at the top. Auto follows your device. It's kept in this browser only, not in plans or share links.
+
+---
+
+## Randomize, Mirror and Locks
+
+### Randomize
+Picks random values for every setting, within ranges that suit each other. For example, the room count suits the footprint, and doorways are never wider than corridors.
+
+Each random base is built and checked first. It's thrown away if:
+- a room can't be reached;
+- a room is too small to use, or a floor has no rooms;
+- a floor is reached only by ladder;
+- the build has any other warning;
+- a floor spot is dark enough for mobs;
+- it doesn't fit between Y 1 and Y 255 at your placement.
+
+It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
+
+### Mirror
+Two switches below Randomize. Only one can be on at a time.
+
+| Switch | Effect |
+|---|---|
+| **Mirror both axes** | Left matches right *and* front matches back. |
+| **Mirror one axis** | One way only: left to right on a wide plot, front to back on a long one. On a square plot the seed decides. |
+
+- Doorways and entrances mirror too. Doorways sit exactly mid-wall, so the room count may come out slightly different from what you set.
+- Works with Cross, Ring, Spine, Grid, Wizard towers, and the Warehouse, Industrial, City and Town districts. Pavilions, Village and Suburb ignore it.
+- In districts, roads, yards and lawns mirror too. A building that the mirror line would cut short becomes lawn.
+- Wizard towers always mirror left to right with one axis, so their side turrets come in pairs.
+- **Stairs are not mirrored.** They go wherever they fit.
+
+### Locks
+Every setting Randomize changes has a padlock. A locked setting keeps its value, and the random picks around it are made to fit it.
+
+- Some locks cover more than one setting:
+  - the floor count locks the per-floor plans;
+  - the block preset locks every block;
+  - the per-room colour switch locks room names and colours.
+- The padlock on a section header locks the whole section. It shows an outline when only part is locked.
+- Locks are saved with the plan. Undo doesn't change them.
+
+---
+
+## 1 Layout
+
+### Single-building styles
+| Style | What you get |
+|---|---|
+| **Cross** | A central hub with four arms and corner rooms. |
+| **Ring** | A core inside a ring corridor, rooms around the outside. |
+| **Spine** | Rooms off a main corridor. |
+| **Grid** | A block of rooms on crossing corridors. |
+| **Wizard towers** | A round main tower, with slimmer turrets beside it (one per four rooms). See below. |
+| **Pavilions** | Separate room blocks joined by hallways. See below. |
+
+**Wizard towers**
+- Every room is circular, every floor repeats the ground floor, and spiral stairs join the floors.
+- Picking it switches dome roofs to wizard tower spires.
+- **Hanging turrets on upper floors** (on by default): a smaller turret juts out from the top floor (or top two). It has no pillars underneath. A pointed corbel ending in a glowing pendant hangs below it instead.
+
+**Pavilions**
+- The hallways branch out from the core without loops, so the ground between blocks always opens to the outside.
+- Hallways are glass skybridges by default (a switch makes them ordinary hallways).
+- **Floating bridges** (2+ floors): no hallways on the ground floor. Each pavilion has its own door and stairs, and the bridges join them higher up.
+
+### Districts
+Several buildings with streets and open ground between them. Each building has its own front door. Here the room count means "roughly how many buildings", and the corridor width sets the road width.
+
+| District | What you get |
+|---|---|
+| **Warehouse** | Long warehouses on service yards, each with an office and a loading door. |
+| **Industrial** | A wide main road with spur roads to factory halls, workshops and storage yards. |
+| **City** | A street grid: towers, apartments, shops, parking lots, parks and plazas. |
+| **Village** | A village green with a well and a hall, and cottages along winding paths. |
+| **Town** | A market hall on a paved square, with shops round it. |
+| **Suburb** | A main road with cul-de-sacs, houses with lawns and driveways, and a community centre. |
+
+- The outdoor ground is paved in its own blocks: road, sidewalk, yard, grass, path and plaza.
+- **Light poles** stand on the curbs, evenly spaced about six apart, and flank doors. The Village has no roads, so it has no poles. Turn off "Light poles in districts" to hide all outdoor light in the ground instead.
+- With 2+ floors each building rises on its own, with its own stairs. Narrow ones get a 3×3 spiral stair.
+
+### Other layout settings
+- Footprint (width × length), room count, corridor width, doorway width, which sides get entrances.
+- A core room or an open courtyard at the centre.
+- **Seed:** the same seed always gives the same plan. Shuffle it for a new variation.
+- Leftover gaps become courtyards, glass-roofed or open.
+
+### Room shape
+- Rectangular, circular, a mix, or a circular core only.
+- A long room becomes a stadium shape (straight sides, round ends).
+- Only rooms at least 7 wide are made round.
+- Each upper floor can have its own room shape. A round floor works best over a rectangular one.
+
+### Roofs of round rooms
+| Roof | Description |
+|---|---|
+| Flat | A plain ceiling. |
+| **Dome** | A hemisphere with a glass oculus, at most 20 tall. Only on round rooms with nothing above. |
+| **Wizard tower spire** | A tall curved cone with a brim and a glowing finial. Built from the **Tower roofs** block, or each room's accent colour if that's unset. |
+
+---
+
+## 2 Floors
+
+- 1 to 8 floors. Each upper floor can have its own plan (style, room count, variation) or repeat the floor below.
+- Outside doors are on the ground floor only.
+- An upper floor smaller than the one below leaves a **roof terrace** with a parapet.
+- Upper-floor rooms stay usable: slivers are dropped, and rooms smaller than 4 × 4 or 20 blocks join a neighbour.
+- Floors below the top share one clear height. The top floor uses the room, core and corridor heights.
+
+**Stairs between floors**
+- At least one two-wide staircase joins each pair of floors.
+- If none fits, the planner tries other variations, then a 3×3 spiral, then a ladder (and tells you).
+- Each flight has its own stairwell. Its open side is railed, the opening above is railed, and the space under it is filled in.
+
+**Atrium (optional):** an open octagonal well over the core, rising through the floors you choose. Each floor gets a railed gallery round it, and a skylight covers the top.
+
+---
+
+## Overhangs and pillars
+
+Upper floors may reach up to 6 blocks past the ground floor's outline. Pillars carry the overhang to the ground.
+
+**Where pillars go**
+- At each sharp outer corner of the overhang (a 45° cut corner counts as one).
+- Along each outer wall, evenly spaced as near the **pillar spacing** (4–16, default 8) as fits.
+- Under wider spans, so no part of the overhang is far from a pillar.
+- Pillars mirror wherever the floors mirror, and are never closer than half the spacing.
+
+**How they look**
+- Each pillar gets a wider **plinth** and **capital**, in the pillar cap block, but only if they fit whole under the floor above.
+- If they don't fit, the pillar moves up to 2 blocks inwards. Failing that, it stays a plain column. **No plinth is ever half built.**
+- With ArchitectureCraft shapes on, pillars 6+ tall get sloped plinths and capitals, and pillars 7+ tall get a glowing band.
+- Each theme picks matching shaft and cap blocks.
+
+---
+
+## Service basement
+
+An open level under the whole building for cables, pipes and ducts.
+
+- Clear height 2–16 blocks. The main floor is its ceiling.
+- Solid outer walls with lights, and pillars only under wall junctions, so long runs stay clear.
+- Walkways run under the corridors. A two-wide staircase leads down from the ground floor.
+- It has its own floor, wall and pillar blocks.
+- **Fill around the basement with earth** (off by default): fills the plot outside the building with dirt below ground level and grass at it, so the paste meets your terrain without a pit. Only air outside the building is filled.
+
+---
+
+## Service floors
+
+A crawl space between each pair of floors (2+ floors), for cables and pipes.
+
+- Clear height 2–6 blocks.
+- From outside it looks like the building's own walls, so the building reads as one from ground to roof.
+- Lights in its floor light both the crawl space and the room below.
+- A ladder runs up into it, and the stairs pass straight through.
+- The Layers view calls these "service floor between floors 1 and 2", and so on.
+
+---
+
+## 3 Heights and floor designs
+
+- Ceiling heights for rooms, the hub and corridors, plus doorway height.
+- **23 floor designs**, after common Minecraft floor patterns: checkerboards, borders, stripes, chevrons, a compass star, a rosette, basket weave and more. "Mixed" gives each room its own, and each room can pick its own in the Rooms list.
+- Each design is centred on its room.
+- Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
+- **Details:** windows, pillars, accent bands, roof parapet and courtyard roof lights.
+
+---
+
+## 4 Blocks and themes
+
+- About **6,300 blocks** from the pack (vanilla, Et Futurum, Chisel, Ztones, GregTech, Extra Utilities, AE2 and more). Search, filter by group, or type any `id:meta`.
+- Every part of the build has its own block: walls, floor, ceiling, lights, glass, stairs, railings, slopes, pillars and more.
+- Stairs are turned the right way automatically.
+- Each room can have its own name and accent colour.
+- **Glowing blocks:** any block can be made glowing (light 15, same look). In game: cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush.
+
+### Themes
+| Theme | Look |
+|---|---|
+| White lab | White concrete, teal neon |
+| Neo lab | Dark concrete, green neon |
+| Dark industrial | Steel casings, orange neon |
+| Timber hall | Spruce and dark oak, lantern light |
+| Stone keep | Cobblestone and stone brick |
+| Nether fortress | Nether brick, blackstone, glowstone |
+| End city | Purpur, end stone, violet light |
+| Arcane sanctum | Arcane stone, greatwood, amethyst |
+| Alchemist's tower | Cobble bricks, dark oak, copper |
+| Brass observatory | Stone brick, spruce, brass |
+| Tidecaller | Cobble tiles, prismarine, sea-green lamps |
+| Industrial | Sheet metal, steel casings, hazard stripes |
+| Research lab | Enamelled lab panels, quartz lamps |
+| Space station | Tyrian panels, dark glass, blue light |
+| Steam era | Brick, bronze, brass, wooden floors |
+| Cityscape | Brutalist cement, asphalt, yellow light |
+| Warehouse | Sheet metal, concrete floors |
+| Utopia | Porcelain, quartz, green light |
+| Deep bunker | Deepslate, blackstone, soul lanterns |
+
+With **Each room gets its own accent colour** on, each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
+
+---
+
+## 5 Angles (ArchitectureCraft)
+
+Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be switched off, or you can turn shapes off altogether.
+
+| Option | Effect |
+|---|---|
+| **Chamfered ceilings** | A slope along the top of every wall. |
+| **Neon trim** | A glowing strip just under the chamfers, inside and out. |
+| **Angled room corners** | A full-height slope across each corner, so rooms read as octagons. |
+| **Cut outside edges** | Outside walls and corners cut at 45° from ground to roof. |
+
+- **Continuous slopes:** chamfers run on round curves and steps without breaks. A break that is left over shows as a warning, and **Slope seams** in the Layers view marks it.
+- Randomize skips bases with breaks unless **Allow slope seams** is on.
+- Light passes through slopes, as it does in game.
+
+---
+
+## 7 Lighting
+
+- Light is simulated block by block, the way Minecraft spreads it.
+- The Layers view marks any floor block at light 7 or less, where mobs can spawn.
+- **Add floor lights at any dark spots** (auto-lighting) lights the darkest spot again and again until none are left. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor.
+- **Glowpainted lights in domes** (on by default) keep domes and spires lit inside.
+- A chart shows how well lit the air is at each height.
+
+---
+
+## Views
+
+| View | What it shows |
+|---|---|
+| **Layers** | One layer at a time, from above. Hover to see world coordinates. **Chunk borders** draws the 16 × 16 chunk grid with labels. |
+| **3D** | An isometric view you can turn and cut away by height. |
+| **Free view** | The build in WebGL from any angle. Drag to turn, right-drag or Shift-drag to move, scroll to zoom, double-click to reset. Needs WebGL 2. |
+| **Materials** | Block counts and stack counts. |
+
+**Stats** under the view: footprint (and its size in chunks), height, rooms, blocks, darkest floor light and dark spots. The chunk count is how many chunks the build touches at its placement, which matters for chunk loaders.
+
+---
+
+## 9 Placement and export
+
+- **Placement:** the world coordinates of the main floor's north-west corner. With a basement, the planner also tells you the schematic's bottom Y.
+- **Facing:** as planned, or turned 90° clockwise, 180° or 90° anticlockwise. The export comes out already turned, slopes, stairs and ladders included. The views stay north-up, but coordinates and chunk borders follow the facing.
+- **Downloads:** `.schematic`, `/setblock` commands, a materials CSV, and project files you can reopen.
+- **Copy share link** (top of the page): one link holds the whole plan.
+- Your current plan is saved in the browser between visits.
+
+For how to load the schematic in game, see [Putting it in your world](README.md#putting-it-in-your-world).
