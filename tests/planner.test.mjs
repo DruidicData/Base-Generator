@@ -898,33 +898,26 @@ test('support pillars get a plinth, a capital and sloped flares, in the pillar c
   }
 });
 
-test('earth round the basement: dirt below the ground and grass at it outside the building but within its extent, no air left there, and nothing else changed', () => {
-  let total = 0;
+test('earth round the basement: dirt below the ground and grass at it outside the building, no air left there, and nothing else changed', () => {
   for (const style of ['spine', 'cross', 'town']) {
     const cfg = { ...base, style, width: 72, length: 56, rooms: 6, basement: true, basementH: 4 };
     const lay = generate(cfg);
     const off = build(lay, { ...cfg, groundFill: false }, palette, []), on = build(lay, { ...cfg, groundFill: true }, palette, []);
     const { W, L } = off, F = off.floorY, inside = i => [FLOOR, WALL, DOOR].includes(lay.type[i % (W * L)]);
-    // the building's extent: its outermost blocks on each side, at any height
-    let x0 = W, x1 = -1, z0 = L, z1 = -1;
-    for (let i = 0; i < off.vox.length; i++) if (off.vox[i]) { const x = i % W, z = ((i / W) | 0) % L; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    const beyond = i => { const x = i % W, z = ((i / W) | 0) % L; return x < x0 || x > x1 || z < z0 || z > z1; };
     assert.equal(on.H, off.H);
     let added = 0;
     for (let i = 0; i < off.vox.length; i++) {
       const a = off.pal[off.vox[i]], b = on.pal[on.vox[i]], y = (i / (W * L)) | 0;
       if (a) { assert.ok(b && a.id === b.id && a.meta === b.meta && a.shape === b.shape, `${style}: block ${i} changed`); continue; }
-      if (inside(i) || y > F || beyond(i)) { assert.ok(!b, `${style}: air at ${i % W},${y},${((i / W) | 0) % L} inside the building, above the ground or past its outermost blocks was filled`); continue; }
+      if (inside(i) || y > F) { assert.ok(!b, `${style}: air at ${i % W},${y},${((i / W) | 0) % L} inside the building or above the ground was filled`); continue; }
       assert.ok(b, `${style}: air left at ${i % W},${y},${((i / W) | 0) % L} round the basement`);
       assert.equal(b.id, y === F ? 'minecraft:grass' : 'minecraft:dirt', `${style}: ${y === F ? 'grass at' : 'dirt below'} the ground`);
       added++;
     }
-    assert.equal(added, on.earth, `${style}: the model counts the earth it added`);
-    total += added;
+    assert.ok(added > 0 && added === on.earth, `${style}: the model counts the earth it added`);
     // without a basement there is nothing below the ground, and the option adds nothing
     assert.equal(build(lay, { ...cfg, basement: false, groundFill: true }, palette, []).earth, 0);
   }
-  assert.ok(total > 0, 'some plan has room for earth round its basement');
 });
 
 test('pillars: evenly spaced along each overhanging edge, mirrored wherever the floors mirror, no plinth half built', () => {

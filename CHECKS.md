@@ -122,10 +122,10 @@ Run them with `npm test` (needs Node 20 or newer).
 - Base and capital blocks only sit right next to a pillar, and they only use slopes when ArchitectureCraft is on.
 
 **Earth round the basement**
-<!-- test: earth round the basement: dirt below the ground and grass at it outside the building but within its extent, no air left there, and nothing else changed -->
-- With "Fill around the basement with earth" on, every block of air outside the building's footprint, but no further out than the building's outermost block on any side, is filled: dirt below the ground floor and grass level with it. Nothing past those outermost blocks is filled. This is checked on three layouts.
+<!-- test: earth round the basement: dirt below the ground and grass at it outside the building, no air left there, and nothing else changed -->
+- With "Fill around the basement with earth" on, every block of air outside the building's footprint is filled: dirt below the ground floor and grass level with it. This is checked on three layouts.
 - No air inside the building or its basement is filled, nothing above the ground is, and no block that was already there changes.
-- The model's count of earth blocks matches what was added. A building that fills its whole extent needs none. Without a basement the option adds nothing.
+- The model's count of earth blocks matches what was added. Without a basement the option adds nothing.
 
 **Slopes and ArchitectureCraft shapes**
 <!-- test: slopes: chamfers lean into the wall, corners and roof edges are ArchitectureCraft shapes -->
