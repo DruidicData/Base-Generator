@@ -1530,15 +1530,25 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
     return best ? glowIdx(best.q) : 0;
   };
   const WL = W * L;
+  // The dark spots, in scan order (level, then z, then x). Adding a light only ever raises light, and only
+  // changes floor blocks that were already candidates, so no spot can turn dark or become a candidate later:
+  // each pass need only look through this list, which shrinks as spots are lit. The darkest spot, the first
+  // in scan order on a tie, is the same one a full scan of every level would find.
+  const bad = f => !vox[f] || fixed[vox[f]] || vox[f + WL] || light[f + WL] >= 8;
+  let dark = [];
+  for (const { y, ok } of levels) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const f = x + W * (z + L * y);
+    if (ok(x + z * W) && !bad(f)) dark.push(f);
+  }
   let added = 0;
   for (let pass = 0; pass < maxAdd; pass++) {
-    let worst = -1, wl = 8;
-    for (const { y, ok } of levels) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      if (!ok(x + z * W)) continue;
-      const f = x + W * (z + L * y), a = f + WL;
-      if (!vox[f] || fixed[vox[f]] || vox[a] || light[a] >= 8) continue;
-      if (light[a] < wl) { wl = light[a]; worst = f; }
+    let worst = -1, wl = 8, n = 0;
+    for (const f of dark) {
+      if (bad(f)) continue;
+      dark[n++] = f;
+      if (light[f + WL] < wl) { wl = light[f + WL]; worst = f; }
     }
+    dark.length = n;
     if (worst < 0) break;
     // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
     // shapes can't be, so they get the light block. Outdoors (a wide grass path) the nearest paving

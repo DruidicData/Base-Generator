@@ -499,9 +499,15 @@ function randomize() {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
       if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
       try {
-        const r = compute();
-        last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror });
-        if (before.allowSeams) last = last.filter(w => !seamOnly(w));
+        // every check but the dark spots first, then the lighting only for a candidate that passes them,
+        // so a candidate that fails anyway costs no lighting
+        const r = compute(false);
+        const check = () => {
+          last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror });
+          if (before.allowSeams) last = last.filter(w => !seamOnly(w));
+        };
+        check();
+        if (!last.length) { lightUp(r); check(); }
         if (!last.length) found = r;
       } catch (e) { last = [String(e.message || e)]; }
     }
@@ -818,7 +824,8 @@ function bindPicker() {
 
 // ---------------------------------------------------------------- run
 // build the base for the current settings, without drawing anything: {plan, model, stats}
-function compute() {
+// light = false leaves the lighting out, for Randomize to check everything else first (see lightUp)
+function compute(light = true) {
   const pal = {};
   for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
   pal.fillDirt = info({ id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = info({ id: 'minecraft:grass', meta: 0 });
@@ -841,9 +848,16 @@ function compute() {
   const model = best.model, lay = best.plan.lays[0];
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
   else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  const r = { plan: best.plan, model, pal, stats: null };
+  return light ? lightUp(r) : r;
+}
+// the lighting simulation, auto-lighting and light statistics for a computed build
+function lightUp(r) {
+  const { model, pal } = r, lay = r.plan.lays[0];
   computeLight(model);
   model.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
-  return { plan: best.plan, model, stats: lightStats(model, lay) };
+  r.stats = lightStats(model, lay);
+  return r;
 }
 
 function run(result = null) {
