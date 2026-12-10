@@ -1333,7 +1333,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     // the cell outside ring cell i you step through (a corner has two)
     const beyondOf = ([dx, dz]) => [dx + (Math.abs(dx) === 2 ? Math.sign(dx) : 0), dz + (Math.abs(dz) === 2 ? Math.sign(dz) : 0)];   // the floor past a gap
     const gaps = i => { const [ox, oz] = RING[i]; return ox && oz ? [[ox * 2, oz], [ox, oz * 2]] : [[ox * 2, oz * 2]]; };
-    const try1 = (cx, cz, starts, fresh) => {
+    // need: the most walls round a spot found so far. Only a spot with more can win, so one with no more is
+    // dropped before the costly room checks below.
+    const try1 = (cx, cz, starts, fresh, need = -1) => {
       const roomOk = (x, z) => inb(x, z) && P.T(x, z) === FLOOR && (!fresh || only == null || P.SID(x, z) === only) && Up.T(x, z) === FLOOR;   // a shaft carries on up whichever room it is in
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const x = cx + dx, z = cz + dz;
@@ -1342,7 +1344,13 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       // the shaft and its railing (5×5) may not cut the room in two: the rest of the room's floor must all be
       // reachable from where you step in (below) or out (above)
+      const fills = new Map();   // the result depends only on the floor and the gap, not on where the steps start
       const whole = (Q, occ, g) => {
+        const k = `${Q === P ? 0 : 1}:${g}`;
+        if (!fills.has(k)) fills.set(k, fill(Q, g));
+        return fills.get(k);
+      };
+      const fill = (Q, g) => {
         const [bx, bz] = beyondOf(g), s0 = Q.SID(cx + bx, cz + bz);
         const inBox = (x, z) => Math.abs(x - cx) <= 2 && Math.abs(z - cz) <= 2;
         const ok = (x, z) => inb(x, z) && !inBox(x, z) && Q.T(x, z) === FLOOR && Q.SID(x, z) === s0 && !bevelled(Q, x, z);   // (angled corners are solid)
@@ -1364,6 +1372,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (a === WALL) walls++;
         if (fresh && (occL[at(x, z)] || occU[at(x, z)])) return null;   // its railing would close off other stairs
       }
+      if (walls <= need) return null;
       for (const s0 of starts) {
         const e = (s0 + n - 1) % 8, inn = (s0 + 7) % 8;
         // the gap and the cell beyond it, where you come from or go to, must both be open floor
@@ -1379,7 +1388,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!best) {
       const rooms = P.spaces.filter(sp => sp.box && sp.area > 0 && sp.kind !== 'corridor' && (only == null || sp.id === only));
       for (const sp of rooms) for (let cz = sp.box.z0 + 1; cz <= sp.box.z1 - 1; cz++) for (let cx = sp.box.x0 + 1; cx <= sp.box.x1 - 1; cx++) {
-        const c = try1(cx, cz, [0, 1, 2, 3, 4, 5, 6, 7], true);
+        const c = try1(cx, cz, [0, 1, 2, 3, 4, 5, 6, 7], true, best ? best.walls : -1);
         if (c && (!best || c.walls > best.walls)) best = c;
       }
     }
