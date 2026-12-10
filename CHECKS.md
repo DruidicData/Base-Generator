@@ -369,6 +369,10 @@ Run them with `npm test` (Node 20 or newer).
 - Glass is drawn last, with blending, and a solid block next to glass still shows that face.
 - Texture coordinates stay inside the texture sheet, and none are used with textures off.
 - On a real plan, every triangle is valid and inside the build, and a cut gives fewer triangles.
+<!-- test: free view lighting: a face is as bright as the light in front of it, glowing blocks and cut faces stay bright, and off changes nothing -->
+- With **Lighting** on, each face is as bright as the light in front of it: brighter light, brighter face, and unlit faces dim but not black.
+- Glowing blocks stay bright, and faces opened by the cut are shown at full light.
+- At full light, or with Lighting off, faces look exactly as before.
 
 ### Facing (turned exports)
 <!-- test: facing: every ArchitectureCraft shape, in every orientation, is solid in the same places once turned, and a slope rising north rises east after a clockwise turn -->

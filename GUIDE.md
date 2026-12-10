@@ -279,7 +279,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 |---|---|
 | **Layers** | One layer at a time, from above. Hover to see world coordinates. **Chunk borders** draws the 16 × 16 chunk grid with labels. |
 | **3D** | An isometric view you can turn and cut away by height. |
-| **Free view** | The build in WebGL from any angle. Drag to turn, right-drag or Shift-drag to move, scroll to zoom, double-click to reset. Needs WebGL 2. |
+| **Free view** | The build in WebGL from any angle. Drag to turn, right-drag or Shift-drag to move, scroll to zoom, double-click to reset. Needs WebGL 2. **Lighting** shades it by block light, as it looks at night, so dark corners stand out. |
 | **Materials** | Block counts and stack counts. |
 
 **Stats** under the view: footprint (and its size in chunks), height, rooms, blocks, darkest floor light and dark spots. The chunk count is how many chunks the build touches at its placement, which matters for chunk loaders.

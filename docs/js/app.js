@@ -262,7 +262,7 @@ const DEFAULT = () => ({
 
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
-const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, freeLight: localStorage.getItem('gtnh-freelight') === '1', labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
 
 // ---------------------------------------------------------------- persistence
 const b64u = {
@@ -906,9 +906,9 @@ function drawFree() {
   const at = atlasInfo();
   if (at.img) FREE.setAtlas(at.img);
   const tex = view.tex && !!at.img;
-  if (freeKey && freeKey.m === MODEL && freeKey.cut === view.cut && freeKey.tex === tex) { FREE.draw(); return; }
-  freeKey = { m: MODEL, cut: view.cut, tex };
-  const mesh = buildMesh(MODEL, { cut: view.cut, tex, cols: at.cols, size: at.img ? [at.img.width, at.img.height] : null });
+  if (freeKey && freeKey.m === MODEL && freeKey.cut === view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.draw(); return; }
+  freeKey = { m: MODEL, cut: view.cut, tex, light: view.freeLight };
+  const mesh = buildMesh(MODEL, { cut: view.cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
   FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
 }
 
@@ -1022,6 +1022,8 @@ function bindView() {
   $('lvUp').addEventListener('click', () => setLv(view.level + 1));
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));
   $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
+  $('freeLight').checked = view.freeLight;
+  $('freeLight').addEventListener('change', () => { view.freeLight = $('freeLight').checked; try { localStorage.setItem('gtnh-freelight', view.freeLight ? '1' : '0'); } catch (e) { /* ignore */ } drawView(); });
   $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
   $('showSeams').addEventListener('change', () => { view.seams = $('showSeams').checked; drawView(); });
   $('showChunks').checked = view.chunks;

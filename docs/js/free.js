@@ -42,7 +42,8 @@ function part() {
 }
 
 // opt: cut (layers drawn, from the bottom), tex (use textures), cols and size (atlas tiles a row, atlas
-// size in pixels), ground (draw the ground plane at the main floor).
+// size in pixels), ground (draw the ground plane at the main floor), light (shade each face by the block light
+// in front of it, as the build looks at night: model.light holds block light only, no daylight).
 // Returns { solid, glass }: glass holds the see-through blocks, drawn after the rest with blending.
 export function buildMesh(model, opt = {}) {
   const { W, L, H, vox, pal } = model;
@@ -60,8 +61,23 @@ export function buildMesh(model, opt = {}) {
     const e = 0.02;
     return [((t % cols) * 16 + (e + s * (1 - 2 * e)) * 16) / aw, (((t / cols) | 0) * 16 + (e + u * (1 - 2 * e)) * 16) / ah];
   };
-  const colour = (v, k) => {
+  // Lighting: a face takes the light of the air in front of it. Brightness follows Minecraft's curve, with a
+  // little ambient so unlit walls stay readable; glowing blocks stay bright.
+  const LV = opt.light && model.light ? model.light : null;
+  const lit = lv => { const f = lv / 15; return 0.13 + 0.87 * f / (4 - 3 * f); };
+  const inside = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < W && z < L && y < H;
+  // the light in front of a face of block (x, y, z) looking along (dx, dy, dz). Past the cut the block in front
+  // may be solid: the cut face is shown at full light so the cut stays readable.
+  const lightAt = (x, y, z, dx, dy, dz) => {
+    const nx = x + dx, ny = y + dy, nz = z + dz;
+    if (!inside(nx, ny, nz)) return 0;
+    const j = nx + W * (nz + L * ny), u = vox[j];
+    if (ny >= cut && u && !transp[u] && !shaped[u]) return 15;
+    return LV[j];
+  };
+  const colour = (v, k, lv = 15) => {
     if (bright[v]) k = 0.85 + 0.25 * k;
+    else if (LV) k *= lit(lv);
     const a = transp[v] ? 150 : 255;
     if (tile[v] >= 0) { const g = Math.min(255, Math.round(255 * k)); return [g, g, g, a]; }
     const c = rgb[v];
@@ -78,7 +94,10 @@ export function buildMesh(model, opt = {}) {
         const k = Math.max(0.45, Math.min(1.05, 0.62 + 0.38 * n[1] + 0.1 * n[0] - 0.06 * n[2]));
         const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
         const uv = tile[v] >= 0 ? fc.pts.map(q => tuv(tile[v], ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
-        solid.poly(fc.pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, k));
+        // a shape's light: its own cell (light passes through shapes) or the cell its face looks towards
+        const d = [0, 0, 0]; d[ax] = Math.sign(n[ax]) || 1;
+        const lv = LV ? Math.max(LV[x + W * (z + L * y)], lightAt(x, y, z, d[0], d[1], d[2])) : 15;
+        solid.poly(fc.pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, k, lv));
       }
       continue;
     }
@@ -87,12 +106,12 @@ export function buildMesh(model, opt = {}) {
       const nb = at(x + f.d[0], y + f.d[1], z + f.d[2]);
       if (!open(nb) || nb === v) continue;
       const uv = tile[v] >= 0 ? ST.map(([s, t]) => tuv(tile[v], s, t)) : null;
-      out.poly(f.c.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, f.k));
+      out.poly(f.c.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, f.k, LV ? lightAt(x, y, z, f.d[0], f.d[1], f.d[2]) : 15));
     }
   }
   const g = Math.min(model.floorY | 0, cut);
   const ground = opt.ground === false ? null : [[0, g, 0], [W, g, 0], [W, g, L], [0, g, L]];
-  return { solid: solid.done(), glass: glass.done(), ground, groundColour: GROUND };
+  return { solid: solid.done(), glass: glass.done(), ground, groundColour: LV ? GROUND.map(c => Math.round(c * 0.45)) : GROUND };
 }
 
 // ---------------------------------------------------------------- small matrix helpers (column-major)

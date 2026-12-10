@@ -64,3 +64,20 @@ test('free view: only faces that can be seen are drawn, the cut is kept, glass i
   }
   assert.ok(buildMesh(model, { cut: 3 }).solid.tris < mesh.solid.tris);
 });
+
+test('free view lighting: a face is as bright as the light in front of it, glowing blocks and cut faces stay bright, and off changes nothing', () => {
+  // the colour bytes of the top face (the first face drawn) of the block at (1, 1, 1)
+  const top = mesh => [...mesh.solid.c.subarray(0, 4)];
+  const lit = lv => { const m = tiny([[1, 1, 1, 1]]); m.light = new Uint8Array(m.vox.length); m.light[1 + 4 * (1 + 4 * 2)] = lv; return m; };
+  const dark = top(buildMesh(lit(0), { light: true })), mid = top(buildMesh(lit(8), { light: true })), full = top(buildMesh(lit(15), { light: true }));
+  assert.ok(dark[0] < mid[0] && mid[0] < full[0], `brightness rises with light: ${dark[0]} < ${mid[0]} < ${full[0]}`);
+  assert.ok(dark[0] > 0, 'unlit faces are dim, not black');
+  // full light looks the same as lighting off, and lighting off ignores the light array
+  assert.deepEqual(full, top(buildMesh(lit(0))));
+  // a glowing block stays bright in the dark
+  const glow = lit(0); glow.pal[1] = { ...glow.pal[1], glow: true };
+  assert.deepEqual(top(buildMesh(glow, { light: true })), top(buildMesh(glow)));
+  // a face opened by the cut (solid block above it, past the cut) is shown at full light
+  const cutm = tiny([[1, 1, 1, 1], [1, 2, 1, 1]]); cutm.light = new Uint8Array(cutm.vox.length);
+  assert.deepEqual(top(buildMesh(cutm, { light: true, cut: 2 })), top(buildMesh(cutm, { cut: 2 })));
+});
