@@ -6,6 +6,7 @@ import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
+import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
 
 const $ = id => document.getElementById(id);
@@ -256,7 +257,7 @@ const DEFAULT = () => ({
   autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
-  origin: [0, 64, 0],
+  origin: [0, 64, 0], facing: 0,
 });
 
 let S = DEFAULT();
@@ -377,6 +378,7 @@ function syncControls() {
   document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
   $('seed').value = S.seed;
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
+  $('facing').value = String(S.facing | 0);
   $('styleHint').textContent = HINTS[S.style] || '';
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   const district = !!STYLES[S.style]?.district;
@@ -417,7 +419,7 @@ function summarize() {
     sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
     sumLight: `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
     sumRooms: S.perRoom ? 'own colours' : 'one accent',
-    sumPlace: S.origin.join(' '),
+    sumPlace: S.origin.join(' ') + (S.facing & 3 ? ` · turned ${['', '90° clockwise', '180°', '90° anticlockwise'][S.facing & 3]}` : ''),
   };
   for (const [id, t] of Object.entries(sums)) if ($(id)) $(id).textContent = t;
 }
@@ -571,6 +573,7 @@ function bindControls() {
   $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
+  $('facing').addEventListener('change', () => { S.facing = (+$('facing').value | 0) & 3; syncControls(); changed(false); drawView(); renderResults(); });
   $('bRecolor').addEventListener('click', () => {
     const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
     S.accentShift = rot; S.roomOverrides = {}; changed();
@@ -863,6 +866,19 @@ function run(result = null) {
   console.debug(`plan built in ${Math.round(performance.now() - t0)} ms`);
 }
 
+// the build as placed: turned by Facing for the downloads, the chunk figures and world coordinates
+// (the views stay as planned, north up). Cached per model and facing.
+let PLACED = null;
+function placed() {
+  if (!PLACED || PLACED.src !== MODEL || PLACED.q !== (S.facing & 3)) PLACED = { src: MODEL, q: S.facing & 3, m: turnModel(MODEL, S.facing & 3) };
+  return PLACED.m;
+}
+// world X and Z of plan cell (x, z)
+function worldXZ(x, z) {
+  const [px, pz] = turnPoint(x, z, MODEL.W, MODEL.L, S.facing & 3);
+  return [S.origin[0] + px, S.origin[2] + pz];
+}
+
 // the free view: made on first use; its mesh is rebuilt only when the model, cut or textures change
 let FREE = null, freeKey = null;
 function drawFree() {
@@ -895,7 +911,7 @@ function drawView() {
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
-    drawLayer($('plan'), MODEL, view.level, { light: view.light, seams: view.seams ? MODEL.seams : null, chunks: view.chunks ? [S.origin[0], S.origin[2]] : null, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
+    drawLayer($('plan'), MODEL, view.level, { light: view.light, seams: view.seams ? MODEL.seams : null, chunks: view.chunks ? worldXZ : null, labels: view.labels && MODEL.storeys.some(st => view.level >= st.y && view.level <= st.y + 2), spaces: storeyAt(view.level).lay.spaces });
     $('lvName').innerHTML = `Layer ${view.level} <span>Y ${worldY(view.level)} · ${layerName(view.level)}</span>`;
   }
 }
@@ -934,8 +950,8 @@ function renderResults() {
   const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
   const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
   const fig = (n, l, tip, cls) => `<div${cls ? ` class="${cls}"` : ''}${tip ? ` title="${tip}"` : ''}><span class="fig-n">${n}</span><small>${l}</small></div>`;
-  const ch = chunkSpan(m, S.origin[0], S.origin[2]);
-  $('figs').innerHTML = fig(`${m.W} × ${m.L} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
+  const ch = chunkSpan(placed(), S.origin[0], S.origin[2]), [pw, pl] = turnedSize(m.W, m.L, S.facing & 3);
+  $('figs').innerHTML = fig(`${pw} × ${pl} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(ch.total, ch.total === 1 ? 'chunk' : 'chunks', ch.total < ch.x * ch.z ? `${ch.x * ch.z - ch.total} of the ${ch.x * ch.z} chunks it spans hold none of its blocks` : 'Minecraft chunks (16 × 16) the build sits in, at its placement') +
     fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
   const w = [];
@@ -1021,7 +1037,8 @@ function bindView() {
     const s = sl.sid[x + z * MODEL.W];
     const lv = MODEL.light[x + MODEL.W * (z + MODEL.L * y)];
     const room = s >= 0 ? sl.spaces[s].name + (MODEL.storeys.length > 1 && y >= MODEL.floorY ? ` (floor ${storeyAt(y).k + 1})` : '') : '';
-    $('read').textContent = `X ${S.origin[0] + x}  Y ${worldY(y)}  Z ${S.origin[2] + z} · chunk ${Math.floor((S.origin[0] + x) / 16)}, ${Math.floor((S.origin[2] + z) / 16)} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
+    const [wx, wz] = worldXZ(x, z);
+    $('read').textContent = `X ${wx}  Y ${worldY(y)}  Z ${wz} · chunk ${Math.floor(wx / 16)}, ${Math.floor(wz / 16)} · ${p ? p.label + ` (${p.glow ? 'ArchitectureCraft:shapeSE' : p.id + ':' + p.meta})` : `air, light ${lv}`}${room ? ' · ' + room : ''}`;
   };
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
@@ -1058,12 +1075,12 @@ const howTo = p => p.shape != null ? `${p.label.replace(/^.*\((.*)\)$/, '$1')} s
 const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAYS.reduce((n, l) => n + l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length, 0)}rooms${MODEL.storeys.length > 1 ? `_${MODEL.storeys.length}floors` : ''}`;
 function bindExport() {
   const schem = async () => {
-    try { download(fileBase() + '.schematic', await gzip(schematicNBT(MODEL)), 'application/octet-stream'); }
+    try { download(fileBase() + '.schematic', await gzip(schematicNBT(placed())), 'application/octet-stream'); }
     catch (e) { alert(e.message); }
   };
   $('bSchem').addEventListener('click', schem);
   $('bSchem2').addEventListener('click', schem);
-  $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(MODEL, S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
+  $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(placed(), S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
     for (const [p, n] of materials(MODEL))

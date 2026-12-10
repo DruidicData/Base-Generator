@@ -263,6 +263,14 @@ Run them with `npm test` (needs Node 20 or newer).
 - With textures on, every texture coordinate falls inside the texture sheet; with textures off, none is used.
 - On a real plan, every triangle points at real corners and every corner lies inside the build. A cut gives fewer triangles than the full build.
 
+**Facing (turned exports)**
+<!-- test: facing: every ArchitectureCraft shape, in every orientation, is solid in the same places once turned, and a slope rising north rises east after a clockwise turn -->
+<!-- test: facing: stairs, ladders, logs and quartz pillars turn with the build; other blocks are left alone -->
+<!-- test: facing: a turned build has every block moved and turned, ladders still hang on a wall, the schematic fits, and four turns give the build back -->
+- Turning the build turns every ArchitectureCraft shape too: each of the six shapes the planner uses, in all 24 orientations, is solid in exactly the same places once turned. A slope rising north rises east after a clockwise turn, and so on round.
+- Stairs, ladders, logs and quartz pillars, which keep their direction in their metadata, turn the right way, and upside-down stairs stay upside down. Blocks with no direction, such as concrete and wool, are left alone.
+- On three layouts with a basement and service floors, every block lands where the turn puts it and is turned to match. Every ladder still has a solid wall behind it, the turned schematic writes out, and four quarter turns give back the build exactly.
+
 **Export and files**
 <!-- test: schematic export: sizes, ids and glowing tile entities -->
 <!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->

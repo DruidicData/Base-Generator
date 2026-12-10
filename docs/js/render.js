@@ -111,7 +111,7 @@ export function drawLayer(cv, model, y, opt = {}) {
     }
     ctx.restore();
   }
-  if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks[0], opt.chunks[1], dpr);
+  if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks, dpr);
   if (opt.labels && opt.spaces) {
     ctx.font = `600 ${Math.max(10, Math.min(15, cell * 2.2))}px "IBM Plex Sans Condensed", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -128,25 +128,32 @@ export function drawLayer(cv, model, y, opt = {}) {
   return cell;
 }
 
-// Minecraft chunk borders (every 16 blocks of world X and Z, so they follow the placement ox, oz),
-// with each chunk's coordinates in its corner when there is room to read them.
-const cmod = v => ((v % 16) + 16) % 16;
-function drawChunks(ctx, W, L, cell, ox, oz, dpr = 1) {
+// Minecraft chunk borders (every 16 blocks of world X and Z, so they follow the placement), with each
+// chunk's coordinates in its corner when there is room to read them. world(x, z) gives the world X and Z
+// of plan cell (x, z): with the build turned by Facing, world X can run along the plan's z.
+function drawChunks(ctx, W, L, cell, world, dpr = 1) {
+  const chunk = (x, z) => world(x, z).map(v => Math.floor(v / 16));
+  const differ = (a, b) => a[0] !== b[0] || a[1] !== b[1];
+  const xs = [], zs = [];                                 // plan lines where the chunk changes
+  for (let x = 1; x < W; x++) if (differ(chunk(x - 1, 0), chunk(x, 0))) xs.push(x);
+  for (let z = 1; z < L; z++) if (differ(chunk(0, z - 1), chunk(0, z))) zs.push(z);
   ctx.save();
   ctx.strokeStyle = 'rgba(255,214,64,.9)'; ctx.lineWidth = Math.max(1, Math.round(cell / 5));
   ctx.setLineDash([Math.max(3, cell), Math.max(2, cell / 2)]);
   ctx.beginPath();
-  for (let x = (16 - cmod(ox)) % 16 || 16; x < W; x += 16) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, L * cell); }
-  for (let z = (16 - cmod(oz)) % 16 || 16; z < L; z += 16) { ctx.moveTo(0, z * cell); ctx.lineTo(W * cell, z * cell); }
+  for (const x of xs) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, L * cell); }
+  for (const z of zs) { ctx.moveTo(0, z * cell); ctx.lineTo(W * cell, z * cell); }
   ctx.stroke();
   if (cell * 16 >= 60 * dpr) {
     ctx.setLineDash([]);
     ctx.font = `600 ${Math.round(12 * dpr)}px "IBM Plex Sans Condensed", sans-serif`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.lineWidth = 3 * dpr;
     ctx.strokeStyle = 'rgba(8,16,18,.8)'; ctx.fillStyle = 'rgb(255,214,64)';
-    for (let z = 0; z < L; z = z ? z + 16 : (16 - cmod(oz)) % 16 || 16) for (let x = 0; x < W; x = x ? x + 16 : (16 - cmod(ox)) % 16 || 16) {
-      if ((W - x) * cell < 44 * dpr || (L - z) * cell < 18 * dpr) continue;   // too thin a sliver to label
-      const t = `${Math.floor((ox + x) / 16)}, ${Math.floor((oz + z) / 16)}`;
+    const X = [0, ...xs, W], Z = [0, ...zs, L];
+    for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < X.length; i++) {
+      const x = X[i], z = Z[j];
+      if ((X[i + 1] - x) * cell < 44 * dpr || (Z[j + 1] - z) * cell < 18 * dpr) continue;   // too thin a sliver to label
+      const t = chunk(x, z).join(', ');
       ctx.strokeText(t, x * cell + 4 * dpr, z * cell + 3 * dpr); ctx.fillText(t, x * cell + 4 * dpr, z * cell + 3 * dpr);
     }
   }

@@ -164,7 +164,7 @@ The downloaded `.schematic` works in both Schematica and GTNH's WorldEdit. Both 
 **Schematica**
 1. Put the file in the `schematics` folder of your GTNH instance.
 2. Load it with Schematica.
-3. Move it to your site. Under **Placement**, enter the north-west corner of the main floor. The layer view then shows real world coordinates, and the setblock commands go to the right place. With a basement, the schematic's bottom corner is lower than the main floor, and the planner tells you its Y.
+3. Move it to your site. Under **Placement**, enter the north-west corner of the main floor. The layer view then shows real world coordinates, and the setblock commands go to the right place. With a basement, the schematic's bottom corner is lower than the main floor, and the planner tells you its Y. To face the build another way, choose **Facing** (turned 90° clockwise, 180° or 90° anticlockwise) before downloading: the schematic and the setblock commands come out already turned, with every ArchitectureCraft slope, stair and ladder turned to match. Turn it here, not with Schematica's rotate: Schematica moves ArchitectureCraft slopes without turning them, because the slopes keep their facing in a tile entity. The corner you enter is the north-west corner of the build as placed, and the layer view's coordinates and chunk borders follow the facing; the views themselves stay as planned, north up.
 
 **WorldEdit (server or single player with WorldEdit)**
 1. Put the file in `config/worldedit/schematics/`.
