@@ -1104,6 +1104,74 @@ function bindExport() {
   });
 }
 
+// ---------------------------------------------------------------- phone layout
+// Under 980px wide the view is pinned at the top (CSS) and the settings scroll under it. A strip of
+// chips under the view jumps to each section, only one section is open at a time, and a button sets
+// how much of the screen the view takes. Desktop is untouched: the strip is hidden there.
+function bindMobile() {
+  const mq = matchMedia('(max-width: 980px)');
+  const nav = $('mnav'), stage = $('stage'), root = document.documentElement;
+  const SIZES = [['m', 'View: medium'], ['l', 'View: large'], ['s', 'View: small']];
+  let size = 0;
+  try { size = Math.max(0, SIZES.findIndex(z => z[0] === localStorage.getItem('gtnh-vsize'))); } catch (e) { /* ignore */ }
+  const vsz = document.createElement('button');
+  vsz.type = 'button'; vsz.className = 'chip vsz';
+  const setSize = () => {
+    root.dataset.vsize = SIZES[size][0];
+    vsz.textContent = `View ${SIZES[size][0].toUpperCase()}`;
+    vsz.setAttribute('aria-label', `${SIZES[size][1]}. Tap to change.`); vsz.title = SIZES[size][1];
+  };
+  setSize();
+  vsz.addEventListener('click', () => { size = (size + 1) % SIZES.length; setSize(); try { localStorage.setItem('gtnh-vsize', SIZES[size][0]); } catch (e) { /* ignore */ } });
+  nav.append(vsz);
+
+  const secs = [{ el: document.querySelector('.rbar'), name: 'Randomize' },
+    ...[...document.querySelectorAll('.ctl details')].map(d => ({ el: d, name: d.dataset.short || d.querySelector('summary span').textContent })),
+    { el: document.querySelector('.res'), name: 'Results' }];
+  const top = el => el.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
+  const show = el => requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  for (const sec of secs) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = sec.name; sec.chip = b;
+    b.addEventListener('click', () => {
+      if (sec.el.tagName === 'DETAILS') { closeOthers(sec.el); sec.el.open = true; }
+      show(sec.el);
+    });
+    nav.append(b);
+  }
+  // one section open at a time on a phone; the one just opened is brought up under the view
+  let quiet = false;
+  function closeOthers(keep) { quiet = true; secs.forEach(s => { if (s.el !== keep && s.el.tagName === 'DETAILS') s.el.open = false; }); quiet = false; }
+  secs.forEach(s => s.el.tagName === 'DETAILS' && s.el.addEventListener('toggle', () => {
+    if (quiet || !mq.matches || !s.el.open) return;
+    closeOthers(s.el);
+    show(s.el);
+  }));
+  // a warning sign on Results when the build has warnings
+  const res = secs[secs.length - 1];
+  const badge = () => { res.chip.innerHTML = 'Results' + ($('warn').textContent.trim() ? ' <span class="bad">⚠</span>' : ''); };
+  new MutationObserver(badge).observe($('warn'), { childList: true, characterData: true, subtree: true }); badge();
+  // the chip of the section in view is lit
+  let cur = null;
+  const mark = () => {
+    if (!mq.matches) return;
+    let at = secs[0];
+    for (const s of secs) if (top(s.el) <= 8) at = s;
+    if (at === cur) return;
+    cur?.chip.removeAttribute('aria-current'); at.chip.setAttribute('aria-current', 'true'); cur = at;
+    const c = at.chip;
+    nav.scrollTo({ left: c.offsetLeft - (nav.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+  };
+  addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  // keep the scroll offset for sections in step with the pinned view's height, and redraw when the view resizes
+  let rz = 0;
+  new ResizeObserver(() => { root.style.setProperty('--stage-h', `${stage.offsetHeight}px`); mark(); }).observe(stage);
+  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(drawView, 120); }).observe($('view'));
+  // on a phone, start with only the first section open
+  if (mq.matches) closeOthers(secs[1].el);
+  mark();
+}
+
 // ---------------------------------------------------------------- start
 (async function start() {
   await loadCatalog();
@@ -1112,7 +1180,7 @@ function bindExport() {
   if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindView(); bindExport();
+  bindControls(); bindPicker(); bindView(); bindExport(); bindMobile();
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

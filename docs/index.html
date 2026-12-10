@@ -165,7 +165,47 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 .pk footer{padding:12px 16px;display:grid;gap:10px}
 .pk footer .row{grid-template-columns:minmax(0,1fr) auto auto}
 .more{width:100%;border:0;background:var(--panel);padding:10px;min-height:44px}
-@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.ctl{order:2;max-height:none;position:static;border-right:0;border-top:1px solid var(--rule)}.main{order:1}.view{height:62vh}.two{grid-template-columns:minmax(0,1fr)}}
+/* phones and narrow tablets: the view stays pinned at the top while the settings scroll under it,
+   a strip of chips jumps between sections, and the results follow the settings */
+.mnav{display:none}
+@media(max-width:980px){
+.app{display:flex;flex-direction:column}
+.main{display:contents}
+.stage{order:1;position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.ctl{order:2;max-height:none;position:static;border-right:0;border-top:0}
+.res{order:3}
+.credits{order:4;margin:8px 16px 16px}
+.rbar{position:static}
+.ctl details,.rbar,.res{scroll-margin-top:calc(var(--stage-h,0px) + 2px)}
+.view{height:38svh}
+[data-vsize=s] .view{height:22svh}
+[data-vsize=l] .view{height:62svh}
+.vbar{flex-wrap:nowrap;overflow-x:auto;padding:6px 10px;gap:8px;scrollbar-width:none}
+.vbar::-webkit-scrollbar,.mnav::-webkit-scrollbar{display:none}
+.vtools{flex-wrap:nowrap;flex:none}
+.vtools .chk{white-space:nowrap}
+.tabs{flex:none}
+.tabs button{padding:6px 10px;min-height:36px;white-space:nowrap}
+.vtools .ib{width:36px;height:36px;font-size:16px}
+.vtools input[type=range]{width:120px}
+.vtools .lv{min-width:0;white-space:nowrap;font-size:14px}
+.fhint{display:none}
+.mnav{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;border-top:1px solid var(--rule);background:var(--panel);scrollbar-width:none}
+.mnav .chip{flex:none;white-space:nowrap}
+.mnav .chip[aria-current=true]{background:var(--cy);border-color:var(--cy);color:var(--on-cy)}
+.mnav .vsz{font-weight:600;min-width:44px}
+.mnav .bad{color:var(--warn);font-weight:700}
+.mnav .chip[aria-current=true] .bad{color:inherit}
+.top{padding:8px 12px;gap:8px}
+.top h1{font-size:20px}
+.top .sub{display:none}
+.top .grow{display:none}
+.tb{gap:6px}
+.tb .btn,.theme button{min-height:34px;padding:4px 10px;font-size:13px}
+.read{font-size:12px;left:6px;bottom:6px}
+.two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:980px) and (max-height:500px){.view{height:34svh}[data-vsize=s] .view{height:22svh}[data-vsize=l] .view{height:60svh}}
 </style>
 </head>
 <body>
@@ -198,7 +238,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <p class="hint lkhint">Click a padlock to keep that setting, or a section's padlock to keep the whole section. <span id="lockNote" hidden><b id="lockCount"></b> · <button class="linkb" id="bUnlock" type="button">Unlock all</button></span></p>
     </div>
 
-    <details open><summary><span>1 · Layout</span><small class="sum" id="sumLayout"></small></summary><div class="sec">
+    <details data-short="Layout" open><summary><span>1 · Layout</span><small class="sum" id="sumLayout"></small></summary><div class="sec">
       <label class="fld"><span>Style</span><select id="style"></select></label>
       <p class="hint" id="styleHint"></p>
       <div class="fld"><span>Footprint width (X)</span><div class="rng"><input type="range" id="widthR" min="32" max="192" step="1"><input class="num" id="width" type="number" min="24" max="256"></div></div>
@@ -222,7 +262,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="row"><label for="seed">Variation (seed)</label><span><input class="num" id="seed" type="number" min="1" max="99999"> <button class="chip" id="bShuffle" type="button">Shuffle</button></span></div>
     </div></details>
 
-    <details open><summary><span>2 · Floors</span><small class="sum" id="sumFloors"></small></summary><div class="sec">
+    <details data-short="Floors" open><summary><span>2 · Floors</span><small class="sum" id="sumFloors"></small></summary><div class="sec">
       <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
       <div class="grp" id="serviceG">
         <label class="chk"><input type="checkbox" id="basement">Service basement under the building</label>
@@ -243,7 +283,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       </div>
     </div></details>
 
-    <details><summary><span>3 · Ceiling heights</span><small class="sum" id="sumHeights"></small></summary><div class="sec">
+    <details data-short="Heights"><summary><span>3 · Ceiling heights</span><small class="sum" id="sumHeights"></small></summary><div class="sec">
       <p class="hint" id="heightsHint">With several floors these set the top floor; the floors below use the lower-floor height.</p>
       <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
@@ -251,13 +291,13 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="fld"><span>Doorway height</span><div class="rng"><input type="range" id="doorHR" min="2" max="12"><input class="num" id="doorH" type="number" min="2" max="20"></div></div>
     </div></details>
 
-    <details open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
+    <details data-short="Blocks" open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
       <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets" id="presets"></div></div>
       <div class="roles" id="roles"></div>
       <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
     </div></details>
 
-    <details><summary><span>5 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
+    <details data-short="Angles"><summary><span>5 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="shapes">Use ArchitectureCraft slopes</label>
       <div class="grp" id="shapesF">
       <label class="chk"><input type="checkbox" id="chamfer">Chamfered ceilings along every wall</label>
@@ -268,7 +308,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <p class="hint">Slopes and corner pieces are ArchitectureCraft shapes cut from the <b>Slopes</b> block. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
     </div></details>
 
-    <details><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
+    <details data-short="Details"><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
       <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="tiles">Framed tiles (lights at the crossings)</option><option value="checker">Large checkerboard with border</option><option value="chess">Fine checkerboard</option><option value="bosses">Framed lights</option><option value="lattice">Crossing straps</option><option value="brackets">Corner brackets</option><option value="plaid">Plaid</option><option value="dots">Dotted</option><option value="stripes">Stripes</option><option value="chevron">Chevrons</option><option value="bond">Brick bond</option><option value="spiral">Square spiral</option><option value="star">Compass star</option><option value="rosette">Rosette</option><option value="banded">Checker band border</option><option value="cross">Cross inlay</option><option value="medallion">Woven medallion</option><option value="rings">Concentric squares</option><option value="diamond">Concentric diamonds</option><option value="weave">Basket weave</option><option value="plain">Plain</option><option value="mixed">Mixed: a design per room</option></select></label>
       <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
       <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="none">None</option></select></label>
@@ -278,7 +318,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
     </div></details>
 
-    <details><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
+    <details data-short="Lighting"><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
       <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
       <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
       <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
@@ -289,14 +329,14 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
     </div></details>
 
-    <details><summary><span>8 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
+    <details data-short="Rooms"><summary><span>8 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
       <label class="chk"><input type="checkbox" id="perRoom">Each room gets its own accent colour</label>
       <div class="presets"><button class="chip" id="bRecolor" type="button">Reassign colours</button><button class="chip" id="bResetRooms" type="button">Reset names and colours</button></div>
       <div class="rooms" id="roomList"></div>
       <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
     </div></details>
 
-    <details><summary><span>9 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
+    <details data-short="Export"><summary><span>9 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
       <p class="hint">Where you will build: the world position of the north-west corner of the main floor, as placed (after Facing). Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
       <p class="hint" id="cornerNote" hidden></p>
       <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
@@ -310,6 +350,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     </div></details>
   </aside>
   <main class="main">
+    <div class="stage" id="stage">
     <div class="vbar">
       <div class="tabs" role="tablist"><button role="tab" id="t3d" aria-selected="true">3D view</button><button role="tab" id="tPlan" aria-selected="false">Layers</button><button role="tab" id="tFree" aria-selected="false" title="Turn the build any way you like">Free view</button></div>
       <div class="vtools" id="tools3d">
@@ -345,6 +386,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
       <div class="read" id="read"></div>
       <div class="busy" id="busy">Building…</div>
     </div>
+    <nav class="mnav" id="mnav" aria-label="Jump to a settings section"></nav>
+    </div>
     <div class="res">
       <div class="figs" id="figs"></div>
       <div class="warn" id="warn"></div>
@@ -379,8 +422,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=de647da485","./js/build.js":"./js/build.js?v=5c022bb239","./js/check.js":"./js/check.js?v=4e9a1572c5","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=1bf03fcdef","./js/layout.js":"./js/layout.js?v=ef1386493f","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=de647da485"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=e45ca9d268","./js/build.js":"./js/build.js?v=5c022bb239","./js/check.js":"./js/check.js?v=4e9a1572c5","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=1bf03fcdef","./js/layout.js":"./js/layout.js?v=ef1386493f","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=e45ca9d268"></script>
 <!-- /modules -->
 </body>
 </html>

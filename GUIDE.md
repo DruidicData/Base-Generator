@@ -33,6 +33,11 @@ Everything the planner can do, section by section. For a quick overview, see the
   9. Placement and export
 - Each section header shows a short summary, so you can read the settings with the section closed.
 - Options that don't apply are hidden. For example, the hallway settings only appear for Pavilions.
+- **On a phone** (or any screen under 980 px wide):
+  - the view stays pinned at the top while the settings scroll under it, so you see each change as you make it;
+  - a strip of chips under the view jumps straight to any section, to Randomize, or to Results (⚠ marks warnings);
+  - only one section is open at a time;
+  - **View S / M / L** sets how much of the screen the view takes, and is remembered.
 - **Light and dark mode:** the Auto / Light / Dark switch at the top. Auto follows your device. It's kept in this browser only, not in plans or share links.
 
 ---
