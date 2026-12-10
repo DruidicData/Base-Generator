@@ -9,3 +9,11 @@
 - For ad-hoc checks (profiling, screenshots, before/after comparisons), use random bases from the randomizer
   (`randomSettings` in Node, or the Randomize button in the browser), several of them, not one fixed plan or
   share link, so problems on other plans are caught.
+- The ratchet (`tests/ratchet.test.mjs`, figures in `tests/ratchet-metrics.mjs`, baseline `tests/ratchet.json`)
+  guards quality figures over a fixed set of random bases. With every code change:
+  - run `npm run ratchet` before committing and include its table in your report to the user;
+  - if a figure improved, commit the tightened `tests/ratchet.json` with the change;
+  - if a figure got worse, fix it; only if the trade-off is deliberate and worth it, ask the user, then run
+    `npm run ratchet -- --accept` and say why in the commit message;
+  - when a change adds or improves something measurable that the ratchet doesn't track yet, consider adding a
+    figure to `FIGURES` and `measure()` (keep it deterministic: counts, not timings), and describe it in CHECKS.md.

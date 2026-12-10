@@ -1,0 +1,108 @@
+// Quality figures for the ratchet (tests/ratchet.test.mjs, npm run ratchet): measured over a fixed set of
+// random bases from the randomizer, built the way the app builds them. The set is seeded, so the figures only
+// change when the code does. Each figure says which way is better.
+import { floorLays, floorPlan } from '../docs/js/plans.js';
+import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
+import { randomSettings } from '../docs/js/randomize.js';
+import { problems } from '../docs/js/check.js';
+import { OUT, FLOOR, WALL, DOOR, COURT } from '../docs/js/layout.js';
+
+const mk = (id, meta, extra = {}) => ({ id, meta, color: '888888', flags: 0, light: 0, ...extra });
+const palette = {
+  wall: mk('etfuturum:concrete', 0), base: mk('etfuturum:concrete', 7), pillar: mk('etfuturum:concrete', 7),
+  skirting: mk('etfuturum:concrete', 7), accent: mk('etfuturum:concrete', 9), frame: mk('etfuturum:concrete', 15),
+  floor: mk('etfuturum:concrete', 8), aisle: mk('chisel:laboratoryblock', 7), ceiling: mk('chisel:laboratoryblock', 5),
+  light: mk('chisel:froglight', 0, { light: 15 }), bar: mk('chisel:neonite', 6, { glow: true }),
+  glass: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }), window: mk('etfuturum:tinted_glass', 0, { flags: 1 }),
+  subFloor: mk('etfuturum:concrete', 8), subWall: mk('etfuturum:concrete', 7), stairs: mk('minecraft:quartz_stairs', 0),
+  rail: mk('ExtraUtilities:decorativeBlock2', 0, { flags: 1 }), slope: mk('etfuturum:concrete', 7), trim: mk('chisel:neonite', 5, { glow: true }),
+  support: mk('etfuturum:concrete', 15), supportCap: mk('chisel:laboratoryblock', 11),
+  path: mk('minecraft:grass_path', 0, { flags: 4 }), grass: mk('minecraft:grass', 0, { flags: 4 }),
+};
+
+// the figures, in the order they are reported: better is 'lower' or 'higher'
+export const FIGURES = {
+  passed: { better: 'higher', what: 'random bases that pass every in-app check (the randomizer keeps these)' },
+  slopeSeams: { better: 'lower', what: 'places where sloped edges do not line up' },
+  ladders: { better: 'lower', what: 'floors joined only by a ladder' },
+  autoLights: { better: 'lower', what: 'lights auto-lighting has to add (fewer: the planned lights cover more)' },
+  uncovered: { better: 'lower', what: 'overhanging floor cells more than the spacing less one from a pillar or the floor below' },
+  plainPillars: { better: 'lower', what: 'pillars left as plain cut columns, with no base or capital' },
+};
+
+// the app's way of building a base (docs/js/app.js compute): if two floors can only be joined by a ladder,
+// try other variations of the upper floor's plan, up to six times
+function make(S) {
+  const bump = new Array(S.floors).fill(0);
+  let best = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const plan = floorLays(S, bump);
+    const model = build(plan.lays, { ...S }, palette, plan.lays.map(() => []));
+    const score = model.ladders.filter(k => k >= 0).length;
+    if (!best || score < best.score) best = { plan, model, score };
+    if (!score) break;
+    let f = model.ladders.find(k => k >= 0) + 1;
+    while (f > 0 && !floorPlan(S, f).own) f--;
+    if (f === 0) break;
+    bump[f] += 1;
+  }
+  const { plan, model } = best, lay = plan.lays[0];
+  if (plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium.');
+  computeLight(model);
+  model.autoLights = fixDarkSpots(model, lay, palette.light);
+  return { lays: plan.lays, model, stats: lightStats(model, lay) };
+}
+
+// overhanging cells (built on floor k, open ground on the floor below) with no pillar and no supported floor
+// within the spacing less one
+function uncoveredCells(lays, model, gap) {
+  const { W, L } = model;
+  const built = t => t === FLOOR || t === WALL || t === DOOR;
+  let n = 0;
+  for (let k = 1; k < lays.length; k++) {
+    if (lays[k] === lays[k - 1]) continue;
+    const T = lays[k].type, B = lays[k - 1].type, sp = model.pillarSpots.filter(p => p.k === k);
+    for (let i = 0; i < W * L; i++) {
+      if (!built(T[i]) || !(B[i] === OUT || B[i] === COURT)) continue;
+      const x = i % W, z = (i / W) | 0;
+      let held = sp.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) <= gap - 1);
+      for (let dz = -(gap - 1); dz <= gap - 1 && !held; dz++) for (let dx = -(gap - 1); dx <= gap - 1 && !held; dx++) {
+        const xx = x + dx, zz = z + dz;
+        if (xx >= 0 && zz >= 0 && xx < W && zz < L && built(B[xx + W * zz])) held = true;
+      }
+      if (!held) n++;
+    }
+  }
+  return n;
+}
+
+// a small seeded generator, so the set of bases is the same on every machine
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+}
+
+// bases: random settings as the randomizer picks them, and as many again with overhangs, so the pillar
+// figures have plenty to measure
+export function measure({ bases = 60, overhangs = 30, seed = 20261210 } = {}) {
+  const rand = lcg(seed);
+  const out = Object.fromEntries(Object.keys(FIGURES).map(k => [k, 0]));
+  let built = 0;
+  const sets = [...Array(bases).fill(null), ...Array(overhangs).fill('overhang')];
+  for (const kind of sets) {
+    const fixed = kind ? { floors: 2 + Math.floor(rand() * 2), overhang: 2 + Math.floor(rand() * 5), pillarSpacing: 4 + Math.floor(rand() * 9) } : {};
+    const S = randomSettings(rand, ['White lab'], fixed);
+    if (kind && (S.style === 'pavilion' || S.style === 'tower')) S.style = 'grid';   // styles whose floors overhang
+    let r;
+    try { r = make(S); } catch (e) { throw new Error(`base ${built} (${S.style}, seed ${S.seed}) failed to build: ${e.message}`); }
+    built++;
+    const p = problems(r.lays, r.model, r.stats, S.origin || [0, 64, 0], { symmetric: S.symmetric, mirror: S.mirror });
+    if (!p.length) out.passed++;
+    out.slopeSeams += r.model.seams.length;
+    out.ladders += r.model.ladders.length;
+    out.autoLights += r.model.autoLights;
+    out.uncovered += uncoveredCells(r.lays, r.model, S.pillarSpacing || 8);
+    out.plainPillars += r.model.pillarSpots.filter(q => q.cut).length;
+  }
+  return { bases: built, figures: out };
+}

@@ -106,6 +106,14 @@ Run the tests (Node 20 or newer):
 npm test
 ```
 
+The tests run on every push (GitHub Actions). They include a **ratchet**: six quality figures, such as slope seams and dark spots fixed by auto-lighting, measured over a fixed set of random bases, may not get worse than `tests/ratchet.json`. When one improves, lock it in:
+
+```bash
+npm run ratchet
+```
+
+For a deliberate trade-off, `npm run ratchet -- --accept` writes the baseline anyway; say why in the commit message.
+
 [CHECKS.md](CHECKS.md) lists everything the tests and the in-app checks look at. A test keeps it complete: adding, renaming or removing a test, check or warning fails `npm test` until CHECKS.md describes it.
 
 </details>

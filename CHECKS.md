@@ -84,7 +84,7 @@ Run them with `npm test` (Node 20 or newer).
 - Layout: [Basic layout](#basic-layout) · [Circular rooms](#circular-rooms) · [Pavilions](#pavilions) · [Wizard towers](#wizard-towers) · [Districts](#districts) · [Mirrored plans](#mirrored-plans)
 - Floors: [Basement](#basement) · [Earth round the basement](#earth-round-the-basement) · [Multiple floors](#multiple-floors) · [Atrium](#atrium) · [Service floors](#service-floors) · [Overhangs and pillars](#overhangs-and-pillars)
 - Look: [Slopes](#slopes-and-architecturecraft-shapes) · [Floor designs and lights](#floor-designs-and-lights) · [Themes](#themes)
-- Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Export and files](#export-and-files)
+- Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Ratchet](#ratchet) · [Export and files](#export-and-files)
 
 ### Basic layout
 *Every style, several sizes.*
@@ -385,6 +385,19 @@ Run them with `npm test` (Node 20 or newer).
   - every ladder still has a wall behind it;
   - the turned schematic writes out;
   - four quarter turns give back the original build.
+
+### Ratchet
+*60 random bases from the randomizer and 30 more with overhangs, the same every run.*
+<!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
+- Six figures may not get worse than the baseline in `tests/ratchet.json`:
+  - bases that pass every in-app check (higher is better);
+  - slope seams;
+  - floors joined only by a ladder;
+  - lights auto-lighting has to add;
+  - overhanging cells far from a pillar;
+  - pillars left as plain cut columns.
+- When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
+- A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
 
 ### Export and files
 <!-- test: schematic export: sizes, ids and glowing tile entities -->
