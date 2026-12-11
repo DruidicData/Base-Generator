@@ -319,6 +319,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block -->
 <!-- test: districts without light poles: no poles; the paving at each pole spot is glowbrushed instead, and with auto-lighting nothing outside is dark or a light block -->
 <!-- test: no light sources (random bases): no block gives light or glows, nothing is lit, the names say plain blocks, dark spots are not a problem, and the build keeps its shape but for light poles -->
+<!-- test: wall light bars (random bases): on every straight wall panel the bars are spread evenly, mirrored about its middle and at most the light spacing apart -->
 <!-- test: glowpainted dome lights: glowbrushed ceiling blocks on the inside of each dome, facing the room, and much brighter domes; none with the option off -->
 
 **Designs**
@@ -333,7 +334,12 @@ Run them with `npm test` (Node 20 or newer).
 - After the final floor pass, visible lights are only on the grid. A ceiling light of the room below that must stay elsewhere is glowbrushed into the design instead.
 - No floor is dark afterwards.
 
+**Wall light bars** (20 random bases)
+- Each straight panel of wall, from corner pillar or door frame to the next, gets its own bars: mirrored about the panel's middle, at most one light spacing apart, the end bars about half a step in from the ends.
+- Window columns sit between the bars, at least 2 blocks from each bar and from the panel's ends.
+
 **Auto-lighting**
+- A dark spot on a stair step (which can't take a light) is lit from the nearest floor block within 3 that can.
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.
 - With "Light poles in districts" off, there are no poles. The paving where each pole would have stood is glowbrushed instead, and nothing outside is dark.

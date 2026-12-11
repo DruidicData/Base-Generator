@@ -1,7 +1,7 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
-import { designFor, designAt, roundDesignAt, axes, isSlot } from './floors.js';
+import { designFor, designAt, roundDesignAt, axes, isSlot, lines } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -46,6 +46,51 @@ const SOIL = {
   dirt: { id: 'minecraft:dirt', meta: 0, label: 'Dirt', color: '8e6945', flags: 0, light: 0, tile: -1 },
   grass: { id: 'minecraft:grass', meta: 0, label: 'Grass', color: '6c9a3f', flags: 0, light: 0, tile: -1 },
 };
+
+// The cells of a floor that carry a wall light bar. Each straight panel of wall (the run of plain wall between
+// two corner pillars, or between a pillar and a door frame) gets its own bars, spread evenly and mirrored
+// about the panel's middle like a room's light grid (floors.js: at most S apart, about half a step in from
+// each end), so the bars on every wall look even whatever the wall's length or where its doors are.
+// Panels under 3 blocks get none. TT(x, z) gives the cell type. Returns per cell 1 for a bar, 2 for a window
+// column (at least 2 blocks from the panel's bar lines and from its ends; windows sit between the bars), else 0.
+export function wallBarCells(W, L, S, TT) {
+  const bars = new Uint8Array(W * L);
+  const wl = t => t === WALL || t === DOOR;
+  // 1 along x, 2 along z, 0 for anything else (corners, jambs, ends)
+  const dir = (x, z) => {
+    if (TT(x, z) !== WALL) return 0;
+    const n4 = [TT(x + 1, z), TT(x - 1, z), TT(x, z + 1), TT(x, z - 1)];
+    if (n4.includes(DOOR)) return 0;
+    const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
+    return horiz && !vert ? 1 : vert && !horiz ? 2 : 0;
+  };
+  const D = new Uint8Array(W * L);
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) D[x + W * z] = dir(x, z);
+  const run = (cells) => {
+    const n = cells.length;
+    if (n < 3) return;
+    const ls = [-1, ...lines(n, S), n];
+    cells.forEach((c, i) => {
+      const d = Math.min(...ls.map(p => Math.abs(p - i)));
+      bars[c] = d === 0 ? 1 : d >= 2 ? 2 : 0;
+    });
+  };
+  for (let z = 0; z < L; z++) {
+    let cells = [];
+    for (let x = 0; x <= W; x++) {
+      if (x < W && D[x + W * z] === 1) cells.push(x + W * z);
+      else { run(cells); cells = []; }
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let cells = [];
+    for (let z = 0; z <= L; z++) {
+      if (z < L && D[x + W * z] === 2) cells.push(x + W * z);
+      else { run(cells); cells = []; }
+    }
+  }
+  return bars;
+}
 
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
@@ -153,7 +198,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const { T, SID } = plans[0];
   const spaces = lay.spaces;
 
-  const wallTops = [];
+  const wallTops = [], barSets = [];
   for (const st of storeys) { curAcc = accs[st.k]; wallTops[st.k] = storey(st); }
   curAcc = accs[0];
 
@@ -361,6 +406,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const wallTop = new Int16Array(W * L).fill(-1);
     // outside doors exist only on the ground floor; above it they are wall
     const Tk = (x, z) => { const t = T(x, z); return !ground && t === DOOR && entrance[at(x, z)] ? WALL : t; };
+    const barCell = barSets[st.k] = wallBarCells(W, L, S, Tk);
     const spaceH = sp => st.top ? topH(sp) : lowH;
     const set = (x, y, z, v) => setAbs(x, y + Y, z, v);
     const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (T(x + dx, z + dz) === VOID) return true; return false; };
@@ -482,11 +528,9 @@ export function build(layIn, cfg, palette, roomAccent) {
       const wl = t2 => t2 === WALL || t2 === DOOR;
       const horiz = wl(n4[0]) || wl(n4[1]), vert = wl(n4[2]) || wl(n4[3]);
       const corner = (horiz && vert) || (!horiz && !vert);
-      const along = horiz ? x : z;
       const jamb = n4.includes(DOOR);
-      const rel = ((along - (horiz ? cx : cz)) % S + S) % S;
-      const isBar = cfg.wallBars && !corner && !jamb && rel === 0;
-      const winCol = rel >= 2 && rel <= S - 2 && !corner && !jamb;
+      const isBar = cfg.wallBars && !corner && !jamb && barCell[at(x, z)] === 1;
+      const winCol = !corner && !jamb && barCell[at(x, z)] === 2;
       const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
       const mid = Math.round(h / 2);
       // the corner cut runs down through the floor slab only where nothing is built below it: over the
@@ -1183,8 +1227,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         const own = near.size ? P.owner([...near]) : null;
         const horiz = wl(P.T(x + 1, z)) || wl(P.T(x - 1, z)), vert = wl(P.T(x, z + 1)) || wl(P.T(x, z - 1));
         const corner = (horiz && vert) || (!horiz && !vert) || out > 1;
-        const rel = (((horiz ? x - cx : z - cz) % S) + S) % S;
-        const r = corner ? role('pillar', own) : cfg.wallBars && rel === 0 ? role('bar', own) : role('wall', own);
+        // the bars of the wall below, so they run on up through the crawl space
+        const r = corner ? role('pillar', own) : cfg.wallBars && barSets[st.k][at(x, z)] === 1 ? role('bar', own) : role('wall', own);
         for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, r);
         continue;
       }
@@ -1611,6 +1655,32 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
         if (out[i0 + dx + dz * W] && !vox[f2 + WL] && !fixed[vox[f2]] && canGlow(model.pal[vox[f2]])) { at = f2; g = glowIdx(model.pal[vox[f2]]); break near; }
       }
     }
+    const old = vox[at], put = g || li;
+    model.counts[old]--; model.counts[put]++;
+    vox[at] = put;
+    spread(model, at, g ? 15 : lv);
+    added++;
+  }
+  // A dark spot that can't take a light itself (a stair step or other fixed block) is lit from the nearest
+  // floor beside it on its level that can: within 3 blocks, open above, nearest first.
+  const okAt = new Map(levels.map(l => [l.y, l.ok]));
+  const stuck = [];
+  for (const { y, ok } of levels) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const f = x + W * (z + L * y);
+    if (ok(x + z * W) && vox[f] && fixed[vox[f]] && !vox[f + WL] && light[f + WL] < 8) stuck.push(f);
+  }
+  for (const f of stuck) {
+    if (added >= maxAdd) break;
+    if (light[f + WL] >= 8) continue;
+    const x = f % W, z = ((f / W) | 0) % L, y = (f / WL) | 0, ok = okAt.get(y);
+    let at = -1, g = 0;
+    near: for (let r = 1; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L) continue;
+      const f2 = f + dx + dz * W;
+      if (!ok(x + dx + (z + dz) * W) || !vox[f2] || fixed[vox[f2]] || vox[f2 + WL]) continue;
+      at = f2; g = glowOf(vox[f2], f2); break near;
+    }
+    if (at < 0) continue;
     const old = vox[at], put = g || li;
     model.counts[old]--; model.counts[put]++;
     vox[at] = put;

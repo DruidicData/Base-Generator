@@ -1712,3 +1712,42 @@ test('no light sources (random bases): no block gives light or glows, nothing is
     assert.ok(!problems(lays, m, st, S.origin, { noLights: true }).some(p => /dark/.test(p)), `${name}: dark spots are not a problem with no light sources`);
   }
 });
+
+test('wall light bars (random bases): on every straight wall panel the bars are spread evenly, mirrored about its middle and at most the light spacing apart', () => {
+  let s = 2718;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const wl = t => t === WALL || t === DOOR;
+  let panels = 0;
+  for (let t = 0; t < 20; t++) {
+    const S = { ...randomSettings(rand, ['White lab'], {}), wallBars: true };
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const m = build(lays, { ...S }, palette, lays.map(() => []));
+    const { W, L, vox, pal } = m, Y = m.storeys[0].y, T = lays[0].type, sp = Math.max(2, S.lightSpacing | 0);
+    const Tt = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : T[x + W * z];
+    const blk = (x, z) => pal[vox[x + W * (z + L * (Y + 2))]];
+    const isBar = p => !!p && p.id === palette.bar.id && p.meta === palette.bar.meta && p.shape == null;
+    // 1: a plain wall running along x, 2: along z
+    const dir = (x, z) => {
+      if (Tt(x, z) !== WALL) return 0;
+      const n4 = [Tt(x + 1, z), Tt(x - 1, z), Tt(x, z + 1), Tt(x, z - 1)];
+      if (n4.includes(DOOR)) return 0;
+      const h = wl(n4[0]) || wl(n4[1]), v = wl(n4[2]) || wl(n4[3]);
+      return h && !v ? 1 : v && !h ? 2 : 0;
+    };
+    const check = cells => {
+      if (cells.length < 3) return;
+      const ps = cells.map(([x, z]) => blk(x, z));
+      if (ps.some(p => !p || p.flags & 1 || p.shape != null)) return;       // glass skybridge sides, cut corners
+      const n = cells.length, at = ps.flatMap((p, i) => isBar(p) ? [i] : []);
+      const where = `${S.style} seed ${S.seed}: panel from ${cells[0]} (${n} long), bars at ${at}`;
+      assert.ok(at.length > 0, `${where}: has bars`);
+      for (const i of at) assert.ok(at.includes(n - 1 - i), `${where}: mirrored`);
+      for (let k = 1; k < at.length; k++) assert.ok(at[k] - at[k - 1] <= sp, `${where}: at most ${sp} apart`);
+      assert.ok(at[0] <= Math.ceil(sp / 2), `${where}: the end bars about half a step in`);
+      panels++;
+    };
+    for (let z = 0; z < L; z++) { let c = []; for (let x = 0; x <= W; x++) { if (x < W && dir(x, z) === 1) c.push([x, z]); else { check(c); c = []; } } }
+    for (let x = 0; x < W; x++) { let c = []; for (let z = 0; z <= L; z++) { if (z < L && dir(x, z) === 2) c.push([x, z]); else { check(c); c = []; } } }
+  }
+  assert.ok(panels > 200, `checked ${panels} panels`);
+});

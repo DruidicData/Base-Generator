@@ -273,7 +273,8 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
   - the dark spots are listed as a note, and Randomize doesn't throw a base out for them.
 - Light is simulated block by block, the way Minecraft spreads it.
 - The Layers view marks any floor block at light 7 or less, where mobs can spawn.
-- **Add floor lights at any dark spots** (auto-lighting) lights the darkest spot again and again until none are left. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor.
+- **Add floor lights at any dark spots** (auto-lighting) lights the darkest spot again and again until none are left. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor. A dark stair step is lit from the floor beside it.
+- **Vertical light bars on walls** are spaced along each straight stretch of wall on its own, from corner to corner or corner to door frame: evenly, mirrored about its middle, never more than the light spacing apart. Windows sit between them.
 - **Glowpainted lights in domes** (on by default) keep domes and spires lit inside.
 - A chart shows how well lit the air is at each height.
 
