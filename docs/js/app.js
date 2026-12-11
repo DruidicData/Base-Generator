@@ -254,7 +254,7 @@ const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
   floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
-  autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
+  noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
   origin: [0, 64, 0], facing: 0,
@@ -290,6 +290,8 @@ function adopt(obj) {
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
+// the Lighting switches that place lights: "No light sources" turns them all off
+const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
 const HINTS = {
   cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
   ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
@@ -375,6 +377,9 @@ function syncControls() {
   for (const k of SELS) $(k).value = S[k];
   for (const k of CHKS) $(k).checked = !!S[k];
   $('allowSeams').checked = !!S.allowSeams;
+  $('noLights').checked = !!S.noLights;
+  // with no light sources, the switches for placing lights do nothing
+  for (const k of LIGHT_SWITCHES) { $(k).disabled = !!S.noLights; $(k).closest('label').classList.toggle('off', !!S.noLights); }
   document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
   $('seed').value = S.seed;
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
@@ -417,7 +422,7 @@ function summarize() {
     sumBlocks: S.preset || 'custom',
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
     sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
-    sumLight: `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
+    sumLight: S.noLights ? 'no light sources' : `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
     sumRooms: S.perRoom ? 'own colours' : 'one accent',
     sumPlace: S.origin.join(' ') + (S.facing & 3 ? ` · turned ${['', '90° clockwise', '180°', '90° anticlockwise'][S.facing & 3]}` : ''),
   };
@@ -503,7 +508,7 @@ function randomize() {
         // so a candidate that fails anyway costs no lighting
         const r = compute(false);
         const check = () => {
-          last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror });
+          last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights });
           if (before.allowSeams) last = last.filter(w => !seamOnly(w));
         };
         check();
@@ -519,7 +524,7 @@ function randomize() {
     }
     undoStack.push(before); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
-    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable, no dark spots${found.model.seams.length ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} allowed` : ''}. Undo goes back to your previous settings.`;
+    $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable${S.noLights ? '' : ', no dark spots'}${found.model.seams.length ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} allowed` : ''}. Undo goes back to your previous settings.`;
     $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
     syncControls(); run(found); saveLocal();
   }, 20);
@@ -576,6 +581,7 @@ function bindControls() {
   themeBtns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   $('bRandom').addEventListener('click', randomize);
   $('allowSeams').addEventListener('change', () => { S.allowSeams = $('allowSeams').checked; saveLocal(); });
+  $('noLights').addEventListener('change', () => { S.noLights = $('noLights').checked; syncControls(); changed(); });
   $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
@@ -855,7 +861,7 @@ function compute(light = true) {
 function lightUp(r) {
   const { model, pal } = r, lay = r.plan.lays[0];
   computeLight(model);
-  model.autoLights = S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
+  model.autoLights = !S.noLights && S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
   r.stats = lightStats(model, lay);
   return r;
 }
@@ -979,7 +985,8 @@ function renderResults() {
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
-  if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
+  if (st.dark && S.noLights) w.push(`No light sources: ${st.dark} floor spots are at light 7 or less, so mobs can spawn there. Turn on "Dark spots" in the Layers view to see them.`);
+  else if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
   $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
   $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
   $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');

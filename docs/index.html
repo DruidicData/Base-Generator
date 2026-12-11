@@ -77,6 +77,7 @@ select{padding:7px 8px;border:1px solid var(--rule);background:var(--bg);border-
 .fld>span{font-size:13px;color:var(--mute)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:30px}
 .chk input{flex:none;width:18px;height:18px;accent-color:var(--cy)}
+.chk.off{opacity:.5;cursor:default}
 .dirs{display:flex;gap:10px;flex-wrap:wrap}
 .hint{font-size:13px;color:var(--mute);margin:0}
 .roles{display:grid;gap:6px}
@@ -319,6 +320,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     </div></details>
 
     <details data-short="Lighting"><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
+      <label class="chk" title="Places no block that gives light: no light blocks, nothing glowbrushed or glowing, no light poles and no auto-lighting, even where the theme uses them. Light blocks the theme would place become the plain block around them; glowing bars and trim stay as plain blocks. Mobs can spawn in the dark spots."><input type="checkbox" id="noLights">No light sources at all</label>
       <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
       <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
       <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
@@ -423,8 +425,8 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=41122fd675","./js/build.js":"./js/build.js?v=727f231287","./js/check.js":"./js/check.js?v=4e9a1572c5","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=41122fd675"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=9939d26d5c","./js/build.js":"./js/build.js?v=60bf218586","./js/check.js":"./js/check.js?v=991c74edd4","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=9939d26d5c"></script>
 <!-- /modules -->
 </body>
 </html>

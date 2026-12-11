@@ -1684,3 +1684,31 @@ test('mirrored districts with round rooms (random bases): every building keeps i
     });
   }
 });
+
+// No light sources: nothing in the build gives light, whatever the settings and the theme ask for
+test('no light sources (random bases): no block gives light or glows, nothing is lit, the names say plain blocks, dark spots are not a problem, and the build keeps its shape but for light poles', () => {
+  let s = 31337;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const pal = { ...palette, streetLight: mk('chisel:glowstone', 0, { light: 15 }), lampPost: mk('minecraft:fence', 0),
+    bar: mk('chisel:neonite', 6, { glow: true, label: 'Glowing Neonite' }), wall: mk('chisel:glowstone', 1, { light: 15 }) };   // even a wall that glows
+  for (let t = 0; t < 16; t++) {
+    const S = randomSettings(rand, ['White lab'], {});
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const lit = build(lays, { ...S }, pal, lays.map(() => []));
+    const m = build(lays, { ...S, noLights: true }, pal, lays.map(() => []));
+    const name = `${S.style} seed ${S.seed}`;
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]];
+      if (!p) continue;
+      assert.ok(!p.glow && !(p.light > 0), `${name}: ${p.label || p.id} at ${i} gives light`);
+      assert.ok(!/^Glowing /.test(p.label || ''), `${name}: ${p.label} is named as glowing`);
+    }
+    computeLight(m);
+    assert.equal(m.light.reduce((a, b) => Math.max(a, b), 0), 0, `${name}: nothing is lit`);
+    // the same blocks are filled, except light poles, which are not built
+    if (!lit.poles) for (let i = 0; i < m.vox.length; i++) assert.equal(!!m.vox[i], !!lit.vox[i], `${name}: block ${i} filled alike`);
+    assert.equal(m.poles, 0, `${name}: no light poles`);
+    const st = lightStats(m, lays[0]);
+    assert.ok(!problems(lays, m, st, S.origin, { noLights: true }).some(p => /dark/.test(p)), `${name}: dark spots are not a problem with no light sources`);
+  }
+});

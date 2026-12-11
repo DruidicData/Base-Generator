@@ -59,6 +59,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - No floor spot is at light 7 or less, where mobs can spawn.
 - In districts this includes the outdoor paving: roads, sidewalks, paths, yards, plazas and grass.
 - Auto-lighting fixes dark spots by glowbrushing the floor block there, and tells you how many it fixed.
+- With **No light sources at all** on, dark spots are expected: this check is skipped, and the dark spots are listed as a note instead.
 
 ### Sloped edges (a soft check)
 <!-- check: ${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them. -->
@@ -317,6 +318,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: a room's own floor design overrides the building's -->
 <!-- test: districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block -->
 <!-- test: districts without light poles: no poles; the paving at each pole spot is glowbrushed instead, and with auto-lighting nothing outside is dark or a light block -->
+<!-- test: no light sources (random bases): no block gives light or glows, nothing is lit, the names say plain blocks, dark spots are not a problem, and the build keeps its shape but for light poles -->
 <!-- test: glowpainted dome lights: glowbrushed ceiling blocks on the inside of each dome, facing the room, and much brighter domes; none with the option off -->
 
 **Designs**
@@ -335,6 +337,12 @@ Run them with `npm test` (Node 20 or newer).
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.
 - With "Light poles in districts" off, there are no poles. The paving where each pole would have stood is glowbrushed instead, and nothing outside is dark.
+
+**No light sources** (16 random bases; a theme with glowing bars, a glowstone lamp on each pole, even glowstone walls)
+- No block in the build gives light or glows, and nothing anywhere is lit.
+- No block is still named "Glowing" in the materials list.
+- Every block is filled just as with lights on, except light poles, which aren't built.
+- Dark spots don't count as a problem.
 
 **Domes**
 - With "Glowpainted lights in domes" on, each dome has glowbrushed blocks on an even lattice facing the room. The air under it is clearly brighter (more than 1.5 light on average).

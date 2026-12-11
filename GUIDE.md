@@ -265,6 +265,12 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 ## 7 Lighting
 
+- **No light sources at all** builds the base with nothing that gives light, whatever the theme picks:
+  - no light blocks, no light poles, no auto-lighting, and nothing glowbrushed or glowing;
+  - a light block the theme would place becomes the plain block around it (a floor light becomes floor);
+  - glowing bars and trim stay, as plain blocks;
+  - the switches that place lights are greyed out while it's on;
+  - the dark spots are listed as a note, and Randomize doesn't throw a base out for them.
 - Light is simulated block by block, the way Minecraft spreads it.
 - The Layers view marks any floor block at light 7 or less, where mobs can spawn.
 - **Add floor lights at any dark spots** (auto-lighting) lights the darkest spot again and again until none are left. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor.

@@ -12,7 +12,7 @@ export function isMirrored(l, ax) {
 // a plan that reads the same mirrored left to right and front to back
 export const isSymmetric = l => isMirrored(l, 'x') && isMirrored(l, 'z');
 // opts.symmetric: every floor's plan must be mirrored both ways (Mirror both axes); opts.mirror: at least
-// one way (Mirror one axis)
+// one way (Mirror one axis); opts.noLights: the base was asked to have no light sources, so dark spots are expected
 export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   const out = [];
   lays.forEach((l, k) => {
@@ -26,7 +26,7 @@ export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   if (lays[0].spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length < 2) out.push('the ground floor has fewer than two rooms');
   for (const w of model.warnings) out.push(w);
   if (model.ladders.length) out.push('a floor is reached only by ladder');
-  if (stats && stats.dark) out.push(`${stats.dark} floor spots are dark enough for mobs to spawn`);
+  if (stats && stats.dark && !opts.noLights) out.push(`${stats.dark} floor spots are dark enough for mobs to spawn`);
   // the whole build has to fit between bedrock and the build limit
   const bottom = origin[1] - model.floorY, top = bottom + model.H - 1;
   if (bottom < 1 || top > 255) out.push(`the build runs from Y ${bottom} to Y ${top}, outside the world's height`);

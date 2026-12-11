@@ -59,6 +59,12 @@ const CAP_RING = [];
 for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) CAP_RING.push({ dx, dz });
 
 export function build(layIn, cfg, palette, roomAccent) {
+  // No light sources: nothing that gives light is placed. The lighting features are off, nothing is
+  // glowbrushed, and any light block still placed (a theme's light block in a floor design, a basement lamp,
+  // a block of the palette that glows) becomes the commonest plain block beside it (see unlight)
+  const noLights = !!cfg.noLights;
+  if (noLights) cfg = { ...cfg, floorLights: false, ceilingLights: false, courtLights: false, domeGlow: false, streetLamps: false, autoLight: false,
+    corridorEdges: cfg.corridorEdges === 'light' ? 'accent' : cfg.corridorEdges };
   const N = Math.max(1, Math.min(8, Array.isArray(layIn) ? layIn.length : (cfg.floors | 0 || 1)));   // floors, counting the ground floor
   const lays = Array.isArray(layIn) ? layIn : Array(N).fill(layIn);
   const accs = Array.isArray(layIn) ? (roomAccent || []) : Array(N).fill(roomAccent);
@@ -92,15 +98,15 @@ export function build(layIn, cfg, palette, roomAccent) {
   const ref = (r, sh) => {
     if (!r) return 0;
     const shape = sh ? sh.shape : null;
-    const glow = !!r.glow && (shape == null || GLOW_OF[shape] != null);   // corners and pillars have no glowing version
+    const glow = !noLights && !!r.glow && (shape == null || GLOW_OF[shape] != null);   // corners and pillars have no glowing version
     const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}`;
     if (!palKey.has(k)) {
       palKey.set(k, pal.length);
-      const p = { id: r.id, meta: r.meta | 0, glow, label: r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1 };
+      const p = { id: r.id, meta: r.meta | 0, glow, label: !glow && r.glow && r.label ? r.label.replace(/^Glowing /, '') : r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1 };
       if (shape != null) {
         // shapes are not full blocks: light passes them (transparent) and they are partial
         Object.assign(p, { shape, side: sh.side, turn: sh.turn, flags: (p.flags | 1 | 4) & ~2, fixed: true,
-          label: `${r.label || r.id} (${SHAPE_NAME[shape]})` });
+          label: `${p.label || r.id} (${SHAPE_NAME[shape]})` });
       }
       pal.push(p);
     }
@@ -244,6 +250,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
   const earth = cfg.groundFill && F > 0 ? fillEarth() : 0;
+  if (noLights) unlight();
 
   // trim empty top layers
   let topY = H - 1;
@@ -638,6 +645,38 @@ export function build(layIn, cfg, palette, roomAccent) {
         vox[i] = v;
       }
     }
+  }
+  // No light sources: every block that gives light becomes the commonest plain block beside it (on its own
+  // layer first, so a floor light becomes the floor around it, then above and below), or failing that the
+  // first plain block of the palette's walls, base, frame or floor. A cut shape keeps its shape.
+  function unlight() {
+    const lit = v => !!v && !!pal[v] && (pal[v].glow || pal[v].light > 0);
+    const plainRole = ['wall', 'base', 'frame', 'floor', 'ceiling', 'subWall'].map(n => palette[n]).find(r => r && !r.light && !r.glow);
+    const fallback = ref(plainRole ? { ...plainRole, glow: false } : { id: 'minecraft:stone', meta: 0, label: 'Stone', color: '7d7d7d', flags: 0, light: 0 });
+    const asPlain = (i, v) => { const p = pal[i]; return p.shape == null ? v : ref({ ...pal[v], glow: false }, { shape: p.shape, side: p.side, turn: p.turn }); };
+    let left = [];
+    for (let i = 0; i < vox.length; i++) if (lit(vox[i])) left.push(i);
+    for (let pass = 0; pass < 8 && left.length; pass++) {
+      const next = [], put = [];
+      for (const i of left) {
+        const y = Math.floor(i / (W * L)), c = i - y * W * L, x = c % W, z = (c / W) | 0;
+        const count = new Map();
+        const look = (nx, ny, nz) => {
+          if (nx < 0 || nz < 0 || nx >= W || nz >= L || ny < 0 || ny >= H) return;
+          const v = vox[idx(nx, ny, nz)];
+          if (v && !lit(v) && pal[v].shape == null) count.set(v, (count.get(v) || 0) + 1);
+        };
+        look(x + 1, y, z); look(x - 1, y, z); look(x, y, z + 1); look(x, y, z - 1);
+        if (!count.size) { look(x, y + 1, z); look(x, y - 1, z); }
+        if (!count.size) { next.push(i); continue; }
+        let best = 0, n = 0;
+        for (const [v, k] of count) if (k > n) { best = v; n = k; }
+        put.push([i, best]);
+      }
+      for (const [i, v] of put) vox[i] = asPlain(vox[i], v);   // after the pass, so a run of lights fills from its ends evenly
+      left = next;
+    }
+    for (const i of left) vox[i] = asPlain(vox[i], fallback);
   }
   // a block glowbrushed (an ArchitectureCraft glowing square cut from it); glass and blocks that already
   // give light can't be, so they become a light
