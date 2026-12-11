@@ -1659,3 +1659,28 @@ test('wizard towers: a hanging turret juts out from the second floor from the to
   const off = floorLays({ ...base, style: 'tower', rooms: 4, floors: 4, width: 56, length: 56, storeyH: 6, floorPlans: [], hangTurrets: false }).lays;
   assert.ok(off.every(l => !l.spaces.some(s => s.hanging)), 'no hanging turret with the option off');
 });
+
+// Random mirrored districts with round rooms: when the plan is mirrored again after rooms are rounded, no
+// building is left out, so no walls are left standing round an empty plot
+test('mirrored districts with round rooms (random bases): every building keeps its floor, so no wall stands with no floor, doorway or opening beside it', () => {
+  let s = 4242;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const styles = Object.keys(STYLES).filter(k => STYLES[k].sym && STYLES[k].district);
+  for (let t = 0; t < 40; t++) {
+    const mode = t % 2 ? { mirror: true, symmetric: false } : { symmetric: true, mirror: false };
+    const S = { ...randomSettings(rand, ['White lab'], { style: styles[t % styles.length], roomShape: t % 4 < 2 ? 'round' : 'mixed' }), ...mode };
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    lays.forEach((ly, k) => {
+      const { W, L, type } = ly;
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        if (type[x + z * W] !== WALL) continue;
+        let ok = false;
+        for (let dz = -1; dz <= 1 && !ok; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, zz = z + dz;
+          if (xx >= 0 && zz >= 0 && xx < W && zz < L && [FLOOR, DOOR, VOID].includes(type[xx + zz * W])) { ok = true; break; }
+        }
+        assert.ok(ok, `${S.style} seed ${S.seed} (${mode.mirror ? 'one axis' : 'both axes'}), floor ${k + 1}: the wall at ${x},${z} has nothing inside it`);
+      }
+    });
+  }
+});

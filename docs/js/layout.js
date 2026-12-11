@@ -1109,7 +1109,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   }
   if (mask) reconnect();
   if (o.roomShape !== 'rect') roundRooms();
-  if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize();   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
+  if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize(true);   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
   const q = [];
@@ -1468,14 +1468,17 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // north-south. A space that crosses a centre line stays one space and is mirrored onto itself; one on
   // one side gets a mirrored twin (a new space, linked as the original is). A space that reaches the line
   // without crossing it joins up with its twin there, into one space across the line.
-  function symmetrize() {
+  // again: the second pass, once walls are drawn. Buildings are only flipped or left out on the first: by
+  // the second the plan already mirrors, and a building left out then would leave its walls standing empty
+  // (a room wholly on the far side is just its near room's twin by then)
+  function symmetrize(again = false) {
     for (const ax of o.sym) {
       const n = ax === 'x' ? W : L, half = n >> 1;           // cells 0..half-1 are copied onto n-1..n-half
       const mir = i => { const x = i % W, z = (i / W) | 0; return ax === 'x' ? at(W - 1 - x, z) : at(x, L - 1 - z); };
       const pos = i => ax === 'x' ? i % W : (i / W) | 0;
       // a district copies from the half with more building in it: when that is the far half, the plan is
       // flipped first (the street grid need not be centred, so the near half can be nearly empty)
-      if (plan.district) {
+      if (plan.district && !again) {
         let nearN = 0, farN = 0;
         for (let i = 0; i < N; i++) if (type[i] === FLOOR) { if (pos(i) < half) nearN++; else if (pos(i) >= n - half) farN++; }
         if (farN > nearN) {
@@ -1495,7 +1498,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       // a district building across the line with it (or any of its rooms) lying mostly on the far side would
       // shrink when the near side is mirrored over it (too small for its rooms or stairs), or lose a room lying
       // wholly on the far side: it is left out, and its plot becomes lawn (so with the two below)
-      if (plan.district) {
+      if (plan.district && !again) {
         const near = new Map(), far = new Map(), reach = new Map();
         for (let i = 0; i < N; i++) if (type[i] === FLOOR && plan.spaces[sid[i]].bld != null) {
           const b = plan.spaces[sid[i]].bld, p = pos(i), m = p < half ? near : p >= n - half ? far : null;

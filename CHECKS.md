@@ -179,6 +179,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: Mirror one axis: left to right on a wide plot, front to back on a long one, either on a square one (by seed), wizard towers left to right; Mirror both axes both ways, also with both switches on -->
 <!-- test: mirroring is ignored by styles that cannot be mirrored (pavilions, village, suburb): their plans are unchanged -->
 <!-- test: mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks, yards and light poles all mirror, and the district still works -->
+<!-- test: mirrored districts with round rooms (random bases): every building keeps its floor, so no wall stands with no floor, doorway or opening beside it -->
 <!-- test: randomizer with ${label}: only styles that mirror, an odd light spacing, and a usable symmetric base within 15 tries -->
 
 **Mirroring**
@@ -205,6 +206,7 @@ Run them with `npm test` (Node 20 or newer).
 **Mirrored districts** (Warehouse, Industrial, City and Town; wide, long and square plots; 1 to 3 floors; one axis or both)
 - Buildings, roads, sidewalks, yards and lawns all mirror, and every light pole has a twin.
 - Each passes every [district check](#districts).
+- With round rooms (40 random bases): every building keeps its floor. No building is dropped when the plan is mirrored a second time, after rooms are rounded, so no walls are left standing round an empty plot.
 
 **Randomize with Mirror on**
 - It picks only styles that can mirror, and an odd light spacing so the light grid is centred.
