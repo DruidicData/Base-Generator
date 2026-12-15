@@ -82,7 +82,9 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/schematic.js` | `.schematic` and setblock export |
 | `docs/blocks.json`, `docs/textures.png` | Block list and textures (generated) |
 | `tools/` | Scripts that build the block list, shape meshes and page stamp; `tools/blockdump/` is the mod that reads block data from the game |
+| `tools/tiers.py`, `tools/recipedump/` | Works out the progression tier of each block from the pack's recipes; `recipedump` is the mod that reads them (see Block tiers) |
 | `data/gtnh-2.9.2-game/` | Block data and textures read from the game (see Rebuilding the block list) |
+| `data/gtnh-2.9.2-recipes/`, `data/tier-overrides.json` | Recipes, ores and machines read from the game, and the hand-written rules for what the recipes can't tell (see Block tiers) |
 | `data/gtnh-2.9.2-blocks.txt` | Every block id registered on a GTNH 2.9.2 server |
 | `tests/` | Tests for the generator, lighting and export |
 | `CHECKS.md` | Every check and test, in plain language |
@@ -178,6 +180,48 @@ Most of what the list knows comes from the game itself, read from a running clie
    ```
 
 4. Run `build_catalog.py` as above.
+
+</details>
+
+<details>
+<summary>Block tiers</summary>
+
+Each block in `docs/blocks.json` carries the earliest stage of the game (Stone Age, Steam, LV … UV, UHV+) at which it can be made, and a short note on how. `build_catalog.py` adds them last, by running `tools/tiers.py` on the recipe dump in `data/gtnh-2.9.2-recipes/`.
+
+How the tier is found: an item's tier is the cheapest of its recipes, and a recipe's tier is the latest of its machine, its voltage and its ingredients, where each ingredient is again the cheapest way to get it. GregTech recipes up to 32 EU/t in a machine that has a steam version count as Steam; other electric recipes as their voltage, one tier lower in a multiblock. Ores come from the dimension they're found in, and things found in the world (stone, wood, plants, Nether and End blocks) from rules in `data/tier-overrides.json`. Magic mods have no voltage, so they're mapped to the GregTech tier at which they're usually reached: Thaumcraft, Botania and Witchery LV, their add-ons and bees MV, Blood Magic HV.
+
+After UV hardly anything new is a building block: only 42 of about 2,900 (all GregTech casings, coils and glass), so UHV and later are one tier, **UHV+**.
+
+Checked against the quest book: about 90% of the items that quests ask for come out at or before the quest's chapter. The ones that don't are mostly late machine parts and items whose recipes the dump can't read (the Tinkers' smeltery). About 1,800 items have no recipe the dump can read; they take the tier of their other variants, or a guess by mod, and their note says so.
+
+To make a new dump, for a new pack version:
+
+1. Build the mod, as for the block dump:
+
+   ```bash
+   tools/recipedump/build.sh /path/to/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar
+   ```
+
+2. Put `tools/recipedump/recipedump.jar` in the client's `mods` folder and start the game with `DUMP_DIR` set to an empty folder. Once the main menu shows, the mod writes the dump there and a `DONE` file. It takes two or three minutes, as it asks Not Enough Items for every recipe. Then close the game and take the mod out again.
+3. Copy the dump into the repository:
+
+   ```bash
+   cp "$DUMP_DIR"/*.jsonl "$DUMP_DIR"/*.jsonl.gz data/gtnh-2.9.2-recipes/
+   ```
+
+4. Run `build_catalog.py` as above, or just the tier step, which rewrites the tiers in `docs/blocks.json`:
+
+   ```bash
+   python tools/tiers.py
+   ```
+
+To see why a block got its tier, write a report with the chain of recipes behind each one:
+
+```bash
+python tools/tiers.py --report tiers.txt --chains
+```
+
+If a tier is wrong, fix it in `data/tier-overrides.json`: `raw` for things found in the world, `rawMod` for a mod's fallback, `handlers` for NEI recipe pages to ignore or give a floor, and `force` to set an item outright.
 
 </details>
 

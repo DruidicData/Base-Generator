@@ -1,0 +1,288 @@
+{
+ "_about": "Hand-kept inputs for tools/tiers.py (see its notes). Tiers are names from tools/tiers.py TIERS; null means never. dims: the tier at which each dimension's ores can be mined. worldMaps: GregTech machines that copy what the world gives (trees, rock, fish): their outputs count as found in the world at that tier, not made. raw: things had from the world (also when some recipe makes them): regex over 'mod:name:meta' -> tier or [tier, note]; the first match wins. rawMod: the tier of things no recipe makes, by regex (first match wins); magic mods are mapped to an approximate GregTech tier here. world: [made, from, note]: one item had from another in the world (regex, with \\1 groups). handlers: a tier floor for a recipe handler by its NEI name, null to ignore it. skipMaps: GregTech maps to ignore. force: a final tier for catalogue blocks, by regex. unknownDefault: the tier of a catalogue block nothing above covers.",
+ "dims": {
+  "Overworld": "Stone Age",
+  "Twilight Forest": "Stone Age",
+  "Nether": "Steam",
+  "dimensionDarkWorld": "LV",
+  "The End": "EV",
+  "moon": "HV",
+  "mars": "EV",
+  "phobos": "EV",
+  "deimos": "EV",
+  "asteroids": "IV",
+  "ceres": "IV",
+  "europa": "IV",
+  "ganymed": "IV",
+  "callisto": "IV",
+  "ross128b": "IV",
+  "ross128ba": "IV",
+  "EndAsteroid": "IV",
+  "iojupiter": "LuV",
+  "venus": "LuV",
+  "mercury": "LuV",
+  "enceladus": "ZPM",
+  "titan": "ZPM",
+  "miranda": "ZPM",
+  "oberon": "ZPM",
+  "proteus": "UV",
+  "triton": "UV",
+  "pluto": "UHV",
+  "kuiperbelt": "UHV",
+  "haumea": "UHV",
+  "makemake": "UHV",
+  "barnarda2": "UEV",
+  "barnarda4": "UEV",
+  "barnarda5": "UEV",
+  "vega1": "UEV",
+  "tcetie": "UEV",
+  "centauribb": "UEV",
+  "horus": "UEV",
+  "anubis": "UEV",
+  "maahes": "UEV",
+  "seth": "UEV",
+  "neper": "UEV",
+  "asteroidbeltmehen": "UEV"
+ },
+ "raw": {
+  "minecraft:nether_star:\\d+": [
+   "LV",
+   "dropped by the Wither"
+  ],
+  "minecraft:beacon:\\d+": [
+   "LV",
+   "needs a Nether Star (set by hand: no recipe in the dump)"
+  ],
+  "TConstruct:SearedBrick:[1-2]": [
+   "Steam",
+   "found in the Nether"
+  ],
+  "minecraft:(end_stone|dragon_egg):\\d+": [
+   "EV",
+   "found in the End"
+  ],
+  "minecraft:(netherrack|soul_sand|glowstone_dust|glowstone|quartz_ore|quartz|nether_wart|blaze_rod|ghast_tear|magma_cream|skull:1):?\\d*": [
+   "Steam",
+   "found in the Nether"
+  ],
+  "minecraft:skull:1": [
+   "Steam",
+   "dropped in the Nether"
+  ],
+  "minecraft:(log|log2|leaves|leaves2|sapling|dirt|grass|mycelium|sand|gravel|stone|cobblestone|mossy_cobblestone|clay|clay_ball|snow|snowball|ice|packed_ice|cactus|reeds|vine|waterlily|tallgrass|double_plant|red_flower|yellow_flower|brown_mushroom|red_mushroom|pumpkin|melon|melon_block|wheat|wheat_seeds|carrot|potato|apple|obsidian|flint|string|bone|feather|leather|egg|rotten_flesh|spider_eye|gunpowder|slime_ball|ender_pearl|wool|web|cocoa|porkchop|beef|chicken|fish|skull|hardened_clay|sandstone|coal|diamond|emerald|redstone|lapis_ore|dye|stick):\\d+": "Stone Age",
+  "etfuturum:(chorus.*|purpur.*|end_.*|shulker.*):\\d+": [
+   "EV",
+   "found in the End"
+  ],
+  "etfuturum:(crimson.*|warped.*|nether.*|basalt.*|blackstone.*|ancient_debris|shroomlight|soul_soil|magma.*):\\d+": [
+   "Steam",
+   "found in the Nether"
+  ],
+  "etfuturum:(deepslate|cobbled_deepslate|tuff|calcite|dripstone_block|pointed_dripstone|amethyst.*|budding_amethyst|moss_block|moss_carpet|.*_log|.*_wood|.*_leaves|.*_sapling|cherry.*|mangrove.*|bamboo.*|.*_flower|sweet_berries|cornflower|lily_of_the_valley|wither_rose|coarse_dirt|rooted_dirt|mud|red_sand|.*_ore|raw_.*|copper_block):\\d+": "Stone Age",
+  "(BiomesOPlenty|Natura|harvestcraft|TwilightForest|ExtraTrees|Botany|cropsnh|ProjRed\\|Exploration|ThaumicHorizons|thaumicbases):.*(log|leaves|Leaves|Log|sapling|Sapling|wood|Wood|flower|Flower|Crop|crop|seed|Seed|plant|Plant|dirt|grass|Grass|stone|Stone|sand|moss|mushroom|berry|Berry|Item|food|Food|stem|Stem)[^:]*:\\d+": "Stone Age",
+  "harvestcraft:.*:\\d+": "Stone Age",
+  "Thaumcraft:(blockMagicalLog|blockMagicalLeaves|blockCustomPlant|blockCustomOre|ItemShard|ItemNugget):\\d+": [
+   "LV",
+   "found in the world (Thaumcraft)"
+  ],
+  "aspectrecipeindex:.*": [
+   "LV",
+   "Thaumcraft essentia"
+  ],
+  "Botania:(flower|doubleFlower1|doubleFlower2|mushroom|biomeStoneA):\\d+": [
+   "LV",
+   "grown or found (Botania)"
+  ],
+  "GalacticraftCore:tile\\.moonBlock:\\d+": [
+   "HV",
+   "found on the Moon"
+  ],
+  "GalacticraftMars:tile\\.mars:\\d+": [
+   "EV",
+   "found on Mars"
+  ],
+  "GalacticraftMars:tile\\.asteroidsBlock:\\d+": [
+   "IV",
+   "found on the asteroids"
+  ],
+  "GalacticraftMars:tile\\.denseIce:\\d+": [
+   "IV",
+   "found on the asteroids"
+  ],
+  "GalaxySpace:(deimos|phobos)[^:]*:\\d+": [
+   "EV",
+   "found on Mars' moons"
+  ],
+  "GalaxySpace:(ceres|callisto|ganymede|europa)[^:]*:\\d+": [
+   "IV",
+   "found on a tier 3 planet"
+  ],
+  "GalaxySpace:(io|venus|mercury)[^:]*:\\d+": [
+   "LuV",
+   "found on a tier 4 planet"
+  ],
+  "GalaxySpace:(enceladus|titan|miranda|oberon)[^:]*:\\d+": [
+   "ZPM",
+   "found on a tier 5 planet"
+  ],
+  "GalaxySpace:(proteus|triton)[^:]*:\\d+": [
+   "UV",
+   "found on a tier 6 planet"
+  ],
+  "GalaxySpace:(pluto|haumea|makemake|kuiper)[^:]*:\\d+": [
+   "UHV",
+   "found on a tier 7 planet"
+  ],
+  "GalaxySpace:(barnarda|vegab|tcetie|acentauri)[^:]*:\\d+": [
+   "UEV",
+   "found on a tier 8 planet"
+  ],
+  "GalacticraftAmunRa:tile\\.(baseBlockGround|baseBlockRock|baseFalling|baseGrass|basePlant|log1|saplings|baseBlockCrystal|.*MultiOre.*|oldConcreteOre):\\d+": [
+   "UEV",
+   "found in Amun-Ra"
+  ],
+  "HardcoreEnderExpansion:(end_stone_terrain|endium_ore|end_powder_ore|stardust_ore|igneous_rock_ore|instability_orb_ore|sphalerite|persegrit|obsidian_end|ravaged_.*|spooky_.*|death_flower|laboratory_.*|obsidian_special.*|obsidian_stairs|cinder):\\d+": [
+   "EV",
+   "found in the End"
+  ],
+  "gregtech:gt\\.comb:\\d+": [
+   "MV",
+   "bee comb"
+  ],
+  "(MagicBees|ExtraBees):.*comb.*:\\d+": [
+   "MV",
+   "bee comb"
+  ],
+  "gregtech:gt\\.metaitem\\.03:32169": [
+   "UMV",
+   "set by hand (Exotic circuits)"
+  ],
+  "gregtech:gt\\.metaitem\\.03:32173": [
+   "UXV",
+   "set by hand (Cosmic circuits)"
+  ],
+  "RandomThings:ingredient:3": [
+   "Stone Age",
+   "dropped by mobs"
+  ],
+  "TConstruct:(CraftedSoil|slime\\.leaves|slime\\.sapling|slime\\.gel|slime\\.grass):\\d+": [
+   "Stone Age",
+   "found in the world (slime islands)"
+  ],
+  "fluid:(water|lava|milk)": "Stone Age"
+ },
+ "handlers": {
+  "Lexica Botania": null,
+  "Items Containing Aspect": null,
+  "Aspect Combination": null,
+  "Manipulator Upgrades": null,
+  "Circuit Assembly Line Imprinting": null,
+  "Macerator Conversion": null,
+  "Tablet of Necromancy": null,
+  "Reactor": null,
+  "Alternate Seeds": null,
+  "Decayables": null,
+  "Shaped Arcane Crafting": "LV",
+  "Shapeless Arcane Crafting": "LV",
+  "Wand Crafting": "LV",
+  "Alchemy": "LV",
+  "Wand Core Substitution": "LV",
+  "Wand Cap Substitution": "LV",
+  "Witches Oven": "LV",
+  "Kettle": "LV",
+  "Witch's Cauldron": "LV",
+  "Spinning Wheel": "LV",
+  "Distillery": "LV",
+  "Petal Apothecary": "LV",
+  "Pure Daisy": "LV",
+  "Runic Altar": "LV",
+  "Mana Infusion": "LV",
+  "Botanical Brewery": "LV",
+  "Elven Trade": "MV",
+  "Infernal Blast Furnace": "MV",
+  "Crop Breeding": "LV",
+  "Shaped Orb Crafting": "MV",
+  "Shapeless Orb Crafting": "MV",
+  "Alchemic Chemistry Set": "HV",
+  "Binding Ritual": "HV",
+  "Alchemic Calcinator": "HV",
+  "Isolator": "MV",
+  "Inoculator": "MV",
+  "Incubator": "MV",
+  "Splicer": "MV",
+  "Gene Database": "MV",
+  "Xtreme Crafting": "UV",
+  "Xtreme Shapeless": "UV"
+ },
+ "skipMaps": [],
+ "force": {},
+ "worldMaps": {
+  "gt.recipe.treefarm": "Stone Age",
+  "gt.recipe.rockbreaker": "Stone Age",
+  "gt.recipe.multiblockrockbreaker": "Stone Age",
+  "gt.recipe.fishpond": "Stone Age"
+ },
+ "rawMod": {
+  "(gregtech|bartworks|miscutils|tectech|GoodGenerator|kekztech|kubatech|dreamcraft|gtnhintergalactic|gtnhlanth|ggfab|chisel|IC2|ForgeMicroblock|aspectrecipeindex|enhancedlootbags|lootgames):.*": null,
+  "(minecraft|etfuturum|BiomesOPlenty|Natura|harvestcraft|TwilightForest|ExtraTrees|Botany|cropsnh|ProjRed\\|Exploration|Forestry|StorageDrawers.*|BiblioWoods.*|BiblioCraft|malisisdoors|catwalks|modernmarkings|Backpack|littletiles|RandomThings|OpenBlocks|TConstruct|tinkersdefense|Railcraft|Ztones|fether):.*": [
+   "Stone Age",
+   "no recipe found: guessed (from the world or a basic recipe)"
+  ],
+  "(Thaumcraft|Botania|witchery|WitchingGadgets):.*": [
+   "LV",
+   "no recipe found: magic, mapped to about LV"
+  ],
+  "(ThaumicHorizons|ThaumicTinkerer|thaumicbases|ForbiddenMagic|Automagy|gadomancy|TaintedMagic|ThaumicExploration|thaumicinsurgence|MagicBees|ExtraBees|gendustry):.*": [
+   "MV",
+   "no recipe found: magic or bees, mapped to about MV"
+  ],
+  "GalacticraftCore:.*": [
+   "HV",
+   "no recipe found: Moon age"
+  ],
+  "GalacticraftMars:.*": [
+   "EV",
+   "no recipe found: Mars age"
+  ],
+  "GalaxySpace:.*": [
+   "IV",
+   "no recipe found: space age"
+  ],
+  "GalacticraftAmunRa:.*": [
+   "UEV",
+   "no recipe found: Amun-Ra"
+  ],
+  "(DraconicEvolution|Avaritia|avaritiaddons):.*": [
+   "UV",
+   "no recipe found: endgame mod"
+  ],
+  "(AWWayofTime|BloodArsenal|EMT):.*": [
+   "HV",
+   "no recipe found: Blood Magic, mapped to about HV"
+  ],
+  "HardcoreEnderExpansion:.*": [
+   "EV",
+   "no recipe found: End content"
+  ],
+  "fluid:(netherair|nefarious.*|.*nether.*)": [
+   "LuV",
+   "collected in the Nether (Nether Air Collector)"
+  ],
+  "fluid:.*": [
+   "MV",
+   "no recipe found: a pumped or collected fluid, guessed"
+  ],
+  ".*": [
+   "LV",
+   "no recipe found: tier guessed"
+  ]
+ },
+ "world": [
+  [
+   "etfuturum:concrete:(\\d+)",
+   "etfuturum:concrete_powder:\\1",
+   "Concrete powder in water"
+  ]
+ ],
+ "unknownDefault": "LV"
+}

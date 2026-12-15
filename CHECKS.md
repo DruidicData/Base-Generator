@@ -84,7 +84,7 @@ Run them with `npm test` (Node 20 or newer).
 **Contents**
 - Layout: [Basic layout](#basic-layout) · [Circular rooms](#circular-rooms) · [Pavilions](#pavilions) · [Wizard towers](#wizard-towers) · [Districts](#districts) · [Mirrored plans](#mirrored-plans)
 - Floors: [Basement](#basement) · [Earth round the basement](#earth-round-the-basement) · [Multiple floors](#multiple-floors) · [Atrium](#atrium) · [Service floors](#service-floors) · [Overhangs and pillars](#overhangs-and-pillars)
-- Look: [Slopes](#slopes-and-architecturecraft-shapes) · [Floor designs and lights](#floor-designs-and-lights) · [Themes](#themes)
+- Look: [Slopes](#slopes-and-architecturecraft-shapes) · [Floor designs and lights](#floor-designs-and-lights) · [Themes](#themes) · [Block tiers](#block-tiers)
 - Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Ratchet](#ratchet) · [Export and files](#export-and-files)
 
 ### Basic layout
@@ -360,6 +360,14 @@ Run them with `npm test` (Node 20 or newer).
 - Every solid block shows its real texture. Glass and partial blocks such as fences are exempt.
 - No theme uses a mossy block.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical ones (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are there. Stone and quartz, and Reactor, are gone.
+
+### Block tiers
+<!-- test: block tiers: every block has a tier from Stone Age to UHV+ and a valid note -->
+- Every block in the list has a progression tier, Stone Age to UHV+, and its note (how it's made) is one in the list.
+- Fewer than 100 building blocks are new at UHV+, which is why the tiers after UV are one.
+
+<!-- test: block tiers: well-known blocks get the expected tier -->
+- Stone, cobblestone and concrete are Stone Age; glass (alloy smelter) and netherrack are Steam; purpur (the End) is EV; the fusion machine casing is UV and the infinity coil UHV+.
 
 ### Colour finder and gradients
 <!-- test: colour finder: hex to OKLab and back, nearest blocks closest first, exact colour first -->

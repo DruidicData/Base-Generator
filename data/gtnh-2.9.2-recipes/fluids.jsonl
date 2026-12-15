@@ -1,0 +1,1557 @@
+{"fluid":"fluid:plasma.ardite","filled":"gregtech:gt.metaitem.01:31382","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.infinity","filled":"gregtech:gt.metaitem.01:31397","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lithiumtetrafluoroberyllatelftb","filled":"miscutils:itemCellLithiumTetrafluoroberyllateLFTB:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.oriharukon","filled":"gregtech:gt.metaitem.01:31393","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.bedrockium","filled":"gregtech:gt.metaitem.01:31395","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biomass","filled":"Forestry:bucketBiomass:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:severelysteamcracked.ethane","filled":"gregtech:gt.metaitem.99:15642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.propane","filled":"gregtech:gt.metaitem.99:15643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.rocketfuelmixa","filled":"miscutils:RocketFuelMixA:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.butane","filled":"gregtech:gt.metaitem.99:15644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.butene","filled":"gregtech:gt.metaitem.99:15645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.butadiene","filled":"gregtech:gt.metaitem.99:15646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thorium232","filled":"miscutils:itemCellThorium232:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.ethylene","filled":"gregtech:gt.metaitem.99:15677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.propene","filled":"gregtech:gt.metaitem.99:15678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.rhugnor","filled":"miscutils:itemCellPlasmaRhugnor:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.ethane","filled":"gregtech:gt.metaitem.99:11642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.naphtha","filled":"gregtech:gt.metaitem.99:15739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.propane","filled":"gregtech:gt.metaitem.99:11643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.gas","filled":"gregtech:gt.metaitem.99:15735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plutonium based liquid fuel (excited state)","filled":"bartworks:gt.bwMetaGeneratedcell:10011","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plutonium based liquid fuel","filled":"bartworks:gt.bwMetaGeneratedcell:10010","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium based liquid fuel (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10008","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium based liquid fuel (excited state)","filled":"bartworks:gt.bwMetaGeneratedcell:10007","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium based liquid fuel","filled":"bartworks:gt.bwMetaGeneratedcell:10006","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.lithiumperoxide","filled":"miscutils:LithiumPeroxide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:uranium based liquid fuel (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10004","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:uranium based liquid fuel (excited state)","filled":"bartworks:gt.bwMetaGeneratedcell:10003","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:uranium based liquid fuel","filled":"bartworks:gt.bwMetaGeneratedcell:10002","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.polonium","filled":"miscutils:itemCellPolonium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hg1223","filled":"miscutils:itemCellHG1223:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah gas","filled":"bartworks:gt.bwMetaGeneratedcell:10027","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:heavy naquadah fuel","filled":"bartworks:gt.bwMetaGeneratedcell:10026","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:light naquadah fuel","filled":"bartworks:gt.bwMetaGeneratedcell:10025","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium-232 tetrafluoride","filled":"bartworks:gt.bwMetaGeneratedcell:10021","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium tetrafluoride","filled":"bartworks:gt.bwMetaGeneratedcell:10020","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium tetrachloride","filled":"bartworks:gt.bwMetaGeneratedcell:10019","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thorium nitrate","filled":"bartworks:gt.bwMetaGeneratedcell:10015","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oxalic acid","filled":"bartworks:gt.bwMetaGeneratedcell:10013","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plutonium based liquid fuel (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10012","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkii (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10042","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkii","filled":"bartworks:gt.bwMetaGeneratedcell:10041","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:water","filled":"Forestry:waxCapsuleWater:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:milk","filled":"IguanaTweaksTConstruct:clayBucketMilk:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:naquadah based liquid fuel mki (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10040","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mki","filled":"bartworks:gt.bwMetaGeneratedcell:10039","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah solution","filled":"bartworks:gt.bwMetaGeneratedcell:10038","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah emulsion","filled":"bartworks:gt.bwMetaGeneratedcell:10037","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid naquadah emulsion","filled":"bartworks:gt.bwMetaGeneratedcell:10036","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluoroantimonic acid","filled":"bartworks:gt.bwMetaGeneratedcell:10034","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimony pentafluoride","filled":"bartworks:gt.bwMetaGeneratedcell:10033","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimony pentachloride","filled":"bartworks:gt.bwMetaGeneratedcell:10032","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimony pentachloride solution","filled":"bartworks:gt.bwMetaGeneratedcell:10031","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimony trichloride solution","filled":"bartworks:gt.bwMetaGeneratedcell:10030","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ether","filled":"bartworks:gt.bwMetaGeneratedcell:10029","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah asphalt","filled":"bartworks:gt.bwMetaGeneratedcell:10028","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:2-ethyl-1-hexanol","filled":"bartworks:gt.bwMetaGeneratedcell:10059","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:low quality naquadah solution","filled":"bartworks:gt.bwMetaGeneratedcell:10058","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:low quality naquadah emulsion","filled":"bartworks:gt.bwMetaGeneratedcell:10056","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.astraltitanium","filled":"miscutils:itemCellPlasmaAstralTitanium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkv (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10051","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkv","filled":"bartworks:gt.bwMetaGeneratedcell:10050","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkiv (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10049","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkiv","filled":"bartworks:gt.bwMetaGeneratedcell:10048","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkiii (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10047","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkiii","filled":"bartworks:gt.bwMetaGeneratedcell:10046","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lftrfuel3","filled":"miscutils:itemCellLFTRFuel3:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sodiumpotassium","filled":"gregtech:gt.metaitem.98:18","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:polymerase","filled":"gregtech:gt.metaitem.98:17","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fermentedbacterialsludge","filled":"gregtech:gt.metaitem.98:20","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:enrichedbacterialsludge","filled":"gregtech:gt.metaitem.98:19","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:solution.bluevitriol","filled":"gregtech:gt.metaitem.98:22","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pollution","filled":"gregtech:gt.metaitem.98:21","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:solution.greenvitriol","filled":"gregtech:gt.metaitem.98:24","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:solution.nickelsulfate","filled":"gregtech:gt.metaitem.98:23","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:leadzincsolution","filled":"gregtech:gt.metaitem.98:26","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:indiumconcentrate","filled":"gregtech:gt.metaitem.98:25","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:superheavyradox","filled":"gregtech:gt.metaitem.98:28","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hydrogenchloridemix","filled":"miscutils:itemCellHydrogenChlorideMix:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:xenoxene","filled":"gregtech:gt.metaitem.98:27","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:crackedradox","filled":"gregtech:gt.metaitem.98:30","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:heavyradox","filled":"gregtech:gt.metaitem.98:29","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gelatinmixture","filled":"gregtech:gt.metaitem.98:32","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightradox","filled":"gregtech:gt.metaitem.98:31","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mutagen","filled":"gregtech:gt.metaitem.98:2","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bacterialsludge","filled":"gregtech:gt.metaitem.98:1","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:endergoo","filled":"gregtech:gt.metaitem.98:4","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ender","filled":"gregtech:gt.metaitem.98:3","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:squidink","filled":"gregtech:gt.metaitem.98:6","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_drillingfluid","filled":"gregtech:gt.metaitem.98:5","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seaweedbroth","filled":"gregtech:gt.metaitem.98:8","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:unknownnutrientagar","filled":"gregtech:gt.metaitem.98:7","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:enzymessollution","filled":"gregtech:gt.metaitem.98:10","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:superlightradox","filled":"gregtech:gt.metaitem.98:9","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:penicillin","filled":"gregtech:gt.metaitem.98:12","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:escherichiakolifluid","filled":"gregtech:gt.metaitem.98:11","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:combustionpromotor","filled":"gregtech:gt.metaitem.98:14","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluorecentddna","filled":"gregtech:gt.metaitem.98:13","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquiddna","filled":"gregtech:gt.metaitem.98:16","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.bacteria","filled":"gregtech:gt.metaitem.98:15","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"Forestry:refractoryEthanol:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:radoxgas","filled":"gregtech:gt.metaitem.98:34","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:meatextract","filled":"gregtech:gt.metaitem.98:33","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rawradox","filled":"gregtech:gt.metaitem.98:36","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dilutedxenoxene","filled":"gregtech:gt.metaitem.98:35","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:heated fulvic acid","filled":"gregtech:gt.metaitem.98:38","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fulvic acid","filled":"gregtech:gt.metaitem.98:37","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:kerogen","filled":"gregtech:gt.metaitem.98:39","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"BuildCraft|Energy:bucketFuel:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:seedoil","filled":"Forestry:canSeedOil:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:lava","filled":"IguanaTweaksTConstruct:clayBucketLava:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:molten.solidacidcatalystmixture","filled":"miscutils:itemCellSolidAcidCatalystMixture:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.neon","filled":"miscutils:itemCellPlasmaNeon:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.pikyonium64b","filled":"miscutils:itemCellPikyonium64B:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.rocketfuelmixd","filled":"miscutils:RocketFuelMixD:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:boricacid","filled":"miscutils:boricacid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:juice","filled":"Forestry:refractoryJuice:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:plasma.rhenium","filled":"miscutils:itemCellPlasmaRhenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.triniumnaquadahalloy","filled":"miscutils:itemCellTriniumNaquadahAlloy:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mutagen","filled":"gendustry:MutagenCan:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:froth.almandineflotation","filled":"miscutils:FrothAlmandineflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.latte","filled":"cropsnh:mug:3","empty":"cropsnh:mug:0"}
+{"fluid":"fluid:potion.coffee","filled":"cropsnh:mug:2","empty":"cropsnh:mug:0"}
+{"fluid":"fluid:cloud_seed","filled":"EnderIO:bucketCloud_seed:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:vapor_of_levity","filled":"EnderIO:bucketVapor_of_levity:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:froth.grossularflotation","filled":"miscutils:FrothGrossularflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.incoloy020","filled":"miscutils:itemCellIncoloy020:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mead","filled":"Forestry:canMead:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:plasma.redstone","filled":"gregtech:gt.metaitem.01:31810","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.formaldehyde","filled":"miscutils:Formaldehyde:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:witchery:fluidspirit","filled":"witchery:bucketspirit:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.germanium","filled":"miscutils:itemCellPlasmaGermanium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_cosmicsolder","filled":"gregtech:gt.cell.entangled_cosmicsolder:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.radium","filled":"miscutils:itemCellRadium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.desh","filled":"gregtech:gt.metaitem.01:31884","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.inconel792","filled":"miscutils:itemCellInconel792:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.can:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:liquiddna","filled":"gendustry:LiquidDNABucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.draconium","filled":"gregtech:gt.metaitem.01:31975","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.draconiumawakened","filled":"gregtech:gt.metaitem.01:31976","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"Forestry:waxCapsuleEthanol:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:plasma.cosmicneutronium","filled":"gregtech:gt.metaitem.01:31982","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cropsnh.fertilizer","filled":"cropsnh:fertilizerCell:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.flerovium_gt5u","filled":"gregtech:gt.metaitem.01:31984","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mutatedlivingsolder","filled":"miscutils:itemCellMutatedLivingSolder:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.ichorium","filled":"gregtech:gt.metaitem.01:31978","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:propionicacid","filled":"miscutils:propionicacid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.monaziteflotation","filled":"miscutils:FrothMonaziteflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lithiumhydroxide","filled":"IC2:itemCellEmpty:20","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tantalloy60","filled":"miscutils:itemCellTantalloy60:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrofluoricacid","filled":"IC2:itemCellEmpty:15","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2steam","filled":"IC2:itemCellEmpty:14","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.copperflotation","filled":"miscutils:FrothCopperflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2superheatedsteam","filled":"IC2:itemCellEmpty:13","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2distilledwater","filled":"IC2:itemCellEmpty:12","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfuriclithium","filled":"IC2:itemCellEmpty:19","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrogenchloride","filled":"IC2:itemCellEmpty:18","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ice","filled":"Forestry:bucketIce:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:sulfuricapatite","filled":"IC2:itemCellEmpty:17","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfurousacid","filled":"IC2:itemCellEmpty:16","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2biogas","filled":"IC2:itemCellEmpty:7","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2biomass","filled":"IC2:itemCellEmpty:6","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:air","filled":"IC2:itemCellEmpty:5","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.celestialtungsten","filled":"miscutils:itemCellCelestialTungsten:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2constructionfoam","filled":"IC2:itemCellEmpty:4","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2pahoehoelava","filled":"IC2:itemCellEmpty:11","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2hotcoolant","filled":"IC2:itemCellEmpty:10","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2coolant","filled":"IC2:itemCellEmpty:9","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fermentation.base","filled":"miscutils:FermentationBase:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.rocketfuelmixc","filled":"miscutils:RocketFuelMixC:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2uumatter","filled":"IC2:itemCellEmpty:3","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lava","filled":"IC2:itemCellEmpty:2","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:water","filled":"IC2:itemCellEmpty:1","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tantalumcarbide","filled":"miscutils:itemCellTantalumCarbide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:unknowwater","filled":"GalaxySpace:item.UnknowWaterBucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:nitromethane","filled":"bartworks:gt.bwMetaGeneratedcell:29914","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:melonjuice","filled":"adventurebackpack:melonJuiceBottle:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:phosgene","filled":"bartworks:gt.bwMetaGeneratedcell:29905","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sodium tungstate","filled":"bartworks:gt.bwMetaGeneratedcell:29904","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_mhdcsm","filled":"gregtech:gt.cell.entangled_mhdcsm:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerBucket:131","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerBucket:129","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerBucket:130","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerBucket:128","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:juice","filled":"Forestry:canJuice:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:molten.uraniumtetrafluoride","filled":"miscutils:itemCellUraniumTetrafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.berylliumfluoride","filled":"miscutils:itemCellBerylliumFluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:water","filled":"IguanaTweaksTConstruct:clayBucketWater:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:molten.lftrfuelbase","filled":"miscutils:itemCellLFTRFuelBase:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.poison.strong","filled":"cropsnh:weedEX:0","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:molten.laurenium","filled":"miscutils:itemCellLaurenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerBucket:65","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerBucket:66","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerBucket:64","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.niobiumcarbide","filled":"miscutils:itemCellNiobiumCarbide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.coaltaroil","filled":"miscutils:CoalTarOil:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:steam","filled":"gregtech:gt.metaitem.98:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.anthracene","filled":"miscutils:Anthracene:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:iron.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:bronze.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:7","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:aluminumbrass.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:8","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:cobalt.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:5","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:ardite.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:6","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:tin.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:3","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:aluminum.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:4","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:gold.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:1","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:copper.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:2","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:entangled_quarkgluonplasma","filled":"gregtech:gt.cell.entangled_quarkgluonplasma:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_universium","filled":"gregtech:gt.cell.entangled_universium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:glue","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:25","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:pigiron.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:26","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:emerald.liquid","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:15","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:blood","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:16","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:glass.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:13","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:stone.seared","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:14","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:obsidian.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:11","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:steel.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:12","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:manyullyn.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:9","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:alumite.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:10","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:ender","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:23","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:slime.blue","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:24","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:invar.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:21","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:electrum.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:22","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:silver.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:19","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:platinum.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:20","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:nickel.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:17","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:lead.molten","filled":"IguanaTweaksTConstruct:clayBucketsTinkers:18","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:severelysteamcracked.lightfuel","filled":"gregtech:gt.metaitem.99:15740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.butane","filled":"gregtech:gt.metaitem.99:11644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelysteamcracked.heavyfuel","filled":"gregtech:gt.metaitem.99:15741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.butene","filled":"gregtech:gt.metaitem.99:11645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.butadiene","filled":"gregtech:gt.metaitem.99:11646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.force","filled":"miscutils:itemCellPlasmaForce:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ruthenium","filled":"miscutils:itemCellRuthenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lava","filled":"Forestry:canLava:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.ethylene","filled":"gregtech:gt.metaitem.99:11677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.propene","filled":"gregtech:gt.metaitem.99:11678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thoriumhexafluoride","filled":"miscutils:itemCellThoriumHexafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biomass","filled":"Forestry:waxCapsuleBiomass:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:entangled_time","filled":"gregtech:gt.cell.entangled_time:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.astraltitanium","filled":"miscutils:itemCellAstralTitanium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.naphtha","filled":"gregtech:gt.metaitem.99:11739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.gas","filled":"gregtech:gt.metaitem.99:11735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"Forestry:refractoryOil:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.potin","filled":"miscutils:itemCellPotin:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.lightfuel","filled":"gregtech:gt.metaitem.99:11740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelyhydrocracked.heavyfuel","filled":"gregtech:gt.metaitem.99:11741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.siliconcarbide","filled":"miscutils:itemCellSiliconCarbide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidoxygen","filled":"GalacticraftMars:item.canisterPartialLOX:1","empty":"GalacticraftCore:item.oilCanisterPartial:1001"}
+{"fluid":"fluid:liquid_sunshine","filled":"EnderIO:bucketLiquid_sunshine:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:steam","filled":"Railcraft:fluid.steam.bottle:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.blacktitanium","filled":"miscutils:itemCellBlackTitanium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:titaniumtetrachloride","filled":"gregtech:gt.metaitem.01:30376","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.incoloyds","filled":"miscutils:itemCellIncoloyDS:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cinobitea243","filled":"miscutils:itemCellCinobiteA243:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.castiron","filled":"gregtech:gt.metaitem.99:304","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.steel","filled":"gregtech:gt.metaitem.99:305","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.stainlesssteel","filled":"gregtech:gt.metaitem.99:306","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.pigiron","filled":"gregtech:gt.metaitem.99:307","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bronze","filled":"gregtech:gt.metaitem.99:300","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.brass","filled":"gregtech:gt.metaitem.99:301","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ender","filled":"miscutils:bucket:3","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.invar","filled":"gregtech:gt.metaitem.99:302","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.electrum","filled":"gregtech:gt.metaitem.99:303","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.kanthal","filled":"gregtech:gt.metaitem.99:312","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.magnalium","filled":"gregtech:gt.metaitem.99:313","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.solderingalloy","filled":"gregtech:gt.metaitem.99:314","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cryotheum","filled":"miscutils:bucket:2","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.batteryalloy","filled":"gregtech:gt.metaitem.99:315","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pyrotheum","filled":"miscutils:bucket:1","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.redalloy","filled":"gregtech:gt.metaitem.99:308","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bluealloy","filled":"gregtech:gt.metaitem.99:309","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cupronickel","filled":"gregtech:gt.metaitem.99:310","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.nichrome","filled":"gregtech:gt.metaitem.99:311","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.electrumflux","filled":"gregtech:gt.metaitem.99:320","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.enderium","filled":"gregtech:gt.metaitem.99:321","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.infusedgold","filled":"gregtech:gt.metaitem.99:323","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tungstensteel","filled":"gregtech:gt.metaitem.99:316","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rubyjuice","filled":"gregtech:gt.metaitem.01:30417","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.osmiridium","filled":"gregtech:gt.metaitem.99:317","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.sunnarium","filled":"gregtech:gt.metaitem.99:318","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.adamantium","filled":"gregtech:gt.metaitem.99:319","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.duranium","filled":"gregtech:gt.metaitem.99:328","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tritanium","filled":"gregtech:gt.metaitem.99:329","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thaumium","filled":"gregtech:gt.metaitem.99:330","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:greensapphirejuice","filled":"gregtech:gt.metaitem.01:30415","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mithril","filled":"gregtech:gt.metaitem.99:331","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sapphirejuice","filled":"gregtech:gt.metaitem.01:30416","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.naquadah","filled":"gregtech:gt.metaitem.99:324","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bauxiteslurry","filled":"gregtech:gt.metaitem.01:30409","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.naquadahalloy","filled":"gregtech:gt.metaitem.99:325","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:headedbauxiteslurry","filled":"gregtech:gt.metaitem.01:30410","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.naquadahenriched","filled":"gregtech:gt.metaitem.99:326","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sluicejuice","filled":"gregtech:gt.metaitem.01:30411","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.naquadria","filled":"gregtech:gt.metaitem.99:327","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.shadowiron","filled":"gregtech:gt.metaitem.99:336","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.shadowsteel","filled":"gregtech:gt.metaitem.99:337","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ironwood","filled":"gregtech:gt.metaitem.99:338","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerBucket:768","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.astralsilver","filled":"gregtech:gt.metaitem.99:333","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blacksteel","filled":"gregtech:gt.metaitem.99:334","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.damascussteel","filled":"gregtech:gt.metaitem.99:335","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ultimet","filled":"gregtech:gt.metaitem.99:344","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.annealedcopper","filled":"gregtech:gt.metaitem.99:345","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fieryblood","filled":"gregtech:gt.metaitem.99:346","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.protactinium","filled":"miscutils:itemCellProtactinium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.meteoriciron","filled":"gregtech:gt.metaitem.99:340","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mtbereactionmixture(butane)","filled":"gregtech:gt.metaitem.01:30425","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.meteoricsteel","filled":"gregtech:gt.metaitem.99:341","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.darkiron","filled":"gregtech:gt.metaitem.99:342","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cobaltbrass","filled":"gregtech:gt.metaitem.99:343","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blackbronze","filled":"gregtech:gt.metaitem.99:352","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bismuthbronze","filled":"gregtech:gt.metaitem.99:353","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.ethane","filled":"gregtech:gt.metaitem.99:12642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.propane","filled":"gregtech:gt.metaitem.99:12643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.redsteel","filled":"gregtech:gt.metaitem.99:348","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ender","filled":"MagicBees:capsule.magic:20","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.bluesteel","filled":"gregtech:gt.metaitem.99:349","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pyrotheum","filled":"MagicBees:capsule.magic:21","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.sterlingsilver","filled":"gregtech:gt.metaitem.99:350","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cryotheum","filled":"MagicBees:capsule.magic:22","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.rosegold","filled":"gregtech:gt.metaitem.99:351","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.niobiumtitanium","filled":"gregtech:gt.metaitem.99:360","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"MagicBees:capsule.magic:16","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.chromiumdioxide","filled":"gregtech:gt.metaitem.99:361","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:steam","filled":"MagicBees:capsule.magic:17","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.knightmetal","filled":"gregtech:gt.metaitem.99:362","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tinalloy","filled":"gregtech:gt.metaitem.99:363","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.butane","filled":"gregtech:gt.metaitem.99:12644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thoriumdepletedmoltensalttsalt","filled":"miscutils:itemCellThoriumDepletedMoltenSaltTSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid","filled":"MagicBees:capsule.magic:12","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:severelyhydrocracked.butene","filled":"gregtech:gt.metaitem.99:12645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vanadiumgallium","filled":"gregtech:gt.metaitem.99:357","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poison","filled":"MagicBees:capsule.magic:13","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:severelyhydrocracked.butadiene","filled":"gregtech:gt.metaitem.99:12646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.yttriumbariumcuprate","filled":"gregtech:gt.metaitem.99:358","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"MagicBees:capsule.magic:14","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.niobiumnitride","filled":"gregtech:gt.metaitem.99:359","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquiddna","filled":"MagicBees:capsule.magic:15","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.shadow","filled":"gregtech:gt.metaitem.99:368","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:honey","filled":"MagicBees:capsule.magic:8","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.conductiveiron","filled":"gregtech:gt.metaitem.99:369","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:juice","filled":"MagicBees:capsule.magic:9","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.tungstencarbide","filled":"gregtech:gt.metaitem.99:370","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ice","filled":"MagicBees:capsule.magic:10","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.vanadiumsteel","filled":"gregtech:gt.metaitem.99:371","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:milk","filled":"MagicBees:capsule.magic:11","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.darksteel","filled":"gregtech:gt.metaitem.99:364","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"MagicBees:capsule.magic:4","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.electricalsteel","filled":"gregtech:gt.metaitem.99:365","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"MagicBees:capsule.magic:5","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.energeticalloy","filled":"gregtech:gt.metaitem.99:366","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"MagicBees:capsule.magic:6","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.vibrantalloy","filled":"gregtech:gt.metaitem.99:367","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seedoil","filled":"MagicBees:capsule.magic:7","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:water","filled":"MagicBees:capsule.magic:1","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.pulsatingiron","filled":"gregtech:gt.metaitem.99:378","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lava","filled":"MagicBees:capsule.magic:2","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.soularium","filled":"gregtech:gt.metaitem.99:379","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biomass","filled":"MagicBees:capsule.magic:3","empty":"MagicBees:capsule.magic:0"}
+{"fluid":"fluid:molten.hssg","filled":"gregtech:gt.metaitem.99:372","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hsse","filled":"gregtech:gt.metaitem.99:373","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hsss","filled":"gregtech:gt.metaitem.99:374","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_hydricsulfur","filled":"gregtech:gt.metaitem.01:30460","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.neutronium","filled":"gregtech:gt.metaitem.99:129","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.neptunium","filled":"miscutils:itemCellNeptunium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poison","filled":"IguanaTweaksTConstruct:clayBucketPoison:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:molten.superconductoruivbase","filled":"gregtech:gt.metaitem.99:131","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hellishmetal","filled":"gregtech:gt.metaitem.99:125","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.magnesia","filled":"bartworks:gt.bwMetaGeneratedcellMolten:32237","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.universium","filled":"gregtech:gt.metaitem.99:139","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.superconductorumvbase","filled":"gregtech:gt.metaitem.99:134","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.sixphasedcopper","filled":"gregtech:gt.metaitem.99:147","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:carbondioxide","filled":"gregtech:gt.metaitem.01:30497","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.eternity","filled":"gregtech:gt.metaitem.99:141","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.magmatter","filled":"gregtech:gt.metaitem.99:143","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidoxygen","filled":"gregtech:gt.metaitem.01:30493","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"gregtech:gt.metaitem.01:30494","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidair","filled":"gregtech:gt.metaitem.01:30495","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:noblegases","filled":"gregtech:gt.metaitem.01:30496","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mellion","filled":"gregtech:gt.metaitem.99:148","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.creon","filled":"gregtech:gt.metaitem.99:149","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.zincflotation","filled":"miscutils:FrothZincflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.prismaticnaquadah","filled":"gregtech:gt.metaitem.99:163","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.talonite","filled":"miscutils:itemCellTalonite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerGlass:768","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.thallium","filled":"miscutils:itemCellThallium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.shijima","filled":"gregtech:gt.metaitem.99:189","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.churitsu","filled":"gregtech:gt.metaitem.99:190","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.manasteel","filled":"gregtech:gt.metaitem.99:201","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.terrasteel","filled":"gregtech:gt.metaitem.99:202","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.elvenelementium","filled":"gregtech:gt.metaitem.99:203","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:water","filled":"minecraft:water_bucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:polyaluminiumchloride","filled":"gregtech:gt.metaitem.01:30566","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:advancedglue","filled":"gregtech:gt.metaitem.01:30567","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ozone","filled":"gregtech:gt.metaitem.01:30568","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade8purifiedwater","filled":"gregtech:gt.metaitem.01:30561","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:flocculationwasteliquid","filled":"gregtech:gt.metaitem.01:30562","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.gaiaspirit","filled":"gregtech:gt.metaitem.99:205","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.triniumnaquadahcarbonite","filled":"miscutils:itemCellTriniumNaquadahCarbonite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade4purifiedwater","filled":"gregtech:gt.metaitem.01:30557","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade5purifiedwater","filled":"gregtech:gt.metaitem.01:30558","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade6purifiedwater","filled":"gregtech:gt.metaitem.01:30559","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade7purifiedwater","filled":"gregtech:gt.metaitem.01:30560","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.thorium232","filled":"miscutils:itemCellPlasmaThorium232:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade1purifiedwater","filled":"gregtech:gt.metaitem.01:30554","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade2purifiedwater","filled":"gregtech:gt.metaitem.01:30555","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:grade3purifiedwater","filled":"gregtech:gt.metaitem.01:30556","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rawstarmatter","filled":"gregtech:gt.metaitem.01:30584","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zeron100","filled":"miscutils:itemCellZeron100:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:stablebaryonicmatter","filled":"gregtech:gt.metaitem.01:30569","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_extra_heavy_oil","filled":"gregtech:gt.metaitem.01:30570","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_space","filled":"gregtech:gt.cell.entangled_space:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:3,3diaminobenzidine","filled":"gregtech:gt.metaitem.01:30597","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diphenylisophtalate","filled":"gregtech:gt.metaitem.01:30598","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:soulinfusedmedium","filled":"gregtech:gt.metaitem.01:30600","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimethylbenzene","filled":"gregtech:gt.metaitem.01:30593","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phtalicacid","filled":"gregtech:gt.metaitem.01:30595","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:3,3dichlorobenzidine","filled":"gregtech:gt.metaitem.01:30596","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentresidue","filled":"gregtech:gt.metaitem.01:30589","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:2nitrochlorobenzene","filled":"gregtech:gt.metaitem.01:30592","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:temporalfluid","filled":"gregtech:gt.metaitem.01:30587","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:growthmediumsterilized","filled":"gregtech:gt.metaitem.01:30609","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.beryllium","filled":"gregtech:gt.metaitem.99:8","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chlorobenzene","filled":"gregtech:gt.metaitem.01:30605","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.boron","filled":"gregtech:gt.metaitem.99:9","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dilutedhydrochloricacid_gt5u","filled":"gregtech:gt.metaitem.01:30606","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:growthmediumraw","filled":"gregtech:gt.metaitem.01:30608","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lithium","filled":"gregtech:gt.metaitem.99:6","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biomediumraw","filled":"gregtech:gt.metaitem.01:30603","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biohmediumsterilized","filled":"gregtech:gt.metaitem.01:30604","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:carbondisulfide","filled":"miscutils:CarbonDisulfide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:glycerol","filled":"gregtech:gt.metaitem.01:30629","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.magnesium","filled":"gregtech:gt.metaitem.99:18","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.aluminium","filled":"gregtech:gt.metaitem.99:19","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dichlorobenzene","filled":"gregtech:gt.metaitem.01:30632","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.protactinium","filled":"miscutils:itemCellPlasmaProtactinium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biodiesel","filled":"gregtech:gt.metaitem.01:30627","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_nitrationmixture","filled":"gregtech:gt.metaitem.01:30628","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.potassium","filled":"gregtech:gt.metaitem.99:25","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.scandium","filled":"gregtech:gt.metaitem.99:27","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.silicon","filled":"gregtech:gt.metaitem.99:20","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.iron","filled":"gregtech:gt.metaitem.99:32","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:butene","filled":"gregtech:gt.metaitem.01:30645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.polonium","filled":"miscutils:itemCellPlasmaPolonium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"IguanaTweaksTConstruct:clayBucketCreosote:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:molten.cobalt","filled":"gregtech:gt.metaitem.99:33","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:butadiene","filled":"gregtech:gt.metaitem.01:30646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_toluene","filled":"gregtech:gt.metaitem.01:30647","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.nickel","filled":"gregtech:gt.metaitem.99:34","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_epichlorhydrin","filled":"gregtech:gt.metaitem.01:30648","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.copper","filled":"gregtech:gt.metaitem.99:35","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.titanium","filled":"gregtech:gt.metaitem.99:28","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethenone","filled":"gregtech:gt.metaitem.01:30641","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vanadium","filled":"gregtech:gt.metaitem.99:29","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethane","filled":"gregtech:gt.metaitem.01:30642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.chrome","filled":"gregtech:gt.metaitem.99:30","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:propane","filled":"gregtech:gt.metaitem.01:30643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.manganese","filled":"gregtech:gt.metaitem.99:31","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:butane","filled":"gregtech:gt.metaitem.01:30644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:styrene","filled":"gregtech:gt.metaitem.01:30637","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:isoprene","filled":"gregtech:gt.metaitem.01:30638","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:tetranitromethane","filled":"gregtech:gt.metaitem.01:30639","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rubidium","filled":"gregtech:gt.metaitem.99:43","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dilutedsulfuricacid","filled":"gregtech:gt.metaitem.01:30640","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zinc","filled":"gregtech:gt.metaitem.99:36","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.gallium","filled":"gregtech:gt.metaitem.99:37","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.koboldite","filled":"miscutils:itemCellKoboldite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.arsenic","filled":"gregtech:gt.metaitem.99:39","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.molybdenum","filled":"gregtech:gt.metaitem.99:48","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:woodvinegar","filled":"gregtech:gt.metaitem.01:30661","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:woodtar","filled":"gregtech:gt.metaitem.01:30662","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimethyldichlorosilane","filled":"gregtech:gt.metaitem.01:30663","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chloromethane","filled":"gregtech:gt.metaitem.01:30664","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.strontium","filled":"gregtech:gt.metaitem.99:44","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dinitrogentetroxide","filled":"gregtech:gt.metaitem.01:30657","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.hydrazine","filled":"miscutils:Hydrazine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.yttrium","filled":"gregtech:gt.metaitem.99:45","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitricoxide","filled":"gregtech:gt.metaitem.01:30658","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ammonia","filled":"gregtech:gt.metaitem.01:30659","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.niobium","filled":"gregtech:gt.metaitem.99:47","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:woodgas","filled":"gregtech:gt.metaitem.01:30660","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.indium","filled":"gregtech:gt.metaitem.99:56","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitricacid","filled":"gregtech:gt.metaitem.01:30653","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tin","filled":"gregtech:gt.metaitem.99:57","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:1,1dimethylhydrazine","filled":"gregtech:gt.metaitem.01:30654","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.antimony","filled":"gregtech:gt.metaitem.99:58","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chloramine","filled":"gregtech:gt.metaitem.01:30655","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tellurium","filled":"gregtech:gt.metaitem.99:59","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimethylamine","filled":"gregtech:gt.metaitem.01:30656","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.palladium","filled":"gregtech:gt.metaitem.99:52","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:vinylchloride","filled":"gregtech:gt.metaitem.01:30650","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.silver","filled":"gregtech:gt.metaitem.99:54","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfurdioxide","filled":"gregtech:gt.metaitem.01:30651","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfurtrioxide","filled":"gregtech:gt.metaitem.01:30652","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lanthanum","filled":"gregtech:gt.metaitem.99:64","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethylene","filled":"gregtech:gt.metaitem.01:30677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cerium","filled":"gregtech:gt.metaitem.99:65","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:propene","filled":"gregtech:gt.metaitem.01:30678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.praseodymium","filled":"gregtech:gt.metaitem.99:66","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:vinylacetate","filled":"gregtech:gt.metaitem.01:30679","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.neodymium","filled":"gregtech:gt.metaitem.99:67","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:polyvinylacetate","filled":"gregtech:gt.metaitem.01:30680","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:methanol","filled":"gregtech:gt.metaitem.01:30673","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:carbonmonoxide","filled":"gregtech:gt.metaitem.01:30674","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:charcoal_byproducts","filled":"gregtech:gt.metaitem.01:30675","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.caesium","filled":"gregtech:gt.metaitem.99:62","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.barium","filled":"gregtech:gt.metaitem.99:63","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bisphenol_a","filled":"gregtech:gt.metaitem.01:30669","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.terbium","filled":"gregtech:gt.metaitem.99:72","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uraniumdepletedmoltensaltusalt","filled":"miscutils:itemCellUraniumDepletedMoltenSaltUSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.dysprosium","filled":"gregtech:gt.metaitem.99:73","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:aceticacid","filled":"gregtech:gt.metaitem.01:30670","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.holmium","filled":"gregtech:gt.metaitem.99:74","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:calciumacetatesolution","filled":"gregtech:gt.metaitem.01:30671","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.erbium","filled":"gregtech:gt.metaitem.99:75","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acetone","filled":"gregtech:gt.metaitem.01:30672","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.promethium","filled":"gregtech:gt.metaitem.99:68","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.samarium","filled":"gregtech:gt.metaitem.99:69","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:tetrafluoroethylene","filled":"gregtech:gt.metaitem.01:30666","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.europium","filled":"gregtech:gt.metaitem.99:70","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrofluoricacid_gt5u","filled":"gregtech:gt.metaitem.01:30667","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.gadolinium","filled":"gregtech:gt.metaitem.99:71","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chloroform","filled":"gregtech:gt.metaitem.01:30668","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tantalum","filled":"gregtech:gt.metaitem.99:80","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ironiiichloride","filled":"gregtech:gt.metaitem.01:30693","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:glass","filled":"Forestry:bucketGlass:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.tungsten","filled":"gregtech:gt.metaitem.99:81","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lifeessence","filled":"gregtech:gt.metaitem.01:30694","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.osmium","filled":"gregtech:gt.metaitem.99:83","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thulium","filled":"gregtech:gt.metaitem.99:76","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phosphoricacid_gt5u","filled":"gregtech:gt.metaitem.01:30689","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ytterbium","filled":"gregtech:gt.metaitem.99:77","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lutetium","filled":"gregtech:gt.metaitem.99:78","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fermentedbiomass","filled":"gregtech:gt.metaitem.01:30691","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:saltwater","filled":"gregtech:gt.metaitem.01:30692","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.heliumspargedusalt","filled":"miscutils:itemCellHeliumSpargedUSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lead","filled":"gregtech:gt.metaitem.99:89","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:benzene","filled":"gregtech:gt.metaitem.01:30686","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bismuth","filled":"gregtech:gt.metaitem.99:90","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phenol","filled":"gregtech:gt.metaitem.01:30687","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:isopropylbenzene","filled":"gregtech:gt.metaitem.01:30688","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.iridium","filled":"gregtech:gt.metaitem.99:84","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:methylacetate","filled":"gregtech:gt.metaitem.01:30681","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.platinum","filled":"gregtech:gt.metaitem.99:85","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:allylchloride","filled":"gregtech:gt.metaitem.01:30682","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.gold","filled":"gregtech:gt.metaitem.99:86","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrochloricacid_gt5u","filled":"gregtech:gt.metaitem.01:30683","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hypochlorousacid","filled":"gregtech:gt.metaitem.01:30684","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrofuel","filled":"gregtech:gt.metaitem.01:30709","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thorium","filled":"gregtech:gt.metaitem.99:96","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uranium235","filled":"gregtech:gt.metaitem.99:97","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fishoil","filled":"gregtech:gt.metaitem.01:30711","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uranium","filled":"gregtech:gt.metaitem.99:98","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"gregtech:gt.metaitem.01:30712","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2distilledwater","filled":"gregtech:gt.metaitem.01:30705","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"gregtech:gt.metaitem.01:30706","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"gregtech:gt.metaitem.01:30707","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"gregtech:gt.metaitem.01:30708","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ice","filled":"gregtech:gt.metaitem.01:30702","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biomass","filled":"gregtech:gt.metaitem.01:30704","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.plutonium","filled":"gregtech:gt.metaitem.99:100","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.plutonium241","filled":"gregtech:gt.metaitem.99:101","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.americium","filled":"gregtech:gt.metaitem.99:103","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:for.honey","filled":"gregtech:gt.metaitem.01:30725","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tengamattuned","filled":"gregtech:gt.metaitem.99:112","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:refinedglue","filled":"gregtech:gt.metaitem.01:30726","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hotfryingoil","filled":"gregtech:gt.metaitem.01:30727","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:uuamplifier","filled":"gregtech:gt.metaitem.01:30721","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lubricant","filled":"gregtech:gt.metaitem.01:30724","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tengampurified","filled":"gregtech:gt.metaitem.99:111","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrogendioxide","filled":"gregtech:gt.metaitem.01:30717","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sodiumpersulfate","filled":"gregtech:gt.metaitem.01:30718","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfuricacid","filled":"gregtech:gt.metaitem.01:30720","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seedoil","filled":"gregtech:gt.metaitem.01:30713","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_eternity","filled":"gregtech:gt.cell.entangled_eternity:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:glyceryl","filled":"gregtech:gt.metaitem.01:30714","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:methane","filled":"gregtech:gt.metaitem.01:30715","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_heavy_fuel","filled":"gregtech:gt.metaitem.01:30741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_lpg","filled":"gregtech:gt.metaitem.01:30742","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:redmud","filled":"gregtech:gt.metaitem.01:30743","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.burntlifbef2zrf4uf4","filled":"miscutils:BurntLiFBeF2ZrF4UF4:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cerium-doped lutetium aluminium oxygen blend","filled":"bartworks:gt.bwMetaGeneratedcellMolten:11498","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_sufluriclight_fuel","filled":"gregtech:gt.metaitem.01:30737","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_sulfuricheavy_fuel","filled":"gregtech:gt.metaitem.01:30738","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_naphtha","filled":"gregtech:gt.metaitem.01:30739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"Forestry:bucketEthanol:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:liquid_light_fuel","filled":"gregtech:gt.metaitem.01:30740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gas_natural_gas","filled":"gregtech:gt.metaitem.01:30733","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tantalum hafnium carbide","filled":"bartworks:gt.bwMetaGeneratedcellMolten:11503","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gas_sulfuricgas","filled":"gregtech:gt.metaitem.01:30734","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gas_gas","filled":"gregtech:gt.metaitem.01:30735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_sulfuricnaphtha","filled":"gregtech:gt.metaitem.01:30736","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:holywater","filled":"gregtech:gt.metaitem.01:30729","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_heavy_oil","filled":"gregtech:gt.metaitem.01:30730","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.berylliumhydroxide","filled":"miscutils:itemCellBerylliumHydroxide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cropsnh.enrichedfertilizer","filled":"cropsnh:enrichedFertilizerCell:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.bottle:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:liquid_medium_oil","filled":"gregtech:gt.metaitem.01:30731","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_light_oil","filled":"gregtech:gt.metaitem.01:30732","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naphthenicacid","filled":"gregtech:gt.metaitem.01:30760","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:trimethylborate","filled":"gregtech:gt.metaitem.01:30750","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phosphorustrichloride","filled":"gregtech:gt.metaitem.01:30752","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentexoticcatalyst","filled":"gregtech:gt.metaitem.01:30745","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentresplendentcatalyst","filled":"gregtech:gt.metaitem.01:30746","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentprosaiccatalyst","filled":"gregtech:gt.metaitem.01:30747","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentcrudecatalyst","filled":"gregtech:gt.metaitem.01:30748","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidcrystalkevlar","filled":"gregtech:gt.metaitem.01:30774","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.samarium(iii)-chloride","filled":"bartworks:gt.bwMetaGeneratedcellMolten:11465","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gammabutyrolactone","filled":"gregtech:gt.metaitem.01:30776","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimethylterephthalate","filled":"gregtech:gt.metaitem.01:30766","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sulfurdichloride","filled":"gregtech:gt.metaitem.01:30767","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thionylchloride","filled":"gregtech:gt.metaitem.01:30768","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:1,4dimethylbenzene","filled":"gregtech:gt.metaitem.01:30762","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:1,3dimethylbenzene","filled":"gregtech:gt.metaitem.01:30763","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:terephthalicacid","filled":"gregtech:gt.metaitem.01:30764","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethyleneoxide","filled":"gregtech:gt.metaitem.01:30789","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nickeltetracarbonyl","filled":"gregtech:gt.metaitem.01:30791","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:isobutyraldehyde","filled":"gregtech:gt.metaitem.01:30792","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.burntreactorfuelii","filled":"miscutils:itemCellBurntReactorFuelII:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acetaldehyde","filled":"gregtech:gt.metaitem.01:30786","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethyleneglycol","filled":"gregtech:gt.metaitem.01:30787","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:siliconoil","filled":"gregtech:gt.metaitem.01:30788","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acetylene","filled":"gregtech:gt.metaitem.01:30781","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nmethylpyrolidone","filled":"gregtech:gt.metaitem.01:30783","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:polyurethaneresin","filled":"gregtech:gt.metaitem.01:30784","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:trimethylamine","filled":"gregtech:gt.metaitem.01:30777","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:methylamine","filled":"gregtech:gt.metaitem.01:30778","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:4nitroaniline","filled":"gregtech:gt.metaitem.01:30780","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_dimshiftedsuperfluid","filled":"gregtech:gt.cell.entangled_dimshiftedsuperfluid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.uranium232","filled":"miscutils:itemCellPlasmaUranium232:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:silane","filled":"gregtech:gt.metaitem.01:30798","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dichlorosilane","filled":"gregtech:gt.metaitem.01:30799","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:butyraldehyde","filled":"gregtech:gt.metaitem.01:30793","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diphenylmethanediisocyanatemixture","filled":"gregtech:gt.metaitem.01:30794","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:witchery:brew","filled":"witchery:bucketbrew:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:diaminodiphenylmethanmixture","filled":"gregtech:gt.metaitem.01:30795","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hootch","filled":"EnderIO:bucketHootch:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:froth.nickelflotation","filled":"miscutils:FrothNickelflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.curium","filled":"miscutils:itemCellCurium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.heeendium","filled":"gregtech:gt.metaitem.99:770","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.kevlar","filled":"gregtech:gt.metaitem.99:765","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.sweettea","filled":"gregtech:gt.metaitem.02:32008","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:potion.icetea","filled":"gregtech:gt.metaitem.02:32009","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:potion.chocolatemilk","filled":"gregtech:gt.metaitem.02:32006","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:potion.tea","filled":"gregtech:gt.metaitem.02:32007","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:molten.nickelaluminide","filled":"gregtech:gt.metaitem.99:772","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.sweetjesuslatte","filled":"gregtech:gt.metaitem.02:32004","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerGlass:131","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.darkchocolatemilk","filled":"gregtech:gt.metaitem.02:32005","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:potion.latte","filled":"gregtech:gt.metaitem.02:32002","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerGlass:129","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.sweetlatte","filled":"gregtech:gt.metaitem.02:32003","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerGlass:130","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:milk","filled":"gregtech:gt.metaitem.01:30885","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rhodium-plated palladium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:88","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ruridit","filled":"bartworks:gt.bwMetaGeneratedcellMolten:90","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrogencyanide","filled":"miscutils:itemCellHydrogenCyanide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.high durability compound steel","filled":"bartworks:gt.bwMetaGeneratedcellMolten:92","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ademic steel","filled":"bartworks:gt.bwMetaGeneratedcellMolten:96","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.fermium","filled":"miscutils:itemCellFermium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blaze","filled":"gregtech:gt.metaitem.99:801","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.sugar","filled":"gregtech:gt.metaitem.99:803","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:complexitycatalyst","filled":"gregtech:gt.metaitem.01:30897","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entropiccatalyst","filled":"gregtech:gt.metaitem.01:30899","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rhodium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:78","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.redstone","filled":"gregtech:gt.metaitem.99:810","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.glowstone","filled":"gregtech:gt.metaitem.99:811","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.obsidian","filled":"gregtech:gt.metaitem.99:804","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.inconel625","filled":"miscutils:itemCellInconel625:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.coffee","filled":"gregtech:gt.metaitem.02:32000","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:potion.sweetcoffee","filled":"gregtech:gt.metaitem.02:32001","empty":"gregtech:gt.metaitem.01:32404"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerGlass:128","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.electrotine","filled":"gregtech:gt.metaitem.99:812","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.potassium disulfate","filled":"bartworks:gt.bwMetaGeneratedcellMolten:59","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ruthenium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:64","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cyclohexane","filled":"miscutils:cyclohexane:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.advancednitinol","filled":"miscutils:itemCellAdvancedNitinol:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rhodium filter cake solution","filled":"bartworks:gt.bwMetaGeneratedcell:86","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.deepiron","filled":"gregtech:gt.metaitem.99:829","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rhodium salt solution","filled":"bartworks:gt.bwMetaGeneratedcell:81","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hastelloyx","filled":"miscutils:itemCellHastelloyX:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.zirconium","filled":"miscutils:itemCellPlasmaZirconium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ice","filled":"Forestry:canIce:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:fuel","filled":"GalacticraftCore:item.fuelCanisterPartial:1","empty":"GalacticraftCore:item.oilCanisterPartial:1001"}
+{"fluid":"fluid:unformed fluorophlogopite","filled":"bartworks:gt.bwMetaGeneratedcell:103","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.siliconsolargrade","filled":"gregtech:gt.metaitem.99:856","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hexafluorosilicic acid","filled":"bartworks:gt.bwMetaGeneratedcell:98","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:silicontetrafluoride","filled":"gregtech:gt.metaitem.01:30967","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"Forestry:waxCapsuleFuel:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:silicontetrachloride","filled":"gregtech:gt.metaitem.01:30968","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"GalacticraftCore:item.oilCanisterPartial:1","empty":"GalacticraftCore:item.oilCanisterPartial:1001"}
+{"fluid":"fluid:mead","filled":"Forestry:beverage:2","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:short.mead","filled":"Forestry:beverage:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.watertightsteel","filled":"miscutils:itemCellWatertightSteel:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.plastic","filled":"gregtech:gt.metaitem.99:874","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.trinium","filled":"gregtech:gt.metaitem.99:868","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_neutronium","filled":"gregtech:gt.cell.entangled_neutronium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.grisium","filled":"miscutils:itemCellGrisium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rubber","filled":"gregtech:gt.metaitem.99:880","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mtbereactionmixture(butene)","filled":"gregtech:gt.metaitem.01:30983","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hexachlorodisilane","filled":"gregtech:gt.metaitem.01:30973","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.glass","filled":"gregtech:gt.metaitem.99:890","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.desh","filled":"gregtech:gt.metaitem.99:884","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.hypogen","filled":"miscutils:itemCellPlasmaHypogen:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:trichlorosilane","filled":"gregtech:gt.metaitem.01:30972","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gasoline","filled":"gregtech:gt.metaitem.01:30997","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:highoctanegasoline","filled":"gregtech:gt.metaitem.01:30998","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mcguffium","filled":"gregtech:gt.metaitem.01:30999","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.polystyrene","filled":"gregtech:gt.metaitem.99:636","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrousoxide","filled":"gregtech:gt.metaitem.01:30993","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethyltertbutylether","filled":"gregtech:gt.metaitem.01:30994","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:octane","filled":"gregtech:gt.metaitem.01:30995","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rawgasoline","filled":"gregtech:gt.metaitem.01:30996","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:milk","filled":"gregtech:gt.metaitem.02:32136","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:holywater","filled":"gregtech:gt.metaitem.02:32137","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.polyvinylchloride","filled":"gregtech:gt.metaitem.99:649","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.technetium","filled":"miscutils:itemCellTechnetium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.alcopops","filled":"gregtech:gt.metaitem.02:32134","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.cavejohnsonsgrenadejuice","filled":"gregtech:gt.metaitem.02:32135","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.limoncello","filled":"gregtech:gt.metaitem.02:32132","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.lemonade","filled":"gregtech:gt.metaitem.02:32133","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.notchesbrew","filled":"gregtech:gt.metaitem.02:32130","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.lemonjuice","filled":"gregtech:gt.metaitem.02:32131","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.oxygen","filled":"gregtech:gt.metaitem.01:31013","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.fluorine","filled":"gregtech:gt.metaitem.01:31014","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.boron","filled":"gregtech:gt.metaitem.01:31009","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.carbon","filled":"gregtech:gt.metaitem.01:31010","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.nitrogen","filled":"gregtech:gt.metaitem.01:31012","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.lithium","filled":"gregtech:gt.metaitem.01:31006","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ice","filled":"Forestry:refractoryIce:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:plasma.beryllium","filled":"gregtech:gt.metaitem.01:31008","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.hydrogen","filled":"gregtech:gt.metaitem.01:31001","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.deuterium","filled":"gregtech:gt.metaitem.01:31002","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.tritium","filled":"gregtech:gt.metaitem.01:31003","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.helium","filled":"gregtech:gt.metaitem.01:31004","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.vanadium","filled":"gregtech:gt.metaitem.01:31029","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.hopsjuice","filled":"gregtech:gt.metaitem.02:32112","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.darkbeer","filled":"gregtech:gt.metaitem.02:32113","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.manganese","filled":"gregtech:gt.metaitem.01:31031","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.rum","filled":"gregtech:gt.metaitem.02:32110","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.iron","filled":"gregtech:gt.metaitem.01:31032","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.piratebrew","filled":"gregtech:gt.metaitem.02:32111","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.potassium","filled":"gregtech:gt.metaitem.01:31025","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:saltwater","filled":"gregtech:gt.metaitem.02:32108","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.calcium","filled":"gregtech:gt.metaitem.01:31026","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.reedwater","filled":"gregtech:gt.metaitem.02:32109","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.leninade","filled":"gregtech:gt.metaitem.02:32106","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.titanium","filled":"gregtech:gt.metaitem.01:31028","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.mineralwater","filled":"gregtech:gt.metaitem.02:32107","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.phosphorus","filled":"gregtech:gt.metaitem.01:31021","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.potatojuice","filled":"gregtech:gt.metaitem.02:32104","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.sulfur","filled":"gregtech:gt.metaitem.01:31022","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.vodka","filled":"gregtech:gt.metaitem.02:32105","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.chlorine","filled":"gregtech:gt.metaitem.01:31023","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.wine","filled":"gregtech:gt.metaitem.02:32102","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.argon","filled":"gregtech:gt.metaitem.01:31024","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.vinegar","filled":"gregtech:gt.metaitem.02:32103","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.sodium","filled":"gregtech:gt.metaitem.01:31017","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.purpledrink","filled":"gregtech:gt.metaitem.02:32100","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.magnesium","filled":"gregtech:gt.metaitem.01:31018","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.grapejuice","filled":"gregtech:gt.metaitem.02:32101","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.aluminium","filled":"gregtech:gt.metaitem.01:31019","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:aniline","filled":"miscutils:aniline:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cloud_seed_concentrated","filled":"EnderIO:bucketCloud_seed_concentrated:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.silicon","filled":"gregtech:gt.metaitem.01:31020","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.yttrium","filled":"gregtech:gt.metaitem.01:31045","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.goldencider","filled":"gregtech:gt.metaitem.02:32128","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.idunsapplejuice","filled":"gregtech:gt.metaitem.02:32129","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.niobium","filled":"gregtech:gt.metaitem.01:31047","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.cider","filled":"gregtech:gt.metaitem.02:32126","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.molybdenum","filled":"gregtech:gt.metaitem.01:31048","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.goldenapplejuice","filled":"gregtech:gt.metaitem.02:32127","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.diablosauce.strong","filled":"gregtech:gt.metaitem.02:32124","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.applejuice","filled":"gregtech:gt.metaitem.02:32125","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.rubidium","filled":"gregtech:gt.metaitem.01:31043","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.diabolosauce","filled":"gregtech:gt.metaitem.02:32122","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.strontium","filled":"gregtech:gt.metaitem.01:31044","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.diablosauce","filled":"gregtech:gt.metaitem.02:32123","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.gallium","filled":"gregtech:gt.metaitem.01:31037","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.chillysauce","filled":"gregtech:gt.metaitem.02:32120","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.hotsauce","filled":"gregtech:gt.metaitem.02:32121","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.arsenic","filled":"gregtech:gt.metaitem.01:31039","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.wheatyhopsjuice","filled":"gregtech:gt.metaitem.02:32118","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.beer","filled":"gregtech:gt.metaitem.02:32119","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.cobalt","filled":"gregtech:gt.metaitem.01:31033","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.scotch","filled":"gregtech:gt.metaitem.02:32116","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.nickel","filled":"gregtech:gt.metaitem.01:31034","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.glenmckenner","filled":"gregtech:gt.metaitem.02:32117","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.copper","filled":"gregtech:gt.metaitem.01:31035","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.dragonblood","filled":"gregtech:gt.metaitem.02:32114","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.zinc","filled":"gregtech:gt.metaitem.01:31036","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.wheatyjuice","filled":"gregtech:gt.metaitem.02:32115","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.californium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:39","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.caesium","filled":"gregtech:gt.metaitem.01:31062","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.calcium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:40","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.barium","filled":"gregtech:gt.metaitem.01:31063","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.lanthanum","filled":"gregtech:gt.metaitem.01:31064","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.tin","filled":"gregtech:gt.metaitem.01:31057","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bartimaeusnek","filled":"bartworks:gt.bwMetaGeneratedcellMolten:43","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.antimony","filled":"gregtech:gt.metaitem.01:31058","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.tellurium","filled":"gregtech:gt.metaitem.01:31059","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.silver","filled":"gregtech:gt.metaitem.01:31054","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.cadmium","filled":"gregtech:gt.metaitem.01:31055","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.indium","filled":"gregtech:gt.metaitem.01:31056","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zirconiumcarbide","filled":"miscutils:itemCellZirconiumCarbide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.palladium","filled":"gregtech:gt.metaitem.01:31052","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.ytterbium","filled":"gregtech:gt.metaitem.01:31077","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.sodiumfluoride","filled":"miscutils:itemCellSodiumFluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.lutetium","filled":"gregtech:gt.metaitem.01:31078","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.tantalum","filled":"gregtech:gt.metaitem.01:31080","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.dysprosium","filled":"gregtech:gt.metaitem.01:31073","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.holmium","filled":"gregtech:gt.metaitem.01:31074","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.erbium","filled":"gregtech:gt.metaitem.01:31075","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.thulium","filled":"gregtech:gt.metaitem.01:31076","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.samarium","filled":"gregtech:gt.metaitem.01:31069","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.europium","filled":"gregtech:gt.metaitem.01:31070","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.gadolinium","filled":"gregtech:gt.metaitem.01:31071","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.terbium","filled":"gregtech:gt.metaitem.01:31072","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.hydrogenperoxide","filled":"miscutils:HydrogenPeroxide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.cerium","filled":"gregtech:gt.metaitem.01:31065","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.praseodymium","filled":"gregtech:gt.metaitem.01:31066","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.neodymium","filled":"gregtech:gt.metaitem.01:31067","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.promethium","filled":"gregtech:gt.metaitem.01:31068","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:emerald.liquid","filled":"TConstruct:buckets:15","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.radon","filled":"gregtech:gt.metaitem.01:31093","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:stone.seared","filled":"TConstruct:buckets:14","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.francium_gt5u","filled":"gregtech:gt.metaitem.01:31094","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nickel.molten","filled":"TConstruct:buckets:17","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.rhodium","filled":"miscutils:itemCellPlasmaRhodium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:blood","filled":"TConstruct:buckets:16","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.thorium","filled":"gregtech:gt.metaitem.01:31096","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:silver.molten","filled":"TConstruct:buckets:19","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.lead","filled":"gregtech:gt.metaitem.01:31089","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lead.molten","filled":"TConstruct:buckets:18","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.bismuth","filled":"gregtech:gt.metaitem.01:31090","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:invar.molten","filled":"TConstruct:buckets:21","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:platinum.molten","filled":"TConstruct:buckets:20","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.abyssalalloy","filled":"miscutils:itemCellAbyssalAlloy:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bronze.molten","filled":"TConstruct:buckets:7","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:ardite.molten","filled":"TConstruct:buckets:6","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.gold","filled":"gregtech:gt.metaitem.01:31086","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:manyullyn.molten","filled":"TConstruct:buckets:9","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.mercury","filled":"gregtech:gt.metaitem.01:31087","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:aluminumbrass.molten","filled":"TConstruct:buckets:8","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:obsidian.molten","filled":"TConstruct:buckets:11","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.tungsten","filled":"gregtech:gt.metaitem.01:31081","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:alumite.molten","filled":"TConstruct:buckets:10","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:glass.molten","filled":"TConstruct:buckets:13","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:steel.molten","filled":"TConstruct:buckets:12","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:quartz.molten","filled":"TConstruct:buckets:31","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:enderium.molten","filled":"TConstruct:buckets:30","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:ender","filled":"TConstruct:buckets:23","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.plutonium241","filled":"gregtech:gt.metaitem.01:31101","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:electrum.molten","filled":"TConstruct:buckets:22","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:glue","filled":"TConstruct:buckets:25","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.americium","filled":"gregtech:gt.metaitem.01:31103","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:slime.blue","filled":"TConstruct:buckets:24","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:lumium.molten","filled":"TConstruct:buckets:27","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.uranium235","filled":"gregtech:gt.metaitem.01:31097","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pigiron.molten","filled":"TConstruct:buckets:26","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.uranium","filled":"gregtech:gt.metaitem.01:31098","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mithril.molten","filled":"TConstruct:buckets:29","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:mead","filled":"Forestry:refractoryMead:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:signalum.molten","filled":"TConstruct:buckets:28","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:fluidmushroom","filled":"Automagy:bucketMushroom:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.force","filled":"gregtech:gt.metaitem.99:521","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vinteum","filled":"gregtech:gt.metaitem.99:529","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gold.molten","filled":"TConstruct:buckets:1","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:iron.molten","filled":"TConstruct:buckets:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:tin.molten","filled":"TConstruct:buckets:3","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:copper.molten","filled":"TConstruct:buckets:2","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:cobalt.molten","filled":"TConstruct:buckets:5","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:aluminum.molten","filled":"TConstruct:buckets:4","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:plasma.neutronium","filled":"gregtech:gt.metaitem.01:31129","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rhugnor","filled":"miscutils:itemCellRhugnor:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.nitrogentetroxide","filled":"miscutils:NitrogenTetroxide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_spacetime","filled":"gregtech:gt.cell.entangled_spacetime:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.creon","filled":"gregtech:gt.metaitem.01:31149","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.sixphasedcopper","filled":"gregtech:gt.metaitem.01:31147","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tpvalloy","filled":"gregtech:gt.metaitem.99:576","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.whitedwarfmatter","filled":"gregtech:gt.metaitem.99:585","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blackdwarfmatter","filled":"gregtech:gt.metaitem.99:586","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.transcendentmetal","filled":"gregtech:gt.metaitem.99:581","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.enrichedholmium","filled":"gregtech:gt.metaitem.99:582","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.magnetohydrodynamicallyconstrainedstarmatter","filled":"gregtech:gt.metaitem.99:583","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.spacetime","filled":"gregtech:gt.metaitem.99:588","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:endergoo","filled":"HardcoreEnderExpansion:bucket_ender_goo:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.chromaticglass","filled":"miscutils:itemCellChromaticGlass:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.reinforcedglass","filled":"gregtech:gt.metaitem.99:602","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hypogen","filled":"miscutils:itemCellHypogen:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.polybenzimidazole","filled":"gregtech:gt.metaitem.99:599","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.epoxidfiberreinforced","filled":"gregtech:gt.metaitem.99:610","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.borosilicateglass","filled":"gregtech:gt.metaitem.99:611","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lftrfuel1","filled":"miscutils:itemCellLFTRFuel1:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.nickelzincferrite","filled":"gregtech:gt.metaitem.99:613","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.styrenebutadienerubber","filled":"gregtech:gt.metaitem.99:635","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.polyphenylenesulfide","filled":"gregtech:gt.metaitem.99:631","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.galgadorian","filled":"gregtech:gt.metaitem.99:384","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.enhancedgalgadorian","filled":"gregtech:gt.metaitem.99:385","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.manyullyn","filled":"gregtech:gt.metaitem.99:386","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mytryl","filled":"gregtech:gt.metaitem.99:387","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.enderiumbase","filled":"gregtech:gt.metaitem.99:380","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.redstonealloy","filled":"gregtech:gt.metaitem.99:381","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ardite","filled":"gregtech:gt.metaitem.99:382","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.reinforced","filled":"gregtech:gt.metaitem.99:383","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.duralumin","filled":"gregtech:gt.metaitem.99:392","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.oriharukon","filled":"gregtech:gt.metaitem.99:393","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.infinitycatalyst","filled":"gregtech:gt.metaitem.99:394","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bedrockium","filled":"gregtech:gt.metaitem.99:395","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lafiumcompound","filled":"miscutils:itemCellLafiumCompound:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blackplutonium","filled":"gregtech:gt.metaitem.99:388","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.ethylene","filled":"gregtech:gt.metaitem.99:12677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.callistoice","filled":"gregtech:gt.metaitem.99:389","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.propene","filled":"gregtech:gt.metaitem.99:12678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ledox","filled":"gregtech:gt.metaitem.99:390","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.quantium","filled":"gregtech:gt.metaitem.99:391","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.alumite","filled":"gregtech:gt.metaitem.99:400","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:krypton","filled":"bartworks:gt.bwMetaGeneratedcell:42","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.endsteel","filled":"gregtech:gt.metaitem.99:401","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.crudesteel","filled":"gregtech:gt.metaitem.99:402","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.crystallinealloy","filled":"gregtech:gt.metaitem.99:403","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:neon","filled":"bartworks:gt.bwMetaGeneratedcell:41","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oganesson","filled":"bartworks:gt.bwMetaGeneratedcell:38","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.infinity","filled":"gregtech:gt.metaitem.99:397","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mysteriouscrystal","filled":"gregtech:gt.metaitem.99:398","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.pyropeflotation","filled":"miscutils:FrothPyropeflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:xenon","filled":"bartworks:gt.bwMetaGeneratedcell:37","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vividalloy","filled":"gregtech:gt.metaitem.99:408","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.melodicalloy","filled":"gregtech:gt.metaitem.99:404","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.stellaralloy","filled":"gregtech:gt.metaitem.99:405","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.crystallinepinkslime","filled":"gregtech:gt.metaitem.99:406","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uranium233","filled":"miscutils:itemCellUranium233:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.energeticsilver","filled":"gregtech:gt.metaitem.99:407","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:formic acid","filled":"bartworks:gt.bwMetaGeneratedcell:58","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sodium formate","filled":"bartworks:gt.bwMetaGeneratedcell:56","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:palladium enriched ammonia","filled":"bartworks:gt.bwMetaGeneratedcell:52","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ammonium chloride","filled":"bartworks:gt.bwMetaGeneratedcell:50","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.maragingsteel250","filled":"miscutils:itemCellMaragingSteel250:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:aqua regia","filled":"bartworks:gt.bwMetaGeneratedcell:48","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:platinum concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:44","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.germanium","filled":"miscutils:itemCellGermanium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:osmium solution","filled":"bartworks:gt.bwMetaGeneratedcell:74","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acidic iridium solution","filled":"bartworks:gt.bwMetaGeneratedcell:75","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acidic osmium solution","filled":"bartworks:gt.bwMetaGeneratedcell:72","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.redstoneflotation","filled":"miscutils:FrothRedstoneflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ruthenium tetroxide solution","filled":"bartworks:gt.bwMetaGeneratedcell:68","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ruthenium tetroxide","filled":"bartworks:gt.bwMetaGeneratedcell:66","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hot ruthenium tetroxide solution","filled":"bartworks:gt.bwMetaGeneratedcell:67","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rhodium sulfate solution","filled":"bartworks:gt.bwMetaGeneratedcell:62","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:calcium chloride","filled":"bartworks:gt.bwMetaGeneratedcell:63","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rhodium sulfate","filled":"bartworks:gt.bwMetaGeneratedcell:61","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.naphtha","filled":"gregtech:gt.metaitem.99:12739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:neon","filled":"miscutils:itemCellNeon:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.gas","filled":"gregtech:gt.metaitem.99:12735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.lightfuel","filled":"gregtech:gt.metaitem.99:12740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.arcanite","filled":"miscutils:itemCellArcanite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:severelyhydrocracked.heavyfuel","filled":"gregtech:gt.metaitem.99:12741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerGlass:65","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerGlass:66","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:liquidresin","filled":"miscutils:liquidresin:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.tritanium","filled":"gregtech:gt.metaitem.01:31329","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluiddeath","filled":"Thaumcraft:ItemBucketDeath:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.polycaprolactam","filled":"gregtech:gt.metaitem.99:472","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.polytetrafluoroethylene","filled":"gregtech:gt.metaitem.99:473","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.titansteel","filled":"miscutils:itemCellTitansteel:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.naquadria","filled":"gregtech:gt.metaitem.01:31327","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.epoxid","filled":"gregtech:gt.metaitem.99:470","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.silicone","filled":"gregtech:gt.metaitem.99:471","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rubracium","filled":"gregtech:gt.metaitem.99:488","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vulcanite","filled":"gregtech:gt.metaitem.99:489","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.energycrystal","filled":"miscutils:itemCellEnergyCrystal:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seedoil","filled":"Forestry:refractorySeedOil:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:biomass","filled":"Forestry:refractoryBiomass:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.alduorite","filled":"gregtech:gt.metaitem.99:485","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.meteoriciron","filled":"gregtech:gt.metaitem.01:31340","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerGlass:64","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:zirconiumtetrafluoride","filled":"miscutils:ZirconiumTetrafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:for.honey","filled":"Forestry:refractoryHoney:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.stellite","filled":"miscutils:itemCellStellite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bacterialsludge","filled":"GalacticraftMars:item.bucketSludge:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:molten.runite","filled":"miscutils:itemCellRunite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerCan:768","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:fluid.naphthalene","filled":"miscutils:Naphthalene:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:xenon","filled":"miscutils:itemCellXenon:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.fluorinespargedtbsalt","filled":"miscutils:itemCellFluorineSpargedTBSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.ethane","filled":"gregtech:gt.metaitem.99:13642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.propane","filled":"gregtech:gt.metaitem.99:13643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.butane","filled":"gregtech:gt.metaitem.99:13644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.butene","filled":"gregtech:gt.metaitem.99:13645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.butadiene","filled":"gregtech:gt.metaitem.99:13646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hafnium","filled":"miscutils:itemCellHafnium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ethylcyanoacrylatesuperglue","filled":"miscutils:itemCellEthylCyanoacrylateSuperGlue:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.ethylene","filled":"gregtech:gt.metaitem.99:13677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.propene","filled":"gregtech:gt.metaitem.99:13678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.2ethylanthrahydroquinone","filled":"miscutils:2Ethylanthrahydroquinone:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ammonium","filled":"miscutils:itemCellAmmonium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.iodine","filled":"miscutils:itemCellPlasmaIodine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"Forestry:canOil:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerCylinder:66","empty":"Genetics:misc:8"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerCylinder:65","empty":"Genetics:misc:8"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerCylinder:64","empty":"Genetics:misc:8"}
+{"fluid":"fluid:plasma.uranium233","filled":"miscutils:itemCellPlasmaUranium233:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ammoniumtetrafluoroberyllate","filled":"miscutils:itemCellAmmoniumTetrafluoroberyllate:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerCylinder:130","empty":"Genetics:misc:8"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerCylinder:129","empty":"Genetics:misc:8"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerCylinder:131","empty":"Genetics:misc:8"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerCylinder:128","empty":"Genetics:misc:8"}
+{"fluid":"fluid:molten.eglinsteel","filled":"miscutils:itemCellEglinSteel:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.inconel690","filled":"miscutils:itemCellInconel690:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerRefractory:768","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:mud.red.slurry","filled":"miscutils:MudRedSlurry:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.maragingsteel300","filled":"miscutils:itemCellMaragingSteel300:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.babbitalloy","filled":"miscutils:itemCellBabbitAlloy:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_hypogen","filled":"gregtech:gt.cell.entangled_hypogen:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mobessence","filled":"miscutils:mobessence:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bromine","filled":"miscutils:itemCellBromine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.technetium","filled":"miscutils:itemCellPlasmaTechnetium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.kerosene","filled":"miscutils:Kerosene:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.radium","filled":"miscutils:itemCellPlasmaRadium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:butanol","filled":"miscutils:butanol:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:krypton","filled":"miscutils:itemCellKrypton:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.chloroaceticmixture","filled":"miscutils:itemCellChloroaceticMixture:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"IguanaTweaksTConstruct:clayBucketOil:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:cryotheum","filled":"miscutils:cryotheum:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cheese","filled":"gregtech:gt.metaitem.99:894","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.blackmetal","filled":"miscutils:itemCellBlackMetal:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.chrysotile","filled":"gregtech:gt.metaitem.99:912","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.realgar","filled":"gregtech:gt.metaitem.99:913","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.phosphorousuraniumhexafluoridepuf6","filled":"miscutils:itemCellPhosphorousUraniumHexafluoridePUF6:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:wet.concrete","filled":"gregtech:gt.metaitem.99:947","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ceruclase","filled":"gregtech:gt.metaitem.99:952","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thoriumtetrafluoride","filled":"miscutils:itemCellThoriumTetrafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vyroxeres","filled":"gregtech:gt.metaitem.99:951","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tartarite","filled":"gregtech:gt.metaitem.99:956","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.eglinsteelbasecompound","filled":"miscutils:itemCellEglinSteelBaseCompound:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.void","filled":"gregtech:gt.metaitem.99:970","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.orichalcum","filled":"gregtech:gt.metaitem.99:966","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.draconiumawakened","filled":"gregtech:gt.metaitem.99:976","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.bloodinfusediron","filled":"gregtech:gt.metaitem.99:977","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ichorium","filled":"gregtech:gt.metaitem.99:978","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.radoxpoly","filled":"gregtech:gt.metaitem.99:979","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.superconductoruevbase","filled":"gregtech:gt.metaitem.99:974","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.draconium","filled":"gregtech:gt.metaitem.99:975","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.flerovium_gt5u","filled":"gregtech:gt.metaitem.99:984","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.longasssuperconductornameforuhvwire","filled":"gregtech:gt.metaitem.99:985","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.longasssuperconductornameforuvwire","filled":"gregtech:gt.metaitem.99:986","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.pentacadmiummagnesiumhexaoxid","filled":"gregtech:gt.metaitem.99:987","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.galliumarsenide","filled":"gregtech:gt.metaitem.99:980","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.indiumgalliumphosphide","filled":"gregtech:gt.metaitem.99:981","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.cosmicneutronium","filled":"gregtech:gt.metaitem.99:982","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.bromine","filled":"miscutils:itemCellPlasmaBromine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tetranaquadahdiindiumhexaplatiumosminid","filled":"gregtech:gt.metaitem.99:992","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.titaniumonabariumdecacoppereikosaoxid","filled":"gregtech:gt.metaitem.99:988","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uraniumtriplatinid","filled":"gregtech:gt.metaitem.99:989","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.vanadiumtriindinid","filled":"gregtech:gt.metaitem.99:990","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tetraindiumditindibariumtitaniumheptacoppertetrakaidekaoxid","filled":"gregtech:gt.metaitem.99:991","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.burntlifbef2thf4uf4","filled":"miscutils:BurntLiFBeF2ThF4UF4:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mead","filled":"Forestry:waxCapsuleMead:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:dysprosium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11419","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled terbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11418","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:terbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11417","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled gadolinium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11416","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gadolinium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11415","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled europium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11414","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hs188a","filled":"miscutils:itemCellHS188A:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:europium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11413","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled samarium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11412","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:samarium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11411","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lava","filled":"Forestry:refractoryLava:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:filled neodymium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11408","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:neodymium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11407","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled cerium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11406","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cerium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11405","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled praseodymium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11404","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:promethium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11435","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:neodymium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11434","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cerium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11433","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:praseodymium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11432","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lanthanum chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11431","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled lutetium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11430","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lutetium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11429","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled ytterbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11428","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ytterbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11427","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fire_water","filled":"EnderIO:bucketFire_water:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:filled thulium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11426","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thulium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11425","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled erbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11424","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:erbium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11423","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled holmium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11422","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:holmium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11421","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled dysprosium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11420","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:short.mead","filled":"Forestry:bucketShortMead:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:fluid.coalgas","filled":"miscutils:CoalGas:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lutetium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11445","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ytterbium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11444","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thulium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11443","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:erbium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11442","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.raisinjuice","filled":"miscutils:RaisinJuice:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:holmium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11441","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dysprosium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11440","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:terbium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11439","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:gadolinium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11438","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:europium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11437","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:samarium chloride concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11436","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diluted samarium rare earth solution","filled":"bartworks:gt.bwMetaGeneratedcell:11463","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:samarium rare earth mud","filled":"bartworks:gt.bwMetaGeneratedcell:11462","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:muddy samarium rare earth solution","filled":"bartworks:gt.bwMetaGeneratedcell:11461","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_magmatter","filled":"gregtech:gt.cell.entangled_magmatter:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquiddna","filled":"gendustry:LiquidDNACan:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:reactive-ion etching mixture","filled":"bartworks:gt.bwMetaGeneratedcell:11355","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluoroform","filled":"bartworks:gt.bwMetaGeneratedcell:11354","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.californium","filled":"miscutils:itemCellCalifornium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hot super coolant","filled":"bartworks:gt.bwMetaGeneratedcell:11361","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_bedrockium","filled":"gregtech:gt.cell.entangled_bedrockium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:silane-nitrogen plasma mixture","filled":"bartworks:gt.bwMetaGeneratedcell:11360","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.spessartineflotation","filled":"miscutils:FrothSpessartineflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:boron trichloride","filled":"bartworks:gt.bwMetaGeneratedcell:11357","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.triniumtitaniumalloy","filled":"miscutils:itemCellTriniumTitaniumAlloy:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:praseodymium extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11403","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filled lanthanum extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11402","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lanthanum extracting nano resin","filled":"bartworks:gt.bwMetaGeneratedcell:11401","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.maragingsteel350","filled":"miscutils:itemCellMaragingSteel350:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.bucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerRefractory:128","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerRefractory:129","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.nitinol60","filled":"miscutils:itemCellNitinol60:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerRefractory:130","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerRefractory:131","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.bloodsteel","filled":"miscutils:itemCellBloodSteel:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:helium-3","filled":"gregtech:gt.metaitem.01:30005","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hydrogen","filled":"gregtech:gt.metaitem.01:30001","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:deuterium","filled":"gregtech:gt.metaitem.01:30002","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:tritium","filled":"gregtech:gt.metaitem.01:30003","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:helium","filled":"gregtech:gt.metaitem.01:30004","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cadaverine","filled":"miscutils:cadaverine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chlorine","filled":"gregtech:gt.metaitem.01:30023","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:argon","filled":"gregtech:gt.metaitem.01:30024","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquid_sodium","filled":"gregtech:gt.metaitem.01:30017","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oxygen","filled":"gregtech:gt.metaitem.01:30013","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluorine","filled":"gregtech:gt.metaitem.01:30014","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_phononmedium","filled":"gregtech:gt.cell.entangled_phononmedium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrogen","filled":"gregtech:gt.metaitem.01:30012","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.dragonblood","filled":"miscutils:itemCellPlasmaDragonblood:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerRefractory:64","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerRefractory:65","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.potassium chlorate","filled":"bartworks:gt.bwMetaGeneratedcellMolten:11314","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chlorinated rare earth diluted solution","filled":"bartworks:gt.bwMetaGeneratedcell:11471","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chlorinated rare earth enriched solution","filled":"bartworks:gt.bwMetaGeneratedcell:11470","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerRefractory:66","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:chlorinated rare earth concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11469","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.cell:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lava","filled":"minecraft:lava_bucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:ice","filled":"Forestry:waxCapsuleIce:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:liquid helium","filled":"bartworks:gt.bwMetaGeneratedcell:11500","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mercury","filled":"gregtech:gt.metaitem.01:30087","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hastelloyc276","filled":"miscutils:itemCellHastelloyC276:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:radon","filled":"gregtech:gt.metaitem.01:30093","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:netherair","filled":"gregtech:gt.metaitem.01:30118","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nethersemifluid","filled":"gregtech:gt.metaitem.01:30119","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluidpure","filled":"Thaumcraft:ItemBucketPure:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:nefariousgas","filled":"gregtech:gt.metaitem.01:30120","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:exciteddtpc","filled":"gregtech:gt.metaitem.01:30113","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.pentlanditeflotation","filled":"miscutils:FrothPentlanditeflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:inactivecosmicsolder","filled":"gregtech:gt.metaitem.01:30114","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:boundlesscosmicsolder","filled":"gregtech:gt.metaitem.01:30115","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:computationbase","filled":"gregtech:gt.metaitem.01:30116","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:exciteddtcc","filled":"gregtech:gt.metaitem.01:30109","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:spatialfluid","filled":"gregtech:gt.metaitem.01:30106","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pineoil","filled":"miscutils:pineoil:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:activatednetherite","filled":"gregtech:gt.metaitem.01:30133","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismarinesolution","filled":"gregtech:gt.metaitem.01:30135","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismarinecontaminatedhydrogenperoxide","filled":"gregtech:gt.metaitem.01:30136","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallytranscendentstellarcatalyst","filled":"gregtech:gt.metaitem.01:30130","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:exciteddtec","filled":"gregtech:gt.metaitem.01:30126","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:exciteddtsc","filled":"gregtech:gt.metaitem.01:30127","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:exciteddtrc","filled":"gregtech:gt.metaitem.01:30121","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nefariousoil","filled":"gregtech:gt.metaitem.01:30122","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poornetherwaste","filled":"gregtech:gt.metaitem.01:30123","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:richnetherwaste","filled":"gregtech:gt.metaitem.01:30124","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.2ethylanthraquinone","filled":"miscutils:2Ethylanthraquinone:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dimensionallyshiftedsuperfluid","filled":"gregtech:gt.metaitem.01:30151","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:protohalkonitebase","filled":"gregtech:gt.metaitem.01:30152","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phononmedium","filled":"gregtech:gt.metaitem.01:30145","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phononcrystalsolution","filled":"gregtech:gt.metaitem.01:30146","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:primordialmatter","filled":"gregtech:gt.metaitem.01:30142","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seedoil","filled":"Forestry:bucketSeedOil:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:quarkgluonplasma","filled":"gregtech:gt.metaitem.01:30144","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismarinerichnitrobenzenesolution","filled":"gregtech:gt.metaitem.01:30137","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismarinecontaminatednitrobenzenesolution","filled":"gregtech:gt.metaitem.01:30138","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:supercoolant","filled":"gregtech:gt.metaitem.01:30140","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lifeessence","filled":"AWWayofTime:bucketLife:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:brightlumipodextract","filled":"gregtech:gt.metaitem.01:30165","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biocatalyzedpropulsionfluid","filled":"gregtech:gt.metaitem.01:30166","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"Forestry:waxCapsuleOil:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:prismaticgas","filled":"gregtech:gt.metaitem.01:30161","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismaticacid","filled":"gregtech:gt.metaitem.01:30162","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:prismaticnaquadahcompositeslurry","filled":"gregtech:gt.metaitem.01:30164","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimatter","filled":"gregtech:gt.metaitem.01:30158","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:protomatter","filled":"gregtech:gt.metaitem.01:30159","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sgcrystalslurry","filled":"gregtech:gt.metaitem.01:30160","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moltenexohalkonitebase","filled":"gregtech:gt.metaitem.01:30155","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:toxicair","filled":"gregtech:gt.metaitem.01:30181","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bastnasite rarer earth oxide suspension","filled":"bartworks:gt.bwMetaGeneratedcell:11115","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:toxicslurry","filled":"gregtech:gt.metaitem.01:30182","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrogenated bastnasite rarer earth oxides","filled":"bartworks:gt.bwMetaGeneratedcell:11114","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:destabilizationslurry","filled":"gregtech:gt.metaitem.01:30183","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:agitatingslurry","filled":"gregtech:gt.metaitem.01:30184","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:thoriumelutionadsorbent","filled":"gregtech:gt.metaitem.01:30178","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.dichloroaceticacid","filled":"miscutils:itemCellDichloroaceticAcid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phosphoruschlorinemixture","filled":"gregtech:gt.metaitem.01:30179","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:phosphoruspentachloride","filled":"gregtech:gt.metaitem.01:30180","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:unformed hexanite","filled":"gregtech:gt.metaitem.01:30173","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:filtered bastnasite mud","filled":"bartworks:gt.bwMetaGeneratedcell:11106","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diluted bastnasite mud","filled":"bartworks:gt.bwMetaGeneratedcell:11105","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:conditioned bastnasite mud","filled":"bartworks:gt.bwMetaGeneratedcell:11104","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:steam-cracked bastnasite mud","filled":"bartworks:gt.bwMetaGeneratedcell:11103","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sodiumfluorosilicate","filled":"bartworks:gt.bwMetaGeneratedcell:11102","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:muddy bastnasite rare earth solution","filled":"bartworks:gt.bwMetaGeneratedcell:11100","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:calcium fluoride","filled":"bartworks:gt.bwMetaGeneratedcell:11124","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:poisonousslurry","filled":"gregtech:gt.metaitem.01:30191","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ultracontaminatedgas","filled":"gregtech:gt.metaitem.01:30185","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:stagnantwastewater","filled":"gregtech:gt.metaitem.01:30186","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:activatedwastewater","filled":"gregtech:gt.metaitem.01:30187","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:chlorosulfonicacid","filled":"gregtech:gt.metaitem.01:30188","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.solarsaltcold","filled":"miscutils:itemCellSolarSaltCold:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:short.mead","filled":"Forestry:refractoryShortMead:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:densesteam","filled":"gregtech:gt.metaitem.01:30232","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluidvishroom","filled":"Automagy:bucketVishroom:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:water","filled":"Forestry:refractoryWater:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:neptuniumhexafluoride","filled":"miscutils:itemCellNeptuniumHexafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ic2biogas","filled":"gregtech:gt.metaitem.01:30245","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:1,4-butanediol","filled":"bartworks:gt.bwMetaGeneratedcell:11301","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.chloroaceticacid","filled":"miscutils:itemCellChloroaceticAcid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:densesuperheatedsteam","filled":"gregtech:gt.metaitem.01:30233","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:densesupercriticalsteam","filled":"gregtech:gt.metaitem.01:30234","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diluted acetone","filled":"bartworks:gt.bwMetaGeneratedcell:11316","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.naphtha","filled":"gregtech:gt.metaitem.99:13739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diaminotoluene","filled":"bartworks:gt.bwMetaGeneratedcell:11310","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dinitrotoluene","filled":"bartworks:gt.bwMetaGeneratedcell:11309","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.gas","filled":"gregtech:gt.metaitem.99:13735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.coaltar","filled":"miscutils:CoalTar:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.lightfuel","filled":"gregtech:gt.metaitem.99:13740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlysteamcracked.heavyfuel","filled":"gregtech:gt.metaitem.99:13741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:methane","filled":"GalacticraftMars:item.methaneCanisterPartial:1","empty":"GalacticraftCore:item.oilCanisterPartial:1001"}
+{"fluid":"fluid:short.mead","filled":"Forestry:waxCapsuleShortMead:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:fluid.liquidhydrogen","filled":"miscutils:LiquidHydrogen:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.fluorinateduraniumhexafluoridefuf6","filled":"miscutils:itemCellFluorinatedUraniumHexafluorideFUF6:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:pyrotheum","filled":"miscutils:pyrotheum:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.burntlifbef2zrf4u235","filled":"miscutils:BurntLiFBeF2ZrF4U235:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.neptunium","filled":"miscutils:itemCellPlasmaNeptunium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:bioethanol","filled":"Forestry:canEthanol:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:fuel","filled":"GalacticraftCore:item.bucketFuel:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:dye.chemical.dyeblue","filled":"gregtech:gt.metaitem.01:32438","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyepurple","filled":"gregtech:gt.metaitem.01:32440","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyegreen","filled":"gregtech:gt.metaitem.01:32434","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyebrown","filled":"gregtech:gt.metaitem.01:32436","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyeblack","filled":"gregtech:gt.metaitem.01:32430","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyered","filled":"gregtech:gt.metaitem.01:32432","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:protein","filled":"gendustry:ProteinCan:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:fuel","filled":"Forestry:refractoryFuel:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyelightblue","filled":"gregtech:gt.metaitem.01:32454","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:moderatelysteamcracked.ethane","filled":"gregtech:gt.metaitem.99:14642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyemagenta","filled":"gregtech:gt.metaitem.01:32456","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:moderatelysteamcracked.propane","filled":"gregtech:gt.metaitem.99:14643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyelime","filled":"gregtech:gt.metaitem.01:32450","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyeyellow","filled":"gregtech:gt.metaitem.01:32452","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyegray","filled":"gregtech:gt.metaitem.01:32446","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:molten.cyanoacrylatepolymer","filled":"miscutils:itemCellCyanoacrylatePolymer:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyepink","filled":"gregtech:gt.metaitem.01:32448","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:moderatelysteamcracked.butane","filled":"gregtech:gt.metaitem.99:14644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyecyan","filled":"gregtech:gt.metaitem.01:32442","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:moderatelysteamcracked.butene","filled":"gregtech:gt.metaitem.99:14645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.butadiene","filled":"gregtech:gt.metaitem.99:14646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.indalloy140","filled":"miscutils:itemCellIndalloy140:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:dye.chemical.dyelightgray","filled":"gregtech:gt.metaitem.01:32444","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:fluid.impurelifbef2","filled":"miscutils:ImpureLiFBeF2:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:for.honey","filled":"Forestry:bucketHoney:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:dye.chemical.dyeorange","filled":"gregtech:gt.metaitem.01:32458","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:dye.chemical.dyewhite","filled":"gregtech:gt.metaitem.01:32460","empty":"gregtech:gt.metaitem.01:32402"}
+{"fluid":"fluid:entangled_celestialtungsten","filled":"gregtech:gt.cell.entangled_celestialtungsten:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:concrete","filled":"dreamcraft:clayBucketConcrete:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:fluid.geneticmutagen","filled":"miscutils:GeneticMutagen:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"gregtech:gt.metaitem.01:32479","empty":"gregtech:gt.metaitem.01:32477"}
+{"fluid":"fluid:molten.stablemoltensaltbase","filled":"miscutils:itemCellStableMoltenSaltBase:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.ethylene","filled":"gregtech:gt.metaitem.99:14677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.propene","filled":"gregtech:gt.metaitem.99:14678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"gregtech:gt.metaitem.01:32476","empty":"gregtech:gt.metaitem.01:32474"}
+{"fluid":"fluid:liquidmethane","filled":"GalaxySpace:item.MethaneBucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerCapsule:768","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:molten.incoloyma956","filled":"miscutils:itemCellIncoloyMA956:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.uranium232","filled":"miscutils:itemCellUranium232:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.wax:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:mutagen","filled":"gendustry:MutagenBucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:nitric-leached monazite mixture","filled":"bartworks:gt.bwMetaGeneratedcell:11046","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seaweed byproducts","filled":"bartworks:gt.bwMetaGeneratedcell:11045","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potassium permanganate solution","filled":"bartworks:gt.bwMetaGeneratedcell:11044","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.burntreactorfueli","filled":"miscutils:itemCellBurntReactorFuelI:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:seaweed concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11042","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ammonium nitrate solution","filled":"bartworks:gt.bwMetaGeneratedcell:11036","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.ruthenium","filled":"miscutils:itemCellPlasmaRuthenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.monomethylhydrazine","filled":"miscutils:Monomethylhydrazine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zirconium","filled":"miscutils:itemCellZirconium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hell_blood","filled":"IguanaTweaksTConstruct:clayBucketBlood:0","empty":"IguanaTweaksTConstruct:clayBucketFired:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"GalacticraftMars:item.canisterPartialLN2:1","empty":"GalacticraftCore:item.oilCanisterPartial:1001"}
+{"fluid":"fluid:nitric monazite leached concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11018","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrogenated monazite rare earth concentrate","filled":"bartworks:gt.bwMetaGeneratedcell:11017","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diluted monazite sulfate","filled":"bartworks:gt.bwMetaGeneratedcell:11016","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diluted monazite rare earth mud","filled":"bartworks:gt.bwMetaGeneratedcell:11015","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:muddy monazite rare earth solution","filled":"bartworks:gt.bwMetaGeneratedcell:11014","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ethylcyanoacetate","filled":"miscutils:itemCellEthylCyanoacetate:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mead","filled":"Forestry:bucketMead:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:iodine","filled":"bartworks:gt.bwMetaGeneratedcell:11012","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:zirconium tetrachloride solution","filled":"bartworks:gt.bwMetaGeneratedcell:11010","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.staballoy","filled":"miscutils:itemCellStaballoy:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.thoriumberylliumdepletedmoltensalttbsalt","filled":"miscutils:itemCellThoriumBerylliumDepletedMoltenSaltTBSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:technetiumhexafluoride","filled":"miscutils:itemCellTechnetiumHexafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:hafnium tetrachloride solution","filled":"bartworks:gt.bwMetaGeneratedcell:11004","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.octiron","filled":"miscutils:itemCellOctiron:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:for.honey","filled":"Forestry:waxCapsuleHoney:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:molten.uraniumhexafluoride","filled":"miscutils:itemCellUraniumHexafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_chromaticglass","filled":"gregtech:gt.cell.entangled_chromaticglass:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.xenon","filled":"miscutils:itemCellPlasmaXenon:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.sulfuriccoaltaroil","filled":"miscutils:SulfuricCoalTarOil:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:milk","filled":"minecraft:milk_bucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:oil","filled":"BuildCraft|Energy:bucketOil:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:fluid.rocketfuelmixb","filled":"miscutils:RocketFuelMixB:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nuclear.waste","filled":"miscutils:NuclearWaste:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cyclohexanone","filled":"miscutils:cyclohexanone:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:rocket_fuel","filled":"EnderIO:bucketRocket_fuel:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:entangled_infinity","filled":"gregtech:gt.cell.entangled_infinity:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.runite","filled":"miscutils:itemCellPlasmaRunite:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.quantum","filled":"miscutils:itemCellQuantum:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mcguffium","filled":"gregtech:gt.metaitem.01:32765","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.hastelloyn","filled":"miscutils:itemCellHastelloyN:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tungstentitaniumcarbide","filled":"miscutils:itemCellTungstenTitaniumCarbide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.thallium","filled":"miscutils:itemCellPlasmaThallium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.aceticanhydride","filled":"miscutils:itemCellAceticAnhydride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fieryblood","filled":"TwilightForest:item.fieryBlood:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.hafnium","filled":"miscutils:itemCellPlasmaHafnium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerCan:131","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerCan:130","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerCan:129","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:putrescine","filled":"miscutils:putrescine:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerCan:128","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:biomass","filled":"Forestry:canBiomass:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:plasma.fermium","filled":"miscutils:itemCellPlasmaFermium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:mushroomstew","filled":"minecraft:mushroom_stew:0","empty":"minecraft:bowl:0"}
+{"fluid":"fluid:protein","filled":"gendustry:ProteinBucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:potion.speed","filled":"minecraft:potion:8194","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.speed.splash","filled":"minecraft:potion:16386","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen","filled":"minecraft:potion:8193","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen.splash","filled":"minecraft:potion:16385","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison","filled":"minecraft:potion:8196","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison.splash","filled":"minecraft:potion:16388","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.fireresistance","filled":"minecraft:potion:8195","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.fireresistance.splash","filled":"minecraft:potion:16387","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:water","filled":"minecraft:potion:0","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.seleniousacid","filled":"miscutils:itemCellSeleniousAcid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerCan:66","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerCan:65","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:plasma.plutonium238","filled":"miscutils:itemCellPlasmaPlutonium238:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.solarsalthot","filled":"miscutils:itemCellSolarSaltHot:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerCan:64","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:molten.tantalloy61","filled":"miscutils:itemCellTantalloy61:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.ammoniumbifluoride","filled":"miscutils:itemCellAmmoniumBifluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:polyurethane","filled":"miscutils:polyurethane:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.ammoniumnitrateslurry","filled":"miscutils:AmmoniumNitrateSlurry:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ender_distillation","filled":"EnderIO:bucketEnder_distillation:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:witchery:hollowtears","filled":"witchery:buckethollowtears:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:potion.speed.long","filled":"minecraft:potion:8258","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.speed.long.splash","filled":"minecraft:potion:16450","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen.long","filled":"minecraft:potion:8257","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen.long.splash","filled":"minecraft:potion:16449","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison.long","filled":"minecraft:potion:8260","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison.long.splash","filled":"minecraft:potion:16452","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.fireresistance.long","filled":"minecraft:potion:8259","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.fireresistance.long.splash","filled":"minecraft:potion:16451","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.mundane","filled":"minecraft:potion:64","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength.strong","filled":"minecraft:potion:8233","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength.strong.splash","filled":"minecraft:potion:16425","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.damage.strong","filled":"minecraft:potion:8236","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.damage.strong.splash","filled":"minecraft:potion:16428","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:short.mead","filled":"Forestry:canShortMead:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:potion.health.strong","filled":"minecraft:potion:8229","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.health.strong.splash","filled":"minecraft:potion:16421","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.speed.strong","filled":"minecraft:potion:8226","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.speed.strong.splash","filled":"minecraft:potion:16418","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen.strong","filled":"minecraft:potion:8225","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.regen.strong.splash","filled":"minecraft:potion:16417","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison.strong","filled":"minecraft:potion:8228","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.poison.strong.splash","filled":"minecraft:potion:16420","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.lftrfuel2","filled":"miscutils:itemCellLFTRFuel2:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.ethylbenzene","filled":"miscutils:Ethylbenzene:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.thick","filled":"minecraft:potion:32","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.slowness","filled":"minecraft:potion:8202","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.slowness.splash","filled":"minecraft:potion:16394","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength","filled":"minecraft:potion:8201","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength.splash","filled":"minecraft:potion:16393","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.damage","filled":"minecraft:potion:8204","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.damage.splash","filled":"minecraft:potion:16396","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.nightvision","filled":"minecraft:potion:8198","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.nightvision.splash","filled":"minecraft:potion:16390","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.health","filled":"minecraft:potion:8197","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.health.splash","filled":"minecraft:potion:16389","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:plasma.celestialtungsten","filled":"miscutils:itemCellPlasmaCelestialTungsten:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.weakness","filled":"minecraft:potion:8200","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.weakness.splash","filled":"minecraft:potion:16392","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:juice","filled":"Forestry:bucketJuice:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:potion.invisibility","filled":"minecraft:potion:8206","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.invisibility.splash","filled":"minecraft:potion:16398","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.waterbreathing","filled":"minecraft:potion:8205","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.waterbreathing.splash","filled":"minecraft:potion:16397","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.awkward","filled":"minecraft:potion:16","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.plutonium238","filled":"miscutils:itemCellPlutonium238:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:binnie.bacteriapoly","filled":"BinnieCore:containerCylinder:770","empty":"Genetics:misc:8"}
+{"fluid":"fluid:binnie.bacteria","filled":"BinnieCore:containerCylinder:769","empty":"Genetics:misc:8"}
+{"fluid":"fluid:binnie.bacteriavector","filled":"BinnieCore:containerCylinder:772","empty":"Genetics:misc:8"}
+{"fluid":"fluid:binnie.dna.raw","filled":"BinnieCore:containerCylinder:771","empty":"Genetics:misc:8"}
+{"fluid":"fluid:binnie.growthmedium","filled":"BinnieCore:containerCylinder:768","empty":"Genetics:misc:8"}
+{"fluid":"fluid:seleniumhexafluoride","filled":"miscutils:itemCellSeleniumHexafluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.slowness.long","filled":"minecraft:potion:8266","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.slowness.long.splash","filled":"minecraft:potion:16458","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength.long","filled":"minecraft:potion:8265","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.strength.long.splash","filled":"minecraft:potion:16457","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:molten.lithiumfluoride","filled":"miscutils:itemCellLithiumFluoride:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:potion.nightvision.long","filled":"minecraft:potion:8262","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.nightvision.long.splash","filled":"minecraft:potion:16454","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.weakness.long","filled":"minecraft:potion:8264","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.weakness.long.splash","filled":"minecraft:potion:16456","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.invisibility.long","filled":"minecraft:potion:8270","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.invisibility.long.splash","filled":"minecraft:potion:16462","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.waterbreathing.long","filled":"minecraft:potion:8269","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:potion.waterbreathing.long.splash","filled":"minecraft:potion:16461","empty":"minecraft:glass_bottle:0"}
+{"fluid":"fluid:entangled_transcendentmetal","filled":"gregtech:gt.cell.entangled_transcendentmetal:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tumbaga","filled":"miscutils:itemCellTumbaga:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.fluorinespargedtsalt","filled":"miscutils:itemCellFluorineSpargedTSalt:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fuel","filled":"Forestry:canFuel:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:molten.hastelloyw","filled":"miscutils:itemCellHastelloyW:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nutrient_distillation","filled":"EnderIO:bucketNutrient_distillation:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:ureamix","filled":"miscutils:ureamix:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:nitrobenzene","filled":"miscutils:nitrobenzene:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:liquiddna","filled":"MagicBees:capsule.void:15","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:creosote","filled":"MagicBees:capsule.void:16","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:steam","filled":"MagicBees:capsule.void:17","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:ender","filled":"MagicBees:capsule.void:20","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:pyrotheum","filled":"MagicBees:capsule.void:21","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:xpjuice","filled":"OpenBlocks:filledbucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:cryotheum","filled":"MagicBees:capsule.void:22","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:for.honey","filled":"Forestry:canHoney:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:seedoil","filled":"MagicBees:capsule.void:7","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:honey","filled":"MagicBees:capsule.void:8","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:juice","filled":"MagicBees:capsule.void:9","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:ice","filled":"MagicBees:capsule.void:10","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:milk","filled":"MagicBees:capsule.void:11","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:acid","filled":"MagicBees:capsule.void:12","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:seedoil","filled":"Forestry:waxCapsuleSeedOil:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:poison","filled":"MagicBees:capsule.void:13","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"MagicBees:capsule.void:14","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:water","filled":"MagicBees:capsule.void:1","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:lava","filled":"MagicBees:capsule.void:2","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:biomass","filled":"MagicBees:capsule.void:3","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:bioethanol","filled":"MagicBees:capsule.void:4","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:oil","filled":"MagicBees:capsule.void:5","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:fuel","filled":"MagicBees:capsule.void:6","empty":"MagicBees:capsule.void:0"}
+{"fluid":"fluid:molten.mar-m200 steel","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10096","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.mar-ce-m200 steel","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10097","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lithium chloride","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10098","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.signalium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10099","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.lumiium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10101","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.artherium-sn","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10102","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluid.rp1fuel","filled":"miscutils:RP1Fuel:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:creosote","filled":"Railcraft:fluid.creosote.refactory:0","empty":"Forestry:refractoryEmpty:0"}
+{"fluid":"fluid:molten.zircaloy-4","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10082","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zircaloy-2","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10083","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.incoloy-903","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10084","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.adamantium alloy","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10085","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.botmium","filled":"miscutils:itemCellBotmium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.netherrackflotation","filled":"miscutils:FrothNetherrackflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.advancednitinol","filled":"miscutils:itemCellPlasmaAdvancedNitinol:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:froth.platinumflotation","filled":"miscutils:FrothPlatinumflotation:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.californium","filled":"miscutils:itemCellPlasmaCalifornium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.zn-th alloy","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10053","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadria-rich solution","filled":"bartworks:gt.bwMetaGeneratedcell:10075","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.selenium","filled":"miscutils:itemCellSelenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:enriched-naquadah-rich solution","filled":"bartworks:gt.bwMetaGeneratedcell:10069","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.selenium","filled":"miscutils:itemCellPlasmaSelenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:waste liquid","filled":"bartworks:gt.bwMetaGeneratedcell:10065","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:fluorine-rich waste liquid","filled":"bartworks:gt.bwMetaGeneratedcell:10064","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah-rich solution","filled":"bartworks:gt.bwMetaGeneratedcell:10062","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah-adamantium solution","filled":"bartworks:gt.bwMetaGeneratedcell:10061","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:p-507","filled":"bartworks:gt.bwMetaGeneratedcell:10060","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ferrocene solution","filled":"bartworks:gt.bwMetaGeneratedcell:10091","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:impure ferrocene mixture","filled":"bartworks:gt.bwMetaGeneratedcell:10090","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:diethylamine","filled":"bartworks:gt.bwMetaGeneratedcell:10089","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.helicopter","filled":"miscutils:itemCellHeLiCoPtEr:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:iron ii chloride","filled":"bartworks:gt.bwMetaGeneratedcell:10088","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:cyclopentadiene","filled":"bartworks:gt.bwMetaGeneratedcell:10087","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:ethanol gasoline","filled":"bartworks:gt.bwMetaGeneratedcell:10086","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadria goo","filled":"bartworks:gt.bwMetaGeneratedcell:10081","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:enriched naquadah goo","filled":"bartworks:gt.bwMetaGeneratedcell:10080","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah goo","filled":"bartworks:gt.bwMetaGeneratedcell:10079","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:low quality naquadria sulphate","filled":"bartworks:gt.bwMetaGeneratedcell:10077","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:antimony pentafluoride solution","filled":"bartworks:gt.bwMetaGeneratedcell:10107","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:entangled_cosmicneutronium","filled":"gregtech:gt.cell.entangled_cosmicneutronium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.curium","filled":"miscutils:itemCellPlasmaCurium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.trichloroaceticacid","filled":"miscutils:itemCellTrichloroaceticAcid:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:jet fuel a","filled":"bartworks:gt.bwMetaGeneratedcell:10095","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:jet fuel no.3","filled":"bartworks:gt.bwMetaGeneratedcell:10094","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:concrete","filled":"dreamcraft:dreamcraft_Concrete_bucket:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:ferrocene waste","filled":"bartworks:gt.bwMetaGeneratedcell:10092","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tanmolyium beta-c","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10103","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.dalisenite","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10104","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.hikarium","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10105","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.tairitsu","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10106","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkvi (depleted)","filled":"bartworks:gt.bwMetaGeneratedcell:10117","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.precious metals alloy","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10109","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:naquadah based liquid fuel mkvi","filled":"bartworks:gt.bwMetaGeneratedcell:10116","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.enriched naquadah alloy","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10110","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.metastable oganesson","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10111","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.shirabon","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10112","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rhodium","filled":"miscutils:itemCellRhodium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.ethane","filled":"gregtech:gt.metaitem.99:10642","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.naphtha","filled":"gregtech:gt.metaitem.99:14739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.propane","filled":"gregtech:gt.metaitem.99:10643","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:oil","filled":"GalacticraftCore:item.bucketOil:0","empty":"minecraft:bucket:0"}
+{"fluid":"fluid:moderatelysteamcracked.gas","filled":"gregtech:gt.metaitem.99:14735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.lightfuel","filled":"gregtech:gt.metaitem.99:14740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.butane","filled":"gregtech:gt.metaitem.99:10644","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:moderatelysteamcracked.heavyfuel","filled":"gregtech:gt.metaitem.99:14741","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.butene","filled":"gregtech:gt.metaitem.99:10645","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.butadiene","filled":"gregtech:gt.metaitem.99:10646","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:acid","filled":"BinnieCore:containerCapsule:64","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:poison","filled":"BinnieCore:containerCapsule:65","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:liquidnitrogen","filled":"BinnieCore:containerCapsule:66","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:plasma.krypton","filled":"miscutils:itemCellPlasmaKrypton:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:water","filled":"Forestry:canWater:0","empty":"Forestry:canEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.ethylene","filled":"gregtech:gt.metaitem.99:10677","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.propene","filled":"gregtech:gt.metaitem.99:10678","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:plasma.chromaticglass","filled":"miscutils:itemCellPlasmaChromaticGlass:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.rhenium","filled":"miscutils:itemCellRhenium:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.orundum","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10023","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.extremely unstable naquadah","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10024","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:juice","filled":"Forestry:waxCapsuleJuice:0","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:molten.seleniumdioxide","filled":"miscutils:itemCellSeleniumDioxide:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.arceusalloy2b","filled":"miscutils:itemCellArceusAlloy2B:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:molten.dragonblood","filled":"miscutils:itemCellDragonblood:0","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:biofuel","filled":"GalaxySpace:item.ItemBioFuelCanister:1","empty":"GalaxySpace:item.ItemBioFuelCanister:1001"}
+{"fluid":"fluid:molten.atomic separation catalyst","filled":"bartworks:gt.bwMetaGeneratedcellMolten:10022","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:sap","filled":"BinnieCore:containerCapsule:128","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:resin","filled":"BinnieCore:containerCapsule:129","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:latex","filled":"BinnieCore:containerCapsule:130","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:turpentine","filled":"BinnieCore:containerCapsule:131","empty":"Forestry:waxCapsule:0"}
+{"fluid":"fluid:lightlyhydrocracked.naphtha","filled":"gregtech:gt.metaitem.99:10739","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.gas","filled":"gregtech:gt.metaitem.99:10735","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.lightfuel","filled":"gregtech:gt.metaitem.99:10740","empty":"IC2:itemCellEmpty:0"}
+{"fluid":"fluid:lightlyhydrocracked.heavyfuel","filled":"gregtech:gt.metaitem.99:10741","empty":"IC2:itemCellEmpty:0"}

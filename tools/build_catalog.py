@@ -20,6 +20,9 @@ README.md) corrects every block it covers: the texture the game draws on its sid
 texture (times the block's tint, for grass and leaves), whether it's a full block, see-through, a tile
 entity, or shows different textures on different sides, and its light. It also adds every variant in the
 game's creative lists that the sources above miss, named as the game names it.
+
+Last, tools/tiers.py adds each block's progression tier (from data/gtnh-2.9.2-recipes, dumped by
+tools/recipedump; see README.md, Block tiers).
 """
 import io, json, re, subprocess, sys, zipfile, glob, tempfile, os
 from collections import defaultdict
@@ -501,6 +504,10 @@ def main(mods, client_jar, out_path):
         atlas.paste(im, ((i % cols) * 16, (i // cols) * 16))
     atlas.save(Path(out_path).parent / 'textures.png', optimize=True)
     write_credits(tex_jar, van)
+    if (ROOT / 'data' / 'gtnh-2.9.2-recipes' / 'recipes.jsonl.gz').exists():   # each block's progression tier
+        sys.path.insert(0, str(Path(__file__).parent))
+        import tiers
+        tiers.main([], out_path)
     from collections import Counter
     print(len(tiles), 'textures;', len(rows), 'entries;', dict(Counter(GROUPS[r[3]] for r in rows)), '; approx colour:', sum(1 for r in rows if r[5] & APPROX))
 
