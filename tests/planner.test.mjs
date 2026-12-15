@@ -1923,3 +1923,62 @@ test('palette generator: a block for every part from one colour, in the scheme\'
     assert.ok(Math.abs(L(e) - L(pp[k])) > 0.1, `${k}: the end ${e.label} is clearly lighter or darker`);
   }
 });
+
+test('wall gradient over the whole outside (random bases): the outside base, skirting and pillars join the walls, one run from ground to roof, shapes kept, mirrored plans stay mirrored', () => {
+  let s = 4242;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7].map(i => mk('grad:wall', i));
+  const key = p => p && `${p.id}:${p.meta}:${p.shape ?? ''}`;
+  const allowed = new Set(['wall', 'base', 'skirting', 'pillar'].map(k => key(palette[k])));
+  let joined = 0, mirrored = 0;
+  for (let t = 0; t < 10; t++) {
+    const S = randomSettings(rand, ['White lab'], { floors: 2 + t % 3, ...(t % 2 ? { symmetric: true } : {}) });
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const m0 = build(lays, { ...S }, palette, lays.map(() => []));
+    const m = build(lays, { ...S, gradients: { wall: { steps, dir: 'outside', blend: 'bands' } } }, palette, lays.map(() => []));
+    const W = m.W, L = m.L, H = m.vox.length / (W * L), where = `${S.style} seed ${S.seed}`;
+    const storeyOf = y => { let k = 0; for (const st of m.storeys) if (y >= st.y) k = st.k; return k; };
+    const outNear = (x, z, k) => k >= 0 && k < lays.length && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
+      const X = x + dx, Z = z + dz;
+      return X < 0 || Z < 0 || X >= W || Z >= L || lays[k].type[X + W * Z] === OUT;
+    });
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]], o = m0.pal[m0.vox[i]];
+      assert.equal(!!p, !!o, `${where}: the same shape`);
+      if (!p || !p.id.startsWith('grad:')) continue;
+      assert.ok(allowed.has(key(o)), `${where}: only plain wall, base, skirting and pillar blocks change, not ${key(o)}`);
+      if (o.meta !== palette.wall.meta) {
+        const x = i % W, z = ((i / W) | 0) % L, k = storeyOf((i / (W * L)) | 0);
+        assert.ok(outNear(x, z, k) || outNear(x, z, k - 1), `${where}: base, skirting and pillars join only on the outside (${x},${z})`);
+        joined++;
+      }
+    }
+    // one run from ground to roof: going up any column the step never goes back, and the steps span the range
+    const seen = new Set();
+    for (let c = 0; c < W * L; c++) {
+      let last = -1;
+      for (let y = 0; y < H; y++) {
+        const p = m.pal[m.vox[c + W * L * y]];
+        if (p && p.id === 'grad:wall') { assert.ok(p.meta >= last, `${where}: steps rise steadily up the outside`); last = p.meta; seen.add(p.meta); }
+      }
+    }
+    assert.ok(seen.has(0) && seen.has(7), `${where}: the run covers every step (${[...seen]})`);
+    // mirrored plans stay mirrored (beyond what the plain build already has); a plan only mirrored in part
+    // (pavilion hallways) has outsides that differ from side to side
+    if (lays.every(isSymmetric)) mirrored++;
+    for (const a of lays.every(isSymmetric) ? symAxes(S, W, L) || [] : []) {
+      let extra = 0;
+      for (let i = 0; i < m.vox.length; i++) {
+        const p = m.pal[m.vox[i]];
+        if (!p || !p.id.startsWith('grad:')) continue;
+        const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
+        const j = a === 'x' ? (W - 1 - x) + W * (z + L * y) : x + W * ((L - 1 - z) + L * y);
+        const q = m.pal[m.vox[j]], o = m0.pal[m0.vox[i]], q0 = m0.pal[m0.vox[j]];
+        if (key(q) !== key(p) && key(q0) === key(o)) extra++;
+      }
+      assert.ok(extra <= 16, `${where}: mirrored (${extra} new mismatches)`);
+    }
+  }
+  assert.ok(joined > 500, `${joined} outside base, skirting and pillar blocks joined the gradient`);
+  assert.ok(mirrored >= 2, `${mirrored} mirrored bases checked`);
+});

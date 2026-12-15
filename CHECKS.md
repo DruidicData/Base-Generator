@@ -392,6 +392,13 @@ Run them with `npm test` (Node 20 or newer).
 - **Try other blocks** stays close to each part's colour.
 - A gradient's end block is another block, clearly lighter or darker than its start.
 
+<!-- test: wall gradient over the whole outside (random bases): the outside base, skirting and pillars join the walls, one run from ground to roof, shapes kept, mirrored plans stay mirrored -->
+- Ten random bases with 2 to 4 floors, half of them mirrored, with an 8-step wall gradient over the whole outside.
+- The build keeps exactly the same shape.
+- Only plain wall, base, skirting and pillar blocks change. Base, skirting and pillar blocks change only where they face the outside, never inside or along a courtyard.
+- Going up any column of the build the step never goes back, and the run uses every step from first to last.
+- Where every floor's plan is mirrored, the outside stays mirrored: at most 16 cells disagree beyond those the plain build already has.
+
 ### Randomizer
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
 <!-- test: randomizer keeps locked settings, and fits the other picks around them -->

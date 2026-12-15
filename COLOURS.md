@@ -70,6 +70,7 @@ Lights, light bars, glass, railings, trim and the ground keep the theme's blocks
 2. **Blend between:** the start block is the part's current block. Click the start or end block to change it; the picker opens by colour. **+ Middle block** adds up to two blocks in between.
 3. **Steps:** choose 2–16 steps. The planner fills them with the closest blocks and never uses a block twice. Click a step to choose its block yourself.
 4. **Runs:** choose the direction, for example up each storey, up the whole build, one step per floor, out from the middle of each room, or west to east.
+   For walls, **Over the whole outside** runs one gradient from the ground to the roof over the entire outside of the building, including the base, skirting, corner pillars and parapet, so it isn't broken up floor by floor.
 5. **Blend:** choose one of three:
    - **Bands:** even stripes.
    - **Dither:** a fine, even mix of neighbouring steps.

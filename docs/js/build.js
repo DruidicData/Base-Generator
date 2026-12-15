@@ -95,14 +95,14 @@ export function wallBarCells(W, L, S, TT) {
 // The parts of a build a gradient can run over: the role whose plain block it replaces, the directions it
 // can run in (the first is the default), and whether the part lies flat (floors, ceilings) for blending.
 export const GRADIENT_PARTS = [
-  { key: 'wall', label: 'Walls', role: 'wall', dirs: ['storey', 'up', 'floor', 'across', 'along'], hint: 'The plain wall between the stripes, bars and pillars; tower walls have their own' },
+  { key: 'wall', label: 'Walls', role: 'wall', dirs: ['storey', 'up', 'outside', 'floor', 'across', 'along'], hint: 'The plain wall between the stripes, bars and pillars; tower walls have their own. Over the whole outside, it also takes in the outside base, skirting, corner pillars, roof edge and parapet, and the tower walls' },
   { key: 'towerWall', label: 'Tower walls', role: 'wall', dirs: ['each', 'up', 'storey', 'floor'], hint: 'The walls of round rooms and towers' },
   { key: 'floor', label: 'Floors', role: 'floor', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'The main floor block of every room (the design\'s other blocks stay)' },
   { key: 'ceiling', label: 'Ceilings and roofs', role: 'ceiling', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'Flat ceilings, which are also the roof' },
   { key: 'dome', label: 'Domes', role: 'ceiling', dirs: ['each', 'out'], hint: 'The shells of domes over round rooms' },
   { key: 'spire', label: 'Tower roofs', role: 'spire', dirs: ['each'], hint: 'The spires over round rooms with wizard tower roofs' },
 ];
-export const GRADIENT_DIRS = { up: 'Up the whole build', storey: 'Up each storey', floor: 'One step per floor', each: 'Up each one on its own', out: 'Out from the middle of each room', across: 'West to east', along: 'North to south' };
+export const GRADIENT_DIRS = { up: 'Up the whole build', outside: 'Over the whole outside, ground to roof', storey: 'Up each storey', floor: 'One step per floor', each: 'Up each one on its own', out: 'Out from the middle of each room', across: 'West to east', along: 'North to south' };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // The step (0 to n-1) at a place t (0 to 1) along a gradient of n steps. bands: n even bands. dither and
 // noise blend each pair of neighbouring steps: the share of the next step grows evenly between them, in a
@@ -170,11 +170,22 @@ export function build(layIn, cfg, palette, roomAccent) {
   const partOf = grads.length ? new Uint8Array(W * L * H) : null;
   const objOf = grads.length ? new Int16Array(W * L * H) : null, tagV = grads.length ? new Uint16Array(W * L * H) : null;
   const PART = Object.fromEntries(GRADIENT_PARTS.map((p, i) => [p.key, i + 1]));
+  // a wall gradient over the whole outside: the outside's base, skirting, corner pillars, roof edge and
+  // parapet join the walls (outMark), and so do the outside walls of towers unless they have their own
+  const wallOut = grads.some(([k, g]) => k === 'wall' && g.dir === 'outside');
+  const towersOwn = grads.some(([k]) => k === 'towerWall');
+  const wallPart = (round, exterior) => round && !(wallOut && exterior && !towersOwn) ? 'towerWall' : 'wall';
   const mark = partOf ? (x, y, z, part, obj) => {
     if (y < 0 || y >= H) return;
     const i = idx(x, y, z);
     partOf[i] = PART[part]; objOf[i] = obj ?? -1; tagV[i] = vox[i];
   } : () => {};
+  // an outside block joins the wall gradient if it is a plain block (a cut shape keeps its block)
+  const outMark = (x, y, z, obj) => {
+    if (!wallOut || y < 0 || y >= H) return;
+    const v = vox[idx(x, y, z)];
+    if (v && pal[v] && pal[v].shape == null && !pal[v].light && !pal[v].glow && !(pal[v].flags & 1)) mark(x, y, z, 'wall', obj);
+  };
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
@@ -564,9 +575,14 @@ export function build(layIn, cfg, palette, roomAccent) {
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
-        for (let y = dh + 2; y <= h; y++) set(x, y, z, trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own));
+        for (let y = dh + 2; y <= h; y++) {
+          const r = trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own);
+          set(x, y, z, r);
+          if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
+        }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
-        if (exterior && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
+        if (exterior) outMark(x, Y + h + 1, z, own);
+        if (exterior && roofEdge && !topCut) { set(x, h + 2, z, role('base', own)); outMark(x, Y + h + 2, z, own); }
         continue;
       }
       const wl = t2 => t2 === WALL || t2 === DOOR;
@@ -586,6 +602,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const sameBelow = loCut && loCut.side && cut && cut.side && loCut.side.side === cut.side.side && loCut.side.turn === cut.side.turn;
       const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow);
       set(x, 0, z, slabCut ? shapedRole('base', own, cut.side) : role('base', own));
+      if (exterior) outMark(x, Y, z, own);
       for (let y = 1; y <= h; y++) {
         let r;
         if (cut && cut.side) {
@@ -606,10 +623,12 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (exterior && winCol && cfg.windows === 'tall' && y >= 3 && y <= h - 2) r = role('window', own);
         else r = role('wall', own);
         set(x, y, z, r);
-        if (r === role('wall', own)) mark(x, Y + y, z, near.some(q => spaces[q].round) ? 'towerWall' : 'wall', own);
+        if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
+        else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
-      if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
+      if (exterior) outMark(x, Y + h + 1, z, own);
+      if ((exterior || court) && roofEdge && !topCut) { set(x, h + 2, z, role('base', own)); if (exterior) outMark(x, Y + h + 2, z, own); }
     }
     for (const sp of spired) spire(sp);
     if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
@@ -778,7 +797,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         else if (dir === 'across') t = span(x, 0, W - 1);
         else if (dir === 'along') t = span(z, 0, L - 1);
-        else t = span(y, e.y0, e.y1);                       // up, storey, each
+        else t = span(y, e.y0, e.y1);                       // up, outside, storey, each
         vox[i] = steps[gradientStep(t, n, g.blend, fx(x), y, fz(z), part.flat, seed)];
       }
     }
@@ -1323,9 +1342,11 @@ export function build(layIn, cfg, palette, roomAccent) {
         const corner = (horiz && vert) || (!horiz && !vert) || out > 1;
         // the bars of the wall below, so they run on up through the crawl space
         const r = corner ? role('pillar', own) : cfg.wallBars && barSets[st.k][at(x, z)] === 1 ? role('bar', own) : role('wall', own);
+        const ext = D4.some(([, dx, dz]) => P.T(x + dx, z + dz) === OUT);   // the outside, not a courtyard
         for (let y = y0 + 1; y <= top; y++) {
           setAbs(x, y, z, r);
-          if (r === role('wall', own)) mark(x, y, z, [...near].some(q => P.spaces[q].round) ? 'towerWall' : 'wall', own);
+          if (r === role('wall', own)) mark(x, y, z, wallPart([...near].some(q => P.spaces[q].round), ext), own);
+          else if (ext && r === role('pillar', own)) outMark(x, y, z, own);
         }
         continue;
       }
