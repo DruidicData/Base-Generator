@@ -34,6 +34,8 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 
 **Every option, explained:** [GUIDE.md](GUIDE.md)
 
+**Colours, palettes and gradients, step by step with pictures:** [COLOURS.md](COLOURS.md)
+
 ## Putting it in your world
 
 The `.schematic` works in both Schematica and GTNH's WorldEdit.
