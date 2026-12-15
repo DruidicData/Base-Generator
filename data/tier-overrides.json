@@ -45,6 +45,14 @@
   "asteroidbeltmehen": "UEV"
  },
  "raw": {
+  "etfuturum:red_netherbrick:\\d+": [
+   "Steam",
+   "made from Nether items"
+  ],
+  "etfuturum:beacon:\\d+": [
+   "LV",
+   "needs a Nether Star"
+  ],
   "minecraft:nether_star:\\d+": [
    "LV",
    "dropped by the Wither"
@@ -282,6 +290,16 @@
    "etfuturum:concrete:(\\d+)",
    "etfuturum:concrete_powder:\\1",
    "Concrete powder in water"
+  ],
+  [
+   "etfuturum:grass_path:0",
+   "minecraft:grass:0",
+   "a shovel on grass"
+  ],
+  [
+   "(etfuturum|minecraft):double_(.*)_slab:(\\d+)",
+   "\\1:\\2_slab:\\3",
+   "two slabs placed together"
   ]
  ],
  "unknownDefault": "LV"

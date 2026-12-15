@@ -6,6 +6,8 @@ import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.
 import { randomSettings } from '../docs/js/randomize.js';
 import { problems } from '../docs/js/check.js';
 import { OUT, FLOOR, WALL, DOOR, COURT } from '../docs/js/layout.js';
+import { readFileSync } from 'node:fs';
+import { setProgress, standIn, blockKind, setOtherGroup } from '../docs/js/colour.js';
 
 const mk = (id, meta, extra = {}) => ({ id, meta, color: '888888', flags: 0, light: 0, ...extra });
 const palette = {
@@ -28,7 +30,41 @@ export const FIGURES = {
   autoLights: { better: 'lower', what: 'lights auto-lighting has to add (fewer: the planned lights cover more)' },
   uncovered: { better: 'lower', what: 'overhanging floor cells more than the spacing less one from a pillar or the floor below' },
   plainPillars: { better: 'lower', what: 'pillars left as plain cut columns, with no base or capital' },
+  adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
 };
+
+// Adapt to my tier over every theme at each stage from Stone Age to EV: the blocks past the stage that get
+// no stand-in, or only one of another shape. Counted once per theme, stage and block.
+function adaptMisses() {
+  const root = new URL('../', import.meta.url);
+  const cat = JSON.parse(readFileSync(new URL('docs/blocks.json', root), 'utf8'));
+  const tierAt = cat.fields.indexOf('tier');
+  const rows = cat.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1, tier: b[tierAt] }));
+  const byKey = new Map(rows.map(r => [`${r.id}:${r.meta}`, r]));
+  const src = readFileSync(new URL('docs/js/app.js', root), 'utf8');
+  const body = src.slice(src.indexOf('function presets()'), src.indexOf('const DEFAULT ='));
+  const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
+  const byLabel = (label, fallback) => { const r = rows.find(x => x.label === label); return r ? B(r.id, r.meta) : fallback; };
+  const presets = new Function('B', 'byLabel', `${body}; return presets();`)(B, byLabel);
+  setOtherGroup(cat.groups.indexOf('Other'));
+  let n = 0;
+  try {
+    for (let t = 0; t <= cat.tiers.indexOf('EV'); t++) {
+      setProgress(t);
+      for (const pal of Object.values(presets)) {
+        const seen = new Set();
+        for (const ref of Object.values(pal)) {
+          const r = ref && byKey.get(`${ref.id}:${ref.meta | 0}`);
+          if (!r || r.tier <= t || seen.has(`${r.id}:${r.meta}`)) continue;
+          seen.add(`${r.id}:${r.meta}`);
+          const to = standIn(r, rows);
+          if (!to || blockKind(to) !== blockKind(r)) n++;
+        }
+      }
+    }
+  } finally { setProgress(-1); }
+  return n;
+}
 
 // the app's way of building a base (docs/js/app.js compute): if two floors can only be joined by a ladder,
 // try other variations of the upper floor's plan, up to six times
@@ -104,5 +140,6 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210 } = {}) {
     out.uncovered += uncoveredCells(r.lays, r.model, S.pillarSpacing || 8);
     out.plainPillars += r.model.pillarSpots.filter(q => q.cut).length;
   }
+  out.adaptMisses = adaptMisses();
   return { bases: built, figures: out };
 }

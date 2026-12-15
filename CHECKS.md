@@ -369,6 +369,13 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: block tiers: well-known blocks get the expected tier -->
 - Stone, cobblestone and concrete are Stone Age; glass (alloy smelter) and netherrack are Steam; purpur (the End) is EV; the fusion machine casing is UV and the infinity coil UHV+.
 
+<!-- test: my progress: the colour finder, gradients and palettes keep to blocks the player can make; none set, every block counts -->
+- With no progress set, blocks of every stage are found.
+- At Stone Age, Steam and LV in turn, the colour finder, a white-to-black gradient and a palette from one colour use only blocks of that stage or earlier.
+
+<!-- test: adapt to my tier: a stand-in is a block the player can make, of the same kind and close in colour -->
+- At Steam, purpur, purpur stairs, the fusion machine casing and the infinity coil each get a stand-in the player can make, of the same kind (stairs stay stairs).
+
 ### Colour finder and gradients
 <!-- test: colour finder: hex to OKLab and back, nearest blocks closest first, exact colour first -->
 - A colour turned into OKLab and back gives the same hex code.
@@ -449,15 +456,16 @@ Run them with `npm test` (Node 20 or newer).
   - four quarter turns give back the original build.
 
 ### Ratchet
-*60 random bases from the randomizer and 30 more with overhangs, the same every run.*
+*60 random bases from the randomizer and 30 more with overhangs, the same every run; and every theme at each stage for Adapt to my tier.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Six figures may not get worse than the baseline in `tests/ratchet.json`:
+- Seven figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
   - lights auto-lighting has to add;
   - overhanging cells far from a pillar;
-  - pillars left as plain cut columns.
+  - pillars left as plain cut columns;
+  - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
 

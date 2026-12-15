@@ -222,6 +222,9 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Each room can have its own name and accent colour.
 - **Glowing blocks:** any block can be made glowing (light 15, same look). In game: cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush.
 
+### My progress
+Set **My progress** to the stage you've reached (Stone Age, Steam, LV … UV, UHV+). Blocks you can't make yet stay in the picker, greyed out and tagged with the stage they need; each theme shows its stage; **Adapt to my tier** swaps a theme's later blocks for the nearest you can make; the colour tools have an **I can make it** filter; Randomize keeps to themes you can build; and the results warn about blocks past your stage. Stages come from the pack's recipes; see [COLOURS.md, section 4](COLOURS.md#4-blocks-for-your-progress).
+
 ### Finding a block by colour
 In the block picker, switch to **By colour**. Pick a colour, type a hex code, or click **Use the current block's colour**. The list shows the closest blocks first, each tagged with how close it is (same colour, very close, close, near or far). Filter chips narrow the list: full blocks only, no glass, no lights, no tile entities, same on all sides, real colours only, building blocks only (concrete, stone and brick, wood, Chisel, Ztones, lab blocks, casings, vanilla and Et Futurum), and no ores or novelty blocks.
 

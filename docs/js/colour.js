@@ -1,7 +1,7 @@
 // Colour matching over the block catalogue: colours in OKLab (a colour space where equal distances look
 // equally different), the filters the colour finder and the gradient maker share, the blocks nearest a
 // colour, and the blocks of a gradient between chosen blocks.
-// A catalogue row here is { id, meta, label, color: 'rrggbb', flags, light, tile } (see blocks.json).
+// A catalogue row here is { id, meta, label, color: 'rrggbb', flags, light, tile, tier } (see blocks.json).
 
 // catalogue flags (blocks.json "flags")
 export const F = { transparent: 1, approx: 2, partial: 4, fakeglow: 8, tileEntity: 16, sides: 32 };
@@ -44,12 +44,19 @@ export const FILTERS = [
   { key: 'same', label: 'Same on all sides', hint: 'No logs, pillars, grass or other blocks whose sides look different', on: false, ok: r => !(r.flags & F.sides) },
   { key: 'known', label: 'Real colours only', hint: 'Leave out the few blocks whose colour is only a guess', on: true, ok: r => !(r.flags & F.approx) && r.tile >= 0 },
   { key: 'build', label: 'Building blocks', hint: 'Only building and decorative blocks: concrete, stone and brick, wood, Chisel, Ztones, lab blocks, casings, vanilla and Et Futurum', on: false, ok: r => (r.group !== OTHER || /^(minecraft|etfuturum):/.test(r.id)) && !/album|carpet|paperwall/i.test(`${r.id} ${r.label}`) },
+  { key: 'tier', label: 'I can make it', hint: 'Only blocks you can make at your progress (My progress, in Blocks)', on: true, ok: r => canMake(r) },
   { key: 'plain', label: 'No ores or novelty', hint: 'No ores, rainbow, futura and other flashy blocks', on: true, ok: r => !NOVELTY.test(`${r.id} ${r.label}`) },
 ];
+// The player's progress: the latest tier (an index into blocks.json "tiers") whose blocks they can make,
+// or -1 when not set (every block counts). A row's tier is the earliest stage it can be made at.
+let PROGRESS = -1;
+export const setProgress = i => { PROGRESS = Number.isInteger(i) ? i : -1; };
+export const progress = () => PROGRESS;
+export const canMake = r => PROGRESS < 0 || !r || (r.tier ?? 0) <= PROGRESS;
 // the catalogue's catch-all group, the index of 'Other' in blocks.json "groups" (rows carry the index)
 let OTHER = 9;
 export const setOtherGroup = i => { OTHER = i; };
-const NOVELTY = /\bore\b|_ore|ore[A-Z]|blockores|rainbow|futura|hazard|warning|sign|creative|infinity|chaos|lava|portal/i;
+const NOVELTY = /\bore\b|_ore|ore[A-Z]|blockores|rainbow|futura|valentine|hazard|warning|sign|creative|infinity|chaos|lava|portal/i;
 export const defaultFilters = () => Object.fromEntries(FILTERS.map(f => [f.key, f.on]));
 // the rows that pass every filter switched on
 export function passes(r, on) {
@@ -220,7 +227,7 @@ const isStairs = r => /stairs/i.test(`${r.id} ${r.label}`) && (r.meta | 0) === 0
 export function makePalette(hex, rows, { scheme = 'shades', contrast = 'medium', on = defaultFilters(), seed = 0, pins = {}, roles = null, busy = null } = {}) {
   const want = paletteTargets(hex, scheme, contrast);
   const pool = rows.filter(r => passes(r, on));
-  const stairs = rows.filter(isStairs);
+  const stairs = rows.filter(r => isStairs(r) && canMake(r));
   const rand = rng(seed * 7919 + 13);
   const out = {}, taken = new Map();
   const calm = new Set(['wall', 'floor', 'ceiling', 'aisle', 'slope']);
@@ -259,4 +266,41 @@ export function gradientEnd(start, accent, rows, { on = defaultFilters(), contra
   const t = mix(s, a, 0.35);
   const res = nearest([L, t[1], t[2]], rows, 4, on).filter(n => !sameBlock(n.row, start));
   return res.length ? res[0].row : null;
+}
+
+// ---------------------------------------------------------------- stand-ins
+// The kind of block a part needs, so a stand-in fits where the old block went: stairs for stairs, a fence
+// for a fence, glass for glass, a light for a light.
+export function blockKind(r) {
+  const m = String(r.label).match(/\b(stairs|slab|fence|pane|wall|bars|carpet|door|trapdoor|button)\b/i);
+  return [m ? m[1].toLowerCase() : r.flags & F.partial ? 'partial' : 'full', r.flags & F.transparent ? 'glass' : '', r.light ? 'lit' : ''].join('|');
+}
+// blocks that aren't really blocks to build with: invisible, liquid, unbreakable or admin-only
+const TECHNICAL = /^(minecraft:(air|fire|portal|end_portal|end_portal_frame|water|lava|flowing_\w+|bedrock|command_block|mob_spawner|monster_egg|piston_\w+|lit_\w+)|etfuturum:(light|barrier|bubble_column|structure_\w+|lit_\w+))$/;
+// natural blocks (moss, sand, leaves, coral, wool ...) stand in only for natural blocks
+const NATURAL = /\b(moss|sand|gravel|dirt|leaves|coral|wool|sponge|grass|mycelium|podzol|snow|ice|hay|mushroom)\b/i;
+// A block the player can make to stand in for `row`: the nearest in colour of the same kind. Plain building
+// blocks with a known colour first; failing those, any building block of the kind; failing that, one of
+// another shape that is still glass for glass and a light for a light (a pane for glass, say). Of blocks
+// about as close, one of the same group and look wins. Returns null when nothing fits.
+export function standIn(row, rows) {
+  const kind = blockKind(row), lab = labOf(row);
+  const natural = NATURAL.test(row.label);
+  const build = FILTERS.find(f => f.key === 'build').ok, plain = FILTERS.find(f => f.key === 'plain').ok;
+  const tries = [
+    r => blockKind(r) === kind && build(r) && plain(r) && (natural || !NATURAL.test(r.label)) && !(r.flags & F.approx) && r.tile >= 0 && !(r.flags & F.tileEntity) === !(row.flags & F.tileEntity),
+    r => blockKind(r) === kind && build(r) && r.tile >= 0,
+    r => blockKind(r).split('|').slice(1).join() === kind.split('|').slice(1).join() && build(r) && r.tile >= 0,
+  ];
+  for (const ok of tries) {
+    let best = null, bd = Infinity;
+    for (const r of rows) {
+      if (!canMake(r) || sameBlock(r, row) || TECHNICAL.test(r.id) || !ok(r)) continue;
+      // a little closer for the same group (stone for stone, wood for wood) and the same look on all sides
+      const d = dist(lab, labOf(r)) + (r.group === row.group ? 0 : 0.02) + ((r.flags ^ row.flags) & F.sides ? 0.02 : 0);
+      if (d < bd) { bd = d; best = r; }
+    }
+    if (best) return best;
+  }
+  return null;
 }

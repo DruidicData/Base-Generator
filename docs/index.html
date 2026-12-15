@@ -174,6 +174,15 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 .cfind input[type=color]{width:52px;height:40px;padding:2px;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
 .num.hex{width:96px;text-align:left;font-family:ui-monospace,monospace}
 .tag.m{border-color:var(--cy);color:var(--cy)}
+.tag.t.above{border-color:#d06a4a;color:light-dark(#a0432a,#f0937a)}
+.pi.above>.sw,.pi.above>span:nth-child(2){opacity:.45}
+.sbtn.above small{color:light-dark(#a0432a,#f0937a)}
+#presets .chip{white-space:nowrap}
+.chip .tier{font-size:11px;opacity:.7}
+.chip.above{border-style:dotted;color:var(--mute)}
+.chip.above .tier{color:light-dark(#a0432a,#f0937a);opacity:1}
+.chip.above[aria-pressed=true],.chip.above[aria-pressed=true] .tier{color:var(--on-cy)}
+.chip.mk.ad{border-color:#d06a4a;color:light-dark(#a0432a,#f0937a)}
 .gsw{display:grid;grid-template-rows:repeat(var(--n),1fr);width:28px;height:28px;border-radius:4px;overflow:hidden;border:1px solid rgba(0,0,0,.25)}
 .gsw .sw{width:100%;height:100%;border:0;border-radius:0}
 .sbtn.on{border-color:var(--cy);box-shadow:inset 3px 0 0 var(--cy)}
@@ -341,7 +350,10 @@ a.help::before{content:"? ";font-weight:700}
     </div></details>
 
     <details data-short="Blocks" open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
-      <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets"><div id="presets" class="presets" style="display:contents"></div><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button></div></div>
+      <label class="fld"><span>My progress</span><select id="progress" title="The stage you've reached in the game. Blocks you can't make yet are greyed out and marked, the colour tools leave them out, and Randomize picks themes you can build."></select></label>
+      <p class="hint">Set the stage you've reached, and the planner marks the blocks you can't make yet. Each theme shows the stage its blocks need. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#4-blocks-for-your-progress" target="_blank" rel="noopener">How progress works</a></p>
+      <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets"><div id="presets" class="presets" style="display:contents"></div><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button><button class="chip mk ad" id="bAdapt" type="button" hidden>Adapt to my tier</button></div></div>
+      <p class="hint" id="adaptNote" hidden></p>
       <div class="roles" id="roles"></div>
       <p class="hint">Click a block to choose another from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">How to use the colour finder, palettes and gradients</a></p>
       <div class="fld"><span>Gradients</span><div class="roles" id="grads"></div></div>
@@ -543,8 +555,8 @@ a.help::before{content:"? ";font-weight:700}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=b6d3561a2c","./js/build.js":"./js/build.js?v=8a733d8dd1","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=a02ad00b6c","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=b6d3561a2c"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=1bec276a09","./js/build.js":"./js/build.js?v=965e3cc0da","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=1bec276a09"></script>
 <!-- /modules -->
 </body>
 </html>

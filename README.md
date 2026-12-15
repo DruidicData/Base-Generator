@@ -190,9 +190,9 @@ Each block in `docs/blocks.json` carries the earliest stage of the game (Stone A
 
 How the tier is found: an item's tier is the cheapest of its recipes, and a recipe's tier is the latest of its machine, its voltage and its ingredients, where each ingredient is again the cheapest way to get it. GregTech recipes up to 32 EU/t in a machine that has a steam version count as Steam; other electric recipes as their voltage, one tier lower in a multiblock. Ores come from the dimension they're found in, and things found in the world (stone, wood, plants, Nether and End blocks) from rules in `data/tier-overrides.json`. Magic mods have no voltage, so they're mapped to the GregTech tier at which they're usually reached: Thaumcraft, Botania and Witchery LV, their add-ons and bees MV, Blood Magic HV.
 
-After UV hardly anything new is a building block: only 42 of about 2,900 (all GregTech casings, coils and glass), so UHV and later are one tier, **UHV+**.
+After UV hardly anything new is a building block: only 42 of about 2,800 (all GregTech casings, coils and glass), so UHV and later are one tier, **UHV+**.
 
-Checked against the quest book: about 90% of the items that quests ask for come out at or before the quest's chapter. The ones that don't are mostly late machine parts and items whose recipes the dump can't read (the Tinkers' smeltery). About 1,800 items have no recipe the dump can read; they take the tier of their other variants, or a guess by mod, and their note says so.
+Checked against the quest book: about 90% of the items that quests ask for come out at or before the quest's chapter. The ones that don't are mostly late machine parts and items whose recipes the dump can't read (the Tinkers' smeltery). About one block in six has no recipe the dump can read; it takes the tier of its other variants of the same name, or a guess by mod, and its note says so.
 
 To make a new dump, for a new pack version:
 

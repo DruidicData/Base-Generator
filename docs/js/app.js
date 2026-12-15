@@ -4,7 +4,7 @@ import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems, chunkSpan, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS, gradientStep } from './build.js';
-import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup } from './colour.js';
+import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup, setProgress, progress, canMake, standIn } from './colour.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
@@ -19,8 +19,9 @@ const key = (id, meta) => `${id}|${meta | 0}`;
 async function loadCatalog() {
   const d = await (await fetch('blocks.json')).json();
   CAT = d;
+  CAT.tiers = d.tiers || [];
   CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
-    q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
+    tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
   setOtherGroup(d.groups.indexOf('Other'));
 }
@@ -28,7 +29,7 @@ async function loadCatalog() {
 function info(r) {
   if (!r) return null;
   const c = BYKEY.get(key(r.id, r.meta)) || BYKEY.get(key(r.id, 0));
-  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0, tile: -1 };
+  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0, tile: -1, tier: 0, via: '' };
   if (c && c.meta !== (r.meta | 0)) base.label = `${c.label} (meta ${r.meta | 0})`;
   base.glow = !!r.glow;
   if (r.glow) base.label = `Glowing ${base.label}`;
@@ -39,6 +40,61 @@ const byLabel = (label, fallback) => {
   const r = CAT.rows.find(x => x.label === label);
   return r ? B(r.id, r.meta) : fallback;
 };
+
+// ---------------------------------------------------------------- progression tiers
+// S.progress: the tier the player has reached (a name from blocks.json "tiers"), or null for every block.
+// Blocks of later tiers stay in the lists, greyed out, so the player can still choose them.
+const progIdx = () => S.progress ? CAT.tiers.indexOf(S.progress) : -1;
+const tierName = i => CAT.tiers[i] || '?';
+// ArchitectureCraft shapes and glowing blocks are cut on the Architect's Sawbench, so they need its tier too
+const sawTier = () => BYKEY.get(key('ArchitectureCraft:sawbench', 0))?.tier ?? 2;
+// the tier a material row needs: its block's, and the Sawbench's for a shape or a glowing block
+const needTier = p => Math.max(p.tier ?? 0, p.shape != null || p.glow ? sawTier() : 0);
+// the latest tier among a set of block references
+const maxTier = refs => refs.reduce((m, r) => { const i = r && info(r); return i ? Math.max(m, i.tier ?? 0) : m; }, 0);
+const presetTier = name => maxTier(Object.values(presets()[name] || {}));
+// the blocks of the current choice (the parts' blocks and the gradients' steps) the player can't make yet
+function aboveTier() {
+  const p = progIdx();
+  if (p < 0) return [];
+  const out = [];
+  for (const r of ROLES) {
+    if (!roleShown(r)) continue;
+    const i = info(S.palette[r.key]);
+    if (i && i.tier > p) out.push({ where: r.label, row: i });
+  }
+  for (const g of GRADIENT_PARTS) {
+    const gr = S.gradients[g.key];
+    if (!gr || !partShown(g)) continue;
+    for (const st of gr.steps || []) { const i = info(st); if (i && i.tier > p) out.push({ where: `${g.label} gradient`, row: i }); }
+  }
+  for (const [room, ov] of Object.entries(S.roomOverrides || {}))
+    for (const k of ['accent', 'bar']) { const i = ov[k] && info(ov[k]); if (i && i.tier > p) out.push({ where: room, row: i }); }
+  return out;
+}
+// Adapt to my tier: every block above the player's tier swapped for the nearest in colour of the same kind
+// that they can make (standIn in colour.js). Gradients swap their stops and steps the same way. Returns the
+// swaps made, [{ from, to }], one per different block.
+function adaptToTier() {
+  const swaps = new Map();
+  const swap = ref => {
+    if (!ref) return ref;
+    const i = info(ref);
+    if (!i || canMake(i)) return ref;
+    const k = `${ref.id}:${ref.meta | 0}`;
+    if (!swaps.has(k)) swaps.set(k, { from: i, to: standIn(i, CAT.rows) });
+    const to = swaps.get(k).to;
+    return to ? { id: to.id, meta: to.meta, glow: !!ref.glow && !to.light } : ref;
+  };
+  S.palette = Object.fromEntries(Object.entries(S.palette).map(([k, r]) => [k, swap(r)]));
+  for (const g of Object.values(S.gradients || {})) {
+    if (!g) continue;
+    g.stops = (g.stops || []).map(swap);
+    g.steps = (g.steps || []).map(swap);
+  }
+  for (const ov of Object.values(S.roomOverrides || {})) for (const k of ['accent', 'bar']) if (ov[k]) ov[k] = swap(ov[k]);
+  return [...swaps.values()];
+}
 
 // ---------------------------------------------------------------- presets
 const CONCRETE = ['White', 'Orange', 'Magenta', 'Light Blue', 'Yellow', 'Lime', 'Pink', 'Gray', 'Light Gray', 'Cyan', 'Purple', 'Blue', 'Brown', 'Green', 'Red', 'Black'];
@@ -259,7 +315,7 @@ const DEFAULT = () => ({
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
-  origin: [0, 64, 0], facing: 0, gradients: {},
+  origin: [0, 64, 0], facing: 0, gradients: {}, progress: null,
 });
 
 let S = DEFAULT();
@@ -384,6 +440,7 @@ function syncControls() {
   for (const k of LIGHT_SWITCHES) { $(k).disabled = !!S.noLights; $(k).closest('label').classList.toggle('off', !!S.noLights); }
   document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
   $('seed').value = S.seed;
+  syncProgress();
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('facing').value = String(S.facing | 0);
   $('styleHint').textContent = HINTS[S.style] || '';
@@ -421,7 +478,7 @@ function summarize() {
     sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
-    sumBlocks: S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom'),
+    sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
     sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
     sumLight: S.noLights ? 'no light sources' : `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
@@ -496,7 +553,10 @@ function syncLocks() {
 }
 function randomize() {
   const before = JSON.parse(JSON.stringify(S));
-  const names = Object.keys(presets());
+  // with a progress set, the themes the player can make every block of (or, if none, any theme, adapted)
+  const all = Object.keys(presets()), p = progIdx();
+  const fit = p < 0 ? all : all.filter(n => presetTier(n) <= p);
+  const names = fit.length ? fit : all;
   $('busy').classList.add('on');
   setTimeout(() => {
     let tried = 0, found = null, last = [];
@@ -505,7 +565,10 @@ function randomize() {
     for (; tried < 15 && !found; tried++) {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
       // a new theme starts without gradients (they were made from the old theme's blocks)
-      if (!before.locks.includes('preset')) { S.palette = { ...presets()[S.preset] }; S.gradients = {}; S.paletteFrom = null; }
+      if (!before.locks.includes('preset')) {
+        S.palette = { ...presets()[S.preset] }; S.gradients = {}; S.paletteFrom = null;
+        if (p >= 0 && presetTier(S.preset) > p) { adaptToTier(); S.paletteFrom = `${S.preset} for ${S.progress}`; S.preset = null; }
+      }
       try {
         // every check but the dark spots first, then the lighting only for a candidate that passes them,
         // so a candidate that fails anyway costs no lighting
@@ -528,7 +591,7 @@ function randomize() {
     undoStack.push(before); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
     $('randNote').textContent = `Base ${tried === 1 ? 'passed' : `found in ${tried} tries, passed`} the check: every room reachable and usable${S.noLights ? '' : ', no dark spots'}${found.model.seams.length ? `; ${found.model.seams.length} slope seam${found.model.seams.length > 1 ? 's' : ''} allowed` : ''}. Undo goes back to your previous settings.`;
-    $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
+    markPreset();
     syncControls(); run(found); saveLocal();
   }, 20);
 }
@@ -536,7 +599,7 @@ function undo() {
   if (!undoStack.length) return;
   S = { ...undoStack.pop(), locks: S.locks };                       // undo changes settings, not locks
   $('bUndo').disabled = !undoStack.length;
-  $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === S.preset)));
+  markPreset();
   syncControls(); changed();
 }
 
@@ -594,15 +657,58 @@ function bindControls() {
     S.accentShift = rot; S.roomOverrides = {}; changed();
   });
   $('bResetRooms').addEventListener('click', () => { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; changed(); });
-  // presets
+  // presets, each with the tier its blocks need
   const pr = $('presets');
   for (const name of Object.keys(presets())) {
     const b = document.createElement('button');
-    b.className = 'chip'; b.type = 'button'; b.textContent = name;
+    b.className = 'chip'; b.type = 'button'; b.dataset.name = name;
+    b.innerHTML = '<span></span> <small class="tier"></small>';
+    b.firstChild.textContent = name;
     b.setAttribute('aria-pressed', String(S.preset === name));
-    b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; pr.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); renderRoles(); changed(); });
+    b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; markPreset(); renderRoles(); changed(); });
     pr.append(b);
   }
+  // My progress
+  const sel = $('progress');
+  sel.add(new Option('Not set: every block', ''));
+  for (const t of CAT.tiers) sel.add(new Option(t, t));
+  sel.addEventListener('change', () => { S.progress = sel.value || null; syncProgress(); renderRoles(); changed(); });   // rooms' colours keep to it too
+  $('bAdapt').addEventListener('click', () => {
+    undoStack.push(JSON.parse(JSON.stringify(S))); if (undoStack.length > 20) undoStack.shift();
+    $('bUndo').disabled = false;
+    const swaps = adaptToTier();
+    if (S.preset) { S.paletteFrom = `${S.preset} for ${S.progress}`; S.preset = null; }
+    const done = swaps.filter(w => w.to), none = swaps.filter(w => !w.to);
+    $('adaptNote').hidden = false;
+    $('adaptNote').textContent = (done.length ? `Swapped ${done.map(w => `${w.from.label} (${tierName(w.from.tier)}) for ${w.to.label} (${tierName(w.to.tier)})`).join('; ')}.` : '') +
+      (none.length ? ` Nothing you can make yet stands in for ${none.map(w => w.from.label).join(', ')}.` : '') + ' Undo goes back.';
+    markPreset(); renderRoles(); changed();
+  });
+}
+// the preset buttons: which is chosen, and the tier each needs (marked when it's past the player's)
+function markPreset() {
+  const p = progIdx();
+  $('presets').querySelectorAll('.chip').forEach(c => {
+    c.setAttribute('aria-pressed', String(c.dataset.name === S.preset));
+    const t = presetTier(c.dataset.name);
+    c.querySelector('.tier').textContent = tierName(t);
+    c.classList.toggle('above', p >= 0 && t > p);
+    c.title = p >= 0 && t > p ? `Needs ${tierName(t)}: some of its blocks are past your progress (${S.progress})` : `Every block can be made by ${tierName(t)}`;
+  });
+}
+// the progress setting, and what depends on it: the filters, the preset badges, the Adapt button
+function syncProgress() {
+  setProgress(progIdx());
+  $('progress').value = S.progress || '';
+  markPreset();
+  syncAdapt();
+}
+function syncAdapt() {
+  const above = aboveTier();
+  $('bAdapt').hidden = !above.length;
+  const n = new Set(above.map(a => `${a.row.id}:${a.row.meta}`)).size;
+  $('bAdapt').textContent = `Adapt to my tier (${n} block${n > 1 ? 's' : ''})`;
+  $('bAdapt').title = `Swap the blocks you can't make yet at ${S.progress} for the nearest in colour you can: ${[...new Set(above.map(a => `${a.row.label} (${tierName(a.row.tier)})`))].join(', ')}`;
 }
 
 function swatch(r, cls = 'sw') {
@@ -665,15 +771,17 @@ function renderRoles() {
     t.innerHTML = `<b></b><small></small>`;
     t.querySelector('b').textContent = r.label;
     t.querySelector('small').textContent = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—';
+    if (i && !canMake(i)) { b.classList.add('above'); t.querySelector('small').textContent += ` · needs ${tierName(i.tier)}`; b.title = `${r.hint}. Needs ${tierName(i.tier)} (${i.via}); your progress is ${S.progress}.`; }
     b.append(swatch(S.palette[r.key]), t);
     b.addEventListener('click', () => openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
       S.palette[r.key] = ref; S.preset = null;
-      $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      markPreset();
       renderRoles(); changed();
     }));
     box.append(b);
   }
   renderGrads();
+  syncAdapt();
 }
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -713,12 +821,17 @@ function roomAccents(lay, f = 0) {
       bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
       // a magical accent (amethyst, copper, brass, prismarine): rooms take turns through the four, and a
       // wall bar of one of them glows in the room's own
-      const k = MAGIC.findIndex(c => same(c.accent, pacc));
+      // (only those the player can make, with a progress set)
+      const magic = MAGIC.filter(c => same(c.accent, pacc) || (canMake(info(c.accent)) && canMake(info(c.bar))));
+      const k = magic.findIndex(c => same(c.accent, pacc));
       if (k >= 0) {
-        const c = MAGIC[(k + mseq++) % MAGIC.length];
+        const c = magic[(k + mseq++) % magic.length];
         acc = c.accent;
         if (MAGIC.some(d => same(d.bar, pbar) && !!pbar.glow)) bar = { ...c.bar, glow: true };
       }
+      // a room colour past the player's progress: the theme's own block instead
+      if (acc && !canMake(info(acc))) acc = null;
+      if (bar && !canMake(info(bar))) bar = null;
     }
     const ov = S.roomOverrides[rk(f, s.name)] || {};
     out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };
@@ -789,7 +902,7 @@ function renderRooms() {
 // Find a block by name, or by colour: the blocks nearest a colour (the current block's to start with, so
 // it lists similar blocks), with filters for the kind of block. The filters are the gradient maker's too.
 let pick = null;
-const FINDER_FILTERS = () => ({ ...Object.fromEntries(FILTERS.map(f => [f.key, false])), known: true });
+const FINDER_FILTERS = () => ({ ...Object.fromEntries(FILTERS.map(f => [f.key, false])), known: true, tier: true });
 let finderOn = FINDER_FILTERS();
 function openPicker(title, current, onPick, opts = {}) {
   const dlg = $('picker');
@@ -820,6 +933,7 @@ function openPicker(title, current, onPick, opts = {}) {
 function filterChips(box, on, onChange, extra = []) {
   box.textContent = '';
   for (const f of [...FILTERS, ...extra]) {
+    if (f.key === 'tier' && progress() < 0) continue;           // no progress set: every block counts
     const c = document.createElement('button');
     c.className = 'chip'; c.type = 'button'; c.textContent = f.label; c.title = f.hint;
     c.setAttribute('aria-pressed', String(!!on[f.key]));
@@ -862,7 +976,8 @@ function listPicker() {
   }
   for (const { row: r, d } of res.slice(0, pick.limit)) {
     const b = document.createElement('button');
-    b.className = 'pi'; b.type = 'button'; b.setAttribute('role', 'option');
+    b.className = 'pi' + (canMake(r) ? '' : ' above'); b.type = 'button'; b.setAttribute('role', 'option');
+    b.title = `${tierName(r.tier)}${r.via ? `: ${r.via}` : ''}${canMake(r) ? '' : ` (past your progress, ${S.progress})`}`;
     const sel = pick.current && pick.current.id === r.id && (pick.current.meta | 0) === r.meta;
     b.setAttribute('aria-selected', String(!!sel));
     const sw = document.createElement('span');
@@ -874,6 +989,7 @@ function listPicker() {
     const tags = document.createElement('span');
     const tg = (txt, cls = '') => { const e = document.createElement('span'); e.className = 'tag ' + cls; e.textContent = txt; tags.append(e); };
     if (d != null) tg(closeness(d), 'm');
+    tg(canMake(r) ? tierName(r.tier) : `needs ${tierName(r.tier)}`, canMake(r) ? 't' : 't above');
     if (r.light) tg(`light ${r.light}`, 'l');
     if (r.flags & 1) tg('glass');
     if (r.flags & 8) tg('looks lit, no light');
@@ -1296,7 +1412,7 @@ function bindPalette() {
     S.palette = pal; S.gradients = grads; S.preset = null;
     S.paletteGen = { hex: pg.hex, scheme: pg.scheme, contrast: pg.contrast, on: { ...pg.on }, skip: [...pg.skip], grads: [...pg.grads],
       pins: Object.fromEntries(Object.entries(pg.pins).map(([k, r]) => [k, ref(r)])) };
-    $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    markPreset();
     close(); renderRoles(); changed();
   });
 }
@@ -1458,6 +1574,14 @@ function renderResults() {
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
+  const p = progIdx();
+  if (p >= 0) {
+    const late = materials(m).filter(([r]) => needTier(r) > p);
+    // the blocks themselves (a block's shapes and glowing version count once)
+    const blocks = [...new Map(late.filter(([r]) => (r.tier ?? 0) > p).map(([r]) => [`${r.id}:${r.meta}`, info({ id: r.id, meta: r.meta })])).values()];
+    if (blocks.length) w.push(`${blocks.length} block${blocks.length > 1 ? 's' : ''} in this build ${blocks.length > 1 ? 'are' : 'is'} past your progress (${S.progress}): ${blocks.slice(0, 6).map(r => `${r.label} (${tierName(r.tier)})`).join(', ')}${blocks.length > 6 ? ` and ${blocks.length - 6} more` : ''}. Adapt to my tier, in Blocks, swaps them for ones you can make.`);
+    if (late.some(([r]) => (r.tier ?? 0) <= p)) w.push(`Sloped shapes and glowing blocks${m.autoLights ? ' (the extra floor lights too)' : ''} are cut on the Architect's Sawbench, which needs ${tierName(sawTier())}. Until then, turn off Angled edges, untick Glowing on your blocks and use lights you can make.`);
+  }
   if (st.dark && S.noLights) w.push(`No light sources: ${st.dark} floor spots are at light 7 or less, so mobs can spawn there. Turn on "Dark spots" in the Layers view to see them.`);
   else if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
   $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
@@ -1475,6 +1599,8 @@ function renderResults() {
     td.append(code);
     tr.append(td);
     tr.insertAdjacentHTML('beforeend', `<td class="n">${n.toLocaleString()}</td><td class="n">${(n / 64).toFixed(1)}</td>`);
+    const nt = needTier(p);
+    code.insertAdjacentHTML('beforeend', ` <span class="tag t${progIdx() >= 0 && nt > progIdx() ? ' above' : ''}">${tierName(nt)}</span>`);
     tb.append(tr);
   }
 }
@@ -1578,9 +1704,9 @@ function bindExport() {
   $('bSchem2').addEventListener('click', schem);
   $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(placed(), S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
-    const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Note']];
+    const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Tier', 'Note']];
     for (const [p, n] of materials(MODEL))
-      rows.push([p.label, acId(p), acId(p) !== p.id ? 0 : p.meta, n, (n / 64).toFixed(1), howTo(p)]);
+      rows.push([p.label, acId(p), acId(p) !== p.id ? 0 : p.meta, n, (n / 64).toFixed(1), tierName(needTier(p)), howTo(p)]);
     download(fileBase() + '_materials.csv', rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n') + '\n', 'text/csv');
   });
   $('bSave').addEventListener('click', () => download(fileBase() + '.json', JSON.stringify(S, null, 1), 'application/json'));

@@ -113,7 +113,9 @@ def load(dump=DUMP, ovr_path=OVR, extra=()):
         if it in same_cache:
             return same_cache[it]
         alts = {it}
-        for n in ore_names.get(it, ()):
+        # an ore block stays itself: oreEmerald lists the ore in every stone, and a recipe for the end
+        # stone one (which also gives end stone dust) must not be fed the overworld one
+        for n in () if it.startswith('gregtech:gt.blockores') else ore_names.get(it, ()):
             alts.update(ore_items[n])
         same_cache[it] = sorted(alts)
         return same_cache[it]
@@ -229,15 +231,21 @@ def load(dump=DUMP, ovr_path=OVR, extra=()):
         node(k)
     dims = ovr['dims']
     raw = {}
+    # A vein lists its ore in every stone, for all its dimensions; but an ore in netherrack (1000+) is only
+    # found in the Nether, one in end stone (2000+) only in the End
+    ore_rx = re.compile(r'gregtech:gt\.blockores\d*:(\d+)')
+    stone_floor = {1: T[dims['Nether']], 2: T[dims['The End']]}
+    def floor(o):
+        m = ore_rx.fullmatch(o)
+        return stone_floor.get(int(m[1]) // 1000 % 16, 0) if m else 0
     for line in open(dump / 'ores.jsonl'):
         v = json.loads(line)
         t = min((T[dims[d]] for d in v['dims'] if d in dims), default=NEVER)
         for o in v['ores']:
             if o:
                 i = node(o)
-                raw[i] = min(raw.get(i, NEVER), t)
+                raw[i] = min(raw.get(i, NEVER), max(t, floor(o)))
     # an ore in a stone no vein lists (tuff, ...) is found where the same ore is
-    ore_rx = re.compile(r'gregtech:gt\.blockores\d*:(\d+)')
     by_mat = defaultdict(lambda: NEVER)
     for i, t in raw.items():
         m = ore_rx.fullmatch(names[i])
@@ -246,7 +254,7 @@ def load(dump=DUMP, ovr_path=OVR, extra=()):
     for s, i in ids.items():
         m = ore_rx.fullmatch(s)
         if m and raw.get(i, NEVER) >= NEVER and int(m[1]) % 1000 in by_mat:
-            raw[i] = by_mat[int(m[1]) % 1000]
+            raw[i] = max(by_mat[int(m[1]) % 1000], floor(s))
     for mat, t in by_mat.items():          # mining an ore drops its raw ore
         k = f'gregtech:gt.metaitem.03:{5000 + mat}'
         if k in ids:
@@ -278,7 +286,7 @@ def load(dump=DUMP, ovr_path=OVR, extra=()):
             give(i, hit[0], hit[1] or 'found in the world')
         elif s in world_out:
             give(i, world_out[s], 'found in the world')
-        elif i not in produced and dup(s):
+        elif i not in produced and i not in raw and not ore_rx.fullmatch(s) and dup(s):
             for n in ore_names.get(s, ()):
                 recipes.append((0, [[ids[o] for o in ore_items[n] if o != s and o in ids]], [i], None))
         elif i not in produced and i not in raw:
@@ -381,18 +389,21 @@ def main(argv, out=OUT):
     force = [(re.compile(k), T[v]) for k, v in ovr.get('force', {}).items()]
     vias, via_i = [], {}
     rep = []
-    # a block nothing makes or finds takes the tier of its other variants, when some are made
+    # a block nothing makes or finds takes the tier of its other variants, when some are made: variants of
+    # the same block and name (Chisel's "Cobblestone — ..."), not whatever else shares its id (GregTech
+    # keeps unrelated casings under one id)
+    fam = lambda row: (row[0], row[2].split(' — ')[0])
     variant = defaultdict(lambda: NEVER)
     for row in data['blocks']:
         i = ids.get(f'{row[0]}:{row[1]}')
         if i is not None and tier[i] < NEVER and via[i] != -1:
-            variant[row[0]] = min(variant[row[0]], tier[i])
+            variant[fam(row)] = min(variant[fam(row)], tier[i])
     for row in data['blocks']:
         key = f'{row[0]}:{row[1]}'
         i = ids.get(key)
         t, v = (tier[i], via_text(names, recipes, via, tier, i)) if i is not None and tier[i] < NEVER else (None, None)
-        if (t is None or 'guessed' in v) and variant[row[0]] < NEVER:
-            t, v = variant[row[0]], 'like its other variants'
+        if (t is None or 'guessed' in v) and variant[fam(row)] < NEVER:
+            t, v = variant[fam(row)], 'like its other variants'
         hit = next((ft for rx, ft in force if rx.fullmatch(key)), None)
         if hit is not None:
             t, v = hit, 'set by hand'
