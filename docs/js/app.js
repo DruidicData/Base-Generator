@@ -609,14 +609,35 @@ function swatch(r, cls = 'sw') {
   paint(d, i);
   return d;
 }
-// a swatch's look: the block's texture over its average colour
+// a swatch's look: the block's texture over its average colour. Each texture is cut from the atlas into
+// its own small image (cached), so a swatch of any size shows just its tile, never a sliver of the next.
+const TILE_URL = new Map();
+function tileURL(t) {
+  if (TILE_URL.has(t)) return TILE_URL.get(t);
+  const { img, cols } = atlasInfo();
+  if (!img) return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  c.getContext('2d').drawImage(img, (t % cols) * 16, Math.floor(t / cols) * 16, 16, 16, 0, 0, 16, 16);
+  const u = c.toDataURL();
+  TILE_URL.set(t, u);
+  return u;
+}
 function paint(el, r) {
   el.style.background = `#${r ? r.color : '000'}`;
+  delete el.dataset.tile;
   if (!r || !(r.tile >= 0)) return;
-  const rows = Math.ceil((CAT.tiles || 1) / 64);
-  el.style.backgroundImage = 'url(textures.png)';
-  el.style.backgroundSize = `6400% ${rows * 100}%`;
-  el.style.backgroundPosition = `${(r.tile % 64) / 63 * 100}% ${rows > 1 ? Math.floor(r.tile / 64) / (rows - 1) * 100 : 0}%`;
+  const u = tileURL(r.tile);
+  if (!u) { el.dataset.tile = r.tile; return; }          // painted once the atlas arrives
+  el.style.backgroundImage = `url(${u})`;
+  el.style.backgroundSize = '100% 100%';
+}
+// swatches drawn before the atlas arrived
+function paintWaiting() {
+  for (const el of document.querySelectorAll('[data-tile]')) {
+    const u = tileURL(+el.dataset.tile);
+    if (u) { el.style.backgroundImage = `url(${u})`; el.style.backgroundSize = '100% 100%'; delete el.dataset.tile; }
+  }
 }
 
 function renderRoles() {
@@ -803,6 +824,8 @@ function listPicker() {
     if (r.flags & 8) tg('looks lit, no light');
     if (r.flags & 4) tg('not a full block');
     if (r.flags & 2) tg('colour approx.');
+    if (r.flags & 16) tg('tile entity');
+    if (r.flags & 32) tg('sides differ');
     b.append(sw, t, tags);
     b.addEventListener('click', () => choose({ id: r.id, meta: r.meta, glow: $('pkGlow').checked && !r.light && !(r.flags & 1) }));
     list.append(b);
@@ -1208,5 +1231,5 @@ function bindMobile() {
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);
   run();
-  if (await loadAtlas('textures.png')) drawView();      // the textures arrive after the first, plain-colour draw
+  if (await loadAtlas('textures.png')) { drawView(); paintWaiting(); }      // the textures arrive after the first, plain-colour draw
 })();

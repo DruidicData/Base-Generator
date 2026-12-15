@@ -213,7 +213,8 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 
 ## 4 Blocks and themes
 
-- About **6,300 blocks** from the pack (vanilla, Et Futurum, Chisel, Ztones, GregTech, Extra Utilities, AE2 and more). Search, filter by group, or type any `id:meta`.
+- About **12,400 blocks** from the pack (vanilla, Et Futurum, Chisel, Ztones, GregTech, Extra Utilities, AE2 and more): every variant in the game's creative lists, named as the game names them. Search, filter by group, or type any `id:meta`.
+- Each block shows the texture the game draws on its side. Tags in the picker mark glass, blocks that aren't full blocks, tile entities, blocks whose sides differ, and the few whose colour is still a guess.
 - Every part of the build has its own block: walls, floor, ceiling, lights, glass, stairs, railings, slopes, pillars and more.
 - Stairs are turned the right way automatically.
 - Each room can have its own name and accent colour.

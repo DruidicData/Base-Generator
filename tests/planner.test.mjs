@@ -1751,3 +1751,22 @@ test('wall light bars (random bases): on every straight wall panel the bars are 
   }
   assert.ok(panels > 200, `checked ${panels} panels`);
 });
+
+test('block catalogue from the game: real textures for nearly every block, and the game\'s own flags on known blocks', () => {
+  const cat = JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url)));
+  const F = cat.flags, at = new Map(cat.blocks.map(b => [`${b[0]}:${b[1]}`, b]));
+  assert.ok(cat.blocks.length > 12000, `${cat.blocks.length} entries`);
+  const approx = cat.blocks.filter(b => b[5] & F.approx).length;
+  assert.ok(approx / cat.blocks.length < 0.03, `${approx} colours are guesses`);
+  for (const b of cat.blocks) assert.ok(b[7] < cat.tiles, `${b[0]}:${b[1]} texture ${b[7]} is in the atlas`);
+  const has = (k, f) => !!(at.get(k)[5] & f);
+  assert.ok(at.get('minecraft:stone:0')[7] >= 0, 'stone has its texture');
+  assert.ok(!has('minecraft:stone:0', F.partial | F.transparent | F.tileEntity | F.sides), 'stone: a plain full block');
+  assert.ok(has('minecraft:glass:0', F.transparent) && !has('minecraft:glass:0', F.partial), 'glass: see-through, full');
+  assert.ok(has('minecraft:quartz_stairs:0', F.partial), 'stairs: not a full block');
+  assert.ok(has('minecraft:grass:0', F.sides) && !has('minecraft:grass:0', F.partial), 'grass: a full block, its sides differ');
+  assert.ok(has('minecraft:chest:0', F.tileEntity), 'a chest is a tile entity');
+  assert.ok(!has('chisel:lavastone:0', F.transparent), 'lavastone is solid, though drawn in the translucent pass');
+  // a block named only in the game's creative list, not by the hand-written sources
+  assert.ok(cat.blocks.filter(b => b[0] === 'minecraft:wool').length === 16, 'every wool colour');
+});

@@ -14,6 +14,12 @@ Sources, in order of quality:
   * every Ztones set (16 variants each)
   * GregTech casings, glass, concrete and stone blocks, names from GregTech's lang file
   * every other registered block (meta 0), named from its mod's lang file where possible
+
+Then the game's own data (data/gtnh-2.9.2-game, dumped from a running client by tools/blockdump, see
+README.md) corrects every block it covers: the texture the game draws on its side, the colour of that
+texture (times the block's tint, for grass and leaves), whether it's a full block, see-through, a tile
+entity, or shows different textures on different sides, and its light. It also adds every variant in the
+game's creative lists that the sources above miss, named as the game names it.
 """
 import io, json, re, subprocess, sys, zipfile, glob, tempfile, os
 from collections import defaultdict
@@ -30,7 +36,9 @@ VAN_DYE = [d.replace('light_gray', 'silver') for d in DYES]   # 1.7.10 texture n
 GROUPS = ['Concrete & colour', 'Stone & brick', 'Glass', 'Light sources', 'Lab & tech',
           'Metal & machine casings', 'Chisel', 'Ztones', 'Wood', 'Other']
 G = {g: i for i, g in enumerate(GROUPS)}
-TRANSP, APPROX, PARTIAL, FAKEGLOW = 1, 2, 4, 8
+TRANSP, APPROX, PARTIAL, FAKEGLOW, TILE_ENTITY, SIDES = 1, 2, 4, 8, 16, 32
+GAME = ROOT / 'data' / 'gtnh-2.9.2-game'
+PARTIAL_NAME = re.compile(r'stair|slab|pane|fence|wall$|_wall|door|trapdoor|button|plate|torch|sign|ladder|rail|carpet|flower|sapling|leaves|grass|vine|crop|mushroom|bed|chest|banner|lever|wire|pipe|cable|frame', re.I)
 
 
 def hue_name(hexc):
@@ -441,7 +449,7 @@ def main(mods, client_jar, out_path):
     for jn, j in jars.items():
         for k, v in j.lang().items():
             all_lang.setdefault(k, v)
-    partial = re.compile(r'stair|slab|pane|fence|wall$|_wall|door|trapdoor|button|plate|torch|sign|ladder|rail|carpet|flower|sapling|leaves|grass|vine|crop|mushroom|bed|chest|banner|lever|wire|pipe|cable|frame', re.I)
+    partial = PARTIAL_NAME
     for name in registry:
         if any(r[0] == name for r in rows[-1:]) or (name, 0) in seen:
             continue
@@ -471,9 +479,18 @@ def main(mods, client_jar, out_path):
             fl |= TRANSP
         add(name, 0, label, 'Other', col, fl)
 
+    game_data(rows, seen, regset, tiles, tile_of, tex_jar, jars, van)
+
+    # keep only the tiles still in use, in order
+    used = sorted({r[7] for r in rows if r[7] >= 0})
+    remap = {t: i for i, t in enumerate(used)}
+    tiles[:] = [tiles[t] for t in used]
+    tex_jar[:] = [tex_jar[t] for t in used]
+    for r in rows:
+        r[7] = remap.get(r[7], -1)
     rows.sort(key=lambda r: (r[3], r[2].lower()))
     data = {'version': 'GTNH 2.9.2', 'groups': GROUPS,
-            'flags': {'transparent': TRANSP, 'approx': APPROX, 'partial': PARTIAL, 'fakeglow': FAKEGLOW},
+            'flags': {'transparent': TRANSP, 'approx': APPROX, 'partial': PARTIAL, 'fakeglow': FAKEGLOW, 'tileEntity': TILE_ENTITY, 'sides': SIDES},
             'fields': ['id', 'meta', 'label', 'group', 'color', 'flags', 'light', 'tile'], 'tiles': len(tiles), 'blocks': rows}
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     Path(out_path).write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False))
@@ -486,6 +503,138 @@ def main(mods, client_jar, out_path):
     write_credits(tex_jar, van)
     from collections import Counter
     print(len(tiles), 'textures;', len(rows), 'entries;', dict(Counter(GROUPS[r[3]] for r in rows)), '; approx colour:', sum(1 for r in rows if r[5] & APPROX))
+
+
+def game_data(rows, seen, regset, tiles, tile_of, tex_jar, jars, van):
+    """Correct and extend the rows with the game's own data (see the module notes). Changes rows, tiles,
+    tile_of and tex_jar in place."""
+    import gzip
+    if not (GAME / 'blocks.jsonl.gz').exists():
+        print('no game data in', GAME, '- skipped')
+        return
+    recs = {}
+    for line in gzip.open(GAME / 'blocks.jsonl.gz', 'rt', encoding='utf-8'):
+        r = json.loads(line)
+        if r['id'] and r['id'] in regset:
+            recs.setdefault((r['id'], r['meta']), r)
+    sheet = Image.open(GAME / 'sprites.png').convert('RGBA')
+    where = {}
+    for line in gzip.open(GAME / 'sprites.jsonl.gz', 'rt', encoding='utf-8'):
+        sp = json.loads(line)
+        where[sp['name']] = sp['i']
+    # the jar each texture domain comes from, for the credits
+    file_jar, dom_count = {}, defaultdict(lambda: defaultdict(int))
+    for j in [van, *jars.values()]:
+        for n in j.tex:
+            file_jar.setdefault(n.lower(), j)
+            dom_count[n.split('/')[1].lower()][j] += 1
+
+    def owner(name):
+        dom, path = name.split(':', 1) if ':' in name else ('minecraft', name)
+        j = file_jar.get(f'assets/{dom}/textures/blocks/{path}.png'.lower())
+        if j:
+            return j
+        c = dom_count.get(dom.lower())
+        return max(c, key=c.get) if c else van
+
+    def sprite(name):
+        i = where.get(name)
+        if i is None:
+            return None
+        return sheet.crop(((i % 64) * 16, (i // 64) * 16, (i % 64) * 16 + 16, (i // 64) * 16 + 16))
+
+    def cover(im):
+        return sum(1 for p in im.getdata() if p[3] > 20) / 256
+
+    def face(rec):
+        """the side texture to show: the side faces first, then top and bottom; the most opaque one, so a
+        machine's see-through overlay isn't picked over its casing"""
+        best = None
+        for side in (2, 3, 4, 5, 1, 0):
+            n = rec['icons'][side]
+            im = sprite(n) if n else None
+            if im is None:
+                continue
+            c = cover(im)
+            if c == 0:
+                continue
+            if c > 0.98:
+                return n, im, c
+            if not best or c > best[2]:
+                best = (n, im, c)
+        return best
+
+    def tint_mul(hexc, tint):
+        if tint is None or (tint & 0xffffff) == 0xffffff:
+            return hexc
+        t = [(tint >> 16) & 255, (tint >> 8) & 255, tint & 255]
+        return '%02x%02x%02x' % tuple(int(hexc[i * 2:i * 2 + 2], 16) * t[i] // 255 for i in range(3))
+
+    def apply(row, rec):
+        f = face(rec)
+        if not f:
+            return False
+        name, im, c = f
+        key = ('game', name)
+        if key not in tile_of:
+            tiles.append(im)
+            tile_of[key] = len(tiles) - 1
+            tex_jar.append(owner(name))
+        px = [p for p in im.getdata() if p[3] > 20]
+        col = '%02x%02x%02x' % tuple(sum(p[i] for p in px) // len(px) for i in range(3))
+        row[4] = COLOR_OVERRIDE.get(row[0]) or tint_mul(col, rec.get('tint'))
+        row[7] = tile_of[key]
+        fl = row[5] & ~APPROX
+        b = rec.get('bounds') or []
+        full = len(b) == 6 and b[:3] == [0, 0, 0] and b[3:] == [1, 1, 1]
+        # not a full block: smaller than a cube, or one of vanilla's other shapes (stairs, fences, panes,
+        # chests...: any vanilla render type but the cube's 0, logs' 31 and pillars' 39). A mod's own render
+        # type says nothing about shape: a block drawn that way that isn't a normal solid block (connected
+        # glass, but also cables) keeps the flag the sources above gave it
+        rt = rec.get('render')
+        if not full or (rt is not None and 0 < rt <= 41 and rt not in (31, 39)):
+            fl |= PARTIAL
+        elif rt in (0, 31, 39) or rec.get('normal') or rec.get('opaque'):
+            fl &= ~PARTIAL
+        # see-through: not an opaque cube, and drawn translucent, with holes, or of a see-through material
+        if rec.get('opaque') is False and (rec.get('pass') == 1 or c < 0.95 or rec.get('matOpaque') is False):
+            fl |= TRANSP
+        if c < 0.5 and not fl & TRANSP:
+            fl |= APPROX                      # only an overlay to show: the colour is a guess
+        if rec.get('te'):
+            fl |= TILE_ENTITY
+        if len({n for n in rec['icons']}) > 1:
+            fl |= SIDES
+        row[5] = fl
+        if row[0] not in LIGHT_OVERRIDE and not row[6] and rec.get('light'):
+            row[6] = rec['light']
+        return True
+
+    fixed = 0
+    for row in rows:
+        rec = recs.get((row[0], row[1]))
+        if rec and apply(row, rec):
+            if row[3] == G['Other'] and rec.get('label'):
+                row[2] = rec['label']             # the game's own name beats a guess from a lang key
+            fixed += 1
+    # variants the sources above miss: in the group of the block's other variants
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[0], row[3])
+    added = 0
+    for (bid, meta), rec in sorted(recs.items()):
+        if (bid, meta) in seen or not rec.get('listed') or not rec.get('label') or rec.get('liquid') or rec.get('render') == -1:
+            continue
+        guess = PARTIAL if PARTIAL_NAME.search(bid.split(':', 1)[1]) or PARTIAL_NAME.search(rec['label']) else 0
+        row = [bid, meta, rec['label'], groups.get(bid, G['Other']), '8a8f94', guess, 0, -1]
+        if not apply(row, rec):
+            continue
+        if row[6] >= 8 and bid not in groups:
+            row[3] = G['Light sources']           # a lamp, not a block that only glows faintly
+        seen.add((bid, meta))
+        rows.append(row)
+        added += 1
+    print(f'game data: {fixed} entries corrected, {added} variants added')
 
 
 # where each mod's source lives, for mods whose mcmod.info gives no link (or an old one)
