@@ -220,6 +220,30 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Each room can have its own name and accent colour.
 - **Glowing blocks:** any block can be made glowing (light 15, same look). In game: cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush.
 
+### Finding a block by colour
+In the block picker, switch to **By colour**. Pick a colour, type a hex code, or click **Use the current block's colour**. The list shows the closest blocks first, each tagged with how close it is (same colour, very close, close, near or far). Filter chips narrow the list: full blocks only, no glass, no lights, no tile entities, same on all sides, real colours only, and no ores or novelty blocks.
+
+### Gradients
+Under **Gradients**, each part of the build can blend from one block to another instead of using one block:
+
+| Part | What it covers | Can run |
+|---|---|---|
+| **Walls** | The plain wall between stripes, bars and pillars | Up each storey, up the whole build, one step per floor, west to east, north to south |
+| **Tower walls** | The walls of round rooms (shown when the plan has round rooms) | Up each tower on its own, up the whole build, up each storey, one step per floor |
+| **Floors** | The plain floor around the floor design | Out from the middle of each room, one step per floor, west to east, north to south |
+| **Ceilings and roofs** | The flat ceiling and roof | As floors |
+| **Domes** | Domes over round rooms (shown with dome roofs) | Up each dome, out from the middle |
+| **Tower roofs** | Wizard tower spires (shown with spire roofs) | Up each spire |
+
+Click a part to open the gradient maker:
+1. **Blend between:** the start block is the part's current block, and the end block is a suggestion. Click either to choose another one; the picker opens by colour. **+ Middle block** adds up to two blocks in between.
+2. **Steps:** 2 to 16. The planner fills the steps between with the blocks closest to each mixed colour, never using a block twice. If no block is close enough, the band beside it gets wider. Click a step to choose its block yourself.
+3. **Blend:** **Bands** gives even stripes. **Dither** mixes neighbouring steps in a fine, even pattern. **Noise** mixes them at random, the same each time for the same seed.
+4. **Choose steps from:** the same filters as the colour finder. **Same families only** keeps to the start and end blocks' own families, such as planks to planks.
+5. The preview shows the gradient with the blocks' textures. Click **Apply**, or **Remove gradient** to go back to one block.
+
+Gradients only change each part's own plain blocks. Stripes, light bars, trim, cut shapes and lights stay, and mirrored plans stay mirrored. Gradients are saved in projects and share links.
+
 ### Themes
 | Theme | Look |
 |---|---|

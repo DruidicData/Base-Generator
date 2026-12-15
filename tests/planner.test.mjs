@@ -1770,3 +1770,106 @@ test('block catalogue from the game: real textures for nearly every block, and t
   // a block named only in the game's creative list, not by the hand-written sources
   assert.ok(cat.blocks.filter(b => b[0] === 'minecraft:wool').length === 16, 'every wool colour');
 });
+
+import { hexLab, labHex, nearest, gradient as colourGradient, defaultFilters, dist as labDist } from '../docs/js/colour.js';
+import { GRADIENT_PARTS, gradientStep } from '../docs/js/build.js';
+const catRows = () => JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url))).blocks
+  .map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1 }));
+
+test('colour finder: hex to OKLab and back, nearest blocks closest first, exact colour first', () => {
+  for (const h of ['000000', 'ffffff', '15808f', 'c0392b', '7a7b7a']) assert.equal(labHex(hexLab(h)), h);
+  const rows = catRows();
+  const white = rows.find(r => r.id === 'etfuturum:concrete' && r.meta === 0);
+  const res = nearest(white.color, rows, 40);
+  assert.equal(res[0].d, 0, 'an exact colour match comes first');
+  for (let i = 1; i < res.length; i++) assert.ok(res[i].d >= res[i - 1].d, 'closest first');
+  const on = defaultFilters();
+  for (const { row } of res) assert.ok(!(row.flags & 4) && !(row.flags & 1) && !row.light, `${row.label}: passes the default filters`);
+});
+
+test('gradient maker: the stops stay at the ends, steps are all different and run evenly from one colour to the other', () => {
+  const rows = catRows();
+  const at = (id, meta) => rows.find(r => r.id === id && r.meta === meta);
+  for (const [a, b] of [[at('etfuturum:concrete', 0), at('etfuturum:concrete', 15)], [at('etfuturum:concrete', 14), at('etfuturum:concrete', 4)]]) {
+    for (const n of [3, 6, 10]) {
+      const st = colourGradient([a, b], n, rows);
+      assert.equal(st.length, n);
+      assert.ok(st[0] === a && st[n - 1] === b, 'stops at the ends');
+      const keys = st.map(r => `${r.id}:${r.meta}`);
+      // repeats only next to each other (a step with no close block widens its neighbour's band)
+      for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (keys[i] === keys[j]) assert.ok(keys.slice(i, j + 1).every(k => k === keys[i]), `${keys}: no jump back`);
+      // each step is nearer its own place on the line than the stops' distance over the steps, give or take
+      const A = hexLab(a.color), B = hexLab(b.color), D = labDist(A, B);
+      for (let k = 1; k < n - 1; k++) {
+        const t = k / (n - 1), want = A.map((v, i) => v + (B[i] - v) * t);
+        assert.ok(labDist(hexLab(st[k].color), want) <= Math.max(0.04, D / (n - 1)) + 1e-9, `${a.label} → ${b.label}, ${n} steps: step ${k} ${st[k].label} close to its colour`);
+      }
+    }
+  }
+});
+
+test('gradients in the build (random bases): every part gets its steps, the shape never changes, bands rise steadily, mirrored plans stay mirrored, and no gradients changes nothing', () => {
+  let s = 31337;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const steps = key => [0, 1, 2, 3, 4].map(i => mk('grad:' + key, i));
+  const seen = new Set();
+  for (let t = 0; t < 8; t++) {
+    const S = randomSettings(rand, ['White lab'], t % 2 ? { symmetric: true } : {});
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const blend = ['bands', 'dither', 'noise'][t % 3];
+    const gradients = Object.fromEntries(GRADIENT_PARTS.map(p => [p.key, { steps: steps(p.key), dir: p.dirs[0], blend }]));
+    const m0 = build(lays, { ...S }, palette, lays.map(() => []));
+    const mE = build(lays, { ...S, gradients: {} }, palette, lays.map(() => []));
+    assert.deepEqual(Array.from(mE.vox, v => mE.pal[v] && `${mE.pal[v].id}:${mE.pal[v].meta}`), Array.from(m0.vox, v => m0.pal[v] && `${m0.pal[v].id}:${m0.pal[v].meta}`), 'no gradients: the same build');
+    const m = build(lays, { ...S, gradients }, palette, lays.map(() => []));
+    const W = m.W, L = m.L, where = `${S.style} seed ${S.seed} (${blend})`;
+    const isG = p => !!p && p.id.startsWith('grad:');
+    const roles = new Set(['wall', 'floor', 'ceiling', 'accent'].map(k => palette[k] && `${palette[k].id}:${palette[k].meta}`));
+    let mis = 0, mis0 = 0;
+    const ax = symAxes(S, W, L) || [];
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]], o = m0.pal[m0.vox[i]];
+      assert.equal(!!p, !!o, `${where}: the same shape`);
+      if (isG(p)) {
+        seen.add(p.id);
+        assert.ok(roles.has(`${o.id}:${o.meta}`), `${where}: only the parts' own blocks change, not ${o.id}:${o.meta} (${p.id})`);
+        assert.equal(o.shape ?? null, null, `${where}: cut shapes keep their block`);
+        const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
+        for (const a of ax) {
+          const j = a === 'x' ? (W - 1 - x) + W * (z + L * y) : x + W * ((L - 1 - z) + L * y);
+          const q = m.pal[m.vox[j]], q0 = m0.pal[m0.vox[j]];
+          if (!q || q.id !== p.id || q.meta !== p.meta) { mis++; if (!q0 || q0.id !== o.id || q0.meta !== o.meta) mis0++; }
+        }
+      }
+    }
+    assert.ok(mis - mis0 <= 16, `${where}: mirrored plans stay mirrored (${mis - mis0} new mismatches)`);
+  }
+  for (const p of ['wall', 'floor', 'ceiling']) assert.ok(seen.has('grad:' + p), `${p} gradient used`);
+  // bands up each storey: going up a wall, the step never goes back
+  for (let t = 0; t < 4; t++) {
+    const S = randomSettings(rand, ['White lab'], {});
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const m = build(lays, { ...S, gradients: { wall: { steps: steps('wall'), dir: 'up', blend: 'bands' } } }, palette, lays.map(() => []));
+    const W = m.W, L = m.L;
+    let cols = 0;
+    for (let c = 0; c < W * L; c++) {
+      let last = -1, any = false;
+      for (let y = 0; y < m.vox.length / (W * L); y++) {
+        const p = m.pal[m.vox[c + W * L * y]];
+        if (p && p.id === 'grad:wall') { assert.ok(p.meta >= last, `${S.style} seed ${S.seed}: wall bands rise steadily`); last = p.meta; any = true; }
+      }
+      cols += any;
+    }
+    assert.ok(cols > 20, `${cols} wall columns`);
+  }
+  // the step picker: bands cover every step once, in order; dither and noise only mix neighbouring steps
+  for (const blend of ['bands', 'dither', 'noise']) {
+    const got = new Set();
+    for (let k = 0; k <= 100; k++) for (let x = 0; x < 4; x++) {
+      const t = k / 100, st = gradientStep(t, 5, blend, x, k, 3, false, 99);
+      got.add(st);
+      assert.ok(Math.abs(st - t * 4) <= 1, `${blend}: step ${st} at ${t}`);
+    }
+    assert.equal(got.size, 5, `${blend}: every step used`);
+  }
+});

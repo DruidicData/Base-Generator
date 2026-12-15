@@ -361,6 +361,27 @@ Run them with `npm test` (Node 20 or newer).
 - No theme uses a mossy block.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical ones (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are there. Stone and quartz, and Reactor, are gone.
 
+### Colour finder and gradients
+<!-- test: colour finder: hex to OKLab and back, nearest blocks closest first, exact colour first -->
+- A colour turned into OKLab and back gives the same hex code.
+- Searching by colour lists the closest blocks first, and an exact match comes first.
+- The default filters hold: no partial blocks, no glass and no lights in the results.
+
+<!-- test: gradient maker: the stops stay at the ends, steps are all different and run evenly from one colour to the other -->
+- Tested white to black concrete and red to yellow concrete, each at 3, 6 and 10 steps.
+- The chosen start and end blocks stay at the two ends.
+- A block repeats only right beside itself: a step with no close block widens its neighbour's band, and the gradient never jumps back.
+- Every step between is close to its own colour on the line from start to end.
+
+<!-- test: gradients in the build (random bases): every part gets its steps, the shape never changes, bands rise steadily, mirrored plans stay mirrored, and no gradients changes nothing -->
+- Eight random bases, half of them mirrored, with a gradient on every part. Bands, dither and noise are used in turn.
+- Every wall, floor and ceiling gradient puts its steps in the build.
+- The build keeps exactly the same shape. Only each part's own plain blocks change; cut shapes, stripes, lights and trim stay.
+- A mirrored plan stays mirrored: at most 16 cells disagree beyond those the plain build already has.
+- With no gradients set, the build is the same as before.
+- With bands running up the whole build, going up any wall the step never goes back.
+- The step picker uses every step. Dither and noise only mix neighbouring steps.
+
 ### Randomizer
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
 <!-- test: randomizer keeps locked settings, and fits the other picks around them -->

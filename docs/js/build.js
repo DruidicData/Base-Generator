@@ -1,5 +1,5 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
@@ -92,6 +92,31 @@ export function wallBarCells(W, L, S, TT) {
   return bars;
 }
 
+// The parts of a build a gradient can run over: the role whose plain block it replaces, the directions it
+// can run in (the first is the default), and whether the part lies flat (floors, ceilings) for blending.
+export const GRADIENT_PARTS = [
+  { key: 'wall', label: 'Walls', role: 'wall', dirs: ['storey', 'up', 'floor', 'across', 'along'], hint: 'The plain wall between the stripes, bars and pillars; tower walls have their own' },
+  { key: 'towerWall', label: 'Tower walls', role: 'wall', dirs: ['each', 'up', 'storey', 'floor'], hint: 'The walls of round rooms and towers' },
+  { key: 'floor', label: 'Floors', role: 'floor', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'The main floor block of every room (the design\'s other blocks stay)' },
+  { key: 'ceiling', label: 'Ceilings and roofs', role: 'ceiling', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'Flat ceilings, which are also the roof' },
+  { key: 'dome', label: 'Domes', role: 'ceiling', dirs: ['each', 'out'], hint: 'The shells of domes over round rooms' },
+  { key: 'spire', label: 'Tower roofs', role: 'spire', dirs: ['each'], hint: 'The spires over round rooms with wizard tower roofs' },
+];
+export const GRADIENT_DIRS = { up: 'Up the whole build', storey: 'Up each storey', floor: 'One step per floor', each: 'Up each one on its own', out: 'Out from the middle of each room', across: 'West to east', along: 'North to south' };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// The step (0 to n-1) at a place t (0 to 1) along a gradient of n steps. bands: n even bands. dither and
+// noise blend each pair of neighbouring steps: the share of the next step grows evenly between them, in a
+// 4 x 4 ordered pattern (dither) or at random (noise, the same for the same x, y, z and seed). Upright parts
+// take the pattern on (x + z, y), flat ones on (x, z).
+export function gradientStep(t, n, blend, x, y, z, flat = false, seed = 0) {
+  if (blend !== 'dither' && blend !== 'noise') return Math.min(n - 1, Math.floor(t * n));
+  const v = t * (n - 1), b = Math.floor(v), f = v - b;
+  const [a, c] = flat ? [x, z] : [x + z, y];
+  const thr = blend === 'dither' ? (BAYER[(a & 3) + 4 * (c & 3)] + 0.5) / 16
+    : ((Math.imul(x * 73856093 ^ y * 19349663 ^ z * 83492791, 2246822519) ^ seed) >>> 0) / 4294967296;
+  return Math.min(n - 1, b + (f > thr ? 1 : 0));
+}
+
 export function gridOffset(n, S) {
   for (let c = 0; c < S; c++) if (((2 * c - (n - 1)) % S + S) % S === 0) return c;
   return Math.floor(((n - 1) % S) / 2);
@@ -137,6 +162,19 @@ export function build(layIn, cfg, palette, roomAccent) {
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
+  // Gradients (cfg.gradients: part -> { steps, dir, blend }, see GRADIENT_PARTS): the plain blocks of each
+  // part are marked as they are set, with the room, tower, dome or spire they belong to, and repainted in
+  // the gradient's steps last of all (gradients()). A marked block that something later replaced (a slope,
+  // a light, a stair) keeps its new block.
+  const grads = Object.entries(cfg.gradients || {}).filter(([k, g]) => GRADIENT_PARTS.some(p => p.key === k) && g && g.steps && g.steps.length);
+  const partOf = grads.length ? new Uint8Array(W * L * H) : null;
+  const objOf = grads.length ? new Int16Array(W * L * H) : null, tagV = grads.length ? new Uint16Array(W * L * H) : null;
+  const PART = Object.fromEntries(GRADIENT_PARTS.map((p, i) => [p.key, i + 1]));
+  const mark = partOf ? (x, y, z, part, obj) => {
+    if (y < 0 || y >= H) return;
+    const i = idx(x, y, z);
+    partOf[i] = PART[part]; objOf[i] = obj ?? -1; tagV[i] = vox[i];
+  } : () => {};
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
@@ -294,6 +332,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  if (grads.length) gradients();
   const earth = cfg.groundFill && F > 0 ? fillEarth() : 0;
   if (noLights) unlight();
 
@@ -446,6 +485,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let y = Math.max(0, lo); y <= top; y++) {
         const v = y === top && crown ? ref(palette.glass) : y === top && cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
         set(x, h + 1 + y, z, v);
+        if (v === role('ceiling', s)) mark(x, Y + h + 1 + y, z, 'dome', s);
       }
       // glowpainted dome lights: the shell block that faces the room (the lowest of the column), on an even
       // lattice twice as close as the light grid and centred on the room, glowbrushed so the dome glows from
@@ -490,13 +530,17 @@ export function build(layIn, cfg, palette, roomAccent) {
           // the edge of an atrium gallery: a glowing edge and a railing
           set(x, 0, z, AC && cfg.trim !== false ? role('trim') : role('accent', s));
           set(x, 1, z, ref(palette.rail || palette.glass));
-        } else set(x, 0, z, f);
+        } else { set(x, 0, z, f); if (f === role('floor', s)) mark(x, Y, z, 'floor', s); }
         // no ceiling under an atrium well: it stays open to the floors above
         // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
         const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
         if (domeOf[at(x, z)] >= 0) dome(x, z, h, s);
         else if (spireOf[at(x, z)] >= 0) { /* the spire is raised over the whole tower once its walls stand */ }
-        else if (!(up && up.type[at(x, z)] === VOID)) set(x, h + 1, z, cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s));
+        else if (!(up && up.type[at(x, z)] === VOID)) {
+          const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
+          set(x, h + 1, z, c);
+          if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
+        }
         continue;
       }
       // walls and doors
@@ -562,6 +606,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (exterior && winCol && cfg.windows === 'tall' && y >= 3 && y <= h - 2) r = role('window', own);
         else r = role('wall', own);
         set(x, y, z, r);
+        if (r === role('wall', own)) mark(x, Y + y, z, near.some(q => spaces[q].round) ? 'towerWall' : 'wall', own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
       if ((exterior || court) && roofEdge && !topCut) set(x, h + 2, z, role('base', own));
@@ -623,7 +668,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         let lo = c.top;
         for (const [, dx, dz] of D4) { const t2 = topOf(c.x + dx, c.z + dz); lo = Math.min(lo, t2 < 0 ? c.base : t2); }
         lo = c.rim ? 0 : Math.max(c.base, Math.min(lo, c.top));
-        for (let y = lo; y <= c.top; y++) setAbs(c.x, B + y, c.z, roof);
+        for (let y = lo; y <= c.top; y++) { setAbs(c.x, B + y, c.z, roof); mark(c.x, B + y, c.z, 'spire', s); }
         c.lo = lo;
         if (!apex || c.top > apex.top) apex = c;
       }
@@ -687,9 +732,58 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (slot && (lit || cfg.floorLights)) v = role('light', s);
         else if (lit) v = hidden(roleBlock(part, s));
         vox[i] = v;
+        if (part === 'floor' && v === role('floor', s)) mark(x, Y, z, 'floor', s);
       }
     }
   }
+  // The gradients: each part's marked blocks, still as they were set, take the step their place along the
+  // gradient asks for. dir: 'up' (the whole build, bottom to top), 'storey' (up each storey), 'floor' (one
+  // step per floor), 'each' (up each room, tower, dome or spire on its own), 'out' (from the middle of each
+  // room outward), 'across' (west to east), 'along' (north to south). blend: 'bands' (even bands),
+  // 'dither' (an ordered blend between neighbouring steps) or 'noise' (a seeded random blend). The blends
+  // are worked out on mirrored coordinates, so a mirrored plan stays mirrored.
+  function gradients() {
+    const ax = symAxes(cfg, W, L) || [];
+    const fx = x => ax.includes('x') ? Math.min(x, W - 1 - x) : x, fz = z => ax.includes('z') ? Math.min(z, L - 1 - z) : z;
+    const storeyOf = y => { let k = 0; for (const st of storeys) if (y >= st.y) k = st.k; return k; };
+    const seed = (cfg.seed | 0) * 2654435761;
+    for (const [key, g] of grads) {
+      const P = PART[key], part = GRADIENT_PARTS[P - 1];
+      const steps = g.steps.map(b => ref(b)), n = steps.length;
+      const cells = [];
+      for (let i = 0; i < vox.length; i++) if (partOf[i] === P && vox[i] === tagV[i] && vox[i]) cells.push(i);
+      if (!cells.length) continue;
+      const dir = part.dirs.includes(g.dir) ? g.dir : part.dirs[0];
+      const pos = i => { const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0; return [x, y, z]; };
+      // the extent of each group the gradient runs over
+      const group = i => { const [, y] = pos(i); return dir === 'storey' ? storeyOf(y) : dir === 'each' || dir === 'out' ? storeyOf(y) * 4096 + objOf[i] : 0; };
+      const ext = new Map();
+      for (const i of cells) {
+        const [x, y, z] = pos(i), k = group(i);
+        const e = ext.get(k) || { x0: x, x1: x, y0: y, y1: y, z0: z, z1: z, r: 0 };
+        e.x0 = Math.min(e.x0, x); e.x1 = Math.max(e.x1, x); e.y0 = Math.min(e.y0, y); e.y1 = Math.max(e.y1, y); e.z0 = Math.min(e.z0, z); e.z1 = Math.max(e.z1, z);
+        ext.set(k, e);
+      }
+      for (const e of ext.values()) e.r = Math.hypot(e.x1 - e.x0, e.z1 - e.z0) / 2 || 1;
+      const span = (v, a, b) => b > a ? (v - a) / (b - a) : 0;
+      for (const i of cells) {
+        const [x, y, z] = pos(i), e = ext.get(group(i));
+        let t;
+        if (dir === 'floor') t = storeys.length > 1 ? storeyOf(y) / (storeys.length - 1) : 0;
+        else if (dir === 'out') {
+          // from the middle of the room's own outline (the marked blocks themselves can be uneven: a floor
+          // design takes some of them)
+          const sp = plans[storeyOf(y)].spaces[objOf[i]], b = sp && sp.box ? sp.box : { x0: e.x0, x1: e.x1, z0: e.z0, z1: e.z1 };
+          t = Math.min(1, Math.hypot(x - (b.x0 + b.x1) / 2, z - (b.z0 + b.z1) / 2) / (Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 || 1));
+        }
+        else if (dir === 'across') t = span(x, 0, W - 1);
+        else if (dir === 'along') t = span(z, 0, L - 1);
+        else t = span(y, e.y0, e.y1);                       // up, storey, each
+        vox[i] = steps[gradientStep(t, n, g.blend, fx(x), y, fz(z), part.flat, seed)];
+      }
+    }
+  }
+
   // No light sources: every block that gives light becomes the commonest plain block beside it (on its own
   // layer first, so a floor light becomes the floor around it, then above and below), or failing that the
   // first plain block of the palette's walls, base, frame or floor. A cut shape keeps its shape.
@@ -1229,7 +1323,10 @@ export function build(layIn, cfg, palette, roomAccent) {
         const corner = (horiz && vert) || (!horiz && !vert) || out > 1;
         // the bars of the wall below, so they run on up through the crawl space
         const r = corner ? role('pillar', own) : cfg.wallBars && barSets[st.k][at(x, z)] === 1 ? role('bar', own) : role('wall', own);
-        for (let y = y0 + 1; y <= top; y++) setAbs(x, y, z, r);
+        for (let y = y0 + 1; y <= top; y++) {
+          setAbs(x, y, z, r);
+          if (r === role('wall', own)) mark(x, y, z, [...near].some(q => P.spaces[q].round) ? 'towerWall' : 'wall', own);
+        }
         continue;
       }
       const t = P.T(x, z);

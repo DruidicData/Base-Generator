@@ -3,7 +3,8 @@ import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems, chunkSpan, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
-import { build, computeLight, lightStats, fixDarkSpots, ROLES } from './build.js';
+import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS, gradientStep } from './build.js';
+import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock } from './colour.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
@@ -257,7 +258,7 @@ const DEFAULT = () => ({
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
-  origin: [0, 64, 0], facing: 0,
+  origin: [0, 64, 0], facing: 0, gradients: {},
 });
 
 let S = DEFAULT();
@@ -502,7 +503,8 @@ function randomize() {
     const seamOnly = isSeamWarning;
     for (; tried < 15 && !found; tried++) {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
-      if (!before.locks.includes('preset')) S.palette = { ...presets()[S.preset] };
+      // a new theme starts without gradients (they were made from the old theme's blocks)
+      if (!before.locks.includes('preset')) { S.palette = { ...presets()[S.preset] }; S.gradients = {}; }
       try {
         // every check but the dark spots first, then the lighting only for a candidate that passes them,
         // so a candidate that fails anyway costs no lighting
@@ -665,6 +667,7 @@ function renderRoles() {
     }));
     box.append(b);
   }
+  renderGrads();
 }
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -777,14 +780,21 @@ function renderRooms() {
 }
 
 // ---------------------------------------------------------------- picker
+// Find a block by name, or by colour: the blocks nearest a colour (the current block's to start with, so
+// it lists similar blocks), with filters for the kind of block. The filters are the gradient maker's too.
 let pick = null;
-function openPicker(title, current, onPick) {
+const FINDER_FILTERS = () => ({ ...Object.fromEntries(FILTERS.map(f => [f.key, false])), known: true });
+let finderOn = FINDER_FILTERS();
+function openPicker(title, current, onPick, opts = {}) {
   const dlg = $('picker');
-  pick = { onPick, group: -1, q: '', limit: 200, current };
+  const cur = info(current);
+  pick = { onPick, group: -1, q: '', limit: 200, current, mode: opts.mode || pick?.mode || 'name', hex: cur ? cur.color : (pick?.hex || '15808f'), on: opts.on || finderOn };
   $('pkTitle').textContent = title;
   $('pkQ').value = '';
   $('pkGlow').checked = !!(current && current.glow);
   $('pkCustom').value = '';
+  $('pkFromCur').hidden = !cur;
+  setHex(pick.hex);
   const gc = $('pkGroups');
   gc.textContent = '';
   const groups = [[-1, 'All'], ...CAT.groups.map((g, i) => [i, g])];
@@ -795,18 +805,56 @@ function openPicker(title, current, onPick) {
     c.addEventListener('click', () => { pick.group = i; pick.limit = 200; gc.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c))); listPicker(); });
     gc.append(c);
   }
-  listPicker();
+  filterChips($('pkFilters'), pick.on, () => { pick.limit = 200; listPicker(); });
+  setPickMode(pick.mode);
   dlg.showModal();
-  $('pkQ').focus();
+  (pick.mode === 'colour' ? $('pkHex') : $('pkQ')).focus();
 }
+// the filter chips: each switches one filter of `on` (changed in place)
+function filterChips(box, on, onChange, extra = []) {
+  box.textContent = '';
+  for (const f of [...FILTERS, ...extra]) {
+    const c = document.createElement('button');
+    c.className = 'chip'; c.type = 'button'; c.textContent = f.label; c.title = f.hint;
+    c.setAttribute('aria-pressed', String(!!on[f.key]));
+    c.addEventListener('click', () => { on[f.key] = !on[f.key]; c.setAttribute('aria-pressed', String(!!on[f.key])); onChange(); });
+    box.append(c);
+  }
+}
+function setPickMode(mode) {
+  pick.mode = mode;
+  $('pkByName').setAttribute('aria-selected', String(mode === 'name'));
+  $('pkByColour').setAttribute('aria-selected', String(mode === 'colour'));
+  $('pkNamePane').hidden = mode !== 'name';
+  $('pkColourPane').hidden = $('pkFilters').hidden = mode !== 'colour';
+  pick.limit = 200;
+  listPicker();
+}
+function setHex(h) {
+  h = String(h).replace('#', '').toLowerCase();
+  if (!/^[0-9a-f]{6}$/.test(h)) return false;
+  if (pick) pick.hex = h;
+  $('pkColour').value = '#' + h;
+  if ($('pkHex').value.replace('#', '').toLowerCase() !== h) $('pkHex').value = h;
+  return true;
+}
+// how close a colour match is, in words a player can use
+const closeness = d => d < 0.02 ? 'same colour' : d < 0.045 ? 'very close' : d < 0.08 ? 'close' : d < 0.14 ? 'near' : 'far';
 function listPicker() {
-  const q = $('pkQ').value.trim().toLowerCase();
-  const words = q.split(/\s+/).filter(Boolean);
-  const res = CAT.rows.filter(r => (pick.group < 0 || r.group === pick.group) && words.every(w => r.q.includes(w)));
   const list = $('pkList');
   list.textContent = '';
-  $('pkCount').textContent = `${res.length.toLocaleString()} blocks`;
-  for (const r of res.slice(0, pick.limit)) {
+  let res;
+  if (pick.mode === 'colour') {
+    const rows = pick.group < 0 ? CAT.rows : CAT.rows.filter(r => r.group === pick.group);
+    res = nearest(pick.hex, rows, pick.limit + 1, pick.on);
+    $('pkCount').textContent = `nearest to #${pick.hex}`;
+  } else {
+    const q = $('pkQ').value.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    res = CAT.rows.filter(r => (pick.group < 0 || r.group === pick.group) && words.every(w => r.q.includes(w))).map(row => ({ row }));
+    $('pkCount').textContent = `${res.length.toLocaleString()} blocks`;
+  }
+  for (const { row: r, d } of res.slice(0, pick.limit)) {
     const b = document.createElement('button');
     b.className = 'pi'; b.type = 'button'; b.setAttribute('role', 'option');
     const sel = pick.current && pick.current.id === r.id && (pick.current.meta | 0) === r.meta;
@@ -819,6 +867,7 @@ function listPicker() {
     t.querySelector('small').textContent = `${r.id}:${r.meta}`;
     const tags = document.createElement('span');
     const tg = (txt, cls = '') => { const e = document.createElement('span'); e.className = 'tag ' + cls; e.textContent = txt; tags.append(e); };
+    if (d != null) tg(closeness(d), 'm');
     if (r.light) tg(`light ${r.light}`, 'l');
     if (r.flags & 1) tg('glass');
     if (r.flags & 8) tg('looks lit, no light');
@@ -832,7 +881,8 @@ function listPicker() {
   }
   if (res.length > pick.limit) {
     const m = document.createElement('button');
-    m.className = 'more'; m.type = 'button'; m.textContent = `Show more (${(res.length - pick.limit).toLocaleString()} left)`;
+    m.className = 'more'; m.type = 'button';
+    m.textContent = pick.mode === 'colour' ? 'Show more' : `Show more (${(res.length - pick.limit).toLocaleString()} left)`;
     m.addEventListener('click', () => { pick.limit += 400; listPicker(); });
     list.append(m);
   }
@@ -841,6 +891,12 @@ function choose(ref) { const p = pick; $('picker').close(); p.onPick(ref); }
 function bindPicker() {
   let t = 0;
   $('pkQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { pick.limit = 200; listPicker(); }, 120); });
+  $('pkByName').addEventListener('click', () => { setPickMode('name'); $('pkQ').focus(); });
+  $('pkByColour').addEventListener('click', () => { setPickMode('colour'); $('pkHex').focus(); });
+  let tc = 0;
+  $('pkColour').addEventListener('input', () => { setHex($('pkColour').value); clearTimeout(tc); tc = setTimeout(() => { pick.limit = 200; listPicker(); }, 60); });
+  $('pkHex').addEventListener('input', () => { if (setHex($('pkHex').value)) { pick.limit = 200; listPicker(); } });
+  $('pkFromCur').addEventListener('click', () => { const c = info(pick.current); if (c && setHex(c.color)) listPicker(); });
   $('pkClose').addEventListener('click', () => $('picker').close());
   $('pkUse').addEventListener('click', () => {
     const v = $('pkCustom').value.trim();
@@ -848,6 +904,206 @@ function bindPicker() {
     if (!m) { $('pkCustom').setCustomValidity('Use mod:block or mod:block:meta'); $('pkCustom').reportValidity(); return; }
     $('pkCustom').setCustomValidity('');
     choose({ id: `${m[1]}:${m[2]}`, meta: +(m[3] || 0), glow: $('pkGlow').checked });
+  });
+}
+
+// ---------------------------------------------------------------- gradients
+// A gradient blends one part of the build (GRADIENT_PARTS: walls, tower walls, floors, ceilings, domes,
+// tower roofs) through blocks between two or more chosen ones. S.gradients[part] keeps what was chosen
+// (stops, steps, direction, blend, filters, pinned steps) and the steps worked out from them, so the build
+// stays the same for a share link whatever the catalogue does later.
+const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
+const anyRoundRooms = () => S.roomShape !== 'rect' || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
+function partShown(p) {
+  const round = anyRoundRooms();
+  if (p.key === 'towerWall') return round;
+  if (p.key === 'dome') return round && S.roundRoof === 'dome';
+  if (p.key === 'spire') return round && S.roundRoof === 'spire';
+  return true;
+}
+// the gradients as the build takes them: full block info for every step
+function buildGradients() {
+  const out = {};
+  for (const [k, g] of Object.entries(S.gradients || {})) if (g && g.steps && g.steps.length) out[k] = { dir: g.dir, blend: g.blend, steps: g.steps.map(info) };
+  return out;
+}
+// a small swatch of a gradient: its steps stacked, the last on top (as most gradients run upward)
+function gradSwatch(steps) {
+  const d = document.createElement('span');
+  d.className = 'gsw'; d.style.setProperty('--n', steps.length);
+  for (const r of [...steps].reverse()) d.append(swatch(r));
+  return d;
+}
+function renderGrads() {
+  const box = $('grads');
+  if (!box) return;
+  box.textContent = '';
+  for (const p of GRADIENT_PARTS) {
+    if (!partShown(p)) continue;
+    const g = S.gradients[p.key];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint;
+    const t = document.createElement('span');
+    t.innerHTML = '<b></b><small></small>';
+    t.querySelector('b').textContent = p.label;
+    const plain = info(S.palette[p.role]);
+    t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : `No gradient · ${plain ? plain.label : p.role === 'spire' ? 'each room\'s accent colour' : ''}`;
+    b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
+    b.addEventListener('click', () => openGradient(p));
+    box.append(b);
+  }
+}
+
+// how busy each texture is, from the atlas (cached per tile)
+const CONTRAST = new Map();
+let atlasPx = null;
+function contrastOf(r) {
+  if (!r || !(r.tile >= 0)) return 0;
+  if (CONTRAST.has(r.tile)) return CONTRAST.get(r.tile);
+  const { img, cols } = atlasInfo();
+  if (!img) return 0;
+  if (!atlasPx) atlasPx = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+  const c = tileContrast(atlasPx, img.width, cols, r.tile);
+  CONTRAST.set(r.tile, c);
+  return c;
+}
+
+// the gradient being edited
+let gd = null;
+const FAMILY = { key: 'family', label: 'Same families only', hint: 'Only other variants of the chosen blocks: concrete stays concrete, planks stay planks' };
+function openGradient(part) {
+  const g = S.gradients[part.key];
+  const plain = S.palette[part.role] || B('etfuturum:concrete', 0);
+  gd = g ? { part, stops: g.stops.map(x => ({ ...x })), n: g.steps.length, dir: g.dir, blend: g.blend || 'bands', on: { ...defaultFilters(), ...(g.on || {}) }, pins: { ...(g.pins || {}) }, had: true }
+    : { part, stops: [{ id: plain.id, meta: plain.meta | 0 }, suggestEnd(plain)], n: 6, dir: part.dirs[0], blend: 'bands', on: defaultFilters(), pins: {}, had: false };
+  gd.on.family = g ? !!g.on?.family : false;
+  $('gdTitle').textContent = `Gradient for: ${part.label}`;
+  $('gdHint').textContent = part.hint + '.';
+  const sel = $('gdDir');
+  sel.textContent = '';
+  for (const d of part.dirs) sel.append(new Option(GRADIENT_DIRS[d], d));
+  sel.value = gd.dir;
+  $('gdN').value = $('gdNn').value = gd.n;
+  filterChips($('gdFilters'), gd.on, () => { gd.pins = {}; resolveGradient(); }, [FAMILY]);
+  $('gdRemove').hidden = !g;
+  resolveGradient();
+  $('gradDlg').showModal();
+}
+// a second block to start from: the plain block's colour made much lighter or darker, as the nearest real
+// block of the same kind (a full, plain block)
+function suggestEnd(ref) {
+  const r = info(ref);
+  const lab = hexLab(r ? r.color : '888888');
+  const want = [lab[0] > 0.6 ? lab[0] - 0.35 : lab[0] + 0.35, lab[1], lab[2]];
+  const near = nearest(want, CAT.rows, 1, defaultFilters());
+  return near.length ? { id: near[0].row.id, meta: near[0].row.meta } : { id: 'etfuturum:concrete', meta: 15 };
+}
+function resolveGradient() {
+  const stops = gd.stops.map(info);
+  const steps = gradient(stops, gd.n, CAT.rows, { on: gd.on, family: !!gd.on.family, contrast: atlasInfo().img ? contrastOf : null });
+  for (const [k, ref] of Object.entries(gd.pins)) if (+k < steps.length) steps[+k] = info(ref);
+  gd.steps = steps;
+  renderGradient();
+}
+function renderGradient() {
+  // the chosen blocks
+  const st = $('gdStops');
+  st.textContent = '';
+  gd.stops.forEach((ref, i) => {
+    if (i) { const a = document.createElement('span'); a.className = 'arr'; a.textContent = '→'; a.setAttribute('aria-hidden', 'true'); st.append(a); }
+    const r = info(ref);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'stop';
+    b.title = 'Choose another block';
+    const t = document.createElement('span');
+    t.innerHTML = '<b></b><small></small>';
+    t.querySelector('b').textContent = r ? r.label : '—';
+    t.querySelector('small').textContent = i === 0 ? 'Start' : i === gd.stops.length - 1 ? 'End' : 'Middle';
+    b.append(swatch(ref), t);
+    b.addEventListener('click', () => openPicker(`${gd.part.label}: ${i === 0 ? 'start' : i === gd.stops.length - 1 ? 'end' : 'middle'} block`, ref, nr => { gd.stops[i] = { id: nr.id, meta: nr.meta | 0 }; gd.pins = {}; resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
+    const wrap = document.createElement('span');
+    wrap.className = 'stopw';
+    wrap.append(b);
+    if (gd.stops.length > 2) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Remove this block'; x.setAttribute('aria-label', `Remove ${r ? r.label : 'block'}`);
+      x.addEventListener('click', () => { gd.stops.splice(i, 1); gd.pins = {}; resolveGradient(); });
+      wrap.append(x);
+    }
+    st.append(wrap);
+  });
+  if (gd.stops.length < 4) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'chip'; add.textContent = '+ Middle block';
+    add.title = 'Blend through another block on the way';
+    add.addEventListener('click', () => {
+      // the step nearest the middle, as the new middle block
+      const mid = gd.steps[Math.floor(gd.steps.length / 2)];
+      gd.stops.splice(gd.stops.length - 1, 0, { id: mid.id, meta: mid.meta | 0 });
+      gd.n = Math.max(gd.n, gd.stops.length + 1); $('gdN').value = $('gdNn').value = gd.n;
+      gd.pins = {}; resolveGradient();
+    });
+    st.append(add);
+  }
+  // the steps
+  const sp = $('gdSteps');
+  sp.textContent = '';
+  gd.steps.forEach((r, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = gd.pins[k] ? 'pin' : '';
+    b.title = `${r.label}${gd.pins[k] ? ' (picked by hand)' : ''}`;
+    const n = document.createElement('small');
+    n.textContent = k + 1;
+    b.append(swatch(r), n);
+    b.addEventListener('click', () => openPicker(`${gd.part.label}: step ${k + 1}`, r, nr => { gd.pins[k] = { id: nr.id, meta: nr.meta | 0 }; resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
+    sp.append(b);
+  });
+  $('gdBlend').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === gd.blend)));
+  drawGradientPreview();
+}
+// the preview: a wall face (upright parts) or a floor seen from above (flat ones), each cell a block
+function drawGradientPreview() {
+  const cv = $('gdPrev'), x = cv.getContext('2d');
+  const C = 40, R = 16, px = cv.width / C;
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#0f1d1f'; x.fillRect(0, 0, cv.width, cv.height);
+  const { img, cols } = atlasInfo();
+  const n = gd.steps.length, flat = !!gd.part.flat, dir = gd.dir;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const y = R - 1 - r;                                   // rows from the bottom up
+    let t;
+    if (dir === 'across') t = c / (C - 1);
+    else if (dir === 'along') t = r / (R - 1);
+    else if (dir === 'out') t = Math.min(1, Math.hypot(c - (C - 1) / 2, (r - (R - 1) / 2) * (flat ? 1 : 1)) / Math.hypot((C - 1) / 2, (R - 1) / 2));
+    else if (dir === 'floor') t = Math.min(2, Math.floor(y / (R / 3))) / 2;
+    else if (dir === 'storey') t = (y % (R / 2)) / (R / 2 - 1);
+    else t = y / (R - 1);
+    const k = gradientStep(Math.min(1, t), n, gd.blend, c, y, flat ? r : 0, flat, S.seed | 0);
+    const b = gd.steps[k];
+    x.fillStyle = '#' + (b ? b.color : '888888');
+    x.fillRect(c * px, r * px, px, px);
+    if (img && b && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, r * px, px, px);
+  }
+  if (dir === 'storey' && !flat) { x.fillStyle = 'rgba(15,29,31,.85)'; x.fillRect(0, cv.height / 2 - 1, cv.width, 2); }
+  if (dir === 'floor' && !flat) for (const f of [1, 2]) { x.fillStyle = 'rgba(15,29,31,.85)'; x.fillRect(0, cv.height - f * cv.height / 3 - 1, cv.width, 2); }
+}
+function bindGradients() {
+  const setN = v => { gd.n = Math.max(2, Math.min(16, v | 0 || 2)); $('gdN').value = $('gdNn').value = gd.n; resolveGradient(); };
+  $('gdN').addEventListener('input', () => setN($('gdN').value));
+  $('gdNn').addEventListener('change', () => setN($('gdNn').value));
+  $('gdDir').addEventListener('change', () => { gd.dir = $('gdDir').value; drawGradientPreview(); });
+  $('gdBlend').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { gd.blend = b.dataset.v; renderGradient(); }));
+  const close = () => $('gradDlg').close();
+  $('gdClose').addEventListener('click', close);
+  $('gdCancel').addEventListener('click', close);
+  $('gdApply').addEventListener('click', () => {
+    const ref = r => ({ id: r.id, meta: r.meta | 0 });
+    S.gradients = { ...S.gradients, [gd.part.key]: { stops: gd.stops.map(ref), steps: gd.steps.map(ref), dir: gd.dir, blend: gd.blend, on: { ...gd.on }, pins: { ...gd.pins } } };
+    close(); renderGrads(); changed();
+  });
+  $('gdRemove').addEventListener('click', () => {
+    const g = { ...S.gradients }; delete g[gd.part.key]; S.gradients = g;
+    close(); renderGrads(); changed();
   });
 }
 
@@ -864,7 +1120,7 @@ function compute(light = true) {
   let best = null;
   for (let attempt = 0; attempt < 6; attempt++) {
     const plan = makeFloors(bump);
-    const model = build(plan.lays, { ...S }, pal, plan.accInfo);
+    const model = build(plan.lays, { ...S, gradients: buildGradients() }, pal, plan.accInfo);
     const score = model.ladders.filter(k => k >= 0).length;
     if (!best || score < best.score) best = { plan, model, score };
     if (!score) break;
@@ -1226,7 +1482,7 @@ function bindMobile() {
   if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindView(); bindExport(); bindMobile();
+  bindControls(); bindPicker(); bindGradients(); bindView(); bindExport(); bindMobile();
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

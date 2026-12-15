@@ -26,7 +26,7 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 | **Layout** | 6 building styles (Cross, Ring, Spine, Grid, Wizard towers, Pavilions) and 6 districts (Warehouse, Industrial, City, Village, Town, Suburb). Round, square or mixed rooms; domes and wizard spires. |
 | **Floors** | 1 to 8 floors, each with its own plan if you like, joined by stairs. Optional atrium, overhangs on pillars, service basement and crawl-space service floors. |
 | **Heights and floors** | Ceiling and doorway heights, and 23 floor designs. |
-| **Blocks** | Every part of the build has its own block; 19 themes; a colour per room; any block can glow. |
+| **Blocks** | Every part of the build has its own block; find blocks by name or by colour; gradients for walls, floors, ceilings, domes and spires; 19 themes; a colour per room; any block can glow. |
 | **Angles** | ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
 | **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
@@ -70,6 +70,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/layout.js` | Floor-plan generator: rooms, corridors, doors, courtyards, entrances |
 | `docs/js/plans.js` | The plan of every floor for a set of settings |
 | `docs/js/build.js` | Turns a plan into blocks: stairs, atrium, slopes, pillars, lighting |
+| `docs/js/colour.js` | Colour finder and gradient maker: OKLab colours, nearest blocks, gradient steps |
 | `docs/js/check.js` | Usability check used by Randomize and the tests |
 | `docs/js/randomize.js` | Random settings for Randomize |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids and slope directions |

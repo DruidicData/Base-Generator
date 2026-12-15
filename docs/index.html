@@ -166,6 +166,43 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 .pk footer{padding:12px 16px;display:grid;gap:10px}
 .pk footer .row{grid-template-columns:minmax(0,1fr) auto auto}
 .more{width:100%;border:0;background:var(--panel);padding:10px;min-height:44px}
+.btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--cy)}
+.ptabs{width:max-content}
+.ptabs button{min-height:36px;padding:6px 14px}
+.cfind{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cfind input[type=color]{width:52px;height:40px;padding:2px;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+.num.hex{width:96px;text-align:left;font-family:ui-monospace,monospace}
+.tag.m{border-color:var(--cy);color:var(--cy)}
+.gsw{display:grid;grid-template-rows:repeat(var(--n),1fr);width:28px;height:28px;border-radius:4px;overflow:hidden;border:1px solid rgba(0,0,0,.25)}
+.gsw .sw{width:100%;height:100%;border:0;border-radius:0}
+.sbtn.on{border-color:var(--cy);box-shadow:inset 3px 0 0 var(--cy)}
+.gd{grid-template-rows:auto minmax(0,1fr) auto}
+.gdbody{overflow:auto;padding:4px 16px 14px;display:grid;gap:14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding-top:14px}
+.gdgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.stops{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stop{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:6px 8px 6px 6px;min-height:48px;max-width:220px;text-align:left}
+.stop:hover{border-color:var(--cy)}
+.stop .sw{width:36px;height:36px}
+.stop b{font-size:13px;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stop small{font-size:12px;color:var(--mute)}
+.stopw{position:relative;display:inline-block}
+.stopw .x{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border:1px solid var(--rule);border-radius:999px;background:var(--bg);color:var(--mute);font-size:15px;line-height:1;padding:0}
+.stopw .x:hover{color:var(--warn);background:var(--panel)}
+.stops .arr{color:var(--mute)}
+.gstrip{display:flex;flex-wrap:wrap;gap:4px}
+.gstrip button{padding:2px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);display:grid;justify-items:center;gap:2px;width:52px}
+.gstrip button:hover,.gstrip button:focus-visible{border-color:var(--cy)}
+.gstrip button.pin{border-color:var(--cy);box-shadow:inset 0 -3px 0 var(--cy)}
+.gstrip .sw{width:44px;height:44px}
+.gstrip small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.gprev{width:100%;height:auto;aspect-ratio:12/5;image-rendering:pixelated;border-radius:6px;border:1px solid var(--rule);background:#0f1d1f}
+.seg{width:max-content}
+.seg button{min-height:36px;padding:6px 14px}
+.seg button[aria-checked=true]{background:var(--cy);color:var(--on-cy)}
+.gdfoot{display:flex;gap:8px;justify-content:flex-end}
+.gdfoot #gdRemove{margin-right:auto}
+.mute{color:var(--mute);font-weight:400}
 /* phones and narrow tablets: the view stays pinned at the top while the settings scroll under it,
    a strip of chips jumps between sections, and the results follow the settings */
 .mnav{display:none}
@@ -295,7 +332,9 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     <details data-short="Blocks" open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
       <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets" id="presets"></div></div>
       <div class="roles" id="roles"></div>
-      <p class="hint">Click a block to choose another from the pack's 6,000+ blocks. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
+      <p class="hint">Click a block to choose another from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
+      <div class="fld"><span>Gradients</span><div class="roles" id="grads"></div></div>
+      <p class="hint">Blend a part of the build from one block to another: up the walls, out across the floors, up each tower, dome or spire.</p>
     </div></details>
 
     <details data-short="Angles"><summary><span>5 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
@@ -412,21 +451,57 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 <dialog id="picker" aria-labelledby="pkTitle">
   <div class="pk">
     <header>
-      <div class="row"><h2 id="pkTitle" style="margin:0">Choose a block</h2><button class="btn" id="pkClose" style="background:var(--panel);color:var(--ink);border-color:var(--rule)">Close</button></div>
-      <input type="search" id="pkQ" placeholder="Search by name, mod or id: concrete, neonite, laboratory, casing…" autocomplete="off">
+      <div class="row"><h2 id="pkTitle" style="margin:0">Choose a block</h2><button class="btn ghost" id="pkClose">Close</button></div>
+      <div class="tabs ptabs" role="tablist" aria-label="Find blocks">
+        <button type="button" role="tab" id="pkByName" aria-selected="true" aria-controls="pkNamePane">By name</button>
+        <button type="button" role="tab" id="pkByColour" aria-selected="false" aria-controls="pkColourPane">By colour</button>
+      </div>
+      <div id="pkNamePane"><input type="search" id="pkQ" placeholder="Search by name, mod or id: concrete, neonite, laboratory, casing…" autocomplete="off"></div>
+      <div id="pkColourPane" class="cfind" hidden>
+        <input type="color" id="pkColour" value="#15808f" aria-label="Colour">
+        <input type="text" id="pkHex" class="num hex" value="15808f" maxlength="7" spellcheck="false" aria-label="Colour as hex">
+        <button type="button" class="linkb" id="pkFromCur">Use the current block's colour</button>
+      </div>
     </header>
-    <div class="gchips" id="pkGroups"></div>
+    <div><div class="gchips" id="pkGroups"></div>
+    <div class="gchips" id="pkFilters" hidden></div></div>
     <div class="plist" id="pkList" role="listbox" aria-label="Blocks"></div>
     <footer>
       <label class="chk"><input type="checkbox" id="pkGlow">Glowing (Architect's Glowbrush): emits light 15 and keeps the block's look</label>
-      <div class="row"><input type="text" id="pkCustom" class="num" style="width:100%;text-align:left" placeholder="Or type any id:meta, e.g. IC2:blockAlloy:0"><button class="btn" id="pkUse" style="background:var(--panel);color:var(--ink);border-color:var(--rule)">Use id</button><span class="hint" id="pkCount"></span></div>
+      <div class="row"><input type="text" id="pkCustom" class="num" style="width:100%;text-align:left" placeholder="Or type any id:meta, e.g. IC2:blockAlloy:0"><button class="btn ghost" id="pkUse">Use id</button><span class="hint" id="pkCount"></span></div>
+    </footer>
+  </div>
+</dialog>
+<dialog id="gradDlg" aria-labelledby="gdTitle">
+  <div class="pk gd">
+    <header>
+      <div class="row"><h2 id="gdTitle" style="margin:0">Gradient</h2><button class="btn ghost" id="gdClose" type="button">Close</button></div>
+      <p class="hint" id="gdHint"></p>
+    </header>
+    <div class="gdbody">
+      <div class="fld"><span>Blend between</span><div class="stops" id="gdStops"></div></div>
+      <div class="gdgrid">
+        <label class="fld"><span>Steps</span><div class="rng"><input type="range" id="gdN" min="2" max="16" value="6"><input type="number" class="num" id="gdNn" min="2" max="16" value="6"></div></label>
+        <label class="fld"><span>Runs</span><select id="gdDir"></select></label>
+      </div>
+      <div class="fld"><span>Blend</span><div class="tabs seg" role="radiogroup" id="gdBlend" aria-label="Blend">
+        <button type="button" role="radio" data-v="bands" title="Even bands, one per step">Bands</button>
+        <button type="button" role="radio" data-v="dither" title="Neighbouring steps mixed in a fine, even pattern">Dither</button>
+        <button type="button" role="radio" data-v="noise" title="Neighbouring steps mixed at random (the same for the same seed)">Noise</button>
+      </div></div>
+      <div class="fld"><span>Choose steps from</span><div class="presets" id="gdFilters"></div></div>
+      <div class="fld"><span>Steps <small class="mute">click one to pick another block for it</small></span><div class="gstrip" id="gdSteps"></div></div>
+      <div class="fld"><span>Preview</span><canvas id="gdPrev" class="gprev" width="480" height="200" aria-label="Preview of the gradient"></canvas></div>
+    </div>
+    <footer>
+      <div class="row gdfoot"><button class="btn ghost" id="gdRemove" type="button">Remove gradient</button><button class="btn ghost" id="gdCancel" type="button">Cancel</button><button class="btn pri" id="gdApply" type="button">Apply</button></div>
     </footer>
   </div>
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=8eb50fdaef","./js/build.js":"./js/build.js?v=edc38fbcf4","./js/check.js":"./js/check.js?v=991c74edd4","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=8eb50fdaef"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=337c9c2761","./js/build.js":"./js/build.js?v=0b6cd302c7","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=70b71938a8","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=337c9c2761"></script>
 <!-- /modules -->
 </body>
 </html>
