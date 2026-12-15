@@ -30,6 +30,8 @@ test('block tiers: well-known blocks get the expected tier', () => {
     ['minecraft:glass', 0, 'Steam'], ['minecraft:netherrack', 0, 'Steam'],
     ['etfuturum:purpur_block', 0, 'EV'],
     ['gregtech:gt.blockcasings4', 6, 'UV'], ['gregtech:gt.blockcasings5', 11, 'UHV+'],
+    ['minecraft:log', 0, 'Stone Age'], ['minecraft:planks', 0, 'Stone Age'], ['etfuturum:log_stripped', 0, 'Stone Age'],
+    ['GalaxySpace:barnardaClog', 0, 'UHV+'], ['GalaxySpace:barnardaCplanks', 0, 'UHV+'],
   ];
   for (const [id, meta, tier] of expect) assert.equal(tierOf(id, meta), tier, `${id}:${meta}`);
 });

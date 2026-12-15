@@ -46,6 +46,10 @@ OUT_TIERS = TIERS[:T['UV'] + 1] + ['UHV+']
 STEAM = re.compile(r'steam', re.I)   # machines named so run on steam, not power
 
 
+# ore dictionary names for a class of different things, not copies of one material
+CLASS_NAME = re.compile(r'(log|plank|slab|stair|tree|sapling|leaves|wood|crop|seed|food|list|record|any|flower|mushroom)[A-Z_]|(log|plank|slab|stair)s?$')
+
+
 def volt_floor(eut):
     """The tier an electric recipe's voltage needs: LV up to 32 EU/t, MV 128, HV 512 and so on by fours.
     (Recipes up to 32 EU/t also run in steam machines, where their map has them: see load.)"""
@@ -115,8 +119,11 @@ def load(dump=DUMP, ovr_path=OVR, extra=()):
         alts = {it}
         # an ore block stays itself: oreEmerald lists the ore in every stone, and a recipe for the end
         # stone one (which also gives end stone dust) must not be fed the overworld one
+        # Nor does a name for a whole class of things (logWood, plankWood, treeSapling ...): a recipe
+        # for Barnarda C planks takes a Barnarda C log, not any log
         for n in () if it.startswith('gregtech:gt.blockores') else ore_names.get(it, ()):
-            alts.update(ore_items[n])
+            if not CLASS_NAME.match(n):
+                alts.update(ore_items[n])
         same_cache[it] = sorted(alts)
         return same_cache[it]
     machines = [json.loads(l) for l in open(dump / 'machines.jsonl')]

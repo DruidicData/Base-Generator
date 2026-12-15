@@ -45,6 +45,18 @@
   "asteroidbeltmehen": "UEV"
  },
  "raw": {
+  "BiomesOPlenty:.*hellbark.*:\\d+|etfuturum:bop_(log|wood)_stripped4:1": [
+   "Steam",
+   "found in the Nether"
+  ],
+  "etfuturum:\\w*_stripped\\d*:\\d+": [
+   "Stone Age",
+   "an axe on a log"
+  ],
+  "fether:nether_log:[23]": [
+   "Steam",
+   "an axe on a Nether log"
+  ],
   "etfuturum:red_netherbrick:\\d+": [
    "Steam",
    "made from Nether items"

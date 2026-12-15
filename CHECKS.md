@@ -368,6 +368,7 @@ Run them with `npm test` (Node 20 or newer).
 
 <!-- test: block tiers: well-known blocks get the expected tier -->
 - Stone, cobblestone and concrete are Stone Age; glass (alloy smelter) and netherrack are Steam; purpur (the End) is EV; the fusion machine casing is UV and the infinity coil UHV+.
+- Oak logs, planks and stripped logs (an axe on a log) are Stone Age; Barnarda C logs and their planks are UHV+ (planks take their own log, not any log).
 
 <!-- test: my progress: the colour finder, gradients and palettes keep to blocks the player can make; none set, every block counts -->
 - With no progress set, blocks of every stage are found.
