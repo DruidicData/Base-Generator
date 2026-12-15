@@ -4,7 +4,7 @@ import { floorPlan as planOf, floorLays } from './plans.js';
 import { problems, chunkSpan, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS, gradientStep } from './build.js';
-import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock } from './colour.js';
+import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup } from './colour.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
@@ -22,6 +22,7 @@ async function loadCatalog() {
   CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
     q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
+  setOtherGroup(d.groups.indexOf('Other'));
 }
 // full block info for a {id, meta, glow} reference
 function info(r) {
@@ -420,7 +421,7 @@ function summarize() {
     sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
-    sumBlocks: S.preset || 'custom',
+    sumBlocks: S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom'),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
     sumDetails: `${S.windows === 'none' ? 'no' : S.windows} windows${S.parapet ? ', parapet' : ''}`,
     sumLight: S.noLights ? 'no light sources' : `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
@@ -504,7 +505,7 @@ function randomize() {
     for (; tried < 15 && !found; tried++) {
       S = { ...JSON.parse(JSON.stringify(before)), ...randomSettings(Math.random, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
       // a new theme starts without gradients (they were made from the old theme's blocks)
-      if (!before.locks.includes('preset')) { S.palette = { ...presets()[S.preset] }; S.gradients = {}; }
+      if (!before.locks.includes('preset')) { S.palette = { ...presets()[S.preset] }; S.gradients = {}; S.paletteFrom = null; }
       try {
         // every check but the dark spots first, then the lighting only for a candidate that passes them,
         // so a candidate that fails anyway costs no lighting
@@ -599,7 +600,7 @@ function bindControls() {
     const b = document.createElement('button');
     b.className = 'chip'; b.type = 'button'; b.textContent = name;
     b.setAttribute('aria-pressed', String(S.preset === name));
-    b.addEventListener('click', () => { S.preset = name; S.palette = presets()[name]; pr.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); renderRoles(); changed(); });
+    b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; pr.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); renderRoles(); changed(); });
     pr.append(b);
   }
 }
@@ -642,16 +643,21 @@ function paintWaiting() {
   }
 }
 
+// whether a part's block matters for the current settings (the Blocks list shows only those)
+function roleShown(r) {
+  if (r.sub && !S.basement) return false;
+  if (r.stairs && !S.basement && S.floors < 2) return false;
+  if (r.shapes && !S.shapes) return false;
+  if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
+  if (r.ground && !STYLES[S.style]?.district) return false;
+  if (r.spire && S.roundRoof !== 'spire') return false;
+  return true;
+}
 function renderRoles() {
   const box = $('roles');
   box.textContent = '';
   for (const r of ROLES) {
-    if (r.sub && !S.basement) continue;
-    if (r.stairs && !S.basement && S.floors < 2) continue;
-    if (r.shapes && !S.shapes) continue;
-    if (r.overhang && (S.floors < 2 || !S.overhang)) continue;
-    if (r.ground && !STYLES[S.style]?.district) continue;
-    if (r.spire && S.roundRoof !== 'spire') continue;
+    if (!roleShown(r)) continue;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
     const i = info(S.palette[r.key]);
@@ -1107,6 +1113,194 @@ function bindGradients() {
   });
 }
 
+// ---------------------------------------------------------------- palette generator
+// One colour and a scheme give a block for every structural part (see makePalette in colour.js), applied to
+// the selected theme: ticked parts take the new blocks, the theme's lights, glass, railings and ground stay.
+// Parts that take gradients can get one from their new block toward the accent. S.paletteGen keeps the
+// last choices, so reopening the generator carries on where it was left.
+let pg = null;
+const roleOf = k => ROLES.find(r => r.key === k);
+const themeName = () => S.preset || S.paletteFrom || null;
+function openPalette() {
+  const last = S.paletteGen || {};
+  const wall = info(S.palette.wall);
+  pg = {
+    hex: last.hex || (wall ? wall.color : 'e4eaeb'), scheme: last.scheme || 'shades', contrast: last.contrast || 'medium',
+    on: { ...defaultFilters(), same: true, build: true, ...(last.on || {}) }, seed: 0, pins: {},
+    skip: new Set(last.skip || []), grads: new Set(last.grads || []),
+  };
+  for (const [k, ref] of Object.entries(last.pins || {})) { const r = info(ref); if (r) pg.pins[k] = r; }
+  filterChips($('pgFilters'), pg.on, () => resolvePalette());
+  setPgHex(pg.hex, false);
+  $('pgApply').textContent = themeName() ? `Apply to ${themeName()}` : 'Apply to the blocks';
+  resolvePalette();
+  $('palDlg').showModal();
+}
+function setPgHex(h, re = true) {
+  h = String(h).replace('#', '').toLowerCase();
+  if (!/^[0-9a-f]{6}$/.test(h)) return false;
+  const same = h === pg.hex;
+  pg.hex = h; $('pgHex').value = h; $('pgColour').value = '#' + h;
+  if (re && !same) { pg.pins = {}; pg.seed = 0; resolvePalette(); }
+  return true;
+}
+function resolvePalette() {
+  const busy = atlasInfo().img ? contrastOf : null;
+  pg.res = makePalette(pg.hex, CAT.rows, { scheme: pg.scheme, contrast: pg.contrast, on: pg.on, seed: pg.seed, pins: pg.pins, busy });
+  // each gradient: from the part's new block toward the accent
+  pg.gsteps = {};
+  for (const p of GRADIENT_PARTS) {
+    const start = pg.res[p.role];
+    if (!start) continue;
+    const end = gradientEnd(start, pg.res.accent, CAT.rows, { on: pg.on, contrast: pg.contrast });
+    if (end) pg.gsteps[p.key] = gradient([start, end], 6, CAT.rows, { on: pg.on, contrast: busy });
+  }
+  renderPalette();
+}
+function renderPalette() {
+  $('pgScheme').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === pg.scheme)));
+  $('pgContrast').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === pg.contrast)));
+  // the parts
+  const box = $('pgRoles');
+  box.textContent = '';
+  for (const pr of PALETTE_ROLES) {
+    const role = roleOf(pr.key);
+    if (!role || !roleShown(role)) continue;
+    const r = pg.res[pr.key], on = !pg.skip.has(pr.key) && !!r;
+    const row = document.createElement('div');
+    row.className = 'prow' + (on ? '' : ' off');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = on; cb.disabled = !r; cb.setAttribute('aria-label', `Give ${role.label} the new block`);
+    cb.addEventListener('change', () => { cb.checked ? pg.skip.delete(pr.key) : pg.skip.add(pr.key); renderPalette(); });
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sbtn'; b.title = on ? 'Choose another block' : 'Keeps the theme\'s block';
+    const t = document.createElement('span');
+    t.innerHTML = '<b></b><small></small>';
+    t.querySelector('b').textContent = role.label;
+    const shown = on ? r : info(S.palette[pr.key]);
+    t.querySelector('small').textContent = shown ? shown.label : (pr.key === 'spire' ? 'Each room\'s accent colour' : 'No close block');
+    if (on && pg.pins[pr.key]) { const i = document.createElement('i'); i.textContent = ' · picked'; t.querySelector('small').append(i); }
+    b.append(swatch(on ? r : S.palette[pr.key] || null), t);
+    b.addEventListener('click', () => openPicker(`Palette: ${role.label}`, r || S.palette[pr.key], nr => {
+      const ri = info(nr); if (!ri) return;
+      pg.pins[pr.key] = ri; pg.skip.delete(pr.key); resolvePalette();
+    }, { mode: 'colour', on: { ...pg.on } }));
+    row.append(cb, b);
+    box.append(row);
+  }
+  // the gradients
+  const gb = $('pgGrads');
+  gb.textContent = '';
+  for (const p of GRADIENT_PARTS) {
+    if (!partShown(p) || pg.skip.has(p.role) || !pg.gsteps[p.key]) continue;
+    const on = pg.grads.has(p.key);
+    const row = document.createElement('div');
+    row.className = 'prow' + (on ? '' : ' off');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('aria-label', `Gradient for ${p.label}`);
+    const flip = () => { pg.grads.has(p.key) ? pg.grads.delete(p.key) : pg.grads.add(p.key); renderPalette(); };
+    cb.addEventListener('change', flip);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sbtn'; b.title = p.hint;
+    const t = document.createElement('span');
+    t.innerHTML = '<b></b><small></small>';
+    t.querySelector('b').textContent = p.label;
+    const st = pg.gsteps[p.key];
+    t.querySelector('small').textContent = on ? `${st[0].label} → ${st[st.length - 1].label}` : 'No gradient';
+    b.append(gradSwatch(st), t);
+    b.addEventListener('click', flip);
+    row.append(cb, b);
+    gb.append(row);
+  }
+  gb.closest('.fld').hidden = !gb.childElementCount;
+  drawPalettePreview();
+}
+// the preview: a wall of two storeys seen from outside, with a doorway, pillars, the accent band, the floor
+// in front and the roof on top, in the blocks each part will have
+function drawPalettePreview() {
+  const cv = $('pgPrev'), x = cv.getContext('2d');
+  const C = 40, R = 20, px = cv.width / C;
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#0f1d1f'; x.fillRect(0, 0, cv.width, cv.height);
+  const { img, cols } = atlasInfo();
+  const blockOf = k => !pg.skip.has(k) && pg.res[k] ? pg.res[k] : info(S.palette[k]);
+  const grad = (part, t, c, y) => {
+    const st = pg.gsteps[part];
+    if (!pg.grads.has(part) || !st || pg.skip.has(GRADIENT_PARTS.find(p => p.key === part).role)) return null;
+    return st[gradientStep(t, st.length, 'bands', c, y, 0, false, S.seed | 0)];
+  };
+  const H = 7;                                                   // storey height in the sketch
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const y = R - 1 - r;                                         // rows from the bottom up
+    let b = null;
+    if (y < 3) b = c % 10 >= 4 && c % 10 < 6 ? blockOf('aisle') : grad('floor', Math.abs(c - C / 2) / (C / 2), c, y) || blockOf('floor');
+    else {
+      const w = y - 3, s = Math.floor(w / H), k = w % H;          // storey and height in it
+      if (s > 1) b = w === 2 * H ? blockOf('base') : y === R - 1 ? blockOf('ceiling') : null;
+      else if (c < 2 || c > C - 3 || (c >= 18 && c <= 21 && s === 1)) b = blockOf('pillar');
+      else if (s === 0 && c >= 17 && c <= 22 && k <= 4) b = c === 17 || c === 22 || k === 4 ? blockOf('frame') : null;
+      else if (k === 0) b = blockOf('base');
+      else if (k === 1) b = blockOf('skirting');
+      else if (k === 4) b = blockOf('accent');
+      else b = grad('wall', (k - 1) / (H - 2), c, y) || blockOf('wall');
+    }
+    if (!b) continue;
+    x.fillStyle = '#' + b.color;
+    x.fillRect(c * px, r * px, px, px);
+    if (img && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, r * px, px, px);
+  }
+  // the doorway, dark
+  x.fillStyle = 'rgba(8,14,15,.9)'; x.fillRect(18 * px, (R - 7) * px, 4 * px, 4 * px);
+}
+function bindPalette() {
+  $('bPalette').addEventListener('click', openPalette);
+  $('pgColour').addEventListener('input', () => setPgHex($('pgColour').value));
+  $('pgHex').addEventListener('change', () => { if (!setPgHex($('pgHex').value)) $('pgHex').value = pg.hex; });
+  $('pgFromWall').addEventListener('click', () => { const w = info(S.palette.wall); if (w) setPgHex(w.color); });
+  $('pgPick').addEventListener('click', () => openPicker('Start the palette from a block', S.palette.wall, nr => {
+    const r = info(nr); if (!r) return;
+    setPgHex(r.color, false); pg.pins = { wall: r }; pg.seed = 0; pg.skip.delete('wall'); resolvePalette();
+  }));
+  // the scheme buttons, made once (rebuilding them while a click is under way would lose the click)
+  for (const [v, o] of Object.entries(SCHEMES)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = v; b.textContent = o.label; b.title = o.hint;
+    b.addEventListener('click', () => { pg.scheme = v; pg.pins = {}; pg.seed = 0; resolvePalette(); });
+    $('pgScheme').append(b);
+  }
+  $('pgContrast').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { pg.contrast = b.dataset.v; pg.seed = 0; resolvePalette(); }));
+  $('pgShuffle').addEventListener('click', () => { pg.seed = (pg.seed + 1) % 9973 || 1; resolvePalette(); });
+  const close = () => $('palDlg').close();
+  $('pgClose').addEventListener('click', close);
+  $('pgCancel').addEventListener('click', close);
+  $('pgApply').addEventListener('click', () => {
+    undoStack.push(JSON.parse(JSON.stringify(S))); if (undoStack.length > 20) undoStack.shift();
+    $('bUndo').disabled = false;
+    const ref = r => ({ id: r.id, meta: r.meta | 0 });
+    const pal = { ...S.palette }, grads = { ...S.gradients };
+    const set = new Set();
+    for (const pr of PALETTE_ROLES) {
+      const r = pg.res[pr.key];
+      if (!r || pg.skip.has(pr.key)) continue;
+      if (pr.key === 'spire' && !roleShown(roleOf('spire'))) continue;   // unset spires follow each room's accent
+      pal[pr.key] = { ...ref(r), glow: false }; set.add(pr.key);
+    }
+    // gradients on the recoloured parts: the ticked ones made, the others dropped (they were the old blocks)
+    for (const p of GRADIENT_PARTS) {
+      if (!set.has(p.role)) continue;
+      const st = pg.gsteps[p.key];
+      if (pg.grads.has(p.key) && st && partShown(p)) grads[p.key] = { stops: [ref(st[0]), ref(st[st.length - 1])], steps: st.map(ref), dir: p.dirs[0], blend: 'bands', on: { ...pg.on }, pins: {} };
+      else delete grads[p.key];
+    }
+    S.paletteFrom = themeName();
+    S.palette = pal; S.gradients = grads; S.preset = null;
+    S.paletteGen = { hex: pg.hex, scheme: pg.scheme, contrast: pg.contrast, on: { ...pg.on }, skip: [...pg.skip], grads: [...pg.grads],
+      pins: Object.fromEntries(Object.entries(pg.pins).map(([k, r]) => [k, ref(r)])) };
+    $('presets').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    close(); renderRoles(); changed();
+  });
+}
+
 // ---------------------------------------------------------------- run
 // build the base for the current settings, without drawing anything: {plan, model, stats}
 // light = false leaves the lighting out, for Randomize to check everything else first (see lightUp)
@@ -1482,7 +1676,7 @@ function bindMobile() {
   if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindView(); bindExport(); bindMobile();
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); bindMobile();
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

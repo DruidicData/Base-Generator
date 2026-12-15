@@ -43,8 +43,12 @@ export const FILTERS = [
   { key: 'te', label: 'No tile entities', hint: 'No machines, chests and other blocks with a tile entity', on: true, ok: r => !(r.flags & F.tileEntity) },
   { key: 'same', label: 'Same on all sides', hint: 'No logs, pillars, grass or other blocks whose sides look different', on: false, ok: r => !(r.flags & F.sides) },
   { key: 'known', label: 'Real colours only', hint: 'Leave out the few blocks whose colour is only a guess', on: true, ok: r => !(r.flags & F.approx) && r.tile >= 0 },
+  { key: 'build', label: 'Building blocks', hint: 'Only building and decorative blocks: concrete, stone and brick, wood, Chisel, Ztones, lab blocks, casings, vanilla and Et Futurum', on: false, ok: r => (r.group !== OTHER || /^(minecraft|etfuturum):/.test(r.id)) && !/album|carpet|paperwall/i.test(`${r.id} ${r.label}`) },
   { key: 'plain', label: 'No ores or novelty', hint: 'No ores, rainbow, futura and other flashy blocks', on: true, ok: r => !NOVELTY.test(`${r.id} ${r.label}`) },
 ];
+// the catalogue's catch-all group, the index of 'Other' in blocks.json "groups" (rows carry the index)
+let OTHER = 9;
+export const setOtherGroup = i => { OTHER = i; };
 const NOVELTY = /\bore\b|_ore|ore[A-Z]|blockores|rainbow|futura|hazard|warning|sign|creative|infinity|chaos|lava|portal/i;
 export const defaultFilters = () => Object.fromEntries(FILTERS.map(f => [f.key, f.on]));
 // the rows that pass every filter switched on
@@ -138,4 +142,121 @@ export function tileContrast(px, w, cols, tile) {
     n++; s += l; s2 += l * l;
   }
   return n ? Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) : 0;
+}
+
+// ---------------------------------------------------------------- palettes
+// A palette: one block for each structural part of the build, all worked out from one starting colour and
+// a colour scheme. Each part has a target colour: the start colour made lighter or darker (by its `dl`,
+// times the contrast), more or less colourful (`dc`), and turned to one of the scheme's hues (`hue`, an
+// index into the scheme; parts asking for a hue the scheme lacks keep the main one). A dark start colour
+// turns the shifts round, so details that would be darker come out lighter instead.
+const lch = ([L, a, b]) => [L, Math.hypot(a, b), Math.atan2(b, a)];
+const fromLch = ([L, C, h]) => [L, C * Math.cos(h), C * Math.sin(h)];
+export const SCHEMES = {
+  shades: { label: 'Shades', hint: 'One hue, lighter and darker', hues: [0] },
+  analogous: { label: 'Analogous', hint: 'The hue and its neighbours either side', hues: [0, 30, -30] },
+  complementary: { label: 'Complementary', hint: 'The hue and its opposite for the accents', hues: [0, 180] },
+  triad: { label: 'Triad', hint: 'Three hues spaced evenly round the wheel', hues: [0, 120, 240] },
+};
+// the accent hue of a grey start colour: the planner's own cyan (Cyan Concrete)
+const GREY_POP_H = Math.atan2(hexLab('1b6c8e')[2], hexLab('1b6c8e')[1]);
+export const CONTRASTS = { soft: 0.6, medium: 1, strong: 1.5 };
+// the parts a palette sets, in the order they are chosen. pop: a part that stands out (the accent colours):
+// at least `pop` colourfulness, and with shades it turns lighter or darker the other way from the walls.
+export const PALETTE_ROLES = [
+  { key: 'wall', dl: 0, dc: 1, hue: 0 },
+  { key: 'ceiling', dl: 0.06, dc: 0.5, hue: 0 },
+  { key: 'floor', dl: -0.1, dc: 0.6, hue: 0 },
+  { key: 'aisle', dl: -0.2, dc: 0.6, hue: 2 },
+  { key: 'pillar', dl: -0.12, dc: 0.9, hue: 0 },
+  { key: 'base', dl: -0.18, dc: 0.8, hue: 0 },
+  { key: 'skirting', dl: -0.18, dc: 0.8, hue: 0 },
+  { key: 'frame', dl: -0.28, dc: 0.7, hue: 0 },
+  { key: 'accent', dl: 0, dc: 1.4, hue: 1, pop: 0.1 },
+  { key: 'slope', dl: 0, dc: 0.8, hue: 0 },
+  { key: 'support', dl: -0.12, dc: 0.9, hue: 0 },
+  { key: 'supportCap', dl: -0.25, dc: 0.8, hue: 1 },
+  { key: 'subFloor', dl: -0.3, dc: 0.4, hue: 0 },
+  { key: 'subWall', dl: -0.25, dc: 0.4, hue: 0 },
+  { key: 'spire', dl: -0.05, dc: 1.4, hue: 2, pop: 0.1 },
+  { key: 'stairs', like: 'floor' },
+];
+// the target colour of every part: { role: [L, a, b] }
+export function paletteTargets(hex, scheme = 'shades', contrast = 'medium') {
+  const base = lch(hexLab(hex)), k = CONTRASTS[contrast] ?? 1;
+  const hues = (SCHEMES[scheme] || SCHEMES.shades).hues;
+  const sign = base[0] < 0.4 ? -1 : 1;                // a dark start: details go lighter
+  const out = {};
+  for (const r of PALETTE_ROLES) {
+    if (r.like) continue;
+    let dl = r.dl * k * sign, C = base[1] * r.dc, h = base[2];
+    const turn = hues[r.hue];
+    if (r.hue && turn != null) h += turn * Math.PI / 180;
+    if (r.pop && base[1] < 0.03) h = GREY_POP_H + (turn || 0) * Math.PI / 180;   // a grey has no hue of its own
+    if (r.pop) {
+      // stand out: more colourful, and lighter on dark walls or darker on pale ones (most of all with one hue)
+      C = Math.max(C, r.pop);
+      const one = hues.length === 1 || turn == null;
+      dl = base[0] < 0.4 ? 0.3 * k : base[0] > 0.7 ? -(one ? 0.3 : 0.2) * k : (base[0] < 0.55 ? 1 : -1) * (one ? 0.25 : 0.15) * k;
+    }
+    out[r.key] = fromLch([Math.min(0.97, Math.max(0.08, base[0] + dl)), Math.min(0.3, C), h]);
+  }
+  for (const r of PALETTE_ROLES) if (r.like) out[r.key] = out[r.like];
+  return out;
+}
+// a small seeded random number source (the same picks for the same seed)
+function rng(seed) {
+  let s = (seed | 0) || 1;
+  return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+}
+const isStairs = r => /stairs/i.test(`${r.id} ${r.label}`) && (r.meta | 0) === 0 && !(r.flags & F.approx) && r.tile >= 0;
+// The blocks of a palette: { role: row } for each role in `roles` (default all), the nearest blocks
+// passing the filters to each part's target. Parts are chosen in order, each leaning a little to the
+// walls' own family (a palette of one material reads as one), and avoiding a block another part already
+// has unless both want the same colour. Stairs come from the stair blocks, nearest the floor's colour.
+// seed 0 takes the nearest block for every part; another seed picks at random among the few nearly as close,
+// for Try other blocks. pins: { role: row } chosen by hand, kept as they are. contrast(row): how busy a
+// texture is; big surfaces then lean to calm ones.
+export function makePalette(hex, rows, { scheme = 'shades', contrast = 'medium', on = defaultFilters(), seed = 0, pins = {}, roles = null, busy = null } = {}) {
+  const want = paletteTargets(hex, scheme, contrast);
+  const pool = rows.filter(r => passes(r, on));
+  const stairs = rows.filter(isStairs);
+  const rand = rng(seed * 7919 + 13);
+  const out = {}, taken = new Map();
+  const calm = new Set(['wall', 'floor', 'ceiling', 'aisle', 'slope']);
+  for (const role of PALETTE_ROLES) {
+    const key = role.key;
+    if (roles && !roles.includes(key)) continue;
+    if (pins[key]) { out[key] = pins[key]; taken.set(`${pins[key].id}:${pins[key].meta | 0}`, want[key]); continue; }
+    const fam = out.wall ? out.wall.id : null;
+    const cands = [];
+    for (const r of key === 'stairs' ? stairs : pool) {
+      let d = dist(want[key], labOf(r));
+      if (d > 0.25) continue;
+      const k = `${r.id}:${r.meta | 0}`;
+      if (taken.has(k) && dist(taken.get(k), want[key]) > 0.03) d += 0.03;
+      if (fam && r.id === fam) d -= 0.02;
+      if (busy && calm.has(key)) d += 0.3 * (busy(r) || 0);
+      cands.push({ r, d });
+    }
+    if (!cands.length) continue;
+    cands.sort((a, b) => a.d - b.d);
+    let pick = cands[0];
+    if (seed) {
+      const close = cands.filter(c => c.d <= cands[0].d + 0.03).slice(0, 5);
+      pick = close[Math.floor(rand() * close.length)];
+    }
+    out[key] = pick.r;
+    taken.set(`${pick.r.id}:${pick.r.meta | 0}`, want[key]);
+  }
+  return out;
+}
+// the far end of a gradient for a part of a palette: its block made clearly lighter or darker and turned a
+// little toward the palette's accent, as the nearest block that is not the start
+export function gradientEnd(start, accent, rows, { on = defaultFilters(), contrast = 'medium' } = {}) {
+  const s = labOf(start), a = accent ? labOf(accent) : s, k = CONTRASTS[contrast] ?? 1;
+  const L = Math.min(0.97, Math.max(0.08, s[0] + (s[0] > 0.55 ? -0.22 : 0.22) * k));
+  const t = mix(s, a, 0.35);
+  const res = nearest([L, t[1], t[2]], rows, 4, on).filter(n => !sameBlock(n.row, start));
+  return res.length ? res[0].row : null;
 }

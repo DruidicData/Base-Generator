@@ -1873,3 +1873,53 @@ test('gradients in the build (random bases): every part gets its steps, the shap
     assert.equal(got.size, 5, `${blend}: every step used`);
   }
 });
+
+import { makePalette, paletteTargets, gradientEnd, PALETTE_ROLES, SCHEMES, passes as colourPasses, setOtherGroup } from '../docs/js/colour.js';
+test('palette generator: a block for every part from one colour, in the scheme\'s hues, details stepping the right way, picks by hand kept', () => {
+  const cat = JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url)));
+  setOtherGroup(cat.groups.indexOf('Other'));
+  const rows = catRows();
+  const on = { ...defaultFilters(), same: true, build: true };
+  const L = r => hexLab(r.color)[0], hue = lab => Math.atan2(lab[2], lab[1]) * 180 / Math.PI;
+  const angle = (a, b) => { const d = Math.abs(((a - b) % 360 + 540) % 360 - 180); return d; };
+  for (const hex of ['e4eaeb', '15808f', '8b5a2b', '2a2a30', '6a3d9a', 'b03a2e']) {
+    for (const scheme of Object.keys(SCHEMES)) {
+      const p = makePalette(hex, rows, { scheme, on });
+      const where = `#${hex} ${scheme}`;
+      for (const { key } of PALETTE_ROLES) {
+        const r = p[key];
+        assert.ok(r, `${where}: ${key} has a block`);
+        if (key === 'stairs') assert.ok(/stairs/i.test(r.label), `${where}: stairs are stairs (${r.label})`);
+        else assert.ok(colourPasses(r, on), `${where}: ${key} ${r.label} passes the filters`);
+      }
+      assert.deepEqual(makePalette(hex, rows, { scheme, on }), p, `${where}: the same every time`);
+      // details: darker than the walls on pale walls, lighter on dark ones
+      const dark = hexLab(hex)[0] < 0.4;
+      for (const k of ['frame', 'subFloor']) assert.ok(dark ? L(p[k]) > L(p.wall) : L(p[k]) < L(p.wall), `${where}: ${k} steps ${dark ? 'lighter' : 'darker'} than the walls`);
+      // the accent stands out from the walls
+      assert.ok(labDist(hexLab(p.accent.color), hexLab(p.wall.color)) > 0.08, `${where}: the accent stands out`);
+    }
+    // complementary: the accent's target hue is opposite the walls'
+    const t = paletteTargets(hex, 'complementary');
+    if (Math.hypot(t.wall[1], t.wall[2]) > 0.03) assert.ok(angle(hue(t.accent), hue(t.wall)) > 170, `#${hex}: complementary accent opposite`);
+  }
+  // a block picked by hand stays; parts not asked for are left out; other seeds stay close
+  const rows2 = rows;
+  const pin = rows2.find(r => r.id === 'etfuturum:concrete' && r.meta === 0);
+  const p = makePalette('15808f', rows2, { on, pins: { wall: pin }, roles: ['wall', 'floor', 'accent'] });
+  assert.equal(p.wall, pin);
+  assert.deepEqual(Object.keys(p).sort(), ['accent', 'floor', 'wall']);
+  const want = paletteTargets('15808f');
+  for (let seed = 1; seed < 6; seed++) {
+    const q = makePalette('15808f', rows2, { on, seed });
+    const q0 = makePalette('15808f', rows2, { on });
+    for (const k of ['wall', 'floor', 'ceiling']) assert.ok(labDist(hexLab(q[k].color), want[k]) <= labDist(hexLab(q0[k].color), want[k]) + 0.05, `seed ${seed}: ${k} close to its colour`);
+  }
+  // a gradient end is another block, clearly lighter or darker
+  for (const k of ['wall', 'floor']) {
+    const pp = makePalette('8b5a2b', rows, { on });
+    const e = gradientEnd(pp[k], pp.accent, rows, { on });
+    assert.ok(e && !(e.id === pp[k].id && e.meta === pp[k].meta), 'another block');
+    assert.ok(Math.abs(L(e) - L(pp[k])) > 0.1, `${k}: the end ${e.label} is clearly lighter or darker`);
+  }
+});

@@ -382,6 +382,16 @@ Run them with `npm test` (Node 20 or newer).
 - With bands running up the whole build, going up any wall the step never goes back.
 - The step picker uses every step. Dither and noise only mix neighbouring steps.
 
+<!-- test: palette generator: a block for every part from one colour, in the scheme's hues, details stepping the right way, picks by hand kept -->
+- Six start colours (white, teal, brown, near black, purple, red), each with all four schemes.
+- Every part gets a block that passes the filters. Stairs always come from the stair blocks.
+- The same choices give the same palette every time.
+- Details such as door frames and the basement floor are darker than the walls on pale walls, and lighter on dark ones.
+- The accent stands out from the walls. With the complementary scheme, its hue is opposite the walls'.
+- A block picked by hand stays, and only the parts asked for are chosen.
+- **Try other blocks** stays close to each part's colour.
+- A gradient's end block is another block, clearly lighter or darker than its start.
+
 ### Randomizer
 <!-- test: randomizer: every pick stays in range, and the app finds a usable base within its 15 tries -->
 <!-- test: randomizer keeps locked settings, and fits the other picks around them -->

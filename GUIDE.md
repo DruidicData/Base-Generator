@@ -221,7 +221,18 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - **Glowing blocks:** any block can be made glowing (light 15, same look). In game: cut it into a Square on the Architect's Sawbench, then use the Architect's Glowbrush.
 
 ### Finding a block by colour
-In the block picker, switch to **By colour**. Pick a colour, type a hex code, or click **Use the current block's colour**. The list shows the closest blocks first, each tagged with how close it is (same colour, very close, close, near or far). Filter chips narrow the list: full blocks only, no glass, no lights, no tile entities, same on all sides, real colours only, and no ores or novelty blocks.
+In the block picker, switch to **By colour**. Pick a colour, type a hex code, or click **Use the current block's colour**. The list shows the closest blocks first, each tagged with how close it is (same colour, very close, close, near or far). Filter chips narrow the list: full blocks only, no glass, no lights, no tile entities, same on all sides, real colours only, building blocks only (concrete, stone and brick, wood, Chisel, Ztones, lab blocks, casings, vanilla and Et Futurum), and no ores or novelty blocks.
+
+### Palette generator
+Click **Palette generator…** at the end of the theme presets to make a palette from one colour:
+1. **Start from:** pick a colour, type a hex code, use the walls' colour, or start from a block (the walls then keep that block).
+2. **Scheme:** **Shades** (one hue, lighter and darker), **Analogous** (the hue and its neighbours), **Complementary** (the opposite hue for the accents) or **Triad** (three hues round the wheel). **Contrast** sets how far apart in lightness the parts are.
+3. The planner chooses a block for each part: walls, floors, aisles, ceilings, pillars, base, skirting, door frames, accent, slopes, support pillars, basement and stairs. On pale walls the details step darker, and on dark walls they step lighter. The accent stands out in the scheme's second hue. Blocks come from the **Choose blocks from** filters; by default these are building blocks that look the same on all sides.
+4. Click any block to choose another one. Untick a part to keep the theme's own block. **Try other blocks** swaps in other blocks nearly as close to each colour.
+5. **Gradients:** tick a part to blend it from its new block toward the accent. You can fine-tune it afterwards in the gradient list.
+6. **Apply to (theme)** gives the ticked parts their new blocks. The theme's lights, light bars, glass, railings, trim and ground stay as they were. The Blocks summary then reads, for example, "White lab, new palette". **Undo** brings back the blocks you had before.
+
+The preview shows the palette on a two-storey wall, with its doorway, pillars, accent band and floor. The generator remembers your last choices.
 
 ### Gradients
 Under **Gradients**, each part of the build can blend from one block to another instead of using one block:

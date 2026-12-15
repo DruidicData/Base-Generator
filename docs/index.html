@@ -201,7 +201,16 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
 .seg button{min-height:36px;padding:6px 14px}
 .seg button[aria-checked=true]{background:var(--cy);color:var(--on-cy)}
 .gdfoot{display:flex;gap:8px;justify-content:flex-end}
-.gdfoot #gdRemove{margin-right:auto}
+.gdfoot #gdRemove,.gdfoot #pgShuffle{margin-right:auto}
+.pgopts{display:flex;flex-wrap:wrap;gap:12px 24px}
+.chip.mk{border-style:dashed;border-color:var(--cy);color:var(--cy)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:2px}
+.prow input{width:18px;height:18px;margin:0 auto;accent-color:var(--cy)}
+.prow .sbtn{min-height:44px}
+.prow.off .sbtn{opacity:.5}
+.prow .sbtn small i{font-style:normal;color:var(--cy)}
+@media (max-width:640px){.pgrid,.gdgrid{grid-template-columns:minmax(0,1fr)}}
 .mute{color:var(--mute);font-weight:400}
 /* phones and narrow tablets: the view stays pinned at the top while the settings scroll under it,
    a strip of chips jumps between sections, and the results follow the settings */
@@ -330,7 +339,7 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     </div></details>
 
     <details data-short="Blocks" open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
-      <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets" id="presets"></div></div>
+      <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets"><div id="presets" class="presets" style="display:contents"></div><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button></div></div>
       <div class="roles" id="roles"></div>
       <p class="hint">Click a block to choose another from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush.</p>
       <div class="fld"><span>Gradients</span><div class="roles" id="grads"></div></div>
@@ -498,10 +507,41 @@ dialog::backdrop{background:rgba(5,12,14,.6)}
     </footer>
   </div>
 </dialog>
+<dialog id="palDlg" aria-labelledby="pgTitle">
+  <div class="pk gd">
+    <header>
+      <div class="row"><h2 id="pgTitle" style="margin:0">Palette generator</h2><button class="btn ghost" id="pgClose" type="button">Close</button></div>
+      <p class="hint">Pick a colour and a scheme, and the planner chooses a block for each part of the build. Click a block to choose another; untick a part to keep the theme's own block. Lights, glass, railings and the ground stay as the theme has them.</p>
+    </header>
+    <div class="gdbody">
+      <div class="fld"><span>Start from</span><div class="cfind">
+        <input type="color" id="pgColour" value="#e4eaeb" aria-label="Start colour">
+        <input type="text" id="pgHex" class="num hex" value="e4eaeb" maxlength="7" spellcheck="false" aria-label="Start colour as hex">
+        <button type="button" class="linkb" id="pgFromWall">Use the walls' colour</button>
+        <button type="button" class="chip" id="pgPick">Start from a block…</button>
+      </div></div>
+      <div class="pgopts">
+        <div class="fld"><span>Scheme</span><div class="tabs seg" role="radiogroup" id="pgScheme" aria-label="Scheme"></div></div>
+        <div class="fld"><span>Contrast</span><div class="tabs seg" role="radiogroup" id="pgContrast" aria-label="Contrast">
+          <button type="button" role="radio" data-v="soft" title="Parts close in lightness">Soft</button>
+          <button type="button" role="radio" data-v="medium" title="Clear steps between parts">Medium</button>
+          <button type="button" role="radio" data-v="strong" title="Bold steps between parts">Strong</button>
+        </div></div>
+      </div>
+      <div class="fld"><span>Choose blocks from</span><div class="presets" id="pgFilters"></div></div>
+      <div class="fld"><span>Blocks <small class="mute">ticked parts get the new blocks</small></span><div class="pgrid" id="pgRoles"></div></div>
+      <div class="fld"><span>Gradients <small class="mute">blend a part from its block toward the accent</small></span><div class="pgrid" id="pgGrads"></div></div>
+      <div class="fld"><span>Preview</span><canvas id="pgPrev" class="gprev" width="480" height="240" aria-label="Preview of the palette on a wall"></canvas></div>
+    </div>
+    <footer>
+      <div class="row gdfoot"><button class="btn ghost" id="pgShuffle" type="button" title="Other blocks nearly as close to each colour">Try other blocks</button><button class="btn ghost" id="pgCancel" type="button">Cancel</button><button class="btn pri" id="pgApply" type="button">Apply</button></div>
+    </footer>
+  </div>
+</dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=337c9c2761","./js/build.js":"./js/build.js?v=0b6cd302c7","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=70b71938a8","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=337c9c2761"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=b6d3561a2c","./js/build.js":"./js/build.js?v=0b6cd302c7","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=a02ad00b6c","./js/floors.js":"./js/floors.js?v=b1dcff4393","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=9adf25ef0d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=b6d3561a2c"></script>
 <!-- /modules -->
 </body>
 </html>
