@@ -1968,6 +1968,33 @@ test('gradients and slopes (random bases): no slope beside a wall or tower gradi
   assert.ok(checked > 1000, `${checked} slopes beside a gradient`);
 });
 
+test('angled room corners (random bases): the skirting, accent bands and trim of the walls run on through the corner slopes, inside as outside', () => {
+  let s = 9090;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  // stripes in blocks of their own, so a band is told apart from the pillars and the slopes
+  const pal = { ...palette, skirting: mk('stripe:skirting', 0), accent: mk('stripe:accent', 0), trim: mk('stripe:trim', 0, { glow: true }), slope: mk('cut:slope', 0) };
+  const key = p => p && `${p.id}:${p.meta}:${p.glow ? 1 : 0}`;
+  let carried = 0, plain = 0;
+  for (let t = 0; t < 12; t++) {
+    const S = { ...randomSettings(rand, ['White lab'], {}), bands: true, bevel: true, shapes: true };
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const m = build(lays, S, pal, lays.map(() => []));
+    const W = m.W, L = m.L, H = m.vox.length / (W * L), where = `${S.style} seed ${S.seed}`;
+    const at = (x, y, z) => x < 0 || z < 0 || y < 0 || x >= W || z >= L || y >= H ? null : m.pal[m.vox[x + W * (z + L * y)]];
+    for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const p = at(x, y, z);
+      if (!p || p.shape !== SHAPE.roof || !(p.side >= 2)) continue;   // an upright corner cut
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => at(x + dx, y, z + dz)).filter(q => q && q.shape == null);
+      const stripe = n.filter(q => q.id.startsWith('stripe:'));
+      if (stripe.length >= 2 && key(stripe[0]) === key(stripe[1])) {
+        assert.equal(key(p), key(stripe[0]), `${where}: the corner cut at ${x},${y},${z} carries the band beside it`);
+        carried++;
+      } else if (p.id === 'cut:slope') plain++;
+    }
+  }
+  assert.ok(carried > 1000 && plain > 1000, `${carried} corner cuts carry a band, ${plain} are plain slope`);
+});
+
 test('wall gradient over the whole outside (random bases): the outside base, skirting and pillars join the walls, one run from ground to roof, shapes kept, mirrored plans stay mirrored', () => {
   let s = 4242;
   const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;

@@ -311,6 +311,10 @@ Run them with `npm test` (Node 20 or newer).
 - Across 20 varied builds, at least 85% have no seam, and there's at most one per build on average.
 - The seam finder spots a slope that stops in mid-air and two that meet at different angles. A flush end against a full block doesn't count.
 
+<!-- test: angled room corners (random bases): the skirting, accent bands and trim of the walls run on through the corner slopes, inside as outside -->
+- Twelve random bases with accent bands and angled room corners, each stripe in a block of its own.
+- Wherever the walls on both sides of an upright corner cut (an angled room corner inside, or a 45° outside corner) carry the same stripe, the cut is made of that stripe, so skirting, accent bands and trim run round the corner without a break.
+
 ### Floor designs and lights
 <!-- test: floor designs: every design is mirrored about the middle of the room both ways, and its lights are an even grid -->
 <!-- test: final floor pass: room lights only on the room's even grid; a ceiling light of the room below that falls elsewhere is hidden as a glowbrushed block of the design; the floors stay lit -->

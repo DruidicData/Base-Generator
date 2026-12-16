@@ -901,6 +901,12 @@ export function build(layIn, cfg, palette, roomAccent) {
     const busy = used.get(Y);
     const wallish = t => t === WALL || t === DOOR;
     const ceil = [];                               // the top cell of every room cell, under a ceiling
+    // the stripe blocks of this floor's walls, by block, so an angled corner can carry the band beside it
+    const bands = new Map();
+    for (const name of ['skirting', 'accent', 'trim']) for (let s = 0; s < P.spaces.length; s++) {
+      const r = role(name, name === 'trim' ? null : s);
+      if (r !== role('wall', s) && !bands.has(r)) bands.set(r, { name, s: name === 'trim' ? null : s });
+    }
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (Tk(x, z) !== FLOOR) continue;
       const c = at(x, z);
@@ -919,8 +925,15 @@ export function build(layIn, cfg, palette, roomAccent) {
       const dir = d => D4.find(e => e[0] === d);
       if (corner && cfg.bevel !== false && sp.kind !== 'corridor' && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
         && T(x - dir(a)[1] - dir(b)[1], z - dir(a)[2] - dir(b)[2]) === FLOOR) {
-        const v = shaped('slope', wedgeVertical(a, b));
-        for (let y = Y + 1; y <= Y + h; y++) if (!vox[idx(x, y, z)]) setAbs(x, y, z, v);
+        const sh = wedgeVertical(a, b), v = shaped('slope', sh);
+        const wa = idx(x + dir(a)[1], 0, z + dir(a)[2]) - idx(x, 0, z), wb = idx(x + dir(b)[1], 0, z + dir(b)[2]) - idx(x, 0, z);
+        for (let y = Y + 1; y <= Y + h; y++) {
+          const i = idx(x, y, z);
+          if (vox[i]) continue;
+          // the walls' stripes (skirting, trim, accent bands) run on round the cut, as on the outside corners
+          const band = vox[i + wa] === vox[i + wb] && bands.get(vox[i + wa]);
+          setAbs(x, y, z, band ? shapedRole(band.name, band.s, sh) : v);
+        }
         continue;
       }
       if (cfg.chamfer === false) continue;

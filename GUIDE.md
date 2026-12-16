@@ -297,7 +297,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 |---|---|
 | **Chamfered ceilings** | A slope along the top of every wall. |
 | **Neon trim** | A glowing strip just under the chamfers, inside and out. |
-| **Angled room corners** | A full-height slope across each corner, so rooms read as octagons. |
+| **Angled room corners** | A full-height slope across each corner, so rooms read as octagons. The skirting, accent bands and neon trim run round the corner in their own blocks. |
 | **Cut outside edges** | Outside walls and corners cut at 45° from ground to roof. |
 
 - **Continuous slopes:** chamfers run on round curves and steps without breaks. A break that is left over shows as a warning, and **Slope seams** in the Layers view marks it.
