@@ -1,0 +1,66 @@
+# Changelog
+
+All changes to the GTNH base planner, newest first, since the planner app began on 8 December 2026.
+
+## 2026-12-16
+- Sloped shapes follow wall and tower-wall gradients: roof edges, chamfers and angled corners take the gradient step for their own height, so outsides have no strips of the old colour.
+- Angled room corners carry the walls' skirting, accent bands and neon trim round the corner, as the 45° outside corners already did.
+
+## 2026-12-15
+- Block list reads every block's texture and details from the game, so every block in the pack can be picked.
+- Colour finder in the block picker, and a gradient maker for each part of the build (walls, tower walls, floors, ceilings, domes, spires).
+- Palette generator beside the theme presets: a full set of blocks from one colour.
+- Illustrated how-to for colours, palettes and gradients (COLOURS.md), linked from the planner.
+- Wall gradients can run over the whole outside of the building instead of repeating per floor.
+- Progression tiers: each block's tier (Stone Age to UHV+) worked out from the pack's recipes.
+- **My progress:** pick your stage; blocks past it are greyed in the picker, themes show their tier, **Adapt to my tier** swaps in blocks you can make, an "I can make it" filter, and the randomizer, warnings and CSV export follow your stage.
+- Tier fixes: stripped logs are Stone Age, and planks need their own log.
+
+## 2026-12-11
+- Mirrored districts: round rooms no longer empty buildings that cross the mirror line.
+- **No light sources** switch for bases with no lights at all.
+- Wall light bars spread evenly along each wall panel.
+
+## 2026-12-10
+- **Fill around the basement with earth.**
+- **Facing:** turn the exported build, slopes, stairs and ladders included.
+- Easier README with a quick start, and the full guide in GUIDE.md; CHECKS.md reorganised to be easy to scan.
+- Phone layout: pinned view, section chips, one section open at a time.
+- Faster auto-lighting, Randomize and spiral stair search, with the same results.
+- Free view: a Lighting switch shades the build by block light.
+- Tests run on every push, with a ratchet that stops quality figures getting worse.
+
+## 2026-12-09
+- **Symmetric** toggle next to Randomize, later split into Mirror one axis and Mirror both axes; mirroring for wizard towers and for Warehouse, Industrial, Cityscape and Town square districts.
+- Default footprint of 64×64 on first open.
+- Chunk counts in the stats bar, and a Chunk borders toggle in the layer view.
+- GitHub source link, a schematic button by the export, and a credits footer.
+- Sloped edges made continuous, with a soft seam check; **Allow slope seams** lets Randomize keep bases with breaks.
+- Square room corners capped with the bevelled inner corner.
+- Thickened Glass for outside windows and courtyard glass in every theme.
+- Cut outside corners run flush through floor slabs and carry the wall stripes round them; the base line runs round them on service floors.
+- Room floor designs laid in a final pass, with lights on an even grid.
+- Outdoor ground lights in districts hidden as glowbrushed blocks; option to leave out light poles. Poles stand only on curbs, evenly spaced and mirrored. No more centre lines on roads.
+- Glowpainted lights in domes.
+- **Wizard towers** layout with spire roofs on circular rooms, and hanging turrets on upper floors.
+- Fixed stairs blocking doorways in round rooms and spirals cut off upstairs.
+- New classic and magical themes replace Stone and quartz and Reactor; mossy blocks dropped from theme defaults.
+- **Free view** tab: the build in 3D, turned to any angle.
+- Overhang pillars spaced evenly along each edge and mirrored with the floors; no half-built plinths under cut corners.
+
+## 2026-12-08
+- The browser base planner: layout generator, block picker, lighting check and schematic export.
+- Optional service basement and service floors for cables and pipes.
+- Multiple floors, each with its own plan, always joined by railed staircases.
+- Atriums, overhangs on pillars, usable upper rooms and ArchitectureCraft slopes; roof edges and outside corners cut into the building, capped with the bevelled outer corner.
+- Doorway width applies to every doorway.
+- **Pavilions** layout: separate rooms joined by hallways, as glass skybridges, and floating skybridges.
+- Reordered settings panel and a checked randomizer that can keep locked settings.
+- Light and dark mode switch.
+- Circular rooms with flat or domed roofs; room shape set per floor.
+- Schematics load in WorldEdit as well as Schematica.
+- ArchitectureCraft shapes drawn from the mod's own models, and real block textures in the preview, with credits.
+- Nine themed block palettes.
+- Support pillars under overhangs dressed as columns: plinth, capital, sloped flares, lamp band and a themed cap, with a pillar spacing slider.
+- CHECKS.md: a plain-language list of every check and test.
+- District layouts: warehouse, industrial, city, village, town and suburb.

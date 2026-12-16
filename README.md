@@ -36,6 +36,8 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 
 **Colours, palettes and gradients, step by step with pictures:** [COLOURS.md](COLOURS.md)
 
+**What's new:** [CHANGELOG.md](CHANGELOG.md)
+
 ## Putting it in your world
 
 The `.schematic` works in both Schematica and GTNH's WorldEdit.
@@ -88,6 +90,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `data/gtnh-2.9.2-blocks.txt` | Every block id registered on a GTNH 2.9.2 server |
 | `tests/` | Tests for the generator, lighting and export |
 | `CHECKS.md` | Every check and test, in plain language |
+| `CHANGELOG.md` | Dated list of every update |
 
 </details>
 
