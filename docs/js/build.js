@@ -95,8 +95,8 @@ export function wallBarCells(W, L, S, TT) {
 // The parts of a build a gradient can run over: the role whose plain block it replaces, the directions it
 // can run in (the first is the default), and whether the part lies flat (floors, ceilings) for blending.
 export const GRADIENT_PARTS = [
-  { key: 'wall', label: 'Walls', role: 'wall', dirs: ['storey', 'up', 'outside', 'floor', 'across', 'along'], hint: 'The plain wall between the stripes, bars and pillars; tower walls have their own. Over the whole outside, it also takes in the outside base, skirting, corner pillars, roof edge and parapet, and the tower walls' },
-  { key: 'towerWall', label: 'Tower walls', role: 'wall', dirs: ['each', 'up', 'storey', 'floor'], hint: 'The walls of round rooms and towers' },
+  { key: 'wall', label: 'Walls', role: 'wall', dirs: ['storey', 'up', 'outside', 'floor', 'across', 'along'], hint: 'The plain wall between the stripes, bars and pillars, and the slopes beside it; tower walls have their own. Over the whole outside, it also takes in the outside base, skirting, corner pillars, roof edge and parapet, and the tower walls' },
+  { key: 'towerWall', label: 'Tower walls', role: 'wall', dirs: ['each', 'up', 'storey', 'floor'], hint: 'The walls of round rooms and towers, and the slopes beside them' },
   { key: 'floor', label: 'Floors', role: 'floor', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'The main floor block of every room (the design\'s other blocks stay)' },
   { key: 'ceiling', label: 'Ceilings and roofs', role: 'ceiling', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'Flat ceilings, which are also the roof' },
   { key: 'dome', label: 'Domes', role: 'ceiling', dirs: ['each', 'out'], hint: 'The shells of domes over round rooms' },
@@ -187,19 +187,20 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (v && pal[v] && pal[v].shape == null && !pal[v].light && !pal[v].glow && !(pal[v].flags & 1)) mark(x, y, z, 'wall', obj);
   };
   const at = (x, z) => x + z * W;
+  const matKey = p => `${p.id}|${p.meta | 0}`;          // a block, whatever its shape
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
   const ref = (r, sh) => {
     if (!r) return 0;
     const shape = sh ? sh.shape : null;
     const glow = !noLights && !!r.glow && (shape == null || GLOW_OF[shape] != null);   // corners and pillars have no glowing version
-    const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}`;
+    const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}|${sh && sh.cut || ''}`;
     if (!palKey.has(k)) {
       palKey.set(k, pal.length);
       const p = { id: r.id, meta: r.meta | 0, glow, label: !glow && r.glow && r.label ? r.label.replace(/^Glowing /, '') : r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1, tier: r.tier ?? 0 };
       if (shape != null) {
         // shapes are not full blocks: light passes them (transparent) and they are partial
-        Object.assign(p, { shape, side: sh.side, turn: sh.turn, flags: (p.flags | 1 | 4) & ~2, fixed: true,
+        Object.assign(p, { shape, side: sh.side, turn: sh.turn, cut: sh.cut || null, flags: (p.flags | 1 | 4) & ~2, fixed: true,
           label: `${p.label || r.id} (${SHAPE_NAME[shape]})` });
       }
       pal.push(p);
@@ -207,7 +208,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     return palKey.get(k);
   };
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
-  const shaped = (name, sh, s) => ref(palette[name] || palette[FALLBACK[name]], sh);
+  // sh.cut: the part a shape was cut for (slope, base, support ...), so a gradient knows which shapes follow it
+  const shaped = (name, sh, s) => ref(palette[name] || palette[FALLBACK[name]], sh && { ...sh, cut: name });
   let curAcc = accs[0];                            // accents of the floor being built
   const roleBlock = (name, s) => {
     if (s != null && curAcc && curAcc[s]) {
@@ -218,7 +220,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   };
   const role = (name, s) => ref(roleBlock(name, s));
   // the block a part of the wall is made of, cut to an ArchitectureCraft shape
-  const shapedRole = (name, s, sh) => ref(roleBlock(name, s), sh);
+  const shapedRole = (name, s, sh) => ref(roleBlock(name, s), sh && { ...sh, cut: name });
   const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
@@ -775,7 +777,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const dir = part.dirs.includes(g.dir) ? g.dir : part.dirs[0];
       const pos = i => { const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0; return [x, y, z]; };
       // the extent of each group the gradient runs over
-      const group = i => { const [, y] = pos(i); return dir === 'storey' ? storeyOf(y) : dir === 'each' || dir === 'out' ? storeyOf(y) * 4096 + objOf[i] : 0; };
+      const group = (i, y = pos(i)[1]) => dir === 'storey' ? storeyOf(y) : dir === 'each' || dir === 'out' ? storeyOf(y) * 4096 + objOf[i] : 0;
       const ext = new Map();
       for (const i of cells) {
         const [x, y, z] = pos(i), k = group(i);
@@ -785,8 +787,9 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       for (const e of ext.values()) e.r = Math.hypot(e.x1 - e.x0, e.z1 - e.z0) / 2 || 1;
       const span = (v, a, b) => b > a ? (v - a) / (b - a) : 0;
-      for (const i of cells) {
-        const [x, y, z] = pos(i), e = ext.get(group(i));
+      // the step at x, y, z of the group of block i (the block itself, or a neighbour a shape follows)
+      const stepAt = (x, y, z, i) => {
+        const e = ext.get(group(i, y)) || ext.get(group(i));
         let t;
         if (dir === 'floor') t = storeys.length > 1 ? storeyOf(y) / (storeys.length - 1) : 0;
         else if (dir === 'out') {
@@ -797,9 +800,54 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         else if (dir === 'across') t = span(x, 0, W - 1);
         else if (dir === 'along') t = span(z, 0, L - 1);
-        else t = span(y, e.y0, e.y1);                       // up, outside, storey, each
-        vox[i] = steps[gradientStep(t, n, g.blend, fx(x), y, fz(z), part.flat, seed)];
+        else t = Math.min(1, Math.max(0, span(y, e.y0, e.y1)));   // up, outside, storey, each
+        return gradientStep(t, n, g.blend, fx(x), y, fz(z), part.flat, seed);
+      };
+      const from = new Set();                            // the blocks the gradient replaced
+      for (const i of cells) {
+        const [x, y, z] = pos(i);
+        from.add(matKey(pal[tagV[i]]));
+        vox[i] = steps[stepAt(x, y, z, i)];
       }
+      followShapes(P, cells, from, part, stepAt, pos, steps);
+    }
+  }
+  // ArchitectureCraft slopes (chamfers, sloped edges and corners), and with a gradient over the whole outside
+  // the shapes of the base and pillars it takes in, beside an upright gradient (walls, towers, domes, spires): cut from the
+  // step their own place asks for, so a gradient wall has no strips of the old block along its edges. Shapes
+  // beside such a shape follow too, all along a run of them (a corner edge up a tower). Lights and glowing
+  // trim keep their block.
+  function followShapes(P, cells, from, part, stepAt, pos, steps) {
+    if (part.flat) return;                             // floors and ceilings: their chamfers go with the walls
+    // the slopes always; with a wall gradient over the whole outside, also the shapes of the base, skirting
+    // and pillars it takes in; otherwise shapes cut for the part's own block
+    const joins = new Set(['slope', part.role, ...(wallOut && part.role === 'wall' ? ['base', 'skirting', 'pillar'] : [])]);
+    const follows = v => {
+      const p = v && pal[v];
+      return !!p && p.shape != null && !p.glow && !p.light && joins.has(p.cut) && (p.cut === 'slope' || from.has(matKey(p)));
+    };
+    // each shape takes its group (storey, room or tower) from a painted block beside it: of those, the one
+    // with the lowest index, so the choice doesn't depend on the order they're visited in
+    const root = new Map();
+    let edge = cells;
+    while (edge.length) {
+      const found = new Map();
+      for (const i of edge) {
+        const [x, y, z] = pos(i), src = root.get(i) ?? i;
+        for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, nz = z + dz;
+          if (nx < 0 || nz < 0 || nx >= W || nz >= L || ny < 0 || ny >= H) continue;
+          const j = idx(nx, ny, nz);
+          if (root.has(j) || !follows(vox[j])) continue;
+          if (!found.has(j) || src < found.get(j)) found.set(j, src);
+        }
+      }
+      for (const [j, src] of found) {
+        const [x, y, z] = pos(j), sh = pal[vox[j]];
+        vox[j] = ref({ ...pal[steps[stepAt(x, y, z, src)]], glow: false }, { shape: sh.shape, side: sh.side, turn: sh.turn, cut: sh.cut });
+        root.set(j, src);
+      }
+      edge = [...found.keys()];
     }
   }
 
@@ -810,7 +858,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const lit = v => !!v && !!pal[v] && (pal[v].glow || pal[v].light > 0);
     const plainRole = ['wall', 'base', 'frame', 'floor', 'ceiling', 'subWall'].map(n => palette[n]).find(r => r && !r.light && !r.glow);
     const fallback = ref(plainRole ? { ...plainRole, glow: false } : { id: 'minecraft:stone', meta: 0, label: 'Stone', color: '7d7d7d', flags: 0, light: 0 });
-    const asPlain = (i, v) => { const p = pal[i]; return p.shape == null ? v : ref({ ...pal[v], glow: false }, { shape: p.shape, side: p.side, turn: p.turn }); };
+    const asPlain = (i, v) => { const p = pal[i]; return p.shape == null ? v : ref({ ...pal[v], glow: false }, { shape: p.shape, side: p.side, turn: p.turn, cut: p.cut }); };
     let left = [];
     for (let i = 0; i < vox.length; i++) if (lit(vox[i])) left.push(i);
     for (let pass = 0; pass < 8 && left.length; pass++) {

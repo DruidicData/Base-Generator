@@ -244,8 +244,8 @@ Under **Gradients**, each part of the build can blend from one block to another 
 
 | Part | What it covers | Can run |
 |---|---|---|
-| **Walls** | The plain wall between stripes, bars and pillars | Up each storey, up the whole build, over the whole outside, one step per floor, west to east, north to south |
-| **Tower walls** | The walls of round rooms (shown when the plan has round rooms) | Up each tower on its own, up the whole build, up each storey, one step per floor |
+| **Walls** | The plain wall between stripes, bars and pillars, and the slopes beside it | Up each storey, up the whole build, over the whole outside, one step per floor, west to east, north to south |
+| **Tower walls** | The walls of round rooms and the slopes beside them (shown when the plan has round rooms) | Up each tower on its own, up the whole build, up each storey, one step per floor |
 | **Floors** | The plain floor around the floor design | Out from the middle of each room, one step per floor, west to east, north to south |
 | **Ceilings and roofs** | The flat ceiling and roof | As floors |
 | **Domes** | Domes over round rooms (shown with dome roofs) | Up each dome, out from the middle |
@@ -258,7 +258,7 @@ Click a part to open the gradient maker:
 4. **Choose steps from:** the same filters as the colour finder. **Same families only** keeps to the start and end blocks' own families, such as planks to planks.
 5. The preview shows the gradient with the blocks' textures. Click **Apply**, or **Remove gradient** to go back to one block.
 
-**Over the whole outside** (walls only) runs one gradient from the ground to the roof over the entire outside of the building. The outside base, skirting, corner pillars, roof edge and parapet join the walls, so the stripes between floors don't break it up. Round towers join in too, unless **Tower walls** has its own gradient. Inside walls follow the same run by height. Sloped edges, light bars, windows and accent bands keep their own blocks.
+**Over the whole outside** (walls only) runs one gradient from the ground to the roof over the entire outside of the building. The outside base, skirting, corner pillars, roof edge and parapet join the walls, so the stripes between floors don't break it up. Round towers join in too, unless **Tower walls** has its own gradient. Inside walls follow the same run by height. Sloped edges and corners follow the gradient too; light bars, windows and accent bands keep their own blocks.
 
 Gradients only change each part's own plain blocks. Stripes, light bars, trim, cut shapes and lights stay, and mirrored plans stay mirrored. Gradients are saved in projects and share links.
 

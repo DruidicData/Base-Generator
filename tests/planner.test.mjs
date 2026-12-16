@@ -1813,6 +1813,7 @@ test('gradients in the build (random bases): every part gets its steps, the shap
   const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
   const steps = key => [0, 1, 2, 3, 4].map(i => mk('grad:' + key, i));
   const seen = new Set();
+  let shapesFollowed = 0;
   for (let t = 0; t < 8; t++) {
     const S = randomSettings(rand, ['White lab'], t % 2 ? { symmetric: true } : {});
     const { lays } = floorLays(S, new Array(S.floors).fill(0));
@@ -1832,8 +1833,14 @@ test('gradients in the build (random bases): every part gets its steps, the shap
       assert.equal(!!p, !!o, `${where}: the same shape`);
       if (isG(p)) {
         seen.add(p.id);
-        assert.ok(roles.has(`${o.id}:${o.meta}`), `${where}: only the parts' own blocks change, not ${o.id}:${o.meta} (${p.id})`);
-        assert.equal(o.shape ?? null, null, `${where}: cut shapes keep their block`);
+        if (o.shape != null) {
+          // a slope, or a shape cut for the part's own block, beside an upright gradient takes its step and
+          // keeps its shape; floors and ceilings leave their chamfers to the walls
+          assert.equal(p.shape, o.shape, `${where}: a shape keeps its shape`);
+          assert.ok(o.cut === 'slope' || roles.has(`${o.id}:${o.meta}`), `${where}: only slopes and the parts' own shapes follow, not ${o.cut} (${p.id})`);
+          assert.ok(!/^grad:(floor|ceiling)$/.test(p.id), `${where}: floor and ceiling gradients leave shapes alone (${p.id})`);
+          shapesFollowed++;
+        } else assert.ok(roles.has(`${o.id}:${o.meta}`), `${where}: only the parts' own blocks change, not ${o.id}:${o.meta} (${p.id})`);
         const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
         for (const a of ax) {
           const j = a === 'x' ? (W - 1 - x) + W * (z + L * y) : x + W * ((L - 1 - z) + L * y);
@@ -1845,6 +1852,7 @@ test('gradients in the build (random bases): every part gets its steps, the shap
     assert.ok(mis - mis0 <= 16, `${where}: mirrored plans stay mirrored (${mis - mis0} new mismatches)`);
   }
   for (const p of ['wall', 'floor', 'ceiling']) assert.ok(seen.has('grad:' + p), `${p} gradient used`);
+  assert.ok(shapesFollowed > 200, `${shapesFollowed} slopes took their gradient's step`);
   // bands up each storey: going up a wall, the step never goes back
   for (let t = 0; t < 4; t++) {
     const S = randomSettings(rand, ['White lab'], {});
@@ -1924,6 +1932,42 @@ test('palette generator: a block for every part from one colour, in the scheme\'
   }
 });
 
+test('gradients and slopes (random bases): no slope beside a wall or tower gradient is left in the old block, and each takes the step for its own height', () => {
+  let s = 777;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  let checked = 0;
+  for (let t = 0; t < 12; t++) {
+    const S = randomSettings(rand, ['White lab'], t % 3 === 1 ? { symmetric: true } : t % 3 === 2 ? { style: 'tower' } : {});
+    const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    const dir = ['storey', 'up', 'outside'][t % 3], blend = t % 2 ? 'bands' : 'dither';
+    const gradients = { wall: { steps: [0, 1, 2, 3, 4].map(i => mk('grad:wall', i)), dir, blend }, towerWall: { steps: [0, 1, 2, 3].map(i => mk('grad:towerWall', i)), dir: 'each', blend } };
+    const m = build(lays, { ...S, gradients }, palette, lays.map(() => []));
+    const W = m.W, L = m.L, H = m.vox.length / (W * L), where = `${S.style} seed ${S.seed} (${dir}, ${blend})`;
+    const at = (x, y, z) => x < 0 || z < 0 || y < 0 || x >= W || z >= L || y >= H ? null : m.pal[m.vox[x + W * (z + L * y)]];
+    for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const p = at(x, y, z);
+      if (!p || p.shape == null || p.cut !== 'slope' || p.glow) continue;
+      let beside = false;
+      for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const q = at(x + dx, y + dy, z + dz);
+        if (q && q.shape == null && q.id.startsWith('grad:')) beside = true;
+      }
+      if (!beside) continue;
+      checked++;
+      assert.ok(p.id.startsWith('grad:'), `${where}: the slope at ${x},${y},${z} takes the gradient, not ${p.id}:${p.meta}`);
+    }
+    // bands: up a wall, slopes and plain blocks together never step back
+    if (blend === 'bands' && dir !== 'outside') for (let c = 0; c < W * L; c++) {
+      let last = -1;
+      for (let y = 0; y < H; y++) {
+        const p = m.pal[m.vox[c + W * L * y]];
+        if (p && p.id === 'grad:wall') { if (dir === 'up') assert.ok(p.meta >= last, `${where}: slopes keep the bands rising`); last = p.meta; }
+      }
+    }
+  }
+  assert.ok(checked > 1000, `${checked} slopes beside a gradient`);
+});
+
 test('wall gradient over the whole outside (random bases): the outside base, skirting and pillars join the walls, one run from ground to roof, shapes kept, mirrored plans stay mirrored', () => {
   let s = 4242;
   const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
@@ -1946,6 +1990,11 @@ test('wall gradient over the whole outside (random bases): the outside base, ski
       const p = m.pal[m.vox[i]], o = m0.pal[m0.vox[i]];
       assert.equal(!!p, !!o, `${where}: the same shape`);
       if (!p || !p.id.startsWith('grad:')) continue;
+      if (o.shape != null) {
+        assert.equal(p.shape, o.shape, `${where}: a shape keeps its shape`);
+        assert.ok(['slope', 'wall', 'base', 'skirting', 'pillar'].includes(o.cut), `${where}: only slopes and the outside's own shapes follow, not ${o.cut}`);
+        continue;
+      }
       assert.ok(allowed.has(key(o)), `${where}: only plain wall, base, skirting and pillar blocks change, not ${key(o)}`);
       if (o.meta !== palette.wall.meta) {
         const x = i % W, z = ((i / W) | 0) % L, k = storeyOf((i / (W * L)) | 0);

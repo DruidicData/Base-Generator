@@ -80,7 +80,7 @@ Lights, light bars, glass, railings, trim and the ground keep the theme's blocks
 
 <img src="docs/img/howto/gradient.png" width="520" alt="The gradient maker">
 
-A gradient changes only the plain blocks of its part. Stripes, light bars, trim, sloped shapes and lights stay as they are, and mirrored plans stay mirrored.
+A gradient changes the plain blocks of its part. On walls and tower walls, the sloped shapes beside them (roof edges, chamfers, angled corners) take the gradient too, each the step for its own height, so the outside has no strips of the old colour. Stripes, light bars, trim and lights stay as they are, and mirrored plans stay mirrored.
 
 ---
 

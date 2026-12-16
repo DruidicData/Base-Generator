@@ -392,7 +392,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: gradients in the build (random bases): every part gets its steps, the shape never changes, bands rise steadily, mirrored plans stay mirrored, and no gradients changes nothing -->
 - Eight random bases, half of them mirrored, with a gradient on every part. Bands, dither and noise are used in turn.
 - Every wall, floor and ceiling gradient puts its steps in the build.
-- The build keeps exactly the same shape. Only each part's own plain blocks change; cut shapes, stripes, lights and trim stay.
+- The build keeps exactly the same shape. Only each part's own plain blocks change, plus sloped shapes beside a wall or tower gradient, which keep their shape and direction; stripes, lights and trim stay. Floor and ceiling gradients never change shapes.
 - A mirrored plan stays mirrored: at most 16 cells disagree beyond those the plain build already has.
 - With no gradients set, the build is the same as before.
 - With bands running up the whole build, going up any wall the step never goes back.
@@ -408,10 +408,15 @@ Run them with `npm test` (Node 20 or newer).
 - **Try other blocks** stays close to each part's colour.
 - A gradient's end block is another block, clearly lighter or darker than its start.
 
+<!-- test: gradients and slopes (random bases): no slope beside a wall or tower gradient is left in the old block, and each takes the step for its own height -->
+- Twelve random bases, some mirrored and some with towers, with a wall and a tower-wall gradient.
+- Every sloped shape touching a gradient block (edges and corners included) is a gradient block too, so no strips of the old colour are left along roof edges, chamfers or corners. Glowing trim and lights keep their blocks.
+- With bands running up, the slopes follow the same rising steps as the wall beside them.
+
 <!-- test: wall gradient over the whole outside (random bases): the outside base, skirting and pillars join the walls, one run from ground to roof, shapes kept, mirrored plans stay mirrored -->
 - Ten random bases with 2 to 4 floors, half of them mirrored, with an 8-step wall gradient over the whole outside.
 - The build keeps exactly the same shape.
-- Only plain wall, base, skirting and pillar blocks change. Base, skirting and pillar blocks change only where they face the outside, never inside or along a courtyard.
+- Only wall, base, skirting and pillar blocks change, plain or sloped, and sloped ones keep their shape. Base, skirting and pillar blocks change only where they face the outside, never inside or along a courtyard.
 - Going up any column of the build the step never goes back, and the run uses every step from first to last.
 - Where every floor's plan is mirrored, the outside stays mirrored: at most 16 cells disagree beyond those the plain build already has.
 
