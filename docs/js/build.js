@@ -163,9 +163,23 @@ export function build(layIn, cfg, palette, roomAccent) {
   // domes over round rooms rise above the roof: room for the tallest
   const domes = cfg.roundRoof === 'dome', spires = cfg.roundRoof === 'spire';
   const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
+  // Castle tower roofs (castle phase 3): 'spire' gives every tower a pointed roof, square and eight-sided
+  // ones too; 'battlements' gives every tower a flat battlemented top; 'auto' leaves round towers to the
+  // roof of circular rooms. A pointed roof on a tower that is not round follows its own outline: rDist is
+  // the distance from the middle that is the same all round its square or octagon, rad its half-width.
+  const castleStyle = !!STYLES[cfg.style]?.castle;
+  const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
+  const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
+  const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
+  const rDist = (sp, x, z) => {
+    if (sp.round) return segDist(x, z, sp.round);
+    const b = sp.box, dx = Math.abs(x - (b.x0 + b.x1 + 1) / 2), dz = Math.abs(z - (b.z0 + b.z1 + 1) / 2);
+    return sp.shape === 'octagon' ? Math.max(dx, dz, 0.705 * (dx + dz)) : Math.max(dx, dz);
+  };
   // a wizard tower's spire: a steep cone about one and a half times as tall as the tower is wide
-  const spireRise = sp => Math.min(56, Math.round(sp.round.r * 3.2 + 3));
-  const maxRise = domes || spires ? Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.round && s.area > 0).map(sp => spires ? spireRise(sp) + 5 : domeRise(sp)))) : 0;
+  const spireRise = sp => Math.min(56, Math.round(rad(sp) * 3.2 + 3));
+  const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s)))
+    .map(sp => spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), castleStyle && cfg.bartizans ? 4 : 0);
   const H = storeys[N - 1].y + maxTop + 4 + maxRise;   // walls, roof, parapet and a merlon above it
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -368,6 +382,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const supports = cfg.overhang > 0 ? pillars() : 0;
   const outdoor = lay.ground ? outdoors() : null;
   const moat = MD ? digMoat() : null;
+  if (castleStyle && cfg.talus) talus();
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
@@ -489,6 +504,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const barCell = barSets[st.k] = wallBarCells(W, L, S, Tk);
     const spaceH = sp => st.top ? topH(sp) : lowH;
     const set = (x, y, z, v) => setAbs(x, y + Y, z, v);
+    const machiWalls = [], machi = s => castleStyle && cfg.machicolations && s != null && (spaces[s].tower || spaces[s].gate);
     const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (T(x + dx, z + dz) === VOID) return true; return false; };
     const trimOn = AC && cfg.trim !== false && cfg.chamfer !== false;
     const adj = (x, z) => {
@@ -502,12 +518,13 @@ export function build(layIn, cfg, palette, roomAccent) {
     // round rooms with nothing built above them get a dome instead of a flat ceiling
     const domeTop = new Int16Array(W * L).fill(-1), domeOf = new Int16Array(W * L).fill(-1), domed = new Set();
     const spireOf = new Int16Array(W * L).fill(-1), spired = [];
-    if (domes || spires) for (const sp of spaces) {
-      if (!sp.round || !sp.area) continue;
+    if (domes || spires || pointed({ tower: true, area: 1 })) for (const sp of spaces) {
+      if (!sp.area || !(sp.round || pointed(sp)) || flatTop(sp)) continue;
       const cells = [];
       for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
       if (up && cells.some(i => isB(up.type[i]) || up.type[i] === VOID)) continue;
-      if (spires) { for (const i of cells) spireOf[i] = sp.id; spired.push(sp); domed.add(sp.id); continue; }
+      if (spires || pointed(sp)) { for (const i of cells) spireOf[i] = sp.id; spired.push(sp); domed.add(sp.id); continue; }
+      if (!domes) continue;
       const R = sp.round.r + 0.5, rise = domeRise(sp);
       for (const i of cells) {
         const d = segDist(i % W + 0.5, ((i / W) | 0) + 0.5, sp.round);
@@ -630,6 +647,9 @@ export function build(layIn, cfg, palette, roomAccent) {
       const jamb = n4.includes(DOOR);
       const isBar = cfg.wallBars && !corner && !jamb && barCell[at(x, z)] === 1;
       const winCol = !corner && !jamb && barCell[at(x, z)] === 2;
+      // a cross slit's arms: the plain wall either side of a window column, along the wall
+      const crossArm = cfg.windows === 'cross' && !corner && !jamb && !barCell[at(x, z)]
+        && (horiz ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).some(([dx, dz]) => inb(x + dx, z + dz) && barCell[at(x + dx, z + dz)] === 2);
       const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
       const mid = Math.round(h / 2);
       // the corner cut runs down through the floor slab only where nothing is built below it: over the
@@ -663,6 +683,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (court && !exterior && cfg.courtWindows && winCol && y >= 3 && y <= h - 2) r = role('glass', own);
         else if (exterior && winCol && cfg.windows === 'slots' && y >= mid - 1 && y <= mid + 2) r = role('window', own);
         else if (exterior && winCol && cfg.windows === 'tall' && y >= 3 && y <= h - 2) r = role('window', own);
+        // arrow slits: one wide and 3 tall; a cross slit has a crossbar one either side at its middle
+        else if (exterior && winCol && (cfg.windows === 'arrow' || cfg.windows === 'cross') && y >= mid - 1 && y <= mid + 1) r = role('window', own);
+        else if (exterior && crossArm && y === mid) r = role('window', own);
         else r = role('wall', own);
         set(x, y, z, r);
         if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
@@ -670,11 +693,64 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
       if (exterior) outMark(x, Y + h + 1, z, own);
-      if ((exterior || court) && roofEdge && !topCut) parapet(x, z, h, own, exterior);
+      if ((exterior || court) && roofEdge && !topCut) {
+        if (exterior && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, exterior);
+      }
     }
+    if (machiWalls.length) machicolate();
+    if (castleStyle && cfg.bartizans) for (const sp of spaces) if (sp.tower && sp.area && sp.shape === 'rect' && !domed.has(sp.id)) bartizans(sp);
     for (const sp of spired) spire(sp);
     if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
     return wallTop;
+
+    // Machicolations (castle phase 3): on a tower or gatehouse with an open battlemented top, the parapet
+    // stands one block out from the wall, on a row of corbels every other block, with a floor over them,
+    // so the top of the tower juts out all round. The wall's own top is the walk behind it.
+    function machicolate() {
+      const ring = new Map();
+      for (const w of machiWalls) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const x = w.x + dx, z = w.z + dz;
+        if (!inb(x, z) || Tk(x, z) !== OUT || ring.has(at(x, z))) continue;
+        let clear = true;
+        for (let y = w.h; y <= w.h + 3 && clear; y++) if (vox[idx(x, Y + y, z)]) clear = false;
+        if (clear) ring.set(at(x, z), { x, z, h: w.h, own: w.own });
+      }
+      for (const { x, z, h, own } of ring.values()) {
+        if (((x + z) & 1) === 0) { set(x, h, z, role('base', own)); outMark(x, Y + h, z, own); }
+        set(x, h + 1, z, role('base', own)); outMark(x, Y + h + 1, z, own);
+        parapet(x, z, h, own, true);
+      }
+    }
+
+    // Bartizans (castle phase 3): a small solid turret, 3 across, on each outside corner of a square
+    // tower's battlemented top, standing out on the diagonal. It hangs on a corbel that narrows below it,
+    // has an arrow slit on each outer face, and a little pointed cap with a glowing tip.
+    function bartizans(sp) {
+      const b = sp.box, s = sp.id, h = spaceH(sp);
+      for (const [cx, cz, ox, oz] of [[b.x0 - 1, b.z0 - 1, -1, -1], [b.x1 + 1, b.z0 - 1, 1, -1], [b.x0 - 1, b.z1 + 1, -1, 1], [b.x1 + 1, b.z1 + 1, 1, 1]]) {
+        if (Tk(cx, cz) !== WALL || Tk(cx + ox, cz) !== OUT || Tk(cx, cz + oz) !== OUT || Tk(cx + ox, cz + oz) !== OUT) continue;
+        if (up && isB(up.type[at(cx, cz)])) continue;           // only on the tower's top
+        const mx = cx + ox, mz = cz + oz;
+        let room = true;
+        for (let dz = -1; dz <= 1 && room; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const x = mx + dx, z = mz + dz;
+          if (!inb(x, z) || (Tk(x, z) !== OUT && !(x === cx && z === cz))) { room = false; break; }
+        }
+        if (!room) continue;
+        const roof = ref(palette.spire || roleBlock('accent', s));
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const x = mx + dx, z = mz + dz, outer = dx === ox || dz === oz, slit = outer && (dx === 0 || dz === 0);
+          for (let y = h; y <= h + 3; y++) {
+            const v = slit && (y === h + 1 || y === h + 2) ? role('window', s) : role('wall', s);
+            set(x, y, z, v); if (v === role('wall', s)) outMark(x, Y + y, z, s);
+          }
+          set(x, h + 4, z, roof);
+          if (dx === 0 || dz === 0) set(x, h - 1, z, role('base', s));
+        }
+        set(mx, h + 5, mz, roof); set(mx, h + 6, mz, role('bar', s));
+        set(mx, h - 2, mz, role('base', s));
+      }
+    }
 
     // The parapet on the wall at (x, z), whose top is at h + 1: a row of the base block, and with
     // crenellations a merlon (one block more) on every cell of the pattern's merlon stretch. Every third
@@ -717,13 +793,13 @@ export function build(layIn, cfg, palette, roomAccent) {
     // its own colour. Inside, the shell is glowpainted on an even lattice when dome lights are on.
     function spire(sp) {
       const s = sp.id, h = spaceH(sp), B = Y + h + 1;           // B: the ceiling layer, level with the wall tops
-      const R = sp.round.r + 0.5, Rb = R + 1.6, rise = spireRise(sp);
+      const R = rad(sp) + 0.5, Rb = R + 1.6, rise = spireRise(sp);
       const roof = ref(palette.spire || roleBlock('accent', s));
       const cells = new Map();                                  // footprint cell -> { top, base }
       const b = sp.box;
       for (let z = b.z0 - 3; z <= b.z1 + 3; z++) for (let x = b.x0 - 3; x <= b.x1 + 3; x++) {
         if (!inb(x, z)) continue;
-        const i = at(x, z), d = segDist(x + 0.5, z + 0.5, sp.round);
+        const i = at(x, z), d = rDist(sp, x + 0.5, z + 0.5);
         const own = spireOf[i] === s, t = Tk(x, z);
         if (d > Rb && !own) continue;                           // the room's own cells beyond the brim (a passage in) get the low edge of the roof
         // the room, its own walls (not a passage's), and the brim over the outside
@@ -1389,6 +1465,43 @@ export function build(layIn, cfg, palette, roomAccent) {
       setAbs(x + dx, top - 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutDown(...toward) : wedgeDown(toward[0])));
     }
     if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
+  }
+
+  // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer
+  // walls (not the bailey's), leaning against the wall. It leaves the ground in front of doorways clear.
+  // Without shapes it is a row of stair blocks.
+  function talus() {
+    const T = plans[0].T;
+    const outer = new Uint8Array(W * L), q = [];
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if ((x === 0 || z === 0 || x === W - 1 || z === L - 1) && T(x, z) === OUT) { outer[at(x, z)] = 1; q.push(at(x, z)); }
+    while (q.length) { const i = q.pop(), x = i % W, z = (i / W) | 0; for (const [, dx, dz] of D4) { const nx = x + dx, nz = z + dz; if (inb(nx, nz) && !outer[at(nx, nz)] && T(nx, nz) === OUT) { outer[at(nx, nz)] = 1; q.push(at(nx, nz)); } } }
+    const wl = (x, z) => T(x, z) === WALL;
+    const stb = palette.stairs || palette.frame, laid = [];
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!outer[at(x, z)] || vox[idx(x, F + 1, z)]) continue;
+      if (D4.some(([, dx, dz]) => T(x + dx, z + dz) === DOOR) || [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => T(x + dx, z + dz) === DOOR)) continue;
+      const walls = D4.filter(([, dx, dz]) => wl(x + dx, z + dz)).map(([d]) => d);
+      let sh = null, d0 = walls[0];
+      if (walls.length === 1) sh = wedgeUp(walls[0]);
+      else if (walls.length === 2 && OPP[walls[0]] !== walls[1]) sh = cornerInUp(walls[0], walls[1]);
+      else if (!walls.length) {
+        const dg = [[1, 1], [1, -1], [-1, 1], [-1, -1]].find(([dx, dz]) => wl(x + dx, z + dz));
+        if (!dg) continue;
+        const a = dg[0] > 0 ? 'E' : 'W', b2 = dg[1] > 0 ? 'S' : 'N';
+        sh = cornerOutUp(a, b2); d0 = a;
+      } else continue;
+      if (AC) setAbs(x, F + 1, z, shapedRole('base', null, sh));
+      else if (/stairs/i.test(stb.id)) { const meta = ((stb.meta | 0) & ~7) | ({ E: 0, W: 1, S: 2, N: 3 })[d0]; const sv = ref({ ...stb, meta }); pal[sv].fixed = true; setAbs(x, F + 1, z, sv); }
+      else setAbs(x, F + 1, z, role('base'));
+      outMark(x, F + 1, z, null);
+      laid.push([x, z]);
+    }
+    // where the outline is too tight for the slopes to meet (a recess one or two wide), a piece that would
+    // show a slope's open end or meet another at a different angle is a plain block of the base instead
+    if (!AC) return;
+    const Pv = (x, y, z) => { if (!inb(x, z) || y < 0 || y >= H) return null; const v = vox[idx(x, y, z)]; return v ? pal[v] : null; };
+    const bad = laid.filter(([x, z]) => [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]].some(d => faceSeam(Pv, x, F + 1, z, d)));
+    for (const [x, z] of bad) setAbs(x, F + 1, z, role('base'));
   }
 
   // ------------------------------------------------ a castle's moat and drawbridge

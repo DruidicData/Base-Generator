@@ -1155,8 +1155,10 @@ function castleWorks(S) {
   return { lays, m };
 }
 const ALL_GATE = { portcullis: true, barbican: true, moat: true, drawbridge: true };
+const ALL_DETAIL = { flankTowers: true, machicolations: true, bartizans: true, talus: true, windows: 'cross' };
 for (const [plan, towers, w, l, floors, extra] of [['keep', 'round', 56, 56, 1], ['keep', 'mixed', 72, 72, 2], ['keep', 'square', 96, 80, 3], ['quad', 'square', 72, 64, 2], ['quad', 'round', 96, 96, 3], ['keep', 'round', 128, 112, 4], ['quad', 'mixed', 64, 64, 4],
-  ['keep', 'round', 56, 56, 1, ALL_GATE], ['keep', 'mixed', 80, 72, 2, ALL_GATE], ['quad', 'square', 96, 80, 3, { portcullis: true, moat: true }], ['keep', 'square', 72, 72, 3, { barbican: true }]]) {
+  ['keep', 'round', 56, 56, 1, ALL_GATE], ['keep', 'mixed', 80, 72, 2, ALL_GATE], ['quad', 'square', 96, 80, 3, { portcullis: true, moat: true }], ['keep', 'square', 72, 72, 3, { barbican: true }],
+  ['keep', 'octagon', 96, 80, 3, ALL_DETAIL], ['quad', 'square', 112, 96, 2, { ...ALL_DETAIL, towerRoof: 'spire' }], ['keep', 'round', 112, 96, 3, { ...ALL_DETAIL, ...ALL_GATE, towerRoof: 'battlements' }], ['quad', 'octagon', 64, 64, 4, { ...ALL_DETAIL, towerRoof: 'spire' }]]) {
   const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
   test(`castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit`, () => {
     castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra });
@@ -1252,11 +1254,85 @@ test('castle barbican: a walled passage in front of the gate, one floor high, th
   assert.ok(roof > 0, 'its roof can be walked to');
 });
 
+test('castle eight-sided towers: each tower is a square with its corners cut at 45°, about 0.29 of its side', () => {
+  const { g } = builtCastle(castleOf({ castleTowers: 'octagon' }));
+  const towers = g.spaces.filter(sp => sp.tower && sp.area);
+  assert.ok(towers.length >= 4);
+  for (const t of towers) {
+    assert.equal(t.round, undefined, `${t.name}: not round`);
+    const b = t.rects[0], w = b.x1 - b.x0 + 1, c = Math.round(w * 0.29);
+    assert.equal(g.type[b.x0 + b.z0 * g.W], OUT, `${t.name}: corner cut`);
+    assert.equal(g.sid[b.x0 + c + b.z0 * g.W], t.id, `${t.name}: side kept from ${c} in`);
+    assert.equal(g.sid[((b.x0 + b.x1) >> 1) + ((b.z0 + b.z1) >> 1) * g.W], t.id);
+  }
+});
+
+test('castle flanking towers: a long wall gets one or two towers set into it, standing out as far as the corner towers; a short one none', () => {
+  const { g } = builtCastle(castleOf({ width: 112, length: 96, flankTowers: true }));
+  const flank = g.spaces.filter(sp => / Flanking Tower/.test(sp.name) && sp.area);
+  assert.ok(flank.length >= 2, `${flank.length} flanking towers`);
+  const nw = g.spaces.find(sp => sp.name === 'North-West Tower');
+  for (const f of flank.filter(sp => sp.name.startsWith('North'))) assert.equal(f.rects[0].z0, nw.rects[0].z0, `${f.name} stands out as far as the corner towers`);
+  assert.ok(flank.every(f => f.tower && f.floors === nw.floors), 'they rise with the towers');
+  const small = builtCastle(castleOf({ width: 48, length: 48, flankTowers: true }));
+  assert.equal(small.g.spaces.filter(sp => / Flanking Tower/.test(sp.name)).length, 0, 'no room on a small castle');
+});
+
+test('castle tower roofs: Pointed gives square and eight-sided towers a pointed roof too; Battlements keeps every tower flat, round ones as well', () => {
+  const top = (S, name) => { const { g, m } = builtCastle(S), t = g.spaces.find(sp => sp.name === name), b = t.rects[0];
+    let y = m.H - 1; const x = (b.x0 + b.x1) >> 1, z = (b.z0 + b.z1) >> 1; while (y > 0 && !m.vox[x + m.W * (z + m.L * y)]) y--; return y; };
+  for (const towers of ['square', 'octagon']) {
+    const flat = top(castleOf({ castleTowers: towers }), 'North-West Tower'), spire = top(castleOf({ castleTowers: towers, towerRoof: 'spire' }), 'North-West Tower');
+    assert.ok(spire > flat + 8, `${towers}: a pointed roof (${spire}) above the flat top (${flat})`);
+  }
+  const round = top(castleOf({ castleTowers: 'round', roundRoof: 'spire' }), 'North-West Tower'), battle = top(castleOf({ castleTowers: 'round', roundRoof: 'spire', towerRoof: 'battlements' }), 'North-West Tower');
+  assert.ok(battle < round - 8, `round towers keep a flat top (${battle}) under Battlements, not a spire (${round})`);
+});
+
+test('castle machicolations, bartizans and talus: the battlements of towers stand out on corbels, square towers get corner turrets, the outer walls a sloped foot', () => {
+  const count = m => { let n = 0; for (const v of m.vox) if (v) n++; return n; };
+  const plain = builtCastle(castleOf({})).m;
+  const machi = builtCastle(castleOf({ machicolations: true })), bart = builtCastle(castleOf({ bartizans: true })), tal = builtCastle(castleOf({ talus: true }));
+  assert.ok(count(machi.m) > count(plain) + 50, 'machicolations add blocks');
+  assert.ok(count(bart.m) > count(plain) + 4 * 30, 'four corner turrets or more');
+  // the talus: slopes on the ground just outside the outer walls, none round the bailey's walls or before a doorway
+  const { g, m } = tal, F = m.floorY, { W, L } = m;
+  let outer = 0, inner = 0, door = 0;
+  for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const v = m.vox[x + W * (z + L * (F + 1))];
+    if (!v || g.type[x + z * W] !== OUT || m.pal[v].shape == null) continue;
+    const plainHere = plain.vox[x + W * (z + L * (F + 1))];
+    if (plainHere) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => g.type[x + dx + (z + dz) * W] === DOOR)) door++;
+    const bx = x > W * 0.3 && x < W * 0.7 && z > L * 0.3 && z < L * 0.7;
+    if (bx) inner++; else outer++;
+  }
+  assert.ok(outer > 2 * (W + L) * 0.5, `${outer} pieces of talus along the outer walls`);
+  assert.equal(inner, 0, 'none in the bailey');
+  assert.equal(door, 0, 'doorways left clear');
+  assert.equal(m.seams.length, 0, 'the talus meets itself without seams');
+});
+
+test('castle slits: arrow slits are one wide and 3 tall; cross slits add a crossbar either side at the middle (any style can use them)', () => {
+  for (const windows of ['arrow', 'cross']) {
+    const S = { ...base, style: 'cross', width: 48, length: 48, rooms: 4, floors: 1, roomH: 9, windows };
+    const lay = generate(S), m = build(lay, S, palette, []);
+    const win = m.pal.findIndex(p => p && p.id === palette.window.id);
+    const cols = new Map();
+    for (let y = 0; y < m.H; y++) for (let i = 0; i < m.W * m.L; i++) if (m.vox[i + m.W * m.L * y] === win) cols.set(i, (cols.get(i) || 0) + 1);
+    const heights = [...cols.values()];
+    assert.ok(heights.includes(3), `${windows}: slits 3 tall`);
+    assert.ok(heights.every(h => h === 3 || h === 1), `${windows}: columns of 3 (and 1 for the crossbar): ${[...new Set(heights)]}`);
+    assert.equal(heights.some(h => h === 1), windows === 'cross', `${windows}: crossbars`);
+  }
+});
+
 test('castle gate and moat options start off (old plans build as before), and Randomize switches them on for some castles only', () => {
   const S = castleOf({}), { g, m } = builtCastle(S);
   assert.ok(!g.spaces.some(sp => sp.barbican) && !g.moat && m.floorY === 0, 'none of them unless asked for');
+  assert.ok(!g.spaces.some(sp => / Flanking Tower/.test(sp.name)), 'no flanking towers unless asked for');
   let n = 0;
-  const on = { portcullis: 0, barbican: 0, moat: 0, drawbridge: 0 };
+  const on = { portcullis: 0, barbican: 0, moat: 0, drawbridge: 0, flankTowers: 0, machicolations: 0, bartizans: 0, talus: 0 };
   for (let i = 0; i < 200; i++) {
     const r = randomSettings(seeded(4000 + i), ['White lab'], { style: 'castle' });
     n++;

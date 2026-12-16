@@ -173,7 +173,7 @@ Run them with `npm test` (Node 20 or newer).
 - With three or four floors: a spiral stair is only placed where you can reach it without crossing an angled room corner (which is solid).
 
 ### Castle
-*Keep and bailey, and quadrangle; round, square and mixed towers; 56×56 to 128×112; 1 to 4 floors; also with the gatehouse, barbican, moat and drawbridge.*
+*Keep and bailey, and quadrangle; round, square, mixed and eight-sided towers; 56×56 to 128×112; 1 to 4 floors; also with the gatehouse, barbican, moat and drawbridge, and with flanking towers, machicolations, bartizans, a talus, cross slits and each tower roof.*
 <!-- test: castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit -->
 <!-- test: castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked -->
 - The gate passage has a doorway out of the castle and one into the bailey.
@@ -193,7 +193,19 @@ Run them with `npm test` (Node 20 or newer).
 - Drawbridge (only with a moat): a deck at ground level as wide as the gate, over the ditch, which runs on under it, with a chain from each corner of its far end climbing to the gate's wall.
 - Gatehouse: the gate's doorways have a stepped arch; the outer one has a half-raised portcullis of bars with at least 3 clear blocks below it; and murder holes (bars) run down the passage ceiling where the gatehouse has a floor above.
 - Barbican: a walled passage, one floor high, in front of the gate and inside the plot. The way in goes through it, and its roof can be walked to from the gatehouse.
-- All four start off, so a plan saved without them builds as before. Randomize switches each on for some castles (a drawbridge only with a moat) and never on other styles, and those castles pass the in-app checks.
+- All four start off, so a plan saved without them builds as before. Randomize switches each on for some castles (a drawbridge only with a moat) and never on other styles, and those castles pass the in-app checks. The same goes for the details below.
+
+**Towers and details**
+<!-- test: castle eight-sided towers: each tower is a square with its corners cut at 45°, about 0.29 of its side -->
+<!-- test: castle flanking towers: a long wall gets one or two towers set into it, standing out as far as the corner towers; a short one none -->
+<!-- test: castle tower roofs: Pointed gives square and eight-sided towers a pointed roof too; Battlements keeps every tower flat, round ones as well -->
+<!-- test: castle machicolations, bartizans and talus: the battlements of towers stand out on corbels, square towers get corner turrets, the outer walls a sloped foot -->
+<!-- test: castle slits: arrow slits are one wide and 3 tall; cross slits add a crossbar either side at the middle (any style can use them) -->
+- Eight-sided towers: each tower is its square with the corners cut off at 45°, each cut about 0.29 of the side; the middle and the sides stay.
+- Flanking towers: a long wall gets one tower set into it (two on a very long one), standing out as far as the corner towers and rising with them. A wall too short to leave 12 blocks either side gets none.
+- Tower roofs: Pointed puts a pointed roof on square and eight-sided towers too, well above their flat top. Battlements keeps every tower flat, round ones included, even when circular rooms get spires.
+- Machicolations add the overhanging battlements and corbels. Bartizans add a turret on the outside corners of square towers. The talus lies on the ground just outside the outer walls: none round the bailey, none in front of a doorway, and no slope seams.
+- Arrow slits are one block wide and 3 tall. Cross slits also have a one-block crossbar each side at the middle. Any style can use them.
 
 ### Mirrored plans
 *Cross, Ring, Spine, Grid and Wizard towers; several sizes; 1 to 3 floors; with round rooms, a basement, an atrium or overhangs; one axis or both.*

@@ -335,7 +335,7 @@ function themes() {
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', massing: 'none', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', portcullis: false, barbican: false, moat: false, drawbridge: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', portcullis: false, barbican: false, moat: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
@@ -370,8 +370,8 @@ function adopt(obj) {
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'castlePlan', 'castleTowers', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'drawbridge', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
+const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
 const HINTS = {
@@ -661,7 +661,7 @@ function bindControls() {
     S[k] = $(k).checked;
     // Mirror one axis or Mirror both axes: one or the other
     if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
-    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'drawbridge'].includes(k)) syncControls(); changed(); });
+    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'drawbridge', 'bartizans'].includes(k)) syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
@@ -787,7 +787,7 @@ function roleShown(r) {
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
   if (r.ground && !STYLES[S.style]?.district) return false;
-  if (r.spire && S.roundRoof !== 'spire') return false;
+  if (r.spire && S.roundRoof !== 'spire' && !(S.style === 'castle' && (S.towerRoof === 'spire' || S.bartizans))) return false;
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
   return true;
 }

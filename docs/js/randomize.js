@@ -87,6 +87,16 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   gatePick('barbican', (hg >>> 7) % 100 < 45);
   gatePick('moat', (hg >>> 14) % 100 < 50);
   gatePick('drawbridge', !!out.moat && (hg >>> 21) % 100 < 70);
+  // and its details (castle phase 3), from a second hash: flanking towers, machicolations, bartizans and a
+  // talus about half the time each, a tower roof, now and then eight-sided towers, and arrow or cross slits
+  const hd = Math.imul((out.seed | 0) ^ 0x1b873593, 2654435761) >>> 0;
+  gatePick('flankTowers', hd % 100 < 50);
+  gatePick('machicolations', (hd >>> 7) % 100 < 40);
+  gatePick('bartizans', (hd >>> 14) % 100 < 40);
+  gatePick('talus', (hd >>> 21) % 100 < 50);
+  out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
+  if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
+  if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';
   // battlements: a castle's pattern; other buildings now and then (Randomize may switch the option on)
   out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked

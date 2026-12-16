@@ -172,7 +172,8 @@ Each phase gets tests and ratchet figures:
 ### Status
 - **Phase 1 done (1.4.0)**: the Castle layout style with Keep and bailey and Quadrangle plans; round, square or mixed corner and gate towers; curtain ranges (rooms) on wide walls, a wall passage on narrow ones; a wall-walk with doors from the towers; battlements (a Battlements setting, also for other styles); the Castle theme; Randomize builds a castle now and then.
 - **Phase 2 done (1.5.0)**: gatehouse (stepped arch, portcullis, murder holes), barbican, dry moat (lit, with a note to fill it), drawbridge or causeway. All off by default; Randomize switches them on for some castles.
-- Next: phase 3 (flanking towers, bartizans, machicolations, talus, arrow slits, tower roofs), then concentric and two-ward plans, then the shared features for other layouts.
+- **Phase 3 done (1.6.0)**: eight-sided towers, tower roofs (pointed on every tower, or battlements on every tower), flanking towers, machicolations, bartizans, talus, arrow and cross slits (in any style). All off by default; Randomize switches them on for some castles.
+- Next: phase 4 (concentric and two-ward plans), then the shared features for other layouts.
 
 ## Sources
 

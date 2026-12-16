@@ -861,14 +861,14 @@ export const CASTLE_PLANS = ['keep', 'quad'];
 export function castleOpts(cfg) {
   const h = Math.imul((cfg.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
   const plan = CASTLE_PLANS.includes(cfg.castlePlan) ? cfg.castlePlan : CASTLE_PLANS[h % CASTLE_PLANS.length];
-  const towers = ['round', 'square', 'mixed'].includes(cfg.castleTowers) ? cfg.castleTowers : ['round', 'square', 'mixed'][(h >>> 8) % 3];
+  const towers = ['round', 'square', 'mixed', 'octagon'].includes(cfg.castleTowers) ? cfg.castleTowers : ['round', 'square', 'mixed'][(h >>> 8) % 3];
   // phase 2 parts, each off unless asked for (so older plans build as before)
-  return { plan, towers, moat: !!cfg.moat, drawbridge: !!cfg.moat && !!cfg.drawbridge, barbican: !!cfg.barbican };
+  return { plan, towers, moat: !!cfg.moat, drawbridge: !!cfg.moat && !!cfg.drawbridge, barbican: !!cfg.barbican, flank: !!cfg.flankTowers };
 }
 function genCastle(W, L, n, o, rand) {
   const p = district(W, L);
   p.castle = true;
-  const { plan, towers, moat, drawbridge, barbican } = o.castle;
+  const { plan, towers, moat, drawbridge, barbican, flank } = o.castle;
   const F = Math.max(1, o.floors | 0);
   const odd = v => v - (1 - v % 2);
   // plot edge to the outer walls: 2, or with a moat a bank, the ditch and a berm of 2 inside it
@@ -894,15 +894,16 @@ function genCastle(W, L, n, o, rand) {
   const keepF = F, towerF = plan === 'quad' ? F : F > 1 ? Math.max(2, F - 1) : 1;
   const curtF = Math.max(1, towerF - 1);
   const round = which => towers === 'round' || (towers === 'mixed' && which === 'corner');
+  const shapeOf = which => towers === 'octagon' ? 'octagon' : round(which) ? 'round' : 'rect';
   const occupy = r => { for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (gIn(p, x, z)) p.occ[x + z * W] = 1; };
   const tower = (name, r, shape, fl) => { occupy(r); return p.add('room', name, [r], { bld: ++p.bld, floors: fl, shape, tower: true }); };
   const xw0 = m + 1, xw1 = m + T, xe1 = W - 2 - m, xe0 = xe1 - T + 1;
   const zn0 = m + 1, zn1 = m + T, zs1 = L - 2 - mS, zs0 = zs1 - T + 1;
   const corner = {
-    NW: tower('North-West Tower', R(xw0, zn0, xw1, zn1), round('corner') ? 'round' : 'rect', towerF),
-    NE: tower('North-East Tower', R(xe0, zn0, xe1, zn1), round('corner') ? 'round' : 'rect', towerF),
-    SW: tower('South-West Tower', R(xw0, zs0, xw1, zs1), round('corner') ? 'round' : 'rect', towerF),
-    SE: tower('South-East Tower', R(xe0, zs0, xe1, zs1), round('corner') ? 'round' : 'rect', towerF),
+    NW: tower('North-West Tower', R(xw0, zn0, xw1, zn1), shapeOf('corner'), towerF),
+    NE: tower('North-East Tower', R(xe0, zn0, xe1, zn1), shapeOf('corner'), towerF),
+    SW: tower('South-West Tower', R(xw0, zs0, xw1, zs1), shapeOf('corner'), towerF),
+    SE: tower('South-East Tower', R(xe0, zs0, xe1, zs1), shapeOf('corner'), towerF),
   };
   // the curtain along each side, centred on the towers' width so they stand out both ways
   const sideRect = {
@@ -934,9 +935,30 @@ function genCastle(W, L, n, o, rand) {
     });
     p.link(prev, b, dw(o, cw));
   };
-  stretch('N', sideRect.N, corner.NW, corner.NE, sideName.N);
-  stretch('W', sideRect.W, corner.NW, corner.SW, sideName.W);
-  stretch('E', sideRect.E, corner.NE, corner.SE, sideName.E);
+  // Flanking towers (castle phase 3, off unless set): on a long side, one tower (two on a very long one)
+  // set into the curtain, standing out from its face as far as the corner towers do, so archers could
+  // shoot along the wall. Each splits the side into stretches of their own, at least 12 long.
+  const Tf = odd(Math.max(Tg, cw + off));
+  const side = (d, r, a, b, label) => {
+    const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
+    const k = !flank || !valid(r) ? 0 : len >= 3 * 12 + 2 * Tf + 4 ? 2 : len >= 2 * 12 + Tf + 2 ? 1 : 0;
+    if (!k) { stretch(d, r, a, b, label); return; }
+    const a0 = along === 'x' ? r.x0 : r.z0, a1 = along === 'x' ? r.x1 : r.z1;
+    const across = d === 'N' ? [r.z0 - off, r.z0 - off + Tf - 1] : d === 'W' ? [r.x0 - off, r.x0 - off + Tf - 1] : [r.x1 + off - Tf + 1, r.x1 + off];
+    let prev = a, from = a0;
+    for (let j = 1; j <= k; j++) {
+      const t0 = Math.round(a0 + (a1 - a0 + 1) * j / (k + 1) - Tf / 2);
+      const tr = along === 'x' ? R(t0, across[0], t0 + Tf - 1, across[1]) : R(across[0], t0, across[1], t0 + Tf - 1);
+      const name = `${label} Flanking Tower${k > 1 ? ' ' + j : ''}`;
+      const ft = tower(name, tr, shapeOf('flank'), towerF);
+      stretch(d, along === 'x' ? R(from, r.z0, t0 - 2, r.z1) : R(r.x0, from, r.x1, t0 - 2), prev, ft, `${label}${k > 1 ? ' ' + j : ''}`);
+      prev = ft; from = t0 + Tf + 1;
+    }
+    stretch(d, along === 'x' ? R(from, r.z0, a1, r.z1) : R(r.x0, from, r.x1, a1), prev, b, `${label}${k > 1 ? ' ' + (k + 1) : ''}`);
+  };
+  side('N', sideRect.N, corner.NW, corner.NE, sideName.N);
+  side('W', sideRect.W, corner.NW, corner.SW, sideName.W);
+  side('E', sideRect.E, corner.NE, corner.SE, sideName.E);
   // the gatehouse in the middle of the south curtain: a passage through it between two gate towers
   const S = sideRect.S, gx0 = Math.floor((W - gw) / 2), gx1 = gx0 + gw - 1;
   const gc = (S.z0 + S.z1) / 2, gz0 = Math.round(gc - (Tg - 1) / 2), gz1 = gz0 + Tg - 1;
@@ -956,7 +978,7 @@ function genCastle(W, L, n, o, rand) {
     front = br.z1 + 1;
   }
   if (withTowers) {
-    const sq = round('gate') && Tg >= 7 ? 'round' : 'rect';
+    const sq = Tg >= 7 ? shapeOf('gate') : 'rect';
     const tw = p.add('room', 'West Gate Tower', [gtW], { bld: gateBld, floors: towerF, shape: sq, tower: true });
     const te = p.add('room', 'East Gate Tower', [gtE], { bld: gateBld, floors: towerF, shape: sq, tower: true });
     occupy(gtW); occupy(gtE);
@@ -1286,7 +1308,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
   if (mask) reconnect();
-  if (o.roomShape !== 'rect' || plan.spaces.some(s => s.shape === 'round')) roundRooms();
+  if (o.roomShape !== 'rect' || plan.spaces.some(s => s.shape === 'round' || s.shape === 'octagon')) roundRooms();
   if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize(true);   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
@@ -1439,9 +1461,10 @@ function rasterize(plan, o, mask = null, atrium = null) {
     for (const s of plan.spaces) {
       if (s.kind === 'corridor' || !s.area || s.shape === 'rect') continue;
       // a space that sets its own shape (castle towers) keeps it, whatever the room shape setting
-      if (s.shape !== 'round' && o.roomShape === 'rect') continue;
-      if (s.shape !== 'round' && o.roomShape === 'hub' && s.kind !== 'hub') continue;
-      if (s.shape !== 'round' && o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
+      const own = s.shape === 'round' || s.shape === 'octagon';
+      if (!own && o.roomShape === 'rect') continue;
+      if (!own && o.roomShape === 'hub' && s.kind !== 'hub') continue;
+      if (!own && o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
       let x0 = W, z0 = L, x1 = -1, z1 = -1;
       for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === s.id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       const w = x1 - x0 + 1, l = z1 - z0 + 1;
@@ -1450,7 +1473,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
       // centre line, in block coordinates (a block's centre is at +0.5)
       const ln = w >= l ? { ax: x0 + r, az: z0 + r, bx: x1 + 1 - r, bz: z0 + r } : { ax: x0 + r, az: z0 + r, bx: x0 + r, bz: z1 + 1 - r };
       const keep = new Uint8Array(N);
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (segDist(x + 0.5, z + 0.5, ln) <= r + 0.2) keep[at(x, z)] = 1;
+      // an octagon (castle towers): the square with its corners cut off at 45°, each cut about 0.29 of
+      // the side, so the eight sides come out near equal
+      const oct = s.shape === 'octagon', c = Math.round(Math.min(w, l) * 0.29);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++)
+        if (oct ? Math.min(x - x0, x1 - x) + Math.min(z - z0, z1 - z) >= c : segDist(x + 0.5, z + 0.5, ln) <= r + 0.2) keep[at(x, z)] = 1;
       // passages from each doorway in to the round part
       for (const dr of doorsOf(s.id)) for (const [x, z] of dr.cells) {
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -1466,7 +1493,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
         type[i] = OUT; sid[i] = -1;
       }
       s.area = area;
-      s.round = { ...ln, r };
+      if (!oct) s.round = { ...ln, r };
     }
     // walls again: around what is left, and none where nothing is left beside them
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {

@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge). Now and then another building gets battlements.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -138,6 +138,14 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - **Dry moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **The moat is left dry: fill it with water yourself once the castle is built.** With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
   - **Drawbridge**: a lowered deck of boards on beams across the moat in front of the gate, with chains up to the gate's wall. Without it, a causeway of earth crosses the moat.
   - The blocks for the portcullis, the drawbridge's deck, beams and chains show under Blocks when these are on. Every theme starts them as iron bars, spruce boards and logs, and chains.
+- **Towers and details** (each off, or Auto, until set):
+  - **Castle towers** can also be **eight-sided**: square towers with their corners cut off at 45°.
+  - **Tower roofs**: **Auto** leaves round towers to the "Roof of circular rooms" setting and gives the others battlements. **Pointed** puts a tall pointed roof on every tower, square and eight-sided ones too, in the "Tower roofs" block. **Battlements** gives every tower a flat battlemented top.
+  - **Flanking towers**: a long wall gets a tower set into it (two on a very long one), standing out from the wall as far as the corner towers, so archers could shoot along it.
+  - **Machicolations**: on the towers and gatehouse, the battlements stand one block out from the wall on a row of corbels.
+  - **Bartizans**: a small turret with a pointed cap and arrow slits on each outside corner of a square tower's top.
+  - **Talus**: a sloped foot, one block high, along the outside of the outer walls (not round the bailey), leaving doorways clear. With shapes off it is a row of stairs.
+  - **Arrow slits** and **Cross slits** are two more choices for Exterior windows, in every style: one block wide and 3 tall, the cross with a crossbar at the middle.
 - A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
 - Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
 

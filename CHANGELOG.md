@@ -11,6 +11,17 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.6.0 — 2026-12-16
+- Castle towers and details, each off (or Auto) until set, so older plans build as before:
+  - **Eight-sided** castle towers.
+  - **Tower roofs**: pointed roofs on every tower, square and eight-sided ones too, or battlements on every tower.
+  - **Flanking towers** set into long walls.
+  - **Machicolations**: overhanging battlements on corbels on the towers and gatehouse.
+  - **Bartizans**: small corner turrets on square towers.
+  - **Talus**: a sloped foot along the outer walls.
+- **Arrow slits** and **Cross slits** for Exterior windows, in any style.
+- Randomize gives some castles these details.
+
 ## 1.5.0 — 2026-12-16
 - Castle gate and moat options, each off until ticked so older plans build as before:
   - **Gatehouse**: a stepped arch over the gate, a half-raised portcullis in the outer doorway, and murder holes in the gate passage's ceiling.
