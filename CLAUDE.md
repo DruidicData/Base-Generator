@@ -2,7 +2,9 @@
 
 - After changing any file in `docs/js/` or `docs/index.html`, run `node tools/stamp.mjs`; a test fails otherwise.
 - Run `npm test` before committing.
-- With every user-facing change, add a brief line to `CHANGELOG.md` under today's date (newest first).
+- With every user-facing change, add a brief line to `CHANGELOG.md` (newest first). Releases follow semantic versioning as
+  CHANGELOG.md's "Version numbers" section defines it: when releasing, add a `## X.Y.Z — YYYY-MM-DD` heading and set the
+  same version in `package.json` and the footer of `docs/index.html` (`id="version"`); `tests/version.test.mjs` checks they agree.
 - `CHECKS.md` is the plain-language list of every check and test. When you add, rename or remove a test
   (`tests/*.test.mjs`), a check in `docs/js/check.js` or a warning in `docs/js/build.js`, describe it in
   `CHECKS.md` under the right heading and update its hidden `<!-- test: ... -->` or `<!-- check: ... -->`

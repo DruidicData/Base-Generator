@@ -2,6 +2,18 @@
 
 All changes to the GTNH base planner, newest first, since the planner app began on 8 December 2026.
 
+## Version numbers
+
+From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The planner's "public interface" is its share links, project files and settings.
+- **PATCH** (1.0.1): fixes. A fix may change how an existing plan builds, where it was wrong before.
+- **MINOR** (1.1.0): new options, designs, layout styles or tools that leave existing plans as they were: new settings start switched off for old share links and project files.
+- **MAJOR** (2.0.0): a change that breaks existing plans on purpose, such as old share links or project files no longer loading, or building a clearly different base by default.
+
+The version shows at the foot of the planner page.
+
+## 1.0.0 — 2026-12-16
+The first numbered release: everything in the planner up to today. The dated entries further down came before version numbers.
+
 ## 2026-12-16
 - Sloped shapes follow wall and tower-wall gradients: roof edges, chamfers and angled corners take the gradient step for their own height, so outsides have no strips of the old colour.
 - Angled room corners carry the walls' skirting, accent bands and neon trim round the corner, as the 45° outside corners already did.
