@@ -618,6 +618,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (corner) r = role('pillar', own);
         else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
+        // the top band row (neon trim or accent band) runs unbroken across the light bars; the bars stop below it
+        else if (y === h - 1 && trimOn && h >= 5) r = role('trim');
+        else if (y === h - 1 && cfg.bands && h >= 6) r = role('accent', own);
         else if (isBar && y <= h - 1) r = role('bar', own);
         else if (y === 1) r = role('skirting', own);
         else if (trimOn && h >= 5 && y === h - 1) r = role('trim');
@@ -1418,8 +1421,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         const own = near.size ? P.owner([...near]) : null;
         const horiz = wl(P.T(x + 1, z)) || wl(P.T(x - 1, z)), vert = wl(P.T(x, z + 1)) || wl(P.T(x, z - 1));
         const corner = (horiz && vert) || (!horiz && !vert) || out > 1;
-        // the bars of the wall below, so they run on up through the crawl space
-        const r = corner ? role('pillar', own) : cfg.wallBars && barSets[st.k][at(x, z)] === 1 ? role('bar', own) : role('wall', own);
+        // no light bars: the crawl space is a plain band between the floors
+        const r = corner ? role('pillar', own) : role('wall', own);
         const ext = D4.some(([, dx, dz]) => P.T(x + dx, z + dz) === OUT);   // the outside, not a courtyard
         for (let y = y0 + 1; y <= top; y++) {
           setAbs(x, y, z, r);

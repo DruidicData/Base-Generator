@@ -201,7 +201,7 @@ An open level under the whole building for cables, pipes and ducts.
 A crawl space between each pair of floors (2+ floors), for cables and pipes.
 
 - Clear height 2–6 blocks.
-- From outside it looks like the building's own walls, so the building reads as one from ground to roof.
+- From outside it looks like the building's own walls, without light bars: a plain band between the floors.
 - Lights in its floor light both the crawl space and the room below.
 - A ladder runs up into it, and the stairs pass straight through.
 - The Layers view calls these "service floor between floors 1 and 2", and so on.
@@ -325,7 +325,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 - Light is simulated block by block, the way Minecraft spreads it.
 - The Layers view marks any floor block at light 7 or less, where mobs can spawn.
 - **Add floor lights at any dark spots** (auto-lighting) lights the darkest spot again and again until none are left. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor. A dark stair step is lit from the floor beside it.
-- **Vertical light bars on walls** are spaced along each straight stretch of wall on its own, from corner to corner or corner to door frame: evenly, mirrored about its middle, never more than the light spacing apart. Windows sit between them.
+- **Vertical light bars on walls** are spaced along each straight stretch of wall on its own, from corner to corner or corner to door frame: evenly, mirrored about its middle, never more than the light spacing apart. Windows sit between them. The bars stop under the top band (neon trim or accent band), which runs unbroken along the wall.
 - **Glowpainted lights in domes** (on by default) keep domes and spires lit inside.
 - A chart shows how well lit the air is at each height.
 

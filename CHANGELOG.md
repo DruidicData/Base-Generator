@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.3.1 — 2026-12-16
+- Wall light bars stop under the top band, so the neon trim (or the top accent band) runs unbroken along the wall. The lower accent band still runs behind the bars.
+- Service floors have no light bars: from outside they are a plain band of wall between the floors.
+
 ## 1.3.0 — 2026-12-16
 - Randomize gives buildings of 3 floors or more one of the massing styles about half the time. Other random picks are unchanged.
 

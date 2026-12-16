@@ -353,8 +353,8 @@ for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, f
         cut++;
       }
       assert.ok(cut >= 4, 'outside corners cut through the service floor');
-      // seen from outside, the service floor is the building's own wall: the wall block, corner pillars and
-      // wall bars (or the corner cuts), never the basement wall or lamps
+      // seen from outside, the service floor is the building's own wall: the wall block and corner pillars (or
+      // the corner cuts), with no light bars, never the basement wall or lamps
       const same = (p, q) => p && q && p.id === q.id && p.meta === q.meta;
       let edge = 0, plain = 0;
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
@@ -363,7 +363,7 @@ for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, f
         if (lo2.type[i] !== WALL || up2.type[i] === OUT || ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => outside(x + dx, z + dz))) continue;
         for (let y = sv.y + 1; y <= sv.y + serviceH; y++) {
           const c = P[v(x, y, z)];
-          assert.ok(c && !c.light && (c.shape != null || same(c, palette.wall) || same(c, palette.pillar) || c.id === palette.bar.id), `outside of the service floor at ${x},${y},${z}: ${c && c.id}:${c && c.meta}`);
+          assert.ok(c && !c.light && !c.glow && (c.shape != null || same(c, palette.wall) || same(c, palette.pillar)), `outside of the service floor at ${x},${y},${z}: ${c && c.id}:${c && c.meta}`);
           edge++; if (same(c, palette.wall)) plain++;
         }
       }

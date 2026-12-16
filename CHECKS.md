@@ -261,7 +261,7 @@ Run them with `npm test` (Node 20 or newer).
 - Each crawl space is closed round its edge, clear to its set height, and lit.
 - Its ladder reaches it.
 - Its outside corners are cut at 45° in line with the walls.
-- From outside it shows the building's own wall, corner pillars and wall bars, never basement walls or lamps.
+- From outside it shows the building's own wall and corner pillars, with no light bars, never basement walls or lamps.
 - The stairs still join every floor.
 
 ### Overhangs and pillars
