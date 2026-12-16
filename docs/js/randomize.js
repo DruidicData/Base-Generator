@@ -79,6 +79,14 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   }
   out.castlePlan = has('castlePlan') ? fixed.castlePlan : 'random';
   out.castleTowers = has('castleTowers') ? fixed.castleTowers : 'random';
+  // a castle's gate parts and moat, picked from the seed too: a gatehouse most times, a barbican and a
+  // moat about half the time, and a drawbridge over most moats. Off on every other style.
+  const hg = Math.imul((out.seed | 0) ^ 0x68e31da4, 2654435761) >>> 0, castle = out.style === 'castle';
+  const gatePick = (k, on) => { out[k] = has(k) ? fixed[k] : castle && on; };
+  gatePick('portcullis', hg % 100 < 65);
+  gatePick('barbican', (hg >>> 7) % 100 < 45);
+  gatePick('moat', (hg >>> 14) % 100 < 50);
+  gatePick('drawbridge', !!out.moat && (hg >>> 21) % 100 < 70);
   // battlements: a castle's pattern; other buildings now and then (Randomize may switch the option on)
   out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked

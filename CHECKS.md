@@ -173,8 +173,8 @@ Run them with `npm test` (Node 20 or newer).
 - With three or four floors: a spiral stair is only placed where you can reach it without crossing an angled room corner (which is solid).
 
 ### Castle
-*Keep and bailey, and quadrangle; round, square and mixed towers; 56×56 to 128×112; 1 to 4 floors.*
-<!-- test: castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit -->
+*Keep and bailey, and quadrangle; round, square and mixed towers; 56×56 to 128×112; 1 to 4 floors; also with the gatehouse, barbican, moat and drawbridge.*
+<!-- test: castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit -->
 <!-- test: castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked -->
 - The gate passage has a doorway out of the castle and one into the bailey.
 - At least four towers. With more than one floor, every tower rises above the curtain wall.
@@ -182,6 +182,18 @@ Run them with `npm test` (Node 20 or newer).
 - The wall-walk on the curtain's roof can be walked to, through a doorway from a tower, and has battlements along its edges: merlons with crenels between them.
 - No unguarded drops, and after auto-lighting nothing is at light 7 or less.
 - Randomize picks a castle about one time in thirteen, and those castles pass the in-app checks. Other bases get battlements only now and then, and a plan saved before battlements existed builds with its plain parapet as before.
+
+**Gate and moat**
+<!-- test: castle moat: a dry ditch 3 deep rings the castle inside the plot, with earth under the rest of the plot, a lit bed and stone banks; the way in crosses it on a causeway -->
+<!-- test: castle drawbridge: a deck at ground level across the moat in front of the gate, on beams, with chains up to the gate's wall; only with a moat -->
+<!-- test: castle gatehouse: a stepped arch over the gate's doorways, a half-raised portcullis in the outer one with 3 clear below it, murder holes in the passage ceiling -->
+<!-- test: castle barbican: a walled passage in front of the gate, one floor high, the way in through it, its roof reached from the gatehouse -->
+<!-- test: castle gate and moat options start off (old plans build as before), and Randomize switches them on for some castles only -->
+- Moat: a dry ditch 3 deep runs all round, inside the plot's edge, with two blocks of ground between it and the walls. The schematic goes 3 below the ground, with earth under the rest of the plot, so pasting it leaves no pit. The ditch has a bed, stone banks and lights down its middle: nothing in it is dark enough for mobs. Without a drawbridge, an earth causeway crosses it.
+- Drawbridge (only with a moat): a deck at ground level as wide as the gate, over the ditch, which runs on under it, with a chain from each corner of its far end climbing to the gate's wall.
+- Gatehouse: the gate's doorways have a stepped arch; the outer one has a half-raised portcullis of bars with at least 3 clear blocks below it; and murder holes (bars) run down the passage ceiling where the gatehouse has a floor above.
+- Barbican: a walled passage, one floor high, in front of the gate and inside the plot. The way in goes through it, and its roof can be walked to from the gatehouse.
+- All four start off, so a plan saved without them builds as before. Randomize switches each on for some castles (a drawbridge only with a moat) and never on other styles, and those castles pass the in-app checks.
 
 ### Mirrored plans
 *Cross, Ring, Spine, Grid and Wizard towers; several sizes; 1 to 3 floors; with round rooms, a basement, an atrium or overhangs; one axis or both.*

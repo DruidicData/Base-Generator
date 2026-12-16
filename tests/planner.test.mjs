@@ -1114,8 +1114,9 @@ function castleWorks(S) {
   const { W, L } = m;
   lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
   assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
-  const gate = g.spaces.find(sp => sp.gate);
-  assert.deepEqual(g.entrances.filter(e => e.space === gate.id).map(e => e.side).sort(), ['N', 'S'], 'the gate opens out and into the bailey');
+  // (with a barbican, the gate opens into the bailey and the barbican out of the castle)
+  const gates = g.spaces.filter(sp => sp.gate).map(sp => sp.id);
+  assert.deepEqual(g.entrances.filter(e => gates.includes(e.space)).map(e => e.side).sort(), ['N', 'S'], 'the gate opens out and into the bailey');
   const towers = g.spaces.filter(sp => sp.tower && sp.area > 0), curtain = g.spaces.filter(sp => sp.area > 0 && !sp.tower && !sp.gate && sp.floors < S.floors && !g.spaces.some(o => o.bld === sp.bld && o.name === 'Keep'));
   assert.ok(towers.length >= 4, `${towers.length} towers`);
   const can = walk(m, g);
@@ -1153,11 +1154,124 @@ function castleWorks(S) {
   assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
   return { lays, m };
 }
-for (const [plan, towers, w, l, floors] of [['keep', 'round', 56, 56, 1], ['keep', 'mixed', 72, 72, 2], ['keep', 'square', 96, 80, 3], ['quad', 'square', 72, 64, 2], ['quad', 'round', 96, 96, 3], ['keep', 'round', 128, 112, 4], ['quad', 'mixed', 64, 64, 4]]) {
-  test(`castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit`, () => {
-    castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5 });
+const ALL_GATE = { portcullis: true, barbican: true, moat: true, drawbridge: true };
+for (const [plan, towers, w, l, floors, extra] of [['keep', 'round', 56, 56, 1], ['keep', 'mixed', 72, 72, 2], ['keep', 'square', 96, 80, 3], ['quad', 'square', 72, 64, 2], ['quad', 'round', 96, 96, 3], ['keep', 'round', 128, 112, 4], ['quad', 'mixed', 64, 64, 4],
+  ['keep', 'round', 56, 56, 1, ALL_GATE], ['keep', 'mixed', 80, 72, 2, ALL_GATE], ['quad', 'square', 96, 80, 3, { portcullis: true, moat: true }], ['keep', 'square', 72, 72, 3, { barbican: true }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit`, () => {
+    castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra });
   });
 }
+
+// the settings of a castle for the gate and moat tests
+const castleOf = extra => ({ ...base, style: 'castle', castlePlan: 'keep', castleTowers: 'square', width: 80, length: 72, rooms: 8, floors: 2, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra });
+const builtCastle = S => { const { lays } = floorLays(S); return { lays, g: lays[0], m: build(lays, S, palette, []) }; };
+
+test('castle moat: a dry ditch 3 deep rings the castle inside the plot, with earth under the rest of the plot, a lit bed and stone banks; the way in crosses it on a causeway', () => {
+  const { g, m } = builtCastle(castleOf({ moat: true }));
+  const { W, L, vox, pal } = m, F = m.floorY, at = (x, y, z) => vox[x + W * (z + L * y)];
+  assert.equal(F, 3, 'the schematic goes 3 below the ground');
+  let ditch = 0, causeway = 0;
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const i = x + z * W;
+    if (g.ground[i] !== GROUND.MOAT) {
+      if (g.type[i] === OUT && (x === 2 || z === 2 || x === W - 3 || z === L - 3)) causeway++;   // a ring cell left as ground
+      for (let y = 0; y < F; y++) assert.ok(at(x, y, z), `earth or bank under ${x},${z} at ${y}`);
+      continue;
+    }
+    ditch++;
+    assert.ok(x >= 1 && z >= 1 && x <= W - 2 && z <= L - 2, 'inside the plot\'s edge');
+    assert.ok(at(x, 0, z), 'a bed');
+    for (let y = 1; y <= F; y++) assert.equal(at(x, y, z), 0, `dug out at ${x},${z},${y}`);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const t = g.type[x + dx + (z + dz) * W]; assert.ok(t === undefined || t === OUT, 'two blocks of berm between the ditch and the walls'); }
+  }
+  assert.ok(ditch > 2 * (W + L), `${ditch} cells of ditch`);
+  assert.ok(causeway > 0, 'a causeway of earth crosses the ditch');
+  // the banks: the base block below the ground beside the ditch
+  const baseIds = pal.flatMap((p, i) => p && p.id === palette.base.id && p.meta === palette.base.meta ? [i] : []);
+  assert.ok(baseIds.includes(at(1 + 3, 1, 30)) || baseIds.includes(at(1 + 4, 1, 30)), 'a stone bank inside the ditch');
+  computeLight(m);
+  fixDarkSpots(m, g, palette.light);
+  let dark = 0;
+  for (let i = 0; i < W * L; i++) if (m.moat.bed[i] && m.light[(i % W) + W * (((i / W) | 0) + L * 1)] <= 7) dark++;
+  assert.equal(dark, 0, 'nothing in the ditch is dark enough for mobs');
+});
+
+test('castle drawbridge: a deck at ground level across the moat in front of the gate, on beams, with chains up to the gate\'s wall; only with a moat', () => {
+  const { g, m } = builtCastle(castleOf({ moat: true, drawbridge: true }));
+  const { W, L, vox } = m, F = m.floorY, at = (x, y, z) => vox[x + W * (z + L * y)], b = g.bridge;
+  assert.ok(b && b.x1 - b.x0 + 1 >= 3, 'a deck as wide as the gate');
+  for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
+    assert.equal(g.ground[x + z * W], GROUND.MOAT, 'over the ditch');
+    assert.ok(at(x, F, z), 'deck');
+    assert.equal(at(x, F - 1, z), 0, 'the ditch runs on under it');
+  }
+  let chains = 0;
+  for (let y = F + 2; y < m.H; y++) for (let z = b.front + 1; z < b.z1; z++) if (at(b.x0 - 1, y, z) && at(b.x0 - 1, y, z) === at(b.x1 + 1, y, z)) chains++;
+  assert.ok(chains >= 2, `${chains} chain blocks climbing to the wall`);
+  const none = builtCastle(castleOf({ drawbridge: true }));
+  assert.equal(none.m.floorY, 0, 'no drawbridge without a moat');
+  assert.equal(none.g.bridge, undefined);
+});
+
+test('castle gatehouse: a stepped arch over the gate\'s doorways, a half-raised portcullis in the outer one with 3 clear below it, murder holes in the passage ceiling', () => {
+  const S = castleOf({ portcullis: true }), { g, m } = builtCastle(S);
+  const { W, L, vox, pal } = m, at = (x, y, z) => vox[x + W * (z + L * y)];
+  const bars = pal.findIndex(p => p && p.id === palette.rail.id);
+  const outer = g.entrances.find(e => g.spaces[e.space].gate && e.side === 'S');
+  assert.ok(outer, 'the gate has a way in');
+  let port = 0;
+  for (const [x, z] of outer.cells) {
+    for (let y = 1; y <= 3; y++) assert.equal(at(x, y, z), 0, `clear below the portcullis at ${x},${y},${z}`);
+    for (let y = 4; y < 9; y++) if (at(x, y, z) === bars) port++;
+  }
+  assert.ok(port >= outer.cells.length - 2, `${port} bars across the top of the gate`);
+  const [ex, ez] = outer.cells[0];
+  const top = (x, z) => { let y = 1; while (!at(x, y, z)) y++; return y; };
+  assert.ok(top(ex, ez) < top(outer.cells[1][0], outer.cells[1][1]) || at(ex, top(ex, ez), ez) !== bars, 'the arch closes in at the corners');
+  const gate = g.spaces.find(sp => sp.gate && !sp.barbican), r = gate.rects[0], mx = (r.x0 + r.x1) >> 1;
+  let holes = 0;
+  for (let z = r.z0; z <= r.z1; z++) if (at(mx, m.storeys[1].y, z) === bars) holes++;
+  assert.ok(holes >= 1, `${holes} murder holes`);
+  // without the option, the gate is a plain doorway
+  const plain = builtCastle(castleOf({}));
+  assert.ok(!plain.m.pal.some(p => p && p.id === palette.rail.id) || ![...plain.m.vox].some((v, i) => v && plain.m.pal[v].id === palette.rail.id && outer.cells.some(([x, z]) => i % (W * L) === x + z * W)), 'no portcullis unless asked for');
+});
+
+test('castle barbican: a walled passage in front of the gate, one floor high, the way in through it, its roof reached from the gatehouse', () => {
+  const S = castleOf({ barbican: true }), { lays, g, m } = builtCastle(S);
+  const bar = g.spaces.find(sp => sp.barbican), gate = g.spaces.find(sp => sp.gate && !sp.barbican);
+  assert.ok(bar && bar.area > 0, 'a barbican');
+  assert.deepEqual(g.entrances.filter(e => e.space === bar.id).map(e => e.side), ['S'], 'the way in');
+  assert.ok(bar.rects[0].z0 > gate.rects[0].z1, 'in front of the gate');
+  assert.ok(bar.rects[0].z1 < S.length - 3, 'inside the plot');
+  assert.equal(lays[1].spaces[bar.id].area, 0, 'one floor high');
+  const can = walk(m, g), st = m.storeys[1];
+  let roof = 0;
+  for (let i = 0; i < m.W * m.L; i++) if (g.sid[i] === bar.id && can(i % m.W, st.y + 1, (i / m.W) | 0)) roof++;
+  assert.ok(roof > 0, 'its roof can be walked to');
+});
+
+test('castle gate and moat options start off (old plans build as before), and Randomize switches them on for some castles only', () => {
+  const S = castleOf({}), { g, m } = builtCastle(S);
+  assert.ok(!g.spaces.some(sp => sp.barbican) && !g.moat && m.floorY === 0, 'none of them unless asked for');
+  let n = 0;
+  const on = { portcullis: 0, barbican: 0, moat: 0, drawbridge: 0 };
+  for (let i = 0; i < 200; i++) {
+    const r = randomSettings(seeded(4000 + i), ['White lab'], { style: 'castle' });
+    n++;
+    for (const k of Object.keys(on)) if (r[k]) on[k]++;
+    const o = randomSettings(seeded(4000 + i), ['White lab'], { style: 'cross' });
+    for (const k of Object.keys(on)) assert.ok(!o[k], `${k} stays off on a cross`);
+  }
+  for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.15 && on[k] < n * 0.85, `${k} on ${on[k]} castles of ${n}`);
+  assert.ok(on.drawbridge <= on.moat);
+  for (let i = 0; i < 6; i++) {
+    const S = randomSettings(seeded(4100 + i), ['White lab'], { style: 'castle', moat: true, barbican: true, portcullis: true, drawbridge: i % 2 === 0 });
+    const r = candidate(S);
+    assert.deepEqual(problems(r.lays, r.m, null), [], `castle ${i} (${S.width}x${S.length}, ${S.floors} floors)`);
+  }
+});
 
 test('castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked', () => {
   const rand = seeded(777);

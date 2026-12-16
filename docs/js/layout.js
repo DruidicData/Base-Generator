@@ -451,7 +451,7 @@ function genTowers(W, L, n, o, rand) {
 // sidewalks, yards, lawns, paths, plazas) that the builder paves. ground[] holds a GROUND code for each
 // outdoor cell; buildings take their cells back when the plan is rasterized.
 
-export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7 };
+export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7, MOAT: 8 };   // MOAT: a dry ditch, dug by the builder
 const G = GROUND;
 
 function district(W, L) {
@@ -862,21 +862,33 @@ export function castleOpts(cfg) {
   const h = Math.imul((cfg.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
   const plan = CASTLE_PLANS.includes(cfg.castlePlan) ? cfg.castlePlan : CASTLE_PLANS[h % CASTLE_PLANS.length];
   const towers = ['round', 'square', 'mixed'].includes(cfg.castleTowers) ? cfg.castleTowers : ['round', 'square', 'mixed'][(h >>> 8) % 3];
-  return { plan, towers };
+  // phase 2 parts, each off unless asked for (so older plans build as before)
+  return { plan, towers, moat: !!cfg.moat, drawbridge: !!cfg.moat && !!cfg.drawbridge, barbican: !!cfg.barbican };
 }
 function genCastle(W, L, n, o, rand) {
   const p = district(W, L);
   p.castle = true;
-  const { plan, towers } = o.castle;
+  const { plan, towers, moat, drawbridge, barbican } = o.castle;
   const F = Math.max(1, o.floors | 0);
   const odd = v => v - (1 - v % 2);
-  const m = 2;                                                               // plot edge to the outer walls
+  // plot edge to the outer walls: 2, or with a moat a bank, the ditch and a berm of 2 inside it
+  const mw = moat ? (Math.min(W, L) >= 72 ? 4 : 3) : 0;
+  const m = moat ? mw + 3 : 2;
   let T = odd(clamp(Math.round(Math.min(W, L) * 0.15), 7, 15));             // a corner tower's inside width
   // the curtain: a passage (or rooms, from 6 wide) in the keep plan; ranges of rooms (7 to 11 wide) round a quadrangle
   const cw = plan === 'quad' ? clamp(Math.round(Math.min(W, L) * 0.13), 7, 11) : 4 + Math.floor(rand() * 4);
   if (cw > T - 2) T = odd(cw + 3);
   const gw = W >= 80 ? 5 : 3;                                                // the gate passage's width
   const Tg = odd(Math.max(7, T - 2));                                       // a gate tower's inside width (7: room for a spiral stair)
+  const off = Math.floor((T - cw) / 2);
+  // a barbican: a walled passage in front of the gate, BL long inside. The south side moves in to make
+  // room for it where it would stand out past the corner towers (so a moat still rings the whole castle).
+  const BL = 5;
+  const gateZ1 = mS => {                                                     // the south face of the gate (its last row inside)
+    const zs1 = L - 2 - mS, z0 = zs1 - off - cw + 1, z1 = zs1 - off;
+    return Math.round((z0 + z1) / 2 - (Tg - 1) / 2) + Tg - 1;
+  };
+  const mS = barbican ? m + Math.max(0, gateZ1(m) + 2 + BL - (L - 1 - m)) : m;
   // floors: the keep all of them, the towers (and gatehouse) one fewer, the curtain one fewer again; with
   // no keep the towers take them all and the ranges one fewer
   const keepF = F, towerF = plan === 'quad' ? F : F > 1 ? Math.max(2, F - 1) : 1;
@@ -884,9 +896,8 @@ function genCastle(W, L, n, o, rand) {
   const round = which => towers === 'round' || (towers === 'mixed' && which === 'corner');
   const occupy = r => { for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (gIn(p, x, z)) p.occ[x + z * W] = 1; };
   const tower = (name, r, shape, fl) => { occupy(r); return p.add('room', name, [r], { bld: ++p.bld, floors: fl, shape, tower: true }); };
-  const off = Math.floor((T - cw) / 2);
   const xw0 = m + 1, xw1 = m + T, xe1 = W - 2 - m, xe0 = xe1 - T + 1;
-  const zn0 = m + 1, zn1 = m + T, zs1 = L - 2 - m, zs0 = zs1 - T + 1;
+  const zn0 = m + 1, zn1 = m + T, zs1 = L - 2 - mS, zs0 = zs1 - T + 1;
   const corner = {
     NW: tower('North-West Tower', R(xw0, zn0, xw1, zn1), round('corner') ? 'round' : 'rect', towerF),
     NE: tower('North-East Tower', R(xe0, zn0, xe1, zn1), round('corner') ? 'round' : 'rect', towerF),
@@ -934,8 +945,16 @@ function genCastle(W, L, n, o, rand) {
   // goes straight through the curtain and is part of it
   const withTowers = gtW.x0 - 2 - (xw1 + 2) + 1 >= 3;
   const gateBld = withTowers ? ++p.bld : curtBld;
-  const gate = p.add('corridor', 'Gate Passage', [withTowers ? R(gx0, gz0, gx1, gz1) : R(gx0, S.z0, gx1, S.z1)], { bld: gateBld, floors: withTowers ? towerF : curtF, door: ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
+  const gate = p.add('corridor', 'Gate Passage', [withTowers ? R(gx0, gz0, gx1, gz1) : R(gx0, S.z0, gx1, S.z1)], { bld: gateBld, floors: withTowers ? towerF : curtF, door: barbican ? ['N'] : ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
   occupy(gate.rects[0]);
+  // the barbican, one floor high, two wider than the gate; its front doorway is the castle's way in
+  let front = gate.rects[0].z1 + 1;                                          // the wall row of the way in
+  if (barbican) {
+    const bz0 = front + 1, bx0 = gx0 - 1, br = R(bx0, bz0, gx1 + 1, bz0 + BL - 1);
+    const b = p.add('corridor', 'Barbican', [br], { bld: ++p.bld, floors: 1, door: ['S'], doorAll: true, doorWidth: gw, gate: true, barbican: true });
+    occupy(br); p.link(gate, b, gw);
+    front = br.z1 + 1;
+  }
   if (withTowers) {
     const sq = round('gate') && Tg >= 7 ? 'round' : 'rect';
     const tw = p.add('room', 'West Gate Tower', [gtW], { bld: gateBld, floors: towerF, shape: sq, tower: true });
@@ -951,7 +970,7 @@ function genCastle(W, L, n, o, rand) {
   // the bailey: lawn, a path from the gate, and in the keep plan the keep in its northern half
   const bx0 = xw1 + 3, bx1 = xe0 - 3, bz0 = zn1 + 3, bz1 = zs0 - 3;
   const gateIn = withTowers ? gz0 - 1 : S.z0 - 1;
-  paint(p, R(gx0, gz1 + 1, gx1, L - 1), G.PATH);                             // out of the gate to the plot's edge
+  paint(p, R(gx0, front, gx1, L - 1), G.PATH);                              // out of the gate to the plot's edge
   let keepFront = null;
   if (plan === 'keep') {
     const bw = bx1 - bx0 + 1, bl = bz1 - bz0 + 1;
@@ -968,6 +987,16 @@ function genCastle(W, L, n, o, rand) {
     const cx = W >> 1, cz = (bz0 + bz1) >> 1, hw = Math.max(2, Math.floor((bx1 - bx0) / 6)), hl = Math.max(2, Math.floor((bz1 - bz0) / 6));
     paint(p, R(cx - hw, cz - hl, cx + hw, cz + hl), G.PLAZA);
     paint(p, R(gx0, cz + hl + 1, gx1, gateIn), G.PATH);
+  }
+  // the moat: a dry ditch mw wide all round, one in from the plot's edge. The way in crosses it on a
+  // drawbridge (p.bridge: the deck, which the builder lays over the ditch) or on a causeway of earth.
+  if (moat) {
+    for (let z = 1; z <= L - 2; z++) for (let x = 1; x <= W - 2; x++)
+      if (x <= mw || x >= W - 1 - mw || z <= mw || z >= L - 1 - mw) p.ground[x + z * W] = G.MOAT;
+    const cross = R(gx0, L - 1 - mw, gx1, L - 2);
+    if (drawbridge) p.bridge = { ...cross, front };
+    else paint(p, cross, G.PATH);
+    p.moat = { width: mw };
   }
   return p;
 }
@@ -1397,7 +1426,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground };
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground,
+    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}) };
 
 
   // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle

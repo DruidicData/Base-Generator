@@ -11,6 +11,15 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.5.0 — 2026-12-16
+- Castle gate and moat options, each off until ticked so older plans build as before:
+  - **Gatehouse**: a stepped arch over the gate, a half-raised portcullis in the outer doorway, and murder holes in the gate passage's ceiling.
+  - **Barbican**: a walled passage in front of the gate.
+  - **Dry moat** round the castle, with a lit bed and stone banks. Fill it with water yourself once the castle is built.
+  - **Drawbridge** over the moat, with chains to the gate. Without it, an earth causeway crosses the moat.
+- New block parts for the portcullis and the drawbridge's deck, beams and chains.
+- Randomize gives some castles these parts.
+
 ## 1.4.0 — 2026-12-16
 - New layout style **Castle**: a curtain wall round a bailey, with corner towers, a gate between two gate towers and, in the Keep and bailey plan, a keep in the yard; the Quadrangle plan puts the ranges round an open courtyard. Wide walls hold rooms, narrow ones a wall passage; the towers open onto the wall-walk. Towers can be round, square or mixed.
 - New **Battlements** setting under Heights: crenellations on roof edges, lit by lamps in the merlons. Castles have them by default; other styles only when chosen, so old plans don't change.

@@ -309,6 +309,11 @@ a.help::before{content:"? ";font-weight:700}
       <div class="grp" id="castleF">
         <label class="fld"><span>Castle plan</span><select id="castlePlan"><option value="random">Picked from the seed</option><option value="keep">Keep and bailey</option><option value="quad">Quadrangle (ranges round a courtyard)</option></select></label>
         <label class="fld"><span>Castle towers</span><select id="castleTowers"><option value="random">Picked from the seed</option><option value="round">Round</option><option value="square">Square</option><option value="mixed">Round corners, square gate towers</option></select></label>
+        <label class="chk" title="The gate's doorways get a stepped arch; the outer one a portcullis of bars, half raised; and with a floor above the gate passage, murder holes (bars) in its ceiling"><input type="checkbox" id="portcullis">Gatehouse: arched gate, portcullis and murder holes</label>
+        <label class="chk" title="A walled passage, one floor high, in front of the gate: the way in goes through it, and its roof is reached from the gatehouse"><input type="checkbox" id="barbican">Barbican in front of the gate</label>
+        <label class="chk" title="A ditch 3 deep all round the castle, inside the plot's edge. The schematic goes 3 blocks below the ground, with earth under the rest of the plot."><input type="checkbox" id="moat">Dry moat round the castle</label>
+        <label class="chk" id="drawbridgeL" title="A lowered drawbridge of boards on beams across the moat, with chains up to the gate's wall. Without it, an earth causeway crosses the moat."><input type="checkbox" id="drawbridge">Drawbridge over the moat</label>
+        <p class="hint" id="moatHint">The moat is dug dry: fill it with water yourself once the castle is built (a water bucket along the bed, or source blocks every other block). Its bed is lit so nothing spawns in it before then.</p>
       </div>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="grp" id="pavF">
@@ -473,7 +478,7 @@ a.help::before{content:"? ";font-weight:700}
       <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
     </div>
     <footer class="credits">
-      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.4.0</a> ·
+      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.5.0</a> ·
       Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
       Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
       Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
@@ -566,8 +571,8 @@ a.help::before{content:"? ";font-weight:700}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=fe3578c508","./js/build.js":"./js/build.js?v=5a10d1d78c","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=237424dc42","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=d1c5309a97","./js/randomize.js":"./js/randomize.js?v=0906ceccf1","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=fe3578c508"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=965c61a1d8","./js/build.js":"./js/build.js?v=2168737e69","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=2cb1ca27a9","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=d1c5309a97","./js/randomize.js":"./js/randomize.js?v=96955e7664","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=965c61a1d8"></script>
 <!-- /modules -->
 </body>
 </html>

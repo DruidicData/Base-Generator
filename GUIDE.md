@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed. Now and then another building gets battlements.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge). Now and then another building gets battlements.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -132,6 +132,12 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - **Picked from the seed** chooses one.
 - **Castle towers**: round, square, or round corners with square gate towers. Round towers take the "Roof of circular rooms" setting, so they can have spires.
 - **Floors**: the keep rises all of them. The towers rise one fewer (all of them in a quadrangle), and the wall one fewer again. Each tower has its own stairs, and on the floor above the wall it has a doorway out onto the **wall-walk**, the wall's roof behind its battlements.
+- **Gate and moat** (each off until ticked):
+  - **Gatehouse**: the gate's doorways get a stepped arch. The outer one has a portcullis of bars, shown half raised with 3 clear blocks under it. Where the gatehouse has a floor above the gate passage, murder holes (bars) run down the passage's ceiling.
+  - **Barbican**: a walled passage, one floor high, in front of the gate. The way in goes through it, and its battlemented roof is reached from the gatehouse. On a short plot the castle moves back to make room.
+  - **Dry moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **The moat is left dry: fill it with water yourself once the castle is built.** With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
+  - **Drawbridge**: a lowered deck of boards on beams across the moat in front of the gate, with chains up to the gate's wall. Without it, a causeway of earth crosses the moat.
+  - The blocks for the portcullis, the drawbridge's deck, beams and chains show under Blocks when these are on. Every theme starts them as iron bars, spruce boards and logs, and chains.
 - A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
 - Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
 

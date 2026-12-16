@@ -35,11 +35,16 @@ export const ROLES = [
   { key: 'plaza', label: 'Plazas and squares', hint: 'Paved squares, plazas and the middle of parks', ground: true },
   { key: 'lampPost', label: 'Light pole posts', hint: 'The post of each light pole along the curbs', ground: true },
   { key: 'streetLight', label: 'Light pole lamps', hint: 'The lamp on top of each light pole', ground: true },
+  { key: 'portcullis', label: 'Portcullis and murder holes', hint: 'The bars of the portcullis in a castle\'s gate and of the murder holes in the gate passage\'s ceiling', castle: 'portcullis' },
+  { key: 'bridgeDeck', label: 'Drawbridge deck', hint: 'The boards of the drawbridge over a castle\'s moat', castle: 'drawbridge' },
+  { key: 'bridgeFrame', label: 'Drawbridge frame', hint: 'The beams along the drawbridge\'s sides', castle: 'drawbridge' },
+  { key: 'chain', label: 'Drawbridge chains', hint: 'The chains from the drawbridge\'s far end up to the gate\'s wall', castle: 'drawbridge' },
   { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs; left unset, each tower takes its room\'s accent colour', spire: true },
 ];
 // a palette saved before a role existed falls back to a similar role
 const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
-  road: 'base', roadLine: 'wall', sidewalk: 'floor', yard: 'subFloor', green: 'aisle', path: 'floor', plaza: 'floor', lampPost: 'frame', streetLight: 'light' };
+  road: 'base', roadLine: 'wall', sidewalk: 'floor', yard: 'subFloor', green: 'aisle', path: 'floor', plaza: 'floor', lampPost: 'frame', streetLight: 'light',
+  portcullis: 'rail', bridgeDeck: 'floor', bridgeFrame: 'frame', chain: 'rail' };
 
 // the earth round a basement (the app passes the catalogue's own entries as palette.fillDirt and fillGrass)
 const SOIL = {
@@ -144,7 +149,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   const topH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
-  const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the ground floor
+  const BF = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
+  // a castle's dry moat is dug MD deep below the ground, into earth laid below the whole plot
+  const MD = lay.moat && STYLES[cfg.style]?.castle ? 3 : 0;
+  const F = Math.max(BF, MD);                                          // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
   const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
@@ -247,6 +255,20 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const e of l.entrances) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 1;
     return P;
   });
+  // A castle's gate (castle phase 2, each part off unless set): gateDoor marks the doorways in the north
+  // and south walls of the gate passage and the barbican, with the run's width and the cell's place in it,
+  // for the stepped arch over them; port: the outer ones, which carry the portcullis.
+  const castle = !!STYLES[cfg.style]?.castle;
+  const gateDoor = new Map();
+  if (castle && cfg.portcullis) {
+    const P0 = plans[0], isGate = (x, z) => { const s = P0.SID(x, z); return s >= 0 && P0.spaces[s].gate; };
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (P0.T(x, z) !== DOOR || !(isGate(x, z - 1) || isGate(x, z + 1)) || gateDoor.has(at(x, z))) continue;
+      let e = x; while (P0.T(e + 1, z) === DOOR) e++;
+      const w = e - x + 1, port = P0.T(x, z + 1) === OUT;
+      for (let u = x; u <= e; u++) gateDoor.set(at(u, z), { w, p: Math.min(u - x, e - u), port });
+    }
+  }
   // the ground floor's plan, used by the basement
   const { T, SID } = plans[0];
   const spaces = lay.spaces;
@@ -285,10 +307,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   const stairKinds = { flight: 0, spiral: 0 };       // how the floors were joined (flights include the basement's)
   const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
   curAcc = accs[0];
-  const sub = F ? basement() : null;
+  const sub = BF ? basement() : null;
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   const unjoined = [];                             // floor pairs (k) not joined at all
-  if (F && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
+  if (BF && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
     if (ladder(0, F, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
     else warnings.push('There is no way into the basement. Make rooms larger or lower the basement.');
   }
@@ -345,12 +367,14 @@ export function build(layIn, cfg, palette, roomAccent) {
   const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
   const outdoor = lay.ground ? outdoors() : null;
+  const moat = MD ? digMoat() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  if (castle) gatehouse();
   if (grads.length) gradients();
-  const earth = cfg.groundFill && F > 0 ? fillEarth() : 0;
+  const earth = cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
   // trim empty top layers
@@ -358,7 +382,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth,
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
@@ -378,7 +402,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const paved = new Uint8Array(W * L);
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const i = at(x, z);
-      if (!g[i] || P0.T(x, z) !== OUT || vox[idx(x, F, z)] || vox[idx(x, F + 1, z)]) continue;
+      if (!g[i] || g[i] === GROUND.MOAT || P0.T(x, z) !== OUT || vox[idx(x, F, z)] || vox[idx(x, F + 1, z)]) continue;
       setAbs(x, F, z, role(ROLE[g[i]]));
       paved[i] = 1;
     }
@@ -582,6 +606,14 @@ export function build(layIn, cfg, palette, roomAccent) {
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
+        const gd = ground && gateDoor.get(at(x, z));
+        if (gd) {
+          // a stepped arch: the top corners of the opening close in, one step (two on a wide gate) each side
+          const steps = Math.min(2, (gd.w - 1) >> 1), inArch = y => gd.p < steps && y > dh - (steps - gd.p);
+          for (let y = 1; y <= dh; y++) if (inArch(y)) set(x, y, z, role('frame', own));
+          // the portcullis, half raised: bars in the top of the opening, leaving at least 3 clear below
+          if (gd.port) for (let y = Math.max(4, Math.ceil(dh / 2) + 1); y <= dh; y++) if (!inArch(y)) set(x, y, z, role('portcullis'));
+        }
         for (let y = dh + 2; y <= h; y++) {
           const r = trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own);
           set(x, y, z, r);
@@ -1359,6 +1391,71 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
   }
 
+  // ------------------------------------------------ a castle's moat and drawbridge
+  // The moat is a dry ditch MD deep: earth below the ground everywhere else on the plot (and under the
+  // buildings, unless a basement is there), a bed of the yard block, and banks faced with the base block.
+  // It is left dry: the player fills it with water. The drawbridge (lay.bridge) is a deck at ground level
+  // over the ditch, framed by beams, with a chain from each corner of its far end up to the gate's wall.
+  function digMoat() {
+    const g = lay.ground, P0 = plans[0], yb = F - MD, dirt = ref(palette.fillDirt || SOIL.dirt);
+    const ditch = i => g[i] === GROUND.MOAT;
+    const bed = new Uint8Array(W * L);
+    const onBridge = x => lay.bridge && x >= lay.bridge.x0 - 1 && x <= lay.bridge.x1 + 1;
+    let earth = 0;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (sub && sub[i]) continue;
+      if (ditch(i)) {
+        // lights down the middle of the bed, every 8 blocks, so nothing spawns in the ditch while it is dry
+        const mid = Math.min(x, z, W - 1 - x, L - 1 - z) === 1 + (lay.moat.width >> 1);
+        setAbs(x, yb, z, mid && !noLights && (x + z) % 8 === 0 ? role('light') : role('yard')); bed[i] = 1; for (let y = 0; y < yb; y++) if (!vox[idx(x, y, z)]) { setAbs(x, y, z, dirt); earth++; }
+        continue;
+      }
+      const bank = D4.some(([, dx, dz]) => inb(x + dx, z + dz) && ditch(at(x + dx, z + dz)));
+      for (let y = 0; y < F; y++) if (!vox[idx(x, y, z)]) { if (bank && y > yb) setAbs(x, y, z, role('base')); else { setAbs(x, y, z, dirt); earth++; } }
+      if (bank && P0.T(x, z) === OUT && !onBridge(x) && g[i] !== GROUND.PATH) setAbs(x, F, z, role('base'));   // a stone kerb along the ditch (a causeway keeps its path)
+    }
+    const b = lay.bridge;
+    if (b) {
+      const deck = role('bridgeDeck'), beam = role('bridgeFrame'), chain = role('chain');
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) {
+        for (let x = b.x0; x <= b.x1; x++) if (z >= b.z0 && z <= b.z1) setAbs(x, F, z, deck);
+        setAbs(b.x0 - 1, F, z, beam); setAbs(b.x1 + 1, F, z, beam);
+      }
+      // each chain runs in a straight line from the deck's far corner to the wall either side of the way in,
+      // as high up it as the wall allows (at most 45°)
+      const zw = b.front + 1, dz = b.z1 - zw;
+      for (const x of [b.x0 - 1, b.x1 + 1]) {
+        let top = F; while (top + 1 < H && vox[idx(x, top + 1, b.front)]) top++;
+        const rise = Math.min(dz, top - F - 1);
+        if (dz < 1 || rise < 1) continue;
+        let prev = F + 1;
+        for (let k = 0; k <= dz; k++) {
+          const y = F + 1 + Math.round(rise * k / dz);
+          for (let yy = prev; yy <= y; yy++) if (!vox[idx(x, yy, b.z1 - k)]) setAbs(x, yy, b.z1 - k, chain);
+          prev = y;
+        }
+      }
+    }
+    return { y: yb, bed, earth };
+  }
+
+  // The gatehouse's murder holes: bars in the ceiling of the gate passage, every other block down its
+  // middle, where the gatehouse has a floor above the passage.
+  function gatehouse() {
+    if (!cfg.portcullis || N < 2) return;
+    const P0 = plans[0], P1 = plans[1], yc = storeys[1].y, bars = role('portcullis');
+    for (const sp of P0.spaces) {
+      if (!sp.gate || sp.barbican || !sp.area || !(P1.spaces[sp.id] && P1.spaces[sp.id].area)) continue;
+      const b = sp.rects[0], mx = (b.x0 + b.x1) >> 1;
+      for (let z = b.z0 + 1; z < b.z1; z += 2) {
+        const v = vox[idx(mx, yc, z)];
+        if (P0.SID(mx, z) !== sp.id || P1.SID(mx, z) !== sp.id || !v || pal[v].shape != null || (pal[v].flags & 4)) continue;
+        setAbs(mx, yc, z, bars);
+      }
+    }
+  }
+
   // ------------------------------------------------ earth round the basement
   // Below the ground the plot is open air, so a pasted schematic would leave a pit round a basement.
   // With the option on, every column outside the building's footprint (and its basement's) gets dirt
@@ -1911,6 +2008,7 @@ function walkLevels(model, lay, doors) {
   if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
   for (const sv of model.services || []) lv.push({ y: sv.y, main: false, sub: false, ok: i => sv.walk[i] === 1 });
   if (model.outdoor) lv.push({ y: model.floorY | 0, main: false, sub: false, outdoor: true, ok: i => model.outdoor[i] === 1 });
+  if (model.moat) lv.push({ y: model.moat.y, main: false, sub: false, outdoor: true, ok: i => model.moat.bed[i] === 1 });
   return lv;
 }
 
