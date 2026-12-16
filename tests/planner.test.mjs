@@ -1114,10 +1114,12 @@ function castleWorks(S) {
   const { W, L } = m;
   lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
   assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
-  // (with a barbican, the gate opens into the bailey and the barbican out of the castle)
-  const gates = g.spaces.filter(sp => sp.gate).map(sp => sp.id);
-  assert.deepEqual(g.entrances.filter(e => gates.includes(e.space)).map(e => e.side).sort(), ['N', 'S'], 'the gate opens out and into the bailey');
-  const towers = g.spaces.filter(sp => sp.tower && sp.area > 0), curtain = g.spaces.filter(sp => sp.area > 0 && !sp.tower && !sp.gate && sp.floors < S.floors && !g.spaces.some(o => o.bld === sp.bld && o.name === 'Keep'));
+  // (with a barbican, the gate opens into the bailey and the barbican out of the castle; a concentric
+  // castle has a gate in each ring, two wards a middle gate, each with a doorway each way)
+  const gates = g.spaces.filter(sp => sp.gate).map(sp => sp.id), sides = g.entrances.filter(e => gates.includes(e.space)).map(e => e.side);
+  const nN = sides.filter(d => d === 'N').length;
+  assert.ok(nN >= 1 && nN === sides.filter(d => d === 'S').length && nN === sides.length / 2, `the gate opens out and into the bailey: ${sides}`);
+  const towers = g.spaces.filter(sp => sp.tower && sp.area > 0), curtain = g.spaces.filter(sp => sp.area > 0 && !sp.tower && !sp.gate && !sp.hall && sp.floors < S.floors && !g.spaces.some(o => o.bld === sp.bld && o.name === 'Keep'));
   assert.ok(towers.length >= 4, `${towers.length} towers`);
   const can = walk(m, g);
   m.storeys.forEach((st, k) => {
@@ -1131,7 +1133,9 @@ function castleWorks(S) {
   if (S.floors > 1) {
     // the curtain's roof: walked to from a tower's doorway, and crenellated along its edges
     const top = Math.max(...curtain.map(sp => sp.floors)), st = m.storeys[top];
-    assert.ok(towers.every(t => t.floors > top), 'the towers rise above the curtain');
+    // (each ring's towers above its own curtain: a concentric castle's outer ring is the lower)
+    const ringOf = sp => (/^(Outer|Inner) /.exec(sp.name) || [, ''])[1];
+    for (const t of towers) assert.ok(t.floors > Math.max(...curtain.filter(c => ringOf(c) === ringOf(t)).map(c => c.floors)), `${t.name} rises above its curtain`);
     let walked = 0, merlons = 0, crenels = 0;
     for (let i = 0; i < W * L; i++) {
       const sp = g.sid[i] >= 0 ? g.spaces[g.sid[i]] : null;
@@ -1158,10 +1162,13 @@ const ALL_GATE = { portcullis: true, barbican: true, moat: true, drawbridge: tru
 const ALL_DETAIL = { flankTowers: true, machicolations: true, bartizans: true, talus: true, windows: 'cross' };
 for (const [plan, towers, w, l, floors, extra] of [['keep', 'round', 56, 56, 1], ['keep', 'mixed', 72, 72, 2], ['keep', 'square', 96, 80, 3], ['quad', 'square', 72, 64, 2], ['quad', 'round', 96, 96, 3], ['keep', 'round', 128, 112, 4], ['quad', 'mixed', 64, 64, 4],
   ['keep', 'round', 56, 56, 1, ALL_GATE], ['keep', 'mixed', 80, 72, 2, ALL_GATE], ['quad', 'square', 96, 80, 3, { portcullis: true, moat: true }], ['keep', 'square', 72, 72, 3, { barbican: true }],
-  ['keep', 'octagon', 96, 80, 3, ALL_DETAIL], ['quad', 'square', 112, 96, 2, { ...ALL_DETAIL, towerRoof: 'spire' }], ['keep', 'round', 112, 96, 3, { ...ALL_DETAIL, ...ALL_GATE, towerRoof: 'battlements' }], ['quad', 'octagon', 64, 64, 4, { ...ALL_DETAIL, towerRoof: 'spire' }]]) {
+  ['keep', 'octagon', 96, 80, 3, ALL_DETAIL], ['quad', 'square', 112, 96, 2, { ...ALL_DETAIL, towerRoof: 'spire' }], ['keep', 'round', 112, 96, 3, { ...ALL_DETAIL, ...ALL_GATE, towerRoof: 'battlements' }], ['quad', 'octagon', 64, 64, 4, { ...ALL_DETAIL, towerRoof: 'spire' }],
+  ['concentric', 'round', 96, 96, 2], ['concentric', 'square', 112, 120, 3, ALL_GATE], ['concentric', 'octagon', 128, 128, 4, { ...ALL_DETAIL, towerRoof: 'spire' }], ['concentric', 'mixed', 104, 104, 1, { flankTowers: true }],
+  ['wards', 'square', 72, 112, 2], ['wards', 'round', 120, 80, 3, ALL_GATE], ['wards', 'mixed', 64, 96, 1, ALL_DETAIL], ['wards', 'octagon', 136, 88, 4, { ...ALL_DETAIL, portcullis: true }]]) {
   const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
   test(`castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit`, () => {
-    castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra });
+    const { lays } = castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra });
+    assert.equal(lays[0].castleFell, undefined, 'the plan asked for, not a fallback');
   });
 }
 
@@ -1324,6 +1331,69 @@ test('castle slits: arrow slits are one wide and 3 tall; cross slits add a cross
     assert.ok(heights.includes(3), `${windows}: slits 3 tall`);
     assert.ok(heights.every(h => h === 3 || h === 1), `${windows}: columns of 3 (and 1 for the crossbar): ${[...new Set(heights)]}`);
     assert.equal(heights.some(h => h === 1), windows === 'cross', `${windows}: crossbars`);
+  }
+});
+
+const box = sps => ({ x0: Math.min(...sps.map(s => s.rects[0].x0)), x1: Math.max(...sps.map(s => s.rects[0].x1)), z0: Math.min(...sps.map(s => s.rects[0].z0)), z1: Math.max(...sps.map(s => s.rects[0].z1)) });
+test('castle concentric: an outer ring round an outer ward 8 or more wide, the inner ring higher, the two gates in line; too small a plot gets a keep and bailey and says so', () => {
+  for (const [w, l, F, extra] of [[112, 112, 3, {}], [104, 120, 2, { moat: true, barbican: true }], [128, 112, 4, { castleTowers: 'octagon' }]]) {
+    const { g } = builtCastle(castleOf({ castlePlan: 'concentric', width: w, length: l, floors: F, ...extra }));
+    const ring = pre => g.spaces.filter(sp => sp.area && sp.name.startsWith(pre));
+    const outer = ring('Outer '), inner = ring('Inner '), oc = outer.filter(sp => / Tower$/.test(sp.name) && /-/.test(sp.name)), ic = inner.filter(sp => / Tower$/.test(sp.name) && /-/.test(sp.name));
+    assert.equal(oc.length, 4, 'four outer corner towers'); assert.equal(ic.length, 4, 'four inner corner towers');
+    const ob = box(oc), ib = box(ic);
+    // the ward: from each outer corner tower's inside face to the inner ring, 8 or more of lawn
+    const T = oc[0].rects[0].x1 - oc[0].rects[0].x0 + 1;
+    for (const [a, b] of [[ib.x0, ob.x0 + T], [ob.x1 - T, ib.x1], [ib.z0, ob.z0 + T], [ob.z1 - T, ib.z1]]) assert.ok(a - b >= 8, `a ward ${a - b} wide`);
+    assert.ok(Math.max(...outer.filter(sp => sp.tower).map(sp => sp.floors)) <= Math.min(...inner.filter(sp => sp.tower).map(sp => sp.floors)), 'the outer ring no higher than the inner');
+    const og = g.spaces.find(sp => sp.name === 'Outer Gate Passage'), ig = g.spaces.find(sp => sp.name === 'Inner Gate Passage');
+    assert.ok(og && ig && og.rects[0].x0 === ig.rects[0].x0 && og.rects[0].x1 === ig.rects[0].x1, 'the gates in line');
+    assert.ok(g.spaces.some(sp => sp.name === 'Keep') || inner.some(sp => / Range/.test(sp.name)), 'a keep or ranges inside');
+    if (extra.barbican) assert.ok(g.spaces.some(sp => sp.barbican) && g.moat, 'the barbican and moat go on the outer ring');
+    assert.equal(g.castleFell, undefined);
+  }
+  const small = builtCastle(castleOf({ castlePlan: 'concentric', width: 80, length: 80 })).g;
+  assert.ok(small.castleFell === 'concentric' && small.spaces.some(sp => sp.name === 'Keep') && !small.spaces.some(sp => /^(Outer|Inner) /.test(sp.name)), 'a keep and bailey instead');
+});
+
+test('castle two wards: a cross wall with waist towers and a middle gate across the long side; the keep in the far ward, a hall in the working ward; too short a plot gets a keep and bailey and says so', () => {
+  // a long north-south plot: the cross wall runs east-west, the middle gate in line with the gate
+  const ns = builtCastle(castleOf({ castlePlan: 'wards', width: 72, length: 112 })).g, at = (g, n) => g.spaces.find(sp => sp.name === n);
+  assert.ok(at(ns, 'West Waist Tower') && at(ns, 'East Waist Tower'), 'waist towers on the long sides');
+  const mg = at(ns, 'Middle Gate'), gate = at(ns, 'Gate Passage'), keep = at(ns, 'Keep');
+  assert.ok(mg.gate && mg.rects[0].x0 === gate.rects[0].x0 && mg.rects[0].x1 === gate.rects[0].x1, 'the middle gate in line with the gate');
+  assert.deepEqual(ns.entrances.filter(e => e.space === mg.id).map(e => e.side).sort(), ['N', 'S']);
+  assert.ok(keep.rects[0].z1 < mg.rects[0].z0, 'the keep in the far (north) ward');
+  assert.ok(ns.spaces.some(sp => sp.hall && sp.area && sp.rects[0].z0 > mg.rects[0].z1), 'a hall in the working ward');
+  // a wide plot: the cross wall runs north-south, the gate in the west ward
+  const ew = builtCastle(castleOf({ castlePlan: 'wards', width: 120, length: 80 })).g;
+  assert.ok(at(ew, 'North Waist Tower') && at(ew, 'South Waist Tower'), 'waist towers on the long sides');
+  const mg2 = at(ew, 'Middle Gate'), g2 = at(ew, 'Gate Passage'), k2 = at(ew, 'Keep');
+  assert.deepEqual(ew.entrances.filter(e => e.space === mg2.id).map(e => e.side).sort(), ['E', 'W']);
+  assert.ok(g2.rects[0].x1 < mg2.rects[0].x0 && k2.rects[0].x0 > mg2.rects[0].x1, 'the gate west of the cross wall, the keep east of it');
+  assert.ok(ew.spaces.some(sp => sp.hall && sp.area && sp.rects[0].x1 < mg2.rects[0].x0), 'a hall in the working ward');
+  const short = builtCastle(castleOf({ castlePlan: 'wards', width: 72, length: 72 })).g;
+  assert.ok(short.castleFell === 'wards' && short.spaces.some(sp => sp.name === 'Keep') && !short.spaces.some(sp => sp.name === 'Middle Gate'), 'a keep and bailey instead');
+});
+
+test('castle plans: Picked from the seed still picks a keep or a quadrangle; Randomize picks Concentric now and then on a big plot and Two wards on a long one, never on other styles', () => {
+  const seen = new Set();
+  for (let seed = 0; seed < 40; seed++) seen.add(builtCastle(castleOf({ castlePlan: 'random', seed })).g.spaces.some(sp => sp.name === 'Keep') ? 'keep' : 'quad');
+  assert.deepEqual([...seen].sort(), ['keep', 'quad']);
+  const n = { concentric: 0, wards: 0, castles: 0 };
+  for (let i = 0; i < 400; i++) {
+    const r = randomSettings(seeded(6000 + i), ['White lab'], { style: 'castle' });
+    n.castles++;
+    if (r.castlePlan === 'concentric') { n.concentric++; assert.ok(Math.min(r.width, r.length) >= 96, `concentric on ${r.width}x${r.length}`); }
+    if (r.castlePlan === 'wards') { n.wards++; const lo = Math.min(r.width, r.length), hi = Math.max(r.width, r.length); assert.ok(hi >= 88 && hi >= lo * 1.25, `wards on ${r.width}x${r.length}`); }
+    assert.ok(['random', 'concentric', 'wards'].includes(r.castlePlan));
+    assert.equal(randomSettings(seeded(6000 + i), ['White lab'], { style: 'cross' }).castlePlan, 'random', 'other styles keep the default');
+  }
+  assert.ok(n.concentric > 10 && n.wards > 10 && n.concentric + n.wards < n.castles * 0.6, JSON.stringify(n));
+  for (let i = 0; i < 4; i++) {
+    const S = randomSettings(seeded(6500 + i), ['White lab'], { style: 'castle', castlePlan: i % 2 ? 'wards' : 'concentric', width: i % 2 ? 128 : 112, length: i % 2 ? 80 : 112 });
+    const r = candidate(S);
+    assert.deepEqual(problems(r.lays, r.m, null), [], `castle ${i} (${S.castlePlan}, ${S.width}x${S.length}, ${S.floors} floors)`);
   }
 });
 

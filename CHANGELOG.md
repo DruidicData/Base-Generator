@@ -11,6 +11,14 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.7.0 — 2026-12-16
+- Two new castle plans (pick them under Castle plan; "Picked from the seed" still picks a keep or a quadrangle, so older plans build as before):
+  - **Concentric**: two rings of walls. The lower outer ring runs round an outer ward of lawn; the inner ring has its own gatehouse in line with the outer one, and a keep or ranges of rooms inside. Needs a plot about 96 × 96 or more.
+  - **Two wards**: a cross wall with waist towers and a Middle Gate splits the bailey across the plot's long side. The gate leads into a working ward with a great hall; the keep stands in the far ward. Needs a plot 84 or more long.
+  - On a plot too small for the plan, the castle is a keep and bailey, and the planner says why.
+- Randomize now and then picks Concentric for a big castle and Two wards for a long one.
+- Fix: a castle no longer shows the note that the atrium needs floor 2 to have its own plan (a castle has no atrium).
+
 ## 1.6.0 — 2026-12-16
 - Castle towers and details, each off (or Auto) until set, so older plans build as before:
   - **Eight-sided** castle towers.

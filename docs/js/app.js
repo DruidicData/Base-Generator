@@ -386,7 +386,7 @@ const HINTS = {
   village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
   town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
   suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
-  castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard.',
+  castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
 };
 // districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
 // number of rooms sets roughly how many buildings
@@ -1476,7 +1476,10 @@ function compute(light = true) {
   const model = best.model, lay = best.plan.lays[0];
   if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
-  else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  if (lay.castleFell) model.warnings.push(lay.castleFell === 'concentric'
+    ? 'The plot is too small for a concentric castle (two rings of walls need about 96 × 96, more with a moat or barbican), so it has a keep and bailey.'
+    : 'The plot is too short for two wards (they need 84 or more along one side and 48 across), so it has a keep and bailey.');
   const r = { plan: best.plan, model, pal, stats: null };
   return light ? lightUp(r) : r;
 }

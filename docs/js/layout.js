@@ -857,10 +857,10 @@ function genSuburb(W, L, n, o, rand) {
 // carries s.floors, the floors it rises: the keep all of them, the towers one or two fewer, the curtain
 // fewest. castleFloor() cuts the ground plan down to the spaces that rise to an upper floor, so a doorway
 // from a tower to the curtain becomes a doorway out onto the wall-walk on the curtain's roof.
-export const CASTLE_PLANS = ['keep', 'quad'];
+export const CASTLE_PLANS = ['keep', 'quad', 'concentric', 'wards'];
 export function castleOpts(cfg) {
   const h = Math.imul((cfg.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
-  const plan = CASTLE_PLANS.includes(cfg.castlePlan) ? cfg.castlePlan : CASTLE_PLANS[h % CASTLE_PLANS.length];
+  const plan = CASTLE_PLANS.includes(cfg.castlePlan) ? cfg.castlePlan : ['keep', 'quad'][h % 2];
   const towers = ['round', 'square', 'mixed', 'octagon'].includes(cfg.castleTowers) ? cfg.castleTowers : ['round', 'square', 'mixed'][(h >>> 8) % 3];
   // phase 2 parts, each off unless asked for (so older plans build as before)
   return { plan, towers, moat: !!cfg.moat, drawbridge: !!cfg.moat && !!cfg.drawbridge, barbican: !!cfg.barbican, flank: !!cfg.flankTowers };
@@ -868,155 +868,288 @@ export function castleOpts(cfg) {
 function genCastle(W, L, n, o, rand) {
   const p = district(W, L);
   p.castle = true;
-  const { plan, towers, moat, drawbridge, barbican, flank } = o.castle;
+  const { towers, moat, drawbridge, barbican, flank } = o.castle;
+  let plan = o.castle.plan;
   const F = Math.max(1, o.floors | 0);
   const odd = v => v - (1 - v % 2);
   // plot edge to the outer walls: 2, or with a moat a bank, the ditch and a berm of 2 inside it
   const mw = moat ? (Math.min(W, L) >= 72 ? 4 : 3) : 0;
   const m = moat ? mw + 3 : 2;
-  let T = odd(clamp(Math.round(Math.min(W, L) * 0.15), 7, 15));             // a corner tower's inside width
-  // the curtain: a passage (or rooms, from 6 wide) in the keep plan; ranges of rooms (7 to 11 wide) round a quadrangle
-  const cw = plan === 'quad' ? clamp(Math.round(Math.min(W, L) * 0.13), 7, 11) : 4 + Math.floor(rand() * 4);
-  if (cw > T - 2) T = odd(cw + 3);
   const gw = W >= 80 ? 5 : 3;                                                // the gate passage's width
-  const Tg = odd(Math.max(7, T - 2));                                       // a gate tower's inside width (7: room for a spiral stair)
-  const off = Math.floor((T - cw) / 2);
-  // a barbican: a walled passage in front of the gate, BL long inside. The south side moves in to make
-  // room for it where it would stand out past the corner towers (so a moat still rings the whole castle).
-  const BL = 5;
-  const gateZ1 = mS => {                                                     // the south face of the gate (its last row inside)
-    const zs1 = L - 2 - mS, z0 = zs1 - off - cw + 1, z1 = zs1 - off;
-    return Math.round((z0 + z1) / 2 - (Tg - 1) / 2) + Tg - 1;
+  const BL = 5;                                                              // a barbican's length inside
+  const size = Math.min(W, L);
+  // a ring's measures for walls round a square about `sz` across: T a corner tower's inside width; cw the
+  // curtain (a passage, or rooms from 6 wide, in the keep plan; ranges of rooms 7 to 11 wide round a
+  // quadrangle; a passage 4 wide on a concentric castle's outer ring); Tg a gate tower (7: room for a
+  // spiral stair); Tf a flanking or waist tower; off how far the towers stand out from the curtain
+  // (tMin, fMin: the least T and Tf. In the phase 4 plans an outer ring's corner towers, a waist tower and an
+  // eight-sided tower are larger, or with several floors and doorways they have no room for a spiral stair.)
+  const dims = (sz, kind, tMin = 7, fMin = 0) => {
+    let T = kind === 'outer' ? odd(clamp(Math.round(sz * 0.1), tMin, 13)) : odd(clamp(Math.round(sz * 0.15), tMin, 15));
+    const cw = kind === 'quad' ? clamp(Math.round(sz * 0.13), 7, 11) : kind === 'outer' ? 4 : 4 + Math.floor(rand() * 4);
+    if (cw > T - 2) T = odd(cw + 3);
+    const Tg = odd(Math.max(7, T - 2)), off = Math.floor((T - cw) / 2);
+    return { T, cw, Tg, off, Tf: odd(Math.max(Tg, cw + off, fMin)) };
   };
-  const mS = barbican ? m + Math.max(0, gateZ1(m) + 2 + BL - (L - 1 - m)) : m;
   // floors: the keep all of them, the towers (and gatehouse) one fewer, the curtain one fewer again; with
   // no keep the towers take them all and the ranges one fewer
-  const keepF = F, towerF = plan === 'quad' ? F : F > 1 ? Math.max(2, F - 1) : 1;
-  const curtF = Math.max(1, towerF - 1);
+  const floorsOf = kind => {
+    const towerF = kind === 'quad' ? F : F > 1 ? Math.max(2, F - 1) : 1;
+    return { towerF, curtF: Math.max(1, towerF - 1) };
+  };
+  // the south face of the gate (its last row inside) for a ring whose south towers end at row zs1
+  const gateZ1 = (q, zs1) => {
+    const z0 = zs1 - q.off - q.cw + 1, z1 = zs1 - q.off;
+    return Math.round((z0 + z1) / 2 - (q.Tg - 1) / 2) + q.Tg - 1;
+  };
+  // A barbican: a walled passage in front of the gate. The south side moves in to make room for it where
+  // it would stand out past the corner towers (so a moat still rings the whole castle).
+  const southM = q => barbican ? m + Math.max(0, gateZ1(q, L - 2 - m) + 2 + BL - (L - 1 - m)) : m;
+  // Concentric (castle phase 4): an outer ring, lower, round an outer ward GAP wide between the towers,
+  // and the inner ring inside it; on a plot too small for an inner ward worth having, a keep and bailey.
+  // Two wards: a cross wall splits the bailey in two across the plot's long side; on a plot under 84 long, a keep.
+  const GAP = 8, oct = towers === 'octagon';
+  let qo = null, outerBox = null, innerSize = 0;
+  if (plan === 'concentric') {
+    qo = dims(size, 'outer', 11, oct ? 9 : 0);
+    const mS = southM(qo);
+    outerBox = { x0: m + 1, x1: W - 2 - m, z0: m + 1, z1: L - 2 - mS };
+    innerSize = Math.min(outerBox.x1 - outerBox.x0, outerBox.z1 - outerBox.z0) + 1 - 2 * (qo.T + GAP);
+    if (innerSize < 44) plan = 'keep';
+  }
+  if (plan === 'wards' && (Math.max(W, L) < 84 || size < 48)) plan = 'keep';
+  if (plan !== o.castle.plan) p.castleFell = o.castle.plan;               // the planner says why
   const round = which => towers === 'round' || (towers === 'mixed' && which === 'corner');
   const shapeOf = which => towers === 'octagon' ? 'octagon' : round(which) ? 'round' : 'rect';
   const occupy = r => { for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (gIn(p, x, z)) p.occ[x + z * W] = 1; };
   const tower = (name, r, shape, fl) => { occupy(r); return p.add('room', name, [r], { bld: ++p.bld, floors: fl, shape, tower: true }); };
-  const xw0 = m + 1, xw1 = m + T, xe1 = W - 2 - m, xe0 = xe1 - T + 1;
-  const zn0 = m + 1, zn1 = m + T, zs1 = L - 2 - mS, zs0 = zs1 - T + 1;
-  const corner = {
-    NW: tower('North-West Tower', R(xw0, zn0, xw1, zn1), shapeOf('corner'), towerF),
-    NE: tower('North-East Tower', R(xe0, zn0, xe1, zn1), shapeOf('corner'), towerF),
-    SW: tower('South-West Tower', R(xw0, zs0, xw1, zs1), shapeOf('corner'), towerF),
-    SE: tower('South-East Tower', R(xe0, zs0, xe1, zs1), shapeOf('corner'), towerF),
-  };
-  // the curtain along each side, centred on the towers' width so they stand out both ways
-  const sideRect = {
-    N: R(xw1 + 2, zn0 + off, xe0 - 2, zn0 + off + cw - 1),
-    S: R(xw1 + 2, zs1 - off - cw + 1, xe0 - 2, zs1 - off),
-    W: R(xw0 + off, zn1 + 2, xw0 + off + cw - 1, zs0 - 2),
-    E: R(xe1 - off - cw + 1, zn1 + 2, xe1 - off, zs0 - 2),
-  };
   const inward = { N: 'S', S: 'N', W: 'E', E: 'W' };
-  const sideName = { N: 'North', S: 'South', W: 'West', E: 'East' };
-  const curtBld = ++p.bld;
-  // one stretch of curtain from tower a to tower b: a passage, or rooms in a row with doors into the bailey
-  const stretch = (d, r, a, b, label) => {
-    if (!valid(r)) { p.link(a, b, dw(o, 2)); return; }
-    occupy(r);
-    const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
-    if (cw < 6 || len < 7) {
-      const s = p.add('corridor', `${label} Wall Passage`, [r], { bld: curtBld, floors: curtF });
-      p.link(a, s, dw(o, cw)); p.link(s, b, dw(o, cw));
-      return;
+
+  // One ring of walls whose corner towers fill the box's corners: four corner towers, the curtain between
+  // them (with flanking towers, and with waist towers in the middle of two sides where a cross wall is to
+  // meet them: waist 'ns' on the west and east sides, 'ew' on the north and south), and a gatehouse in the
+  // south side centred at c2 / 2 (c2: twice the centre, plus one), with a barbican in front if bar.
+  const ring = (bx, q, fl, { pre = '', bar = false, c2 = W, waist = null } = {}) => {
+    const { T, cw, Tg, off, Tf } = q, { towerF, curtF } = fl;
+    const xw0 = bx.x0, xw1 = bx.x0 + T - 1, xe1 = bx.x1, xe0 = xe1 - T + 1;
+    const zn0 = bx.z0, zn1 = bx.z0 + T - 1, zs1 = bx.z1, zs0 = zs1 - T + 1;
+    const corner = {
+      NW: tower(`${pre}North-West Tower`, R(xw0, zn0, xw1, zn1), shapeOf('corner'), towerF),
+      NE: tower(`${pre}North-East Tower`, R(xe0, zn0, xe1, zn1), shapeOf('corner'), towerF),
+      SW: tower(`${pre}South-West Tower`, R(xw0, zs0, xw1, zs1), shapeOf('corner'), towerF),
+      SE: tower(`${pre}South-East Tower`, R(xe0, zs0, xe1, zs1), shapeOf('corner'), towerF),
+    };
+    // the curtain along each side, centred on the towers' width so they stand out both ways
+    const sideRect = {
+      N: R(xw1 + 2, zn0 + off, xe0 - 2, zn0 + off + cw - 1),
+      S: R(xw1 + 2, zs1 - off - cw + 1, xe0 - 2, zs1 - off),
+      W: R(xw0 + off, zn1 + 2, xw0 + off + cw - 1, zs0 - 2),
+      E: R(xe1 - off - cw + 1, zn1 + 2, xe1 - off, zs0 - 2),
+    };
+    const sideName = { N: `${pre}North`, S: `${pre}South`, W: `${pre}West`, E: `${pre}East` };
+    const curtBld = ++p.bld;
+    // one stretch of curtain from tower a to tower b: a passage, or rooms in a row with doors into the bailey
+    const stretch = (d, r, a, b, label) => {
+      if (!valid(r)) { p.link(a, b, dw(o, 2)); return; }
+      occupy(r);
+      const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
+      if (cw < 6 || len < 7) {
+        const s = p.add('corridor', `${label} Wall Passage`, [r], { bld: curtBld, floors: curtF });
+        p.link(a, s, dw(o, cw)); p.link(s, b, dw(o, cw));
+        return;
+      }
+      const k = Math.max(1, Math.round(len / Math.max(cw * 1.6, 10)));
+      const lens = k > 1 ? splitLen(len, k, rand, 0.15) : [len];
+      let t = along === 'x' ? r.x0 : r.z0, prev = a;
+      lens.forEach((ln, i) => {
+        const rr = along === 'x' ? R(t, r.z0, t + ln - 1, r.z1) : R(r.x0, t, r.x1, t + ln - 1);
+        const s = p.add('room', lens.length > 1 ? `${label} Range ${i + 1}` : `${label} Range`, [rr], { bld: curtBld, floors: curtF, door: [inward[d]] });
+        p.link(prev, s, dw(o, cw)); prev = s; t += ln + 1;
+      });
+      p.link(prev, b, dw(o, cw));
+    };
+    // where a tower Tf wide stands across side d's curtain r, from t0 along it
+    const across = (d, r) => d === 'N' ? [r.z0 - off, r.z0 - off + Tf - 1] : d === 'S' ? [r.z1 + off - Tf + 1, r.z1 + off] : d === 'W' ? [r.x0 - off, r.x0 - off + Tf - 1] : [r.x1 + off - Tf + 1, r.x1 + off];
+    const towerAt = (d, r, t0) => {
+      const ac = across(d, r);
+      return d === 'N' || d === 'S' ? R(t0, ac[0], t0 + Tf - 1, ac[1]) : R(ac[0], t0, ac[1], t0 + Tf - 1);
+    };
+    const midT0 = (d, r) => { const a0 = d === 'N' || d === 'S' ? r.x0 : r.z0, a1 = d === 'N' || d === 'S' ? r.x1 : r.z1; return Math.round(a0 + (a1 - a0 + 1) / 2 - Tf / 2); };
+    // Flanking towers (castle phase 3, off unless set): on a long side, one tower (two on a very long one)
+    // set into the curtain, standing out from its face as far as the corner towers do, so archers could
+    // shoot along the wall. Each splits the side into stretches of their own, at least 12 long. A side
+    // with a waist tower has that one only. Returns the waist tower.
+    const side = (d, r, a, b, label, mid) => {
+      const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
+      const k = mid ? 1 : !flank || !valid(r) ? 0 : len >= 3 * 12 + 2 * Tf + 4 ? 2 : len >= 2 * 12 + Tf + 2 ? 1 : 0;
+      if (!k) { stretch(d, r, a, b, label); return null; }
+      const a0 = along === 'x' ? r.x0 : r.z0, a1 = along === 'x' ? r.x1 : r.z1;
+      let prev = a, from = a0;
+      for (let j = 1; j <= k; j++) {
+        const t0 = mid ? midT0(d, r) : Math.round(a0 + (a1 - a0 + 1) * j / (k + 1) - Tf / 2);
+        const name = mid ? `${label} Waist Tower` : `${label} Flanking Tower${k > 1 ? ' ' + j : ''}`;
+        const ft = tower(name, towerAt(d, r, t0), shapeOf('flank'), towerF);
+        stretch(d, along === 'x' ? R(from, r.z0, t0 - 2, r.z1) : R(r.x0, from, r.x1, t0 - 2), prev, ft, `${label}${k > 1 || mid ? ' ' + j : ''}`);
+        prev = ft; from = t0 + Tf + 1;
+      }
+      stretch(d, along === 'x' ? R(from, r.z0, a1, r.z1) : R(r.x0, from, r.x1, a1), prev, b, `${label}${k > 1 || mid ? ' ' + (k + 1) : ''}`);
+      return mid ? prev : null;
+    };
+    const waists = [];
+    const wN = side('N', sideRect.N, corner.NW, corner.NE, sideName.N, waist === 'ew');
+    const wW = side('W', sideRect.W, corner.NW, corner.SW, sideName.W, waist === 'ns');
+    const wE = side('E', sideRect.E, corner.NE, corner.SE, sideName.E, waist === 'ns');
+    // the gatehouse in the south curtain: a passage through it between two gate towers
+    const S = sideRect.S, gx0 = Math.floor((c2 - gw) / 2), gx1 = gx0 + gw - 1;
+    const gc = (S.z0 + S.z1) / 2, gz0 = Math.round(gc - (Tg - 1) / 2), gz1 = gz0 + Tg - 1;
+    const gtW = R(gx0 - 1 - Tg, gz0, gx0 - 2, gz1), gtE = R(gx1 + 2, gz0, gx1 + 1 + Tg, gz1);
+    const wS = waist === 'ew' ? towerAt('S', S, midT0('S', S)) : null;
+    // gate towers where the wall either side of them still leaves a stretch of curtain; else the gate passage
+    // goes straight through the curtain and is part of it
+    const withTowers = gtW.x0 - 2 - S.x0 + 1 >= 3 && (wS ? wS.x0 - 2 : S.x1) - (gtE.x1 + 2) + 1 >= 3;
+    const gateBld = withTowers ? ++p.bld : curtBld;
+    const gate = p.add('corridor', `${pre}Gate Passage`, [withTowers ? R(gx0, gz0, gx1, gz1) : R(gx0, S.z0, gx1, S.z1)], { bld: gateBld, floors: withTowers ? towerF : curtF, door: bar ? ['N'] : ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
+    occupy(gate.rects[0]);
+    // the barbican, one floor high, two wider than the gate; its front doorway is the castle's way in
+    let front = gate.rects[0].z1 + 1;                                        // the wall row of the way in
+    if (bar) {
+      const bz0 = front + 1, br = R(gx0 - 1, bz0, gx1 + 1, bz0 + BL - 1);
+      const b = p.add('corridor', 'Barbican', [br], { bld: ++p.bld, floors: 1, door: ['S'], doorAll: true, doorWidth: gw, gate: true, barbican: true });
+      occupy(br); p.link(gate, b, gw);
+      front = br.z1 + 1;
     }
-    const k = Math.max(1, Math.round(len / Math.max(cw * 1.6, 10)));
-    const lens = k > 1 ? splitLen(len, k, rand, 0.15) : [len];
-    let t = along === 'x' ? r.x0 : r.z0, prev = a;
-    lens.forEach((ln, i) => {
-      const rr = along === 'x' ? R(t, r.z0, t + ln - 1, r.z1) : R(r.x0, t, r.x1, t + ln - 1);
-      const s = p.add('room', lens.length > 1 ? `${label} Range ${i + 1}` : `${label} Range`, [rr], { bld: curtBld, floors: curtF, door: [inward[d]] });
-      p.link(prev, s, dw(o, cw)); prev = s; t += ln + 1;
-    });
-    p.link(prev, b, dw(o, cw));
+    // the south side in order, west to east: the corner, the gate (with its towers), a waist tower, the corner
+    const nodes = [{ x1: S.x0 - 2, e: corner.SW }];
+    if (withTowers) {
+      const sq = Tg >= 7 ? shapeOf('gate') : 'rect';
+      const tw = p.add('room', `${pre}West Gate Tower`, [gtW], { bld: gateBld, floors: towerF, shape: sq, tower: true });
+      const te = p.add('room', `${pre}East Gate Tower`, [gtE], { bld: gateBld, floors: towerF, shape: sq, tower: true });
+      occupy(gtW); occupy(gtE);
+      p.link(tw, gate, dw(o, 2)); p.link(gate, te, dw(o, 2));
+      nodes.push({ x0: gtW.x0, x1: gtE.x1, w: tw, e: te });
+    } else nodes.push({ x0: gx0, x1: gx1, w: gate, e: gate });
+    if (wS) { const t = tower(`${sideName.S} Waist Tower`, wS, shapeOf('flank'), towerF); nodes.push({ x0: wS.x0, x1: wS.x1, w: t, e: t }); }
+    nodes.push({ x0: S.x1 + 2, w: corner.SE });
+    const labels = nodes.length > 3 ? ['South-West', 'South-Middle', 'South-East'] : ['South-West', 'South-East'];
+    for (let i = 1; i < nodes.length; i++) stretch('S', R(nodes[i - 1].x1 + 2, S.z0, nodes[i].x0 - 2, S.z1), nodes[i - 1].e, nodes[i].w, pre + labels[i - 1]);
+    return {
+      corner, gate, gx0, gx1, front, gateIn: withTowers ? gz0 - 1 : S.z0 - 1, curtF, towerF,
+      waist: waist === 'ns' ? [wW, wE] : waist === 'ew' ? [wN, nodes[nodes.length - 2].w] : null,
+      bailey: { x0: xw1 + 3, x1: xe0 - 3, z0: zn1 + 3, z1: zs0 - 3 },
+    };
   };
-  // Flanking towers (castle phase 3, off unless set): on a long side, one tower (two on a very long one)
-  // set into the curtain, standing out from its face as far as the corner towers do, so archers could
-  // shoot along the wall. Each splits the side into stretches of their own, at least 12 long.
-  const Tf = odd(Math.max(Tg, cw + off));
-  const side = (d, r, a, b, label) => {
-    const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
-    const k = !flank || !valid(r) ? 0 : len >= 3 * 12 + 2 * Tf + 4 ? 2 : len >= 2 * 12 + Tf + 2 ? 1 : 0;
-    if (!k) { stretch(d, r, a, b, label); return; }
-    const a0 = along === 'x' ? r.x0 : r.z0, a1 = along === 'x' ? r.x1 : r.z1;
-    const across = d === 'N' ? [r.z0 - off, r.z0 - off + Tf - 1] : d === 'W' ? [r.x0 - off, r.x0 - off + Tf - 1] : [r.x1 + off - Tf + 1, r.x1 + off];
-    let prev = a, from = a0;
-    for (let j = 1; j <= k; j++) {
-      const t0 = Math.round(a0 + (a1 - a0 + 1) * j / (k + 1) - Tf / 2);
-      const tr = along === 'x' ? R(t0, across[0], t0 + Tf - 1, across[1]) : R(across[0], t0, across[1], t0 + Tf - 1);
-      const name = `${label} Flanking Tower${k > 1 ? ' ' + j : ''}`;
-      const ft = tower(name, tr, shapeOf('flank'), towerF);
-      stretch(d, along === 'x' ? R(from, r.z0, t0 - 2, r.z1) : R(r.x0, from, r.x1, t0 - 2), prev, ft, `${label}${k > 1 ? ' ' + j : ''}`);
-      prev = ft; from = t0 + Tf + 1;
+
+  // the keep (with its solar, chapel and armoury) in a ward: centred across it, set back a quarter of the
+  // room to spare; front S, or W (then centred on row cz). Returns its front row or column, or null.
+  const keepIn = (b, front = 'S', cz = null) => {
+    const bw = b.x1 - b.x0 + 1, bl = b.z1 - b.z0 + 1;
+    let r;
+    if (front === 'S') {
+      const kw = Math.min(bw, Math.max(9, Math.round(bw * 0.5))), kl = Math.min(bl - 6, Math.max(9, Math.round(bl * 0.45)));
+      if (kw < 9 || kl < 9) return null;
+      const kx0 = Math.floor((b.x0 + b.x1 + 1 - kw) / 2), kz0 = b.z0 + Math.max(0, Math.floor((bl - kl) / 4));
+      r = R(kx0, kz0, kx0 + kw - 1, kz0 + kl - 1);
+    } else {
+      const kw = Math.min(bw - 6, Math.max(9, Math.round(bw * 0.5))), kl = Math.min(bl, Math.max(9, Math.round(bl * 0.5)));
+      if (kw < 9 || kl < 9) return null;
+      const kz0 = clamp(Math.round(cz - kl / 2), b.z0, b.z1 - kl + 1), kx0 = b.x1 - kw + 1 - Math.max(0, Math.floor((bw - kw) / 4));
+      r = R(kx0, kz0, kx0 + kw - 1, kz0 + kl - 1);
     }
-    stretch(d, along === 'x' ? R(from, r.z0, a1, r.z1) : R(r.x0, from, r.x1, a1), prev, b, `${label}${k > 1 ? ' ' + (k + 1) : ''}`);
+    const main = building(p, r, front, rand, o, { parts: 3, names: ['Keep', 'Solar', 'Chapel', 'Armoury'] });
+    if (!main) return null;
+    for (const s of p.spaces) if (s.bld === main.bld) s.floors = F;
+    return front === 'S' ? r.z1 + 1 : r.x0 - 1;
   };
-  side('N', sideRect.N, corner.NW, corner.NE, sideName.N);
-  side('W', sideRect.W, corner.NW, corner.SW, sideName.W);
-  side('E', sideRect.E, corner.NE, corner.SE, sideName.E);
-  // the gatehouse in the middle of the south curtain: a passage through it between two gate towers
-  const S = sideRect.S, gx0 = Math.floor((W - gw) / 2), gx1 = gx0 + gw - 1;
-  const gc = (S.z0 + S.z1) / 2, gz0 = Math.round(gc - (Tg - 1) / 2), gz1 = gz0 + Tg - 1;
-  const gtW = R(gx0 - 1 - Tg, gz0, gx0 - 2, gz1), gtE = R(gx1 + 2, gz0, gx1 + 1 + Tg, gz1);
-  // gate towers where the wall either side of them still leaves a stretch of curtain; else the gate passage
-  // goes straight through the curtain and is part of it
-  const withTowers = gtW.x0 - 2 - (xw1 + 2) + 1 >= 3;
-  const gateBld = withTowers ? ++p.bld : curtBld;
-  const gate = p.add('corridor', 'Gate Passage', [withTowers ? R(gx0, gz0, gx1, gz1) : R(gx0, S.z0, gx1, S.z1)], { bld: gateBld, floors: withTowers ? towerF : curtF, door: barbican ? ['N'] : ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
-  occupy(gate.rects[0]);
-  // the barbican, one floor high, two wider than the gate; its front doorway is the castle's way in
-  let front = gate.rects[0].z1 + 1;                                          // the wall row of the way in
-  if (barbican) {
-    const bz0 = front + 1, bx0 = gx0 - 1, br = R(bx0, bz0, gx1 + 1, bz0 + BL - 1);
-    const b = p.add('corridor', 'Barbican', [br], { bld: ++p.bld, floors: 1, door: ['S'], doorAll: true, doorWidth: gw, gate: true, barbican: true });
-    occupy(br); p.link(gate, b, gw);
-    front = br.z1 + 1;
-  }
-  if (withTowers) {
-    const sq = Tg >= 7 ? shapeOf('gate') : 'rect';
-    const tw = p.add('room', 'West Gate Tower', [gtW], { bld: gateBld, floors: towerF, shape: sq, tower: true });
-    const te = p.add('room', 'East Gate Tower', [gtE], { bld: gateBld, floors: towerF, shape: sq, tower: true });
-    occupy(gtW); occupy(gtE);
-    p.link(tw, gate, dw(o, 2)); p.link(gate, te, dw(o, 2));
-    stretch('S', R(S.x0, S.z0, gtW.x0 - 2, S.z1), corner.SW, tw, 'South-West');
-    stretch('S', R(gtE.x1 + 2, S.z0, S.x1, S.z1), te, corner.SE, 'South-East');
-  } else {
-    stretch('S', R(S.x0, S.z0, gx0 - 2, S.z1), corner.SW, gate, 'South-West');
-    stretch('S', R(gx1 + 2, S.z0, S.x1, S.z1), gate, corner.SE, 'South-East');
-  }
-  // the bailey: lawn, a path from the gate, and in the keep plan the keep in its northern half
-  const bx0 = xw1 + 3, bx1 = xe0 - 3, bz0 = zn1 + 3, bz1 = zs0 - 3;
-  const gateIn = withTowers ? gz0 - 1 : S.z0 - 1;
-  paint(p, R(gx0, front, gx1, L - 1), G.PATH);                              // out of the gate to the plot's edge
-  let keepFront = null;
-  if (plan === 'keep') {
-    const bw = bx1 - bx0 + 1, bl = bz1 - bz0 + 1;
-    const kw = Math.min(bw, Math.max(9, Math.round(bw * 0.5))), kl = Math.min(bl - 6, Math.max(9, Math.round(bl * 0.45)));
-    if (kw >= 9 && kl >= 9) {
-      const kx0 = Math.floor((W - kw) / 2), kz0 = bz0 + Math.max(0, Math.floor((bl - kl) / 4));
-      const main = building(p, R(kx0, kz0, kx0 + kw - 1, kz0 + kl - 1), 'S', rand, o, { parts: 3, names: ['Keep', 'Solar', 'Chapel', 'Armoury'] });
-      if (main) { for (const s of p.spaces) if (s.bld === main.bld) s.floors = keepF; keepFront = kz0 + kl; }
-    }
-  }
-  if (keepFront != null) paint(p, R(gx0, keepFront, gx1, gateIn), G.PATH);
-  else {
-    // a quadrangle: a paved square in the middle of the courtyard, joined to the gate
-    const cx = W >> 1, cz = (bz0 + bz1) >> 1, hw = Math.max(2, Math.floor((bx1 - bx0) / 6)), hl = Math.max(2, Math.floor((bz1 - bz0) / 6));
+  // a quadrangle: a paved square in the middle of a ward, with a path from it to row zIn
+  const plaza = (b, cx2, zIn, gx0, gx1) => {
+    const cx = cx2 >> 1, cz = (b.z0 + b.z1) >> 1, hw = Math.max(2, Math.floor((b.x1 - b.x0) / 6)), hl = Math.max(2, Math.floor((b.z1 - b.z0) / 6));
     paint(p, R(cx - hw, cz - hl, cx + hw, cz + hl), G.PLAZA);
-    paint(p, R(gx0, cz + hl + 1, gx1, gateIn), G.PATH);
+    paint(p, R(gx0, cz + hl + 1, gx1, zIn), G.PATH);
+  };
+  // a hall range in the working ward (two wards): the great hall, kitchen and stores, one floor lower than
+  // the towers, against a wall away from the paths
+  const hall = (r, front) => {
+    const main = building(p, r, front, rand, o, { parts: 2, names: ['Great Hall', 'Kitchen', 'Stores'] });
+    if (main) for (const s of p.spaces) if (s.bld === main.bld) { s.floors = Math.max(1, F - 1); s.hall = true; }
+  };
+
+  let outer;                                                                 // the ring with the way in
+  if (plan === 'concentric') {
+    const ik = rand() < 0.5 ? 'keep' : 'quad', qi = dims(innerSize, ik, oct || F >= 3 ? 11 : 9, oct ? 9 : 0), fi = floorsOf(ik);
+    // the outer ring: towers as high as the inner wall (and above their own wall), the wall one lower
+    const oT = F > 1 ? Math.max(2, fi.curtF) : 1, fo = { towerF: oT, curtF: Math.max(1, oT - 1) };
+    outer = ring(outerBox, qo, fo, { pre: 'Outer ', bar: barbican });
+    paint(p, R(outer.gx0, outer.front, outer.gx1, L - 1), G.PATH);
+    const d = qo.T + GAP;
+    const inner = ring({ x0: outerBox.x0 + d, x1: outerBox.x1 - d, z0: outerBox.z0 + d, z1: outerBox.z1 - d }, qi, fi, { pre: 'Inner ' });
+    paint(p, R(inner.gx0, inner.front, inner.gx1, outer.gateIn), G.PATH);
+    const b = inner.bailey;
+    const kf = ik === 'quad' ? null : keepIn(b);
+    if (kf != null) paint(p, R(inner.gx0, kf, inner.gx1, inner.gateIn), G.PATH);
+    else plaza(b, b.x0 + b.x1 + 1, inner.gateIn, inner.gx0, inner.gx1);
+  } else if (plan === 'wards') {
+    const ns = L >= W;                                                       // the cross wall runs east-west
+    const q = dims(size, 'keep', oct ? 11 : 7, 11), fl = floorsOf('keep');
+    const mS = southM(q), bx = { x0: m + 1, x1: W - 2 - m, z0: m + 1, z1: L - 2 - mS };
+    // on a wide plot the gate is in the west ward's south side: centred between the corner and the waist
+    const Sx0 = bx.x0 + q.T + 1, Sx1 = bx.x1 - q.T - 1;
+    const wx0 = Math.round(Sx0 + (Sx1 - Sx0 + 1) / 2 - q.Tf / 2);
+    outer = ring(bx, q, fl, { bar: barbican, waist: ns ? 'ns' : 'ew', c2: ns ? W : Sx0 + wx0 - 1 });
+    paint(p, R(outer.gx0, outer.front, outer.gx1, L - 1), G.PATH);
+    const b = outer.bailey, [wa, wb] = outer.waist, cw = q.cw, mg = { bld: ++p.bld, floors: fl.curtF };
+    if (ns) {
+      // the cross wall between the west and east waist towers, with the middle gate in line with the gate
+      const cz0 = wa.rects[0].z0 + Math.floor((q.Tf - cw) / 2), cz1 = cz0 + cw - 1;
+      const gate = p.add('corridor', 'Middle Gate', [R(outer.gx0, cz0, outer.gx1, cz1)], { ...mg, door: ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
+      occupy(gate.rects[0]);
+      const st = (r, a, c, label) => { if (!valid(r)) { p.link(a, c, dw(o, 2)); return; } occupy(r); const s = p.add('corridor', `${label} Wall Passage`, [r], mg); p.link(a, s, dw(o, cw)); p.link(s, c, dw(o, cw)); };
+      st(R(wa.rects[0].x1 + 1 + 1, cz0, outer.gx0 - 2, cz1), wa, gate, 'Cross Wall West');
+      st(R(outer.gx1 + 2, cz0, wb.rects[0].x0 - 2, cz1), gate, wb, 'Cross Wall East');
+      paint(p, R(outer.gx0, cz1 + 1, outer.gx1, outer.gateIn), G.PATH);
+      // the keep's ward to the north; the hall in the working ward to the south, against its west wall
+      const kb = { x0: b.x0, x1: b.x1, z0: b.z0, z1: cz0 - 3 }, wkb = { x0: b.x0, x1: b.x1, z0: cz1 + 3, z1: b.z1 };
+      const kf = keepIn(kb);
+      if (kf != null) paint(p, R(outer.gx0, kf, outer.gx1, cz0 - 1), G.PATH);
+      else plaza(kb, W, cz0 - 1, outer.gx0, outer.gx1);
+      const hw = clamp(Math.round((wkb.x1 - wkb.x0 + 1) * 0.22), 7, 11);
+      if (wkb.x0 + hw - 1 <= outer.gx0 - 4 && wkb.z1 - wkb.z0 + 1 - 2 >= 9) hall(R(wkb.x0, wkb.z0 + 1, wkb.x0 + hw - 1, wkb.z1 - 1), 'E');
+    } else {
+      // the cross wall between the north and south waist towers, the middle gate through it half way
+      const cx0 = wa.rects[0].x0 + Math.floor((q.Tf - cw) / 2), cx1 = cx0 + cw - 1;
+      const za = wa.rects[0].z1 + 2, zb = wb.rects[0].z0 - 2, mz0 = Math.floor((za + zb + 1 - gw) / 2), mz1 = mz0 + gw - 1;
+      const gate = p.add('corridor', 'Middle Gate', [R(cx0, mz0, cx1, mz1)], { ...mg, door: ['W', 'E'], doorAll: true, doorWidth: gw });
+      occupy(gate.rects[0]);
+      const st = (r, a, c, label) => { if (!valid(r)) { p.link(a, c, dw(o, 2)); return; } occupy(r); const s = p.add('corridor', `${label} Wall Passage`, [r], mg); p.link(a, s, dw(o, cw)); p.link(s, c, dw(o, cw)); };
+      st(R(cx0, za, cx1, mz0 - 2), wa, gate, 'Cross Wall North');
+      st(R(cx0, mz1 + 2, cx1, zb), gate, wb, 'Cross Wall South');
+      // the path: north from the gate to the middle gate's row, then east through it
+      paint(p, R(outer.gx0, mz0, outer.gx1, outer.gateIn), G.PATH);
+      paint(p, R(outer.gx0, mz0, cx0 - 1, mz1), G.PATH);
+      const kb = { x0: cx1 + 3, x1: b.x1, z0: b.z0, z1: b.z1 }, wkb = { x0: b.x0, x1: cx0 - 3, z0: b.z0, z1: b.z1 };
+      const kf = keepIn(kb, 'W', (mz0 + mz1) / 2);
+      if (kf != null) paint(p, R(cx1 + 1, mz0, kf, mz1), G.PATH);
+      else { paint(p, R(cx1 + 1, mz0, kb.x0 + 1, mz1), G.PATH); plaza(kb, kb.x0 + kb.x1 + 1, 0, 1, 0); }
+      // the hall against the north wall of the working ward, clear of the path
+      const hd = clamp(Math.round((wkb.z1 - wkb.z0 + 1) * 0.25), 7, 11);
+      if (wkb.z0 + hd - 1 <= mz0 - 4 && wkb.x1 - wkb.x0 + 1 - 2 >= 9) hall(R(wkb.x0 + 1, wkb.z0, wkb.x1 - 1, wkb.z0 + hd - 1), 'S');
+    }
+  } else {
+    const q = dims(size, plan), fl = floorsOf(plan);
+    const mS = southM(q);
+    outer = ring({ x0: m + 1, x1: W - 2 - m, z0: m + 1, z1: L - 2 - mS }, q, fl, { bar: barbican });
+    // the bailey: lawn, a path from the gate, and in the keep plan the keep in its northern half
+    paint(p, R(outer.gx0, outer.front, outer.gx1, L - 1), G.PATH);       // out of the gate to the plot's edge
+    const kf = plan === 'keep' ? keepIn(outer.bailey) : null;
+    if (kf != null) paint(p, R(outer.gx0, kf, outer.gx1, outer.gateIn), G.PATH);
+    else plaza(outer.bailey, W, outer.gateIn, outer.gx0, outer.gx1);
   }
   // the moat: a dry ditch mw wide all round, one in from the plot's edge. The way in crosses it on a
   // drawbridge (p.bridge: the deck, which the builder lays over the ditch) or on a causeway of earth.
   if (moat) {
     for (let z = 1; z <= L - 2; z++) for (let x = 1; x <= W - 2; x++)
       if (x <= mw || x >= W - 1 - mw || z <= mw || z >= L - 1 - mw) p.ground[x + z * W] = G.MOAT;
-    const cross = R(gx0, L - 1 - mw, gx1, L - 2);
-    if (drawbridge) p.bridge = { ...cross, front };
+    const cross = R(outer.gx0, L - 1 - mw, outer.gx1, L - 2);
+    if (drawbridge) p.bridge = { ...cross, front: outer.front };
     else paint(p, cross, G.PATH);
     p.moat = { width: mw };
   }
@@ -1449,7 +1582,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground,
-    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}) };
+    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 
   // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle

@@ -173,11 +173,11 @@ Run them with `npm test` (Node 20 or newer).
 - With three or four floors: a spiral stair is only placed where you can reach it without crossing an angled room corner (which is solid).
 
 ### Castle
-*Keep and bailey, and quadrangle; round, square, mixed and eight-sided towers; 56×56 to 128×112; 1 to 4 floors; also with the gatehouse, barbican, moat and drawbridge, and with flanking towers, machicolations, bartizans, a talus, cross slits and each tower roof.*
+*Keep and bailey, quadrangle, concentric and two wards; round, square, mixed and eight-sided towers; 56×56 to 136×88; 1 to 4 floors; also with the gatehouse, barbican, moat and drawbridge, and with flanking towers, machicolations, bartizans, a talus, cross slits and each tower roof.*
 <!-- test: castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${parts}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit -->
 <!-- test: castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked -->
-- The gate passage has a doorway out of the castle and one into the bailey.
-- At least four towers. With more than one floor, every tower rises above the curtain wall.
+- The gate passage has a doorway out of the castle and one into the bailey (each gate does, where there are several). A concentric or two-ward plan is built as asked, not a fallback.
+- At least four towers. With more than one floor, every tower rises above its curtain wall (on a concentric castle, the wall of its own ring).
 - Every room, passage and tower on every floor can be walked to, and stairs (not ladders) reach every floor.
 - The wall-walk on the curtain's roof can be walked to, through a doorway from a tower, and has battlements along its edges: merlons with crenels between them.
 - No unguarded drops, and after auto-lighting nothing is at light 7 or less.
@@ -206,6 +206,14 @@ Run them with `npm test` (Node 20 or newer).
 - Tower roofs: Pointed puts a pointed roof on square and eight-sided towers too, well above their flat top. Battlements keeps every tower flat, round ones included, even when circular rooms get spires.
 - Machicolations add the overhanging battlements and corbels. Bartizans add a turret on the outside corners of square towers. The talus lies on the ground just outside the outer walls: none round the bailey, none in front of a doorway, and no slope seams.
 - Arrow slits are one block wide and 3 tall. Cross slits also have a one-block crossbar each side at the middle. Any style can use them.
+
+**Concentric and two wards**
+<!-- test: castle concentric: an outer ring round an outer ward 8 or more wide, the inner ring higher, the two gates in line; too small a plot gets a keep and bailey and says so -->
+<!-- test: castle two wards: a cross wall with waist towers and a middle gate across the long side; the keep in the far ward, a hall in the working ward; too short a plot gets a keep and bailey and says so -->
+<!-- test: castle plans: Picked from the seed still picks a keep or a quadrangle; Randomize picks Concentric now and then on a big plot and Two wards on a long one, never on other styles -->
+- Concentric: four outer and four inner corner towers, with at least 8 blocks of outer ward between each outer tower and the inner ring. The outer towers rise no higher than the inner ones. The outer and inner gate passages line up, with a keep or ranges in the inner ward. A barbican and moat go on the outer ring. On a plot too small (80×80, say) it builds a keep and bailey, and the planner says why.
+- Two wards: on a long north–south plot, waist towers on the west and east walls and a Middle Gate in line with the gate, with doorways north and south; the keep north of it and a hall (great hall, kitchen, stores) south of it. On a wide plot, waist towers on the north and south walls, a Middle Gate with doorways west and east, the gate west of it and the keep east of it, the hall in the west ward. On a plot too short (72×72) it builds a keep and bailey, and the planner says why.
+- Picked from the seed still gives a keep or a quadrangle, so older plans build as before. Randomize picks Concentric for some castles at least 96 across and Two wards for some long ones (88 or more, and at least a quarter longer than wide), never for other styles, and those castles pass the in-app checks.
 
 ### Mirrored plans
 *Cross, Ring, Spine, Grid and Wizard towers; several sizes; 1 to 3 floors; with round rooms, a basement, an atrium or overhangs; one axis or both.*

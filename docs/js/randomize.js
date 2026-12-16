@@ -97,6 +97,15 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';
+  // its plan (castle phase 4), from a third hash: on a plot big enough for two rings of walls, now and then
+  // a concentric castle; on a long plot, now and then two wards. Else the plan is picked from the seed
+  // (a keep or a quadrangle).
+  const hp = Math.imul((out.seed | 0) ^ 0x7f4a7c15, 2654435761) >>> 0;
+  if (castle && !has('castlePlan')) {
+    const lo = Math.min(out.width, out.length), hi = Math.max(out.width, out.length);
+    if (lo >= 96 + (out.moat ? 8 : 0) + (out.barbican ? 8 : 0) && hp % 100 < 30) out.castlePlan = 'concentric';
+    else if (hi >= 88 && lo >= 48 && hi >= lo * 1.25 && (hp >>> 8) % 100 < 45) out.castlePlan = 'wards';
+  }
   // battlements: a castle's pattern; other buildings now and then (Randomize may switch the option on)
   out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
