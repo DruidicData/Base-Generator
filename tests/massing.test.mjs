@@ -119,3 +119,18 @@ test('machine outlines: each fits its pad and headroom, is no later than My prog
   assert.ok(withPads >= 4, `pads were laid on most bases (${withPads} of 5)`);
   assert.ok(total > 20, `machines were placed (${total})`);
 });
+
+test('randomizer: buildings of 3 floors or more often get a massing style, never districts, wizard towers or lower buildings; a locked massing is kept', () => {
+  const seen = { none: 0, stepped: 0, hero: 0, skyline: 0 };
+  let tall = 0;
+  for (let s = 1; s <= 400; s++) {
+    const R = randomSettings(seeded(3000 + s), ['x']);
+    seen[R.massing]++;
+    if (R.massing !== 'none') assert.ok(R.floors > 2 && massingApplies(R), `${R.style}, ${R.floors} floors: massing only where it applies`);
+    if (massingApplies({ ...R, massing: 'hero' }) && R.floors > 2) tall++;
+    assert.equal(randomSettings(seeded(3000 + s), ['x'], { massing: 'skyline' }).massing, 'skyline');
+  }
+  for (const k of ['stepped', 'hero', 'skyline']) assert.ok(seen[k] > 0, `${k} is picked sometimes`);
+  const with_ = seen.stepped + seen.hero + seen.skyline;
+  assert.ok(with_ > tall * 0.3 && with_ < tall * 0.6, `about half the tall single buildings get massing (${with_} of ${tall})`);
+});

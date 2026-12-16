@@ -162,7 +162,7 @@ Several buildings with streets and open ground between them. Each building has i
 - **Hero tower**: a tall core over a low podium (about a third of its height), with deeper setbacks at the top.
 - **Skyline**: the biggest rooms rise nearly as high as the core, mid-sized rooms about halfway, small rooms stay one floor.
 
-Every raised part is joined to the core through parts at least as tall, so each floor is one building with stairs to all of it. Smaller volumes get fewer, bigger rooms so a flight of stairs fits. With an atrium, the well stops a floor below where only the core rises on. Floors still set the full height: massing only takes height away. Randomize leaves massing off.
+Every raised part is joined to the core through parts at least as tall, so each floor is one building with stairs to all of it. Smaller volumes get fewer, bigger rooms so a flight of stairs fits. With an atrium, the well stops a floor below where only the core rises on. Floors still set the full height: massing only takes height away. Randomize gives buildings of 3 floors or more a massing style about half the time.
 
 ---
 

@@ -247,6 +247,8 @@ Run them with `npm test` (Node 20 or newer).
 - Every floor stands inside the volumes massing gives it (within the overhang, and walls one cell out), and every room on it can be reached.
 - Massing set to None, or not set (old share links), builds exactly the same plan as before.
 - Built: no two floors are left without stairs between them, and every part that rises one floor only is covered by a roof, a dome or a spire.
+<!-- test: randomizer: buildings of 3 floors or more often get a massing style, never districts, wizard towers or lower buildings; a locked massing is kept -->
+- Randomize: across 400 random bases, each massing style turns up, only on single buildings of 3 floors or more, about half of those get one, and a locked massing is kept.
 
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->

@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.3.0 — 2026-12-16
+- Randomize gives buildings of 3 floors or more one of the massing styles about half the time. Other random picks are unchanged.
+
 ## 1.2.0 — 2026-12-16
 - **Massing** for buildings of 2 floors or more: **Stepped terraces**, **Hero tower** or **Skyline**. The core rises all the floors and the rest less, so a base reads as several volumes with roof terraces. Off by default; old share links build as before.
 - **Machines** in the 3D and Free views: outlines of real GregTech multiblocks on machine pads, sized to fit and no later than My progress. Shown only, never exported.

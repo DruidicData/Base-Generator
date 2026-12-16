@@ -66,7 +66,10 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     preset: pick(presets), perRoom: chance(0.8), accentShift: int(0, 14),
     roomOverrides: {}, roomNames: {},
   };
-  out.massing = has('massing') ? fixed.massing : 'none';   // massing is chosen by hand for now (see CHANGELOG 1.2.0)
+  // buildings of 3 floors or more often get a massing style. Picked from the base's seed, not the random
+  // stream, so every other pick stays as it was before massing existed. A locked massing is kept.
+  const h = Math.imul(out.seed | 0, 2654435761) >>> 0;
+  out.massing = has('massing') ? fixed.massing : out.floors > 2 && !district && !tower && h % 100 < 45 ? ['stepped', 'hero', 'skyline'][(h >>> 8) % 3] : 'none';
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
   // style, say), the usability check decides whether the base still works
   for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;
