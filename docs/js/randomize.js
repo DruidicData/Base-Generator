@@ -56,7 +56,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     overhang: floors > 1 && !tower && chance(0.3) ? int(1, 3) : 0, pillarSpacing: int(6, 12),
     roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),
     basement: chance(0.3), basementH: int(3, 6),
-    floorStyle: pick([...DESIGN_KEYS.filter(k => k !== 'plain'), 'mixed', 'mixed', 'mixed']), corridorEdges: pick(['light', 'accent', 'none']),
+    floorStyle: pick([...DESIGN_KEYS.filter(k => k !== 'plain' && k !== 'pads'), 'mixed', 'mixed', 'mixed']), corridorEdges: pick(['light', 'accent', 'none']),
     windows: pick(['slots', 'tall', 'none']), courtyard: chance(0.75) ? 'glass' : 'open',
     lightSpacing: opts.symmetric || opts.mirror ? pick([5, 7]) : int(4, 7),
     autoLight: true,                                   // always: no spot may be left dark

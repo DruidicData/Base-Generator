@@ -320,6 +320,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: final floor pass: room lights only on the room's even grid; a ceiling light of the room below that falls elsewhere is hidden as a glowbrushed block of the design; the floors stay lit -->
 <!-- test: auto lights hide in the floor: a dark spot is fixed by glowbrushing the floor block there, not by a light block -->
 <!-- test: a room's own floor design overrides the building's -->
+<!-- test: machine pads: every pad is the size asked (one more only on the middle of an even side), framed by a one-block border, with walkways of 3 between pads and 2 at the walls; mirrored -->
+<!-- test: machine pads in the build (random bases): pads square and framed, never against a wall or under a light, bigger with later progress, mirrored plans stay mirrored -->
 <!-- test: districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block -->
 <!-- test: districts without light poles: no poles; the paving at each pole spot is glowbrushed instead, and with auto-lighting nothing outside is dark or a light block -->
 <!-- test: no light sources (random bases): no block gives light or glows, nothing is lit, the names say plain blocks, dark spots are not a problem, and the build keeps its shape but for light poles -->
@@ -331,6 +333,12 @@ Run them with `npm test` (Node 20 or newer).
 - All mirror about the room's middle both ways, in odd and even rooms. The exceptions are the repeating ones: fine checkerboard, dots, chevrons, brick bond, spiral and checker band.
 - "Mixed" gives each room its own design, the same every time for a seed.
 - A design picked for one room applies to that room only.
+
+**Machine pads**
+- For every pad size and room widths from 5 to 70: each pad is exactly the size asked, framed by a one-block border, with walkways at least 3 wide between pads and at least 2 at the walls. Only a single pad on the middle of an even-width room on the plan's mirror line is one block wider.
+- The pads mirror about the room's middle. An even room off the mirror line keeps its spare row on the side towards the middle of the plot, so the room's mirror twin matches it.
+- A size that doesn't fit gives the accent border design instead. Auto picks the size for the stage of My progress (7 with none set), and a size picked by hand wins.
+- On ten random bases built at LV and at ZPM: every pad is square, framed, inside its room, with clear floor round it and no light on it. Pads are bigger at ZPM, and mirrored plans keep their pads mirrored.
 
 **Room lights**
 - Lights sit on an even grid centred on the room: lines mirrored, at most one spacing apart, outer lines at most half a step from the walls.

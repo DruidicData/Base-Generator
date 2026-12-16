@@ -311,7 +311,7 @@ function presets() {
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
@@ -346,7 +346,7 @@ function adopt(obj) {
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'corridorEdges', 'windows', 'courtyard'];
+const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
@@ -457,6 +457,7 @@ function syncControls() {
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   $('upperF').hidden = S.floors < 2;
   $('pillarSpacingF').hidden = S.floors < 2 || !S.overhang;
+  $('padSizeF').hidden = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
   $('serviceC').hidden = S.floors < 2;
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
   $('atrium').max = $('atriumR').max = S.floors;

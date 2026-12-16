@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.1.0 — 2026-12-16
+- **Machine pads** floor design: square pads sized for GregTech multiblocks, framed by a border for hatches and pipes, with walkways between. **Machine pad size**: 3 to 15, or Auto from your My progress stage.
+- Multiblock sizes for the whole pack measured from the game (`data/gtnh-2.9.2-multiblocks.json`).
+
 ## 1.0.0 — 2026-12-16
 The first numbered release: everything in the planner up to today. The dated entries further down came before version numbers.
 

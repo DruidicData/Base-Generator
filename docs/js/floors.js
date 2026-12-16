@@ -27,12 +27,89 @@ export const FLOOR_DESIGNS = [
   { key: 'rings', label: 'Concentric squares' },
   { key: 'diamond', label: 'Concentric diamonds' },
   { key: 'weave', label: 'Basket weave' },
+  { key: 'pads', label: 'Machine pads (squares sized for multiblocks)' },
   { key: 'plain', label: 'Plain' },
   { key: 'mixed', label: 'Mixed: a design per room' },
 ];
 export const DESIGN_KEYS = FLOOR_DESIGNS.map(d => d.key);
 // the designs a 'mixed' building deals out to its rooms
 const MIX = ['tiles', 'checker', 'chess', 'cross', 'medallion', 'rings', 'diamond', 'weave', 'border', 'bosses', 'lattice', 'brackets', 'plaid', 'dots', 'chevron', 'bond', 'spiral', 'star', 'rosette', 'banded'];
+
+// Machine pads: square pads sized for GregTech multiblocks, each framed by a one-block service border
+// (hatches, cables and pipes), with walkways between them and round the walls.
+// PADS: the pad sides offered. 3, 5, 7, 9, 11 and 15 fit 88% of the pack's 329 multiblocks (the sizes their
+// tooltips declare; data/gtnh-2.9.2-multiblocks.json).
+export const PADS = [3, 5, 7, 9, 11, 15];
+// The pad side that suits each stage of My progress: the side three in four of the multiblocks first made
+// at that stage fit (from the same data; ZPM and later capped at 15). No progress set: 7, which fits two
+// thirds of the pack.
+export const STAGE_PAD = { 'Stone Age': 5, Steam: 7, LV: 5, MV: 5, HV: 7, EV: 9, IV: 9, LuV: 11, ZPM: 15, UV: 15, 'UHV+': 15 };
+export const padFor = (size, progress) => PADS.includes(+size) ? +size : (STAGE_PAD[progress] || 7);
+// Walkways at least WALK wide between pads, and at least EDGE between the pads and the walls.
+export const WALK = 3, EDGE = 2;
+// The pads along one side of a room of n cells: how many (k), the walkway between them (g), and for each
+// distance a from the middle (as axes() counts it, the two middle cells of an even side both 0) 'pad',
+// 'border' or null (walkway), with far[a] the outer edge of that pad. Mirrored like every design: on an odd
+// side a pad can sit on the middle; on an even side pads come in pairs either side of an even walkway, or a
+// pad on the middle is one cell wider than asked (slack 1: the machine has a spare row). The most pads that
+// fit, exact ones first, then the widest walkway up to 7 that leaves nearly as much between the pads and
+// the walls. null when not one pad fits.
+const PAD_LAYOUT = new Map();
+export function padLayout(n, p) {
+  const key = `${n}|${p}`;
+  if (PAD_LAYOUT.has(key)) return PAD_LAYOUT.get(key);
+  const A = (n - 1) >> 1, even = n % 2 === 0, u = p + 2;
+  let best = null;
+  for (let k = Math.floor(n / u); k >= 1; k--) {
+    let found = null;
+    for (let g = 7; g >= WALK && !found; g--) {
+      const units = [];                                          // [first a, last a] of each pad with its border
+      if (k % 2 && !even) { units.push([-(u - 1) / 2, (u - 1) / 2]); for (let j = 1; j <= (k - 1) / 2; j++) units.push([j * (u + g) - (u - 1) / 2, j * (u + g) + (u - 1) / 2]); }
+      else if (k % 2) { const h = (u + 1) / 2; units.push([-h, h - 1]); for (let j = 0; j < (k - 1) / 2; j++) units.push([h + g + j * (u + g), h + g + j * (u + g) + u - 1]); }
+      else {
+        if (even ? g % 2 : g % 2 === 0) continue;                // pairs about the middle: g cells between them
+        const s0 = even ? g / 2 : (g + 1) / 2;
+        for (let j = 0; j < k / 2; j++) units.push([s0 + j * (u + g), s0 + j * (u + g) + u - 1]);
+      }
+      const end = units[units.length - 1][1], margin = A - end;
+      if (margin < Math.max(EDGE, k > 1 ? g - 1 : EDGE)) continue;
+      const kind = new Array(A + 1).fill(null), far = new Array(A + 1).fill(0);
+      for (const [s0, s1] of units) for (let a = Math.max(0, s0); a <= s1; a++) { kind[a] = a === s0 || a === s1 ? 'border' : 'pad'; far[a] = s1; }
+      found = { k, g, margin, kind, far, end, slack: even && k % 2 ? 1 : 0 };
+    }
+    if (found && (!best || (best.slack && !found.slack && found.k === best.k))) best = found;
+    if (best && !best.slack) break;
+    if (best && k < best.k) break;
+  }
+  PAD_LAYOUT.set(key, best);
+  return best;
+}
+// The pads along one side of n cells, for a cell at signed offset u from the middle (as axes() counts it):
+// { kind, far } where kind is 'pad', 'border' or null and far the outer edge of its pad, counted from the
+// middle of the pads; or null when no pad fits. An even side whose pads would come in pairs about its two
+// middle cells can instead take the layout of the odd side one cell shorter, its spare cell a walkway on the
+// side bias points to (+1 or -1). bias comes from where the room lies in the building, so a mirrored
+// plan stays mirrored; a room on the mirror line (bias 0) keeps the even layout.
+function padAxis(n, p, bias) {
+  const even = padLayout(n, p);
+  if (n % 2 === 0 && bias) {
+    const odd = padLayout(n - 1, p);
+    if (odd && (!even || odd.k > even.k || (odd.k === even.k && even.slack))) return { lay: odd, odd: true, shift: bias > 0 ? 0 : 1 };
+  }
+  return even && { lay: even, odd: false, shift: 0 };
+}
+function padCell(n, u, p, bias) {
+  const ax = padAxis(n, p, bias);
+  // distance from the middle: of the odd layout centred one cell over, or mirrored about the middle
+  const a = ax.odd ? Math.abs(u - ax.shift) : n % 2 ? Math.abs(u) : (u <= 0 ? -u : u - 1);
+  return a < ax.lay.kind.length ? { kind: ax.lay.kind[a], far: ax.lay.far[a] } : { kind: null, far: 0 };
+}
+// The largest pad, no bigger than p, of which at least one fits a room of n by m cells (auto shrinks to fit;
+// a size chosen by hand does not), or 0. bx, bz: the biases of padAxis.
+export function padFits(n, m, p, shrink, bx = 0, bz = 0) {
+  for (const q of [...PADS].reverse()) if (q <= p && (q === p || shrink) && padAxis(n, q, bx) && padAxis(m, q, bz)) return q;
+  return 0;
+}
 
 // The design a room gets: its own override, else the building's choice ('mixed' picks one per room,
 // the same one every time for the same seed, floor and room).
@@ -215,6 +292,18 @@ export function designAt(key, ax, opts) {
       if (edge) return 'accent';
       const across = (Math.floor(a / 3) + Math.floor(b / 3)) & 1;
       return (across ? a % 3 === 1 : b % 3 === 1) ? 'aisle' : 'floor';
+    }
+    case 'pads': {
+      // opts.pad: the pad side; opts.shrink: a smaller one where it does not fit; opts.r: a round room's
+      // radius, inside which every pad and its border must lie. No pad fits: an accent border instead.
+      const bx = opts.bias ? opts.bias[0] : 0, bz = opts.bias ? opts.bias[1] : 0;
+      const p = padFits(ax.n, ax.m, opts.pad || 7, opts.shrink, bx, bz);
+      if (!p) return ring1 ? 'accent' : 'floor';
+      const ca = padCell(ax.n, ax.u, p, bx), cb = padCell(ax.m, ax.v, p, bz);
+      if (!ca.kind || !cb.kind) return 'floor';
+      // a round room: only pads whose far corner, from the middle, keeps a walkway inside the wall
+      if (opts.r && Math.hypot(ca.far + 1, cb.far + 1) > opts.r - WALK) return 'floor';
+      return ca.kind === 'pad' && cb.kind === 'pad' ? 'aisle' : 'accent';
     }
     default:
       return 'floor';

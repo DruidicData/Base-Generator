@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { generate, generateUpper, padLay, atriumVoid, usable, symAxes, STYLES, GROUND, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
 import { solidAt, SHAPE, wedgeVertical } from '../docs/js/shapes.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
-import { FLOOR_DESIGNS, designAt, axes as fAxes, isSlot as fSlot, lines as fLines, designFor } from '../docs/js/floors.js';
+import { FLOOR_DESIGNS, designAt, axes as fAxes, isSlot as fSlot, lines as fLines, designFor, PADS, STAGE_PAD, padFor, WALK, EDGE } from '../docs/js/floors.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
 const base = {
@@ -1392,6 +1392,101 @@ test('floor designs: every design is mirrored about the middle of the room both 
   assert.ok(seen.size >= 8 && !seen.has('mixed') && !seen.has('plain'), [...seen].join(' '));
   assert.equal(designFor('mixed', null, 7, 1, 3), designFor('mixed', null, 7, 1, 3));
   assert.equal(designFor('mixed', 'spiral', 7, 1, 3), 'spiral');
+});
+
+// Runs along one line of a pads floor: [kind, length] for each stretch of the same part.
+const runs = row => row.reduce((o, v) => (o.length && o[o.length - 1][0] === v ? o[o.length - 1][1]++ : o.push([v, 1]), o), []);
+test('machine pads: every pad is the size asked (one more only on the middle of an even side), framed by a one-block border, with walkways of 3 between pads and 2 at the walls; mirrored', () => {
+  let pads = 0;
+  for (const p of PADS) for (let n = 5; n <= 70; n++) for (const bias of [0, 1, -1]) {
+    // the middle row and column of a square room n wide: the pads along one side
+    const box = { x0: 0, z0: 0, x1: n - 1, z1: n - 1 };
+    const kind = x => { const v = designAt('pads', fAxes(box, x, n >> 1, 5), { S: 5, pad: p, bias: [bias, bias] }); return v; };
+    const row = Array.from({ length: n }, (_, x) => kind(x));
+    if (!row.includes('aisle')) continue;
+    const r = runs(row);
+    // walkway, border, pad, border, walkway, border, pad, border ... walkway
+    assert.equal(r[0][0], 'floor', `n ${n} pad ${p}: starts with a walkway`);
+    assert.ok(r[0][1] >= EDGE && r[r.length - 1][1] >= EDGE && r[r.length - 1][0] === 'floor', `n ${n} pad ${p}: ${EDGE} or more at the walls: ${JSON.stringify(r)}`);
+    for (let i = 1; i < r.length - 1; i += 4) {
+      assert.deepEqual([r[i][0], r[i][1], r[i + 2][0], r[i + 2][1]], ['accent', 1, 'accent', 1], `n ${n} pad ${p}: a border each side ${JSON.stringify(r)}`);
+      const side = r[i + 1][1], mid = Math.abs(2 * (i + 1 === 1 ? 0 : r.slice(0, i + 1).reduce((a, q) => a + q[1], 0)) + side - n) <= 1;
+      assert.ok(r[i + 1][0] === 'aisle' && (side === p || (side === p + 1 && n % 2 === 0 && mid)), `n ${n} pad ${p} bias ${bias}: a pad of ${side}`);
+      if (i + 3 < r.length - 1) assert.ok(r[i + 3][1] >= WALK, `n ${n} pad ${p}: walkway ${r[i + 3][1]} between pads`);
+      pads++;
+    }
+    // mirrored: about the middle with no bias, and the two biases mirror each other
+    const flip = b => Array.from({ length: n }, (_, x) => designAt('pads', fAxes(box, n - 1 - x, n >> 1, 5), { S: 5, pad: p, bias: [b, b] }));
+    if (!bias) assert.deepEqual(flip(0), row, `n ${n} pad ${p}: mirrored`);
+    else assert.deepEqual(flip(-bias), row, `n ${n} pad ${p}: the two sides of a mirrored plan match`);
+  }
+  assert.ok(pads > 1000, `${pads} pads`);
+  // a size that does not fit (no shrinking): the accent border design instead
+  const small = { x0: 0, z0: 0, x1: 8, z1: 8 };
+  assert.ok(!Array.from({ length: 9 }, (_, x) => designAt('pads', fAxes(small, x, 4, 5), { S: 5, pad: 15 })).includes('aisle'));
+  // auto: a pad for each stage of My progress, growing with it
+  const stages = Object.keys(STAGE_PAD);
+  assert.equal(padFor('auto', null), 7);
+  assert.equal(padFor('9', 'LV'), 9, 'a size picked by hand wins');
+  for (let i = 1; i < stages.length; i++) assert.ok(PADS.includes(STAGE_PAD[stages[i]]));
+  assert.ok(STAGE_PAD.ZPM > STAGE_PAD.MV && STAGE_PAD.MV <= STAGE_PAD.EV);
+});
+
+test('machine pads in the build (random bases): pads square and framed, never against a wall or under a light, bigger with later progress, mirrored plans stay mirrored', () => {
+  let s = 5150;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const aisle = palette.aisle, accent = palette.accent;
+  const is = (p, b) => p && p.id === b.id && (p.meta | 0) === (b.meta | 0) && p.shape == null;
+  let checked = 0, grew = 0;
+  for (let t = 0; t < 10; t++) {
+    const R = randomSettings(rand, ['White lab'], t % 2 ? { symmetric: true } : {});
+    const sizes = {};
+    for (const progress of ['LV', 'ZPM']) {
+      const S = { ...R, floors: 1, basement: false, floorStyle: 'pads', padSize: 'auto', progress, perRoom: false };
+      const { lays } = floorLays(S, [0]);
+      const m = build(lays, S, palette, lays.map(() => []));
+      const W = m.W, L = m.L, lay = lays[0], where = `${S.style} seed ${S.seed} at ${progress}`;
+      const at = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? null : m.pal[m.vox[x + W * z]];
+      const roomCell = (x, z, sid) => x >= 0 && z >= 0 && x < W && z < L && lay.sid[x + W * z] === sid && lay.type[x + W * z] === FLOOR;
+      const seen = new Set();
+      sizes[progress] = 0;
+      for (const sp of lay.spaces) if (sp.kind === 'room' && sp.area && !sp.round) {
+        for (let z = sp.box.z0; z <= sp.box.z1; z++) for (let x = sp.box.x0; x <= sp.box.x1; x++) {
+          if (seen.has(x + W * z) || !roomCell(x, z, sp.id) || !is(at(x, z), aisle) || !is(at(x - 1, z), accent) || !is(at(x, z - 1), accent)) continue;
+          // the top left corner of a pad: measure it
+          let w = 0, d = 0;
+          while (roomCell(x + w, z, sp.id) && is(at(x + w, z), aisle)) w++;
+          while (roomCell(x, z + d, sp.id) && is(at(x, z + d), aisle)) d++;
+          assert.ok(PADS.some(p => w === p || w === p + 1) && PADS.some(p => d === p || d === p + 1) && Math.abs(w - d) <= 1, `${where}: a pad ${w} x ${d} at ${x},${z}`);
+          for (let dz = -1; dz <= d; dz++) for (let dx = -1; dx <= w; dx++) {
+            const inside = dx >= 0 && dz >= 0 && dx < w && dz < d, X = x + dx, Z = z + dz;
+            seen.add(X + W * Z);
+            assert.ok(roomCell(X, Z, sp.id), `${where}: the pad at ${x},${z} stays in its room`);
+            assert.ok(is(at(X, Z), inside ? aisle : accent), `${where}: pad at ${x},${z}: ${inside ? 'pad' : 'border'} at ${X},${Z}`);
+          }
+          // a walkway round it: nothing but the room's floor for EDGE cells beyond the border
+          for (let dz = -1 - EDGE; dz <= d + EDGE; dz++) for (let dx = -1 - EDGE; dx <= w + EDGE; dx++) {
+            const X = x + dx, Z = z + dz;
+            assert.ok(lay.type[X + W * Z] === FLOOR, `${where}: the pad at ${x},${z} keeps ${EDGE} clear of the walls (${X},${Z})`);
+          }
+          sizes[progress] = Math.max(sizes[progress], Math.min(w, d));
+          checked++;
+        }
+      }
+      if (progress === 'ZPM' && S.symmetric) {
+        // a mirrored plan: the pads mirror too
+        const ax = symAxes(S, W, L) || [];
+        for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+          if (!is(at(x, z), aisle) || lay.type[x + W * z] !== FLOOR || lay.spaces[lay.sid[x + W * z]]?.kind !== 'room') continue;
+          if (ax.includes('x')) assert.ok(is(at(W - 1 - x, z), aisle), `${where}: pad at ${x},${z} mirrored across x`);
+          if (ax.includes('z')) assert.ok(is(at(x, L - 1 - z), aisle), `${where}: pad at ${x},${z} mirrored across z`);
+        }
+      }
+    }
+    assert.ok(sizes.ZPM >= sizes.LV, `bigger pads at ZPM than LV: ${JSON.stringify(sizes)}`);
+    if (sizes.ZPM > sizes.LV) grew++;
+  }
+  assert.ok(checked > 100 && grew >= 3, `${checked} pads; bigger at ZPM in ${grew} bases`);
 });
 
 test('final floor pass: room lights only on the room\'s even grid; a ceiling light of the room below that falls elsewhere is hidden as a glowbrushed block of the design; the floors stay lit', () => {

@@ -204,7 +204,8 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 ## 3 Heights and floor designs
 
 - Ceiling heights for rooms, the hub and corridors, plus doorway height.
-- **23 floor designs**, after common Minecraft floor patterns: checkerboards, borders, stripes, chevrons, a compass star, a rosette, basket weave and more. "Mixed" gives each room its own, and each room can pick its own in the Rooms list.
+- **24 floor designs**, after common Minecraft floor patterns: checkerboards, borders, stripes, chevrons, a compass star, a rosette, basket weave and more. "Mixed" gives each room its own, and each room can pick its own in the Rooms list.
+- **Machine pads** lays out square pads for GregTech multiblocks: each pad in the second tone, framed by a one-block accent border for hatches, cables and pipes, with walkways at least 3 wide between pads and 2 at the walls. Lights go only in the walkways. **Machine pad size** offers 3, 5, 7, 9, 11 or 15 (the sizes that fit 88% of the pack's multiblocks), or **Auto**: the size that suits your **My progress** stage (Steam 7, MV 5, EV 9, LuV 11, ZPM and later 15; 7 with none set), smaller where a room is too small. Rooms too small for a pad get an accent border.
 - Each design is centred on its room.
 - Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
 - **Details:** windows, pillars, accent bands, roof parapet and courtyard roof lights.

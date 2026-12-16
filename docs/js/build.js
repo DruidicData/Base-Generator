@@ -1,7 +1,7 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
-import { designFor, designAt, roundDesignAt, axes, isSlot, lines } from './floors.js';
+import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -738,8 +738,11 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (sp.kind !== 'room' && !(sp.kind === 'hub' && over)) continue;   // corridors and the core keep their own floors
       const key = designFor(cfg.floorStyle, over, cfg.seed, st.k, s);
       const mine = new Set(['floor', 'aisle', 'accent', 'light'].map(n => role(n, s)).concat(ref(palette.light)));
-      const opts = { S, corridor: cfg.corridor };
-      const b = sp.box;
+      // machine pads: the side chosen, or for "auto" the one that suits the player's progress, shrinking to fit
+      // (an even room's spare cell goes on the side towards the middle of the plot, so mirrored plans stay so)
+      const b = sp.box, toMid = (lo, hi, N) => Math.sign((N - 1) - (lo + hi));
+      const opts = { S, corridor: cfg.corridor, pad: padFor(cfg.padSize, cfg.progress), shrink: !(+cfg.padSize), r: sp.round ? sp.round.r : 0,
+        bias: [toMid(b.x0, b.x1, W), toMid(b.z0, b.z1, L)] };
       for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
         const c = at(x, z);
         if (P.sid[c] !== s || P.type[c] !== FLOOR || nearVoid(x, z)) continue;
@@ -747,7 +750,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (!mine.has(cur)) continue;
         const ax = axes(b, x, z, S);
         const part = (sp.round && roundDesignAt(key, segDist(x + 0.5, z + 0.5, sp.round), sp.round.r)) || designAt(key, ax, opts);
-        const slot = !sp.round && isSlot(ax) || sp.round && onGrid(x, z);
+        // lights only in the walkways round machine pads, never under a machine
+        const slot = (!sp.round && isSlot(ax) || sp.round && onGrid(x, z)) && !(key === 'pads' && part !== 'floor');
         const lit = emits(cur);
         let v = role(part, s);
         if (slot && (lit || cfg.floorLights)) v = role('light', s);
