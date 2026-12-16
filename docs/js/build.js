@@ -276,6 +276,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
 
   const warnings = [];
+  const pads = [];                                 // machine pads laid: {x, z, w, l, y, k, space}
   const used = new Map();                          // floor layer -> cells taken by a stairwell
   const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];   // a spiral's steps, clockwise
   const spirals = new Map();                       // building -> the spiral shaft that its next floor carries on up
@@ -284,6 +285,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   curAcc = accs[0];
   const sub = F ? basement() : null;
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
+  const unjoined = [];                             // floor pairs (k) not joined at all
   if (F && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
     if (ladder(0, F, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
     else warnings.push('There is no way into the basement. Make rooms larger or lower the basement.');
@@ -305,7 +307,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (grp.some(sp => spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, bk))) continue;
         if (grp.some(sp => flight(storeys[k].y, rise, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id))) continue;
         if (grp.some(sp => ladder(storeys[k].y, rise, plans[k], plans[k + 1], null, sp.id))) { ladders.push(k); warnings.push(`${grp[0].name} had no space for stairs, so a ladder leads up from it.`); }
-        else warnings.push(`${grp[0].name} has no way up to floor ${k + 2}.`);
+        else { unjoined.push(k); warnings.push(`${grp[0].name} has no way up to floor ${k + 2}.`); }
       }
       continue;
     }
@@ -314,7 +316,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (flight(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
     if (spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
     if (ladder(storeys[k].y, rise, plans[k], plans[k + 1], null)) { ladders.push(k); warnings.push(`No spot on both floor ${k + 1} and floor ${k + 2} had space for stairs, so a ladder joins them.`); }
-    else warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`);
+    else { unjoined.push(k); warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`); }
   }
   curAcc = accs[0];
   for (const sv of services) {
@@ -354,7 +356,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, supports, pillarSpots, earth,
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth,
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
@@ -672,8 +674,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let z = b.z0 - 3; z <= b.z1 + 3; z++) for (let x = b.x0 - 3; x <= b.x1 + 3; x++) {
         if (!inb(x, z)) continue;
         const i = at(x, z), d = segDist(x + 0.5, z + 0.5, sp.round);
-        if (d > Rb) continue;
         const own = spireOf[i] === s, t = Tk(x, z);
+        if (d > Rb && !own) continue;                           // the room's own cells beyond the brim (a passage in) get the low edge of the roof
         // the room, its own walls (not a passage's), and the brim over the outside
         const wallOwn = (t === WALL || t === DOOR) && adj(x, z).every(q => q === s);
         if (!own && !wallOwn && !(t === OUT && !vox[idx(x, B + 1, z)])) continue;
@@ -730,7 +732,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // a ceiling light of the room below, which shares this layer) is hidden: the design's own block at that
   // cell, glowbrushed, so it still gives light but keeps the pattern.
   function floorDesign(st) {
-    const Y = st.y, P = plans[st.k];
+    const Y = st.y, P = plans[st.k], padCells = new Set();
     const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; };
     for (const sp of P.spaces) {
       if (!sp.area || bridge(sp)) continue;
@@ -758,7 +760,18 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (lit) v = hidden(roleBlock(part, s));
         vox[i] = v;
         if (part === 'floor' && v === role('floor', s)) mark(x, Y, z, 'floor', s);
+        if (key === 'pads' && part === 'aisle') padCells.add(c);
       }
+      // the machine pads laid in this room, as rectangles (for the machine outlines in the views)
+      if (key === 'pads') for (const c of padCells) {
+        const x = c % W, z = (c / W) | 0;
+        if (padCells.has(c - 1) && x > 0 || padCells.has(c - W)) continue;
+        let w = 0, l = 0;
+        while (x + w < W && padCells.has(c + w)) w++;
+        while (padCells.has(c + l * W)) l++;
+        pads.push({ x, z, w, l, y: Y, k: st.k, space: s });
+      }
+      padCells.clear();
     }
   }
   // The gradients: each part's marked blocks, still as they were set, take the step their place along the

@@ -66,18 +66,18 @@ function adaptMisses() {
   return n;
 }
 
-// the app's way of building a base (docs/js/app.js compute): if two floors can only be joined by a ladder,
-// try other variations of the upper floor's plan, up to six times
+// the app's way of building a base (docs/js/app.js compute): if two floors can only be joined by a ladder
+// (or not at all), try other variations of the upper floor's plan, up to six times
 function make(S) {
   const bump = new Array(S.floors).fill(0);
   let best = null;
   for (let attempt = 0; attempt < 6; attempt++) {
     const plan = floorLays(S, bump);
     const model = build(plan.lays, { ...S }, palette, plan.lays.map(() => []));
-    const score = model.ladders.filter(k => k >= 0).length;
+    const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
     if (!best || score < best.score) best = { plan, model, score };
     if (!score) break;
-    let f = model.ladders.find(k => k >= 0) + 1;
+    let f = (model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0)) + 1;
     while (f > 0 && !floorPlan(S, f).own) f--;
     if (f === 0) break;
     bump[f] += 1;
@@ -120,7 +120,7 @@ function lcg(seed) {
 
 // bases: random settings as the randomizer picks them, and as many again with overhangs, so the pillar
 // figures have plenty to measure
-export function measure({ bases = 60, overhangs = 30, seed = 20261210 } = {}) {
+export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = null, tweak = null } = {}) {
   const rand = lcg(seed);
   const out = Object.fromEntries(Object.keys(FIGURES).map(k => [k, 0]));
   let built = 0;
@@ -129,6 +129,7 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210 } = {}) {
     const fixed = kind ? { floors: 2 + Math.floor(rand() * 2), overhang: 2 + Math.floor(rand() * 5), pillarSpacing: 4 + Math.floor(rand() * 9) } : {};
     const S = randomSettings(rand, ['White lab'], fixed);
     if (kind && (S.style === 'pavilion' || S.style === 'tower')) S.style = 'grid';   // styles whose floors overhang
+    if (tweak) tweak(S);
     let r;
     try { r = make(S); } catch (e) { throw new Error(`base ${built} (${S.style}, seed ${S.seed}) failed to build: ${e.message}`); }
     built++;
@@ -139,6 +140,7 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210 } = {}) {
     out.autoLights += r.model.autoLights;
     out.uncovered += uncoveredCells(r.lays, r.model, S.pillarSpacing || 8);
     out.plainPillars += r.model.pillarSpots.filter(q => q.cut).length;
+    if (each) each(S, r, p);
   }
   out.adaptMisses = adaptMisses();
   return { bases: built, figures: out };

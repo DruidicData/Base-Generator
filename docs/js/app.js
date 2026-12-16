@@ -7,6 +7,7 @@ import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, G
 import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup, setProgress, progress, canMake, standIn } from './colour.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
+import { machineList, placeGhosts, withGhosts } from './ghosts.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
 
@@ -24,6 +25,12 @@ async function loadCatalog() {
     tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
   setOtherGroup(d.groups.indexOf('Other'));
+}
+// the multiblocks for the machine outlines, loaded the first time they are turned on
+let MACHINES = null;
+async function loadMachines() {
+  if (MACHINES) return;
+  try { MACHINES = machineList(await (await fetch('multiblocks.json')).json()); } catch (e) { console.error(e); MACHINES = []; }
 }
 // full block info for a {id, meta, glow} reference
 function info(r) {
@@ -311,7 +318,7 @@ function presets() {
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
@@ -320,7 +327,7 @@ const DEFAULT = () => ({
 
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
-const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, freeLight: localStorage.getItem('gtnh-freelight') === '1', labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1' };
+const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, freeLight: localStorage.getItem('gtnh-freelight') === '1', labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1', ghosts: localStorage.getItem('gtnh-ghosts') === '1' };
 
 // ---------------------------------------------------------------- persistence
 const b64u = {
@@ -346,7 +353,7 @@ function adopt(obj) {
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'corridorEdges', 'windows', 'courtyard'];
+const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'corridorEdges', 'windows', 'courtyard'];
 const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
@@ -457,6 +464,7 @@ function syncControls() {
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   $('upperF').hidden = S.floors < 2;
   $('pillarSpacingF').hidden = S.floors < 2 || !S.overhang;
+  $('massingF').hidden = $('massingHint').hidden = S.floors < 2 || !!STYLES[S.style]?.district || !!STYLES[S.style]?.repeat;
   $('padSizeF').hidden = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
   $('serviceC').hidden = S.floors < 2;
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
@@ -477,7 +485,7 @@ function summarize() {
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
     sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
-    sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
+    sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang ? [`overhang ${S.overhang}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
@@ -791,7 +799,7 @@ let FLOORACC = [];
 
 // plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
 function makeFloors(bump) {
-  const { lays, noWell } = floorLays(S, bump);
+  const { lays, noWell, atriumCut } = floorLays(S, bump);
   const accs = [], accInfo = [];
   lays.forEach((l, k) => {
     if (k && l === lays[k - 1]) { accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); return; }
@@ -800,7 +808,7 @@ function makeFloors(bump) {
     accs.push(acc);
     accInfo.push(acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null));
   });
-  return { lays, accs, accInfo, noWell };
+  return { lays, accs, accInfo, noWell, atriumCut };
 }
 
 // per-room accents
@@ -1425,23 +1433,25 @@ function compute(light = true) {
   const pal = {};
   for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
   pal.fillDirt = info({ id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = info({ id: 'minecraft:grass', meta: 0 });
-  // plans for every floor; if two floors can only be joined by a ladder, try other variations of the
+  // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the
   // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
   const bump = new Array(S.floors).fill(0);
   let best = null;
   for (let attempt = 0; attempt < 6; attempt++) {
     const plan = makeFloors(bump);
     const model = build(plan.lays, { ...S, gradients: buildGradients() }, pal, plan.accInfo);
-    const score = model.ladders.filter(k => k >= 0).length;
+    // a pair of floors not joined at all is worse than one joined by a ladder
+    const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
     if (!best || score < best.score) best = { plan, model, score };
     if (!score) break;
-    const k = model.ladders.find(k => k >= 0);
+    const k = model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0);
     let f = k + 1;
     while (f > 0 && !floorPlan(f).own) f--;                       // the nearest floor with its own plan
     if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
     bump[f] += 1;
   }
   const model = best.model, lay = best.plan.lays[0];
+  if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
   else if ((S.atrium | 0) > 1 && S.floors > 1 && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
   const r = { plan: best.plan, model, pal, stats: null };
@@ -1465,6 +1475,7 @@ function run(result = null) {
   LAY = LAYS[0];
   MODEL = r.model;
   STATS = r.stats;
+  $('ghostsL').hidden = $('ghostsL2').hidden = !(MODEL.pads && MODEL.pads.length);   // machine outlines: only with machine pads
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   renderRooms();
   $('cut').max = $('cut2').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
@@ -1491,6 +1502,13 @@ function worldXZ(x, z) {
 
 // the free view: made on first use; its mesh is rebuilt only when the model, cut or textures change
 let FREE = null, freeKey = null;
+// the model as shown: with the machine outlines on the pads when they are turned on (never exported)
+let SHOWN = null;
+function shown() {
+  if (!view.ghosts || !MODEL.pads || !MODEL.pads.length || !MACHINES) return MODEL;
+  if (!SHOWN || SHOWN.src !== MODEL || SHOWN.progress !== S.progress) SHOWN = { src: MODEL, progress: S.progress, m: withGhosts(MODEL, placeGhosts(MODEL, MACHINES, CAT.tiers, S.progress, S.seed)) };
+  return SHOWN.m;
+}
 function drawFree() {
   $('iso').hidden = true; $('plan').hidden = true;
   if (FREE === null) {
@@ -1502,9 +1520,10 @@ function drawFree() {
   const at = atlasInfo();
   if (at.img) FREE.setAtlas(at.img);
   const tex = view.tex && !!at.img;
-  if (freeKey && freeKey.m === MODEL && freeKey.cut === view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.draw(); return; }
-  freeKey = { m: MODEL, cut: view.cut, tex, light: view.freeLight };
-  const mesh = buildMesh(MODEL, { cut: view.cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
+  const M = shown();
+  if (freeKey && freeKey.m === M && freeKey.cut === view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.draw(); return; }
+  freeKey = { m: M, cut: view.cut, tex, light: view.freeLight };
+  const mesh = buildMesh(M, { cut: view.cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
   FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
 }
 
@@ -1517,7 +1536,7 @@ function drawView() {
     const vb = $('view').getBoundingClientRect();
     const fit = Math.max(1, Math.floor(Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
     if (!view.scale) view.fit = fit;
-    drawIso($('iso'), MODEL, { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a', groundY: MODEL.floorY });
+    drawIso($('iso'), shown(), { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a', groundY: MODEL.floorY });
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
@@ -1630,6 +1649,15 @@ function bindView() {
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));
   $('showLight').addEventListener('change', () => { view.light = $('showLight').checked; drawView(); });
   $('freeLight').checked = view.freeLight;
+  for (const id of ['ghosts', 'ghosts2']) {
+    $(id).checked = view.ghosts;
+    $(id).addEventListener('change', () => {
+      view.ghosts = $(id).checked; $('ghosts').checked = $('ghosts2').checked = view.ghosts;
+      try { localStorage.setItem('gtnh-ghosts', view.ghosts ? '1' : '0'); } catch (e) { /* ignore */ }
+      if (view.ghosts && !MACHINES) loadMachines().then(drawView); else drawView();
+    });
+  }
+  if (view.ghosts) loadMachines().then(() => MODEL && drawView());
   $('freeLight').addEventListener('change', () => { view.freeLight = $('freeLight').checked; try { localStorage.setItem('gtnh-freelight', view.freeLight ? '1' : '0'); } catch (e) { /* ignore */ } drawView(); });
   $('showLabels').addEventListener('change', () => { view.labels = $('showLabels').checked; drawView(); });
   $('showSeams').addEventListener('change', () => { view.seams = $('showSeams').checked; drawView(); });

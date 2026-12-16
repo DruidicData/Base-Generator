@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.2.0 — 2026-12-16
+- **Massing** for buildings of 2 floors or more: **Stepped terraces**, **Hero tower** or **Skyline**. The core rises all the floors and the rest less, so a base reads as several volumes with roof terraces. Off by default; old share links build as before.
+- **Machines** in the 3D and Free views: outlines of real GregTech multiblocks on machine pads, sized to fit and no later than My progress. Shown only, never exported.
+- Fix: a round room with a spire roof now has a roof over the straight passage into it, too (it was open to the sky).
+- Fix: when two floors could not be joined at all, the planner now tries other variations of the upper floor, as it already did for floors joined only by a ladder.
+
 ## 1.1.0 — 2026-12-16
 - **Machine pads** floor design: square pads sized for GregTech multiblocks, framed by a border for hatches and pipes, with walkways between. **Machine pad size**: 3 to 15, or Auto from your My progress stage.
 - Multiblock sizes for the whole pack measured from the game (`data/gtnh-2.9.2-multiblocks.json`).

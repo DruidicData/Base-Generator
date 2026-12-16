@@ -335,6 +335,8 @@ a.help::before{content:"? ";font-weight:700}
         <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
         <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
         <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
+        <label class="fld" id="massingF" title="How the building's height is shared out. The core (or the largest room) rises all the floors; the rest rise fewer, so the base reads as several volumes, with roof terraces where a part is lower than its neighbour."><span>Massing</span><select id="massing"><option value="none">None (every floor covers the plan below)</option><option value="stepped">Stepped terraces (floors step down from the core to the edges)</option><option value="hero">Hero tower (a tall core over a low podium)</option><option value="skyline">Skyline (big rooms rise high, small rooms stay low)</option></select></label>
+        <p class="hint" id="massingHint">Massing shapes the building's height: the core or largest room rises all the floors and steps back near the top, and the rest rise fewer, joined to the core so every floor stays one building. It works with 2 floors or more, on single-building styles (not districts or wizard towers).</p>
         <div class="fld" id="pillarSpacingF"><span>Pillar spacing under overhangs (blocks)</span><div class="rng"><input type="range" id="pillarSpacingR" min="4" max="16"><input class="num" id="pillarSpacing" type="number" min="4" max="16"></div></div>
         <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars, spaced evenly along each outer wall, as near the pillar spacing as fits. A pillar gets a wider base and capital only where both fit wholly under the floor above; elsewhere it is a plain 1×1 column.</p>
         <div id="floorPlans"></div>
@@ -423,12 +425,14 @@ a.help::before{content:"? ";font-weight:700}
         <button class="ib" id="rotR" title="Rotate right" aria-label="Rotate right">⟳</button>
         <label class="chk">Cut at <input type="range" id="cut" min="1" max="20"> <span id="cutV"></span></label>
         <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex" checked>Textures</label>
+        <label class="chk" id="ghostsL" hidden title="Outlines of real GregTech multiblocks that fit each machine pad and its headroom, no later than My progress, to show their scale. Shown here only, never exported."><input type="checkbox" id="ghosts">Machines</label>
         <button class="ib" id="zOut" aria-label="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in">+</button>
       </div>
       <div class="vtools" id="toolsFree" hidden>
         <label class="chk">Cut at <input type="range" id="cut2" min="1" max="20"> <span id="cutV2"></span></label>
         <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex3" checked>Textures</label>
         <label class="chk" title="Shade the build by its block light, as it looks at night: dark areas are where mobs can spawn. Glowing blocks stay bright."><input type="checkbox" id="freeLight">Lighting</label>
+        <label class="chk" id="ghostsL2" hidden title="Outlines of real GregTech multiblocks that fit each machine pad and its headroom, no later than My progress, to show their scale. Shown here only, never exported."><input type="checkbox" id="ghosts2">Machines</label>
         <button class="ib" id="freeHome" title="Back to the starting view (or double-click the view)" aria-label="Reset view">⌂</button>
         <span class="hint fhint">Drag to turn · right-drag or Shift-drag to move · scroll or pinch to zoom</span>
       </div>
@@ -464,7 +468,7 @@ a.help::before{content:"? ";font-weight:700}
       <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
     </div>
     <footer class="credits">
-      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.1.0</a> ·
+      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.2.0</a> ·
       Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
       Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
       Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
@@ -557,8 +561,8 @@ a.help::before{content:"? ";font-weight:700}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=727adc5d4e","./js/build.js":"./js/build.js?v=b96eb567b6","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/layout.js":"./js/layout.js?v=33ce0338be","./js/plans.js":"./js/plans.js?v=859e98e03f","./js/randomize.js":"./js/randomize.js?v=65a670de6d","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=727adc5d4e"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=2e41e5ba15","./js/build.js":"./js/build.js?v=517e64a8d1","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=127545a7a2","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=4b39c47250","./js/randomize.js":"./js/randomize.js?v=f2a5043667","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=2e41e5ba15"></script>
 <!-- /modules -->
 </body>
 </html>

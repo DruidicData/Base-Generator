@@ -239,6 +239,15 @@ Run them with `npm test` (Node 20 or newer).
 - With a different plan per floor, no floor overhangs the one below unless overhangs are on.
 - A virtual player walks from the ground floor and reaches every room on every floor, and the basement. It can walk, step up, drop a short way and climb ladders.
 
+### Massing
+<!-- test: massing (random bases): the core rises every floor, the rest less, each floor stays inside its volumes and in one piece, and None changes nothing -->
+<!-- test: massing builds (random bases): the floors are joined by stairs, and lower parts get a roof -->
+*18 random single-building bases of 3 to 6 floors, each massing style in turn.*
+- The core (the hub when it is big enough, else the largest room) rises every floor, and almost every base is lower somewhere else.
+- Every floor stands inside the volumes massing gives it (within the overhang, and walls one cell out), and every room on it can be reached.
+- Massing set to None, or not set (old share links), builds exactly the same plan as before.
+- Built: no two floors are left without stairs between them, and every part that rises one floor only is covered by a roof, a dome or a spire.
+
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->
 - The well is open from the ground floor up to a skylight.
@@ -339,6 +348,8 @@ Run them with `npm test` (Node 20 or newer).
 - The pads mirror about the room's middle. An even room off the mirror line keeps its spare row on the side towards the middle of the plot, so the room's mirror twin matches it.
 - A size that doesn't fit gives the accent border design instead. Auto picks the size for the stage of My progress (7 with none set), and a size picked by hand wins.
 - On ten random bases built at LV and at ZPM: every pad is square, framed, inside its room, with clear floor round it and no light on it. Pads are bigger at ZPM, and mirrored plans keep their pads mirrored.
+- Machine outlines, on five random bases at LV, EV, LuV, HV and with no progress set: each machine stands on a pad, fits within it and within the clear height above it, is no later than My progress, and stands only in empty space. The build is unchanged, and the schematic is the same with outlines on.
+<!-- test: machine outlines: each fits its pad and headroom, is no later than My progress, stands in the air, and is never exported -->
 
 **Room lights**
 - Lights sit on an even grid centred on the room: lines mirrored, at most one spacing apart, outer lines at most half a step from the walls.

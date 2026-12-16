@@ -987,7 +987,7 @@ function distTo(m, W, L, cap) {
 // An upper floor with its own plan, above the floor below. Clipping can cut a plan apart, so try a few
 // variations of the seed and keep the first whose rooms all connect (else the one with fewest cut off).
 // opt: {ground, overhang} lets the floor reach up to `overhang` cells past the floor below (never more
-// than that past the ground floor); {atrium, ring} keeps an atrium well open with a gallery around it.
+// than that past the ground floor); {keep} limits it to the cells massing gives this floor; {atrium, ring} keeps an atrium well open with a gallery around it.
 export function generateUpper(cfg, below, tries = 12, opt = {}) {
   const { W, L } = below;
   const d = opt.overhang | 0;
@@ -996,6 +996,7 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
     const a = insideOf(grown(below, d)), g = insideOf(grown(opt.ground || below, d));
     base = a.map((v, i) => v && g[i] ? 1 : 0);
   }
+  if (opt.keep) base = base.map((v, i) => v && opt.keep[i] ? 1 : 0);   // massing: only where this floor's volumes stand
   let mask = base, atrium = null;
   if (opt.atrium) {
     const ring = Math.max(2, opt.ring | 0 || 3);

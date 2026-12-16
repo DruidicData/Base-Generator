@@ -1,6 +1,10 @@
 # Plan: massing-led floor plans sized for GTNH multiblocks
 
-Draft for review. Nothing here is built yet.
+Status (1.2.0):
+- **Phase 1** (machine pads) is built: release 1.1.0.
+- **Phase 3** is built in part as the **Massing** setting (Stepped terraces, Hero tower, Skyline). It applies to the existing single-building styles: it shares out the height of the ground plan rather than choosing new volumes. Release 1.2.0.
+- **Machine outlines** (question 3) are built: the Machines switch in the 3D and Free views. Release 1.2.0.
+- Phases 2, 4 and 5 are not built yet.
 
 ## 1. What a massing study is
 

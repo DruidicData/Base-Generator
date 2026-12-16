@@ -2,6 +2,7 @@
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
 import { generate, generateUpper, padLay, atriumVoid, STYLES } from './layout.js';
+import { massRise, massMask, coreOnlyFrom } from './massing.js';
 
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
@@ -28,18 +29,58 @@ export function floorLays(S, bump = []) {
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
   const withHalls = float ? padLay(generate({ ...S }), pad) : null;
+  let rise = null;                                 // massing: the floors that stand on each cell of the ground plan
+  let atrium = S.atrium | 0, atriumCut = false;
   for (let k = 0; k < S.floors; k++) {
     const fp = k ? floorPlan(S, k) : null;
     // wizard towers: from the second floor from the top (or the top floor) up, a hanging turret juts out from the main tower
     if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1 }), pad); l.floor = k; lays.push(l); continue; }
     if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
-    const opt = { ground: lays[0], overhang: pad, atrium: well && k < (S.atrium | 0) ? well.void : null };
+    const opt = { ground: lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
-    const l = k ? generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt) : padLay(generate({ ...S, noHalls: float }), pad);
+    let l;
+    if (!k) l = padLay(generate({ ...S, noHalls: float }), pad);
+    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt);
+    else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
+    if (!k) rise = massRise(l, S);
+    // massing: where only the core rises on, the floor below must keep floor (not the atrium's well) in
+    // the core for the stairs up, so the atrium stops a floor short of that (no atrium at all when only
+    // the core rises above the ground floor)
+    if (!k && rise && atrium > 1) {
+      const top = coreOnlyFrom(l, rise, S.floors | 0);
+      if (atrium > Math.max(1, top - 1)) { atrium = Math.max(1, top - 1); atriumCut = true; }
+    }
     l.floor = k;
     lays.push(l);
   }
-  return { lays, noWell: well === false };
+  return { lays, noWell: well === false, rise, atriumCut };
+}
+
+// An upper floor inside its massing volumes. A smaller volume takes fewer rooms, in proportion to its
+// area, so its rooms stay big enough for a flight of stairs. A small volume can miss the rooms of the
+// floor's own style (a ring's rooms run round the edge, say): then the floor takes whichever plain style
+// fills it best, connected, or else one room. A volume that has shrunk too far for any room (each floor
+// stands one wall in from the floor below) takes the volume of the level below instead.
+function massFloor(S, fp, k, below, opt, rise, pad, bump, ground) {
+  const { W, L } = ground;
+  const groundArea = Math.max(1, ground.type.reduce((a, t) => a + (t ? 1 : 0), 0));
+  const fill = g => g.unreachable.length ? -1 : g.spaces.reduce((a, s) => a + (s.kind !== 'corridor' && s.area > 0 ? s.area : 0), 0);
+  let best = null;
+  for (let j = k; j >= 1; j--) {
+    const o = { ...opt, keep: massMask(rise, W, L, j, pad) };
+    const room = o.keep.reduce((a, v) => a + v, 0);
+    const rooms = Math.max(1, Math.min(fp.rooms, Math.round(fp.rooms * room / groundArea)));
+    const up = (st, n = rooms, shape = fp.roomShape) => generateUpper({ ...S, style: st, rooms: n, roomShape: shape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, o);
+    let l = up(fp.style);
+    for (const st of ['grid', 'spine', 'cross', 1]) {
+      if (fill(l) >= room * 0.4) break;
+      const g = st === 1 ? up('grid', 1, 'rect') : up(st);
+      if (fill(g) > fill(l)) l = g;
+    }
+    if (!best || fill(l) > fill(best)) best = l;
+    if (fill(best) > 0) break;
+  }
+  return best;
 }

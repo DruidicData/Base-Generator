@@ -157,6 +157,13 @@ Several buildings with streets and open ground between them. Each building has i
 
 **Atrium (optional):** an open octagonal well over the core, rising through the floors you choose. Each floor gets a railed gallery round it, and a skylight covers the top.
 
+**Massing (optional, 2 floors or more, single-building styles):** shapes the building's height so it reads as several volumes instead of one box. The core (or, if the core is small, the largest room) rises all the floors and steps back near the top. The rest rise less, with roof terraces where a part is lower than its neighbour:
+- **Stepped terraces**: the floors step back in even terraces from the core to the edges, like a ziggurat.
+- **Hero tower**: a tall core over a low podium (about a third of its height), with deeper setbacks at the top.
+- **Skyline**: the biggest rooms rise nearly as high as the core, mid-sized rooms about halfway, small rooms stay one floor.
+
+Every raised part is joined to the core through parts at least as tall, so each floor is one building with stairs to all of it. Smaller volumes get fewer, bigger rooms so a flight of stairs fits. With an atrium, the well stops a floor below where only the core rises on. Floors still set the full height: massing only takes height away. Randomize leaves massing off.
+
 ---
 
 ## Overhangs and pillars
@@ -329,7 +336,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 | View | What it shows |
 |---|---|
 | **Layers** | One layer at a time, from above. Hover to see world coordinates. **Chunk borders** draws the 16 × 16 chunk grid with labels. |
-| **3D** | An isometric view you can turn and cut away by height. |
+| **3D** | An isometric view you can turn and cut away by height. With **Machine pads**, **Machines** draws blue outlines of real GregTech multiblocks on the pads (shown here and in Free view only, never exported), picked to fit each pad and the clear height above it and no later than your **My progress** stage. Lower **Cut at** to see inside. |
 | **Free view** | The build in WebGL from any angle. Drag to turn, right-drag or Shift-drag to move, scroll to zoom, double-click to reset. Needs WebGL 2. **Lighting** shades it by block light, as it looks at night, so dark corners stand out. |
 | **Materials** | Block counts and stack counts. |
 
