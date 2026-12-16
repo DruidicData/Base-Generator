@@ -1093,15 +1093,90 @@ function districtWorks(S) {
   assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
   return { lays, m };
 }
-for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
   test(`districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along the curbs`, () => {
     districtWorks({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra });
   });
 }
 
 test('districts with round rooms and a basement: no stair flight stands across a doorway (one set in from a round wall checks the strip behind it), so every building can be walked into', () => {
-  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district)) for (const seed of [2, 4, 5, 7]) {
+  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle)) for (const seed of [2, 4, 5, 7]) {
     districtWorks({ ...base, style, width: 72, length: 96, rooms: 7, floors: 2, storeyH: 6, lightSpacing: 5, basement: true, basementH: 4, roomShape: 'mixed', seed });
+  }
+});
+
+// A castle works: the gate has a doorway out and one into the bailey, every space on every floor can be
+// walked to, the towers rise above the curtain with a doorway out onto its wall-walk, which can be walked
+// to and has battlements (merlons and crenels), stairs (no ladders) everywhere, and nothing is dark.
+function castleWorks(S) {
+  const { lays } = floorLays(S);
+  const g = lays[0], m = build(lays, S, palette, []);
+  const { W, L } = m;
+  lays.forEach((ly, k) => assert.deepEqual(ly.unreachable, [], `floor ${k + 1}`));
+  assert.deepEqual(m.warnings, [], 'stairs (straight or spiral) everywhere, no ladders');
+  const gate = g.spaces.find(sp => sp.gate);
+  assert.deepEqual(g.entrances.filter(e => e.space === gate.id).map(e => e.side).sort(), ['N', 'S'], 'the gate opens out and into the bailey');
+  const towers = g.spaces.filter(sp => sp.tower && sp.area > 0), curtain = g.spaces.filter(sp => sp.area > 0 && !sp.tower && !sp.gate && sp.floors < S.floors && !g.spaces.some(o => o.bld === sp.bld && o.name === 'Keep'));
+  assert.ok(towers.length >= 4, `${towers.length} towers`);
+  const can = walk(m, g);
+  m.storeys.forEach((st, k) => {
+    for (const sp of st.lay.spaces) {
+      if (!sp.area) continue;
+      let ok = false;
+      for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
+      assert.ok(ok, `${sp.name} on floor ${k + 1} can be reached`);
+    }
+  });
+  if (S.floors > 1) {
+    // the curtain's roof: walked to from a tower's doorway, and crenellated along its edges
+    const top = Math.max(...curtain.map(sp => sp.floors)), st = m.storeys[top];
+    assert.ok(towers.every(t => t.floors > top), 'the towers rise above the curtain');
+    let walked = 0, merlons = 0, crenels = 0;
+    for (let i = 0; i < W * L; i++) {
+      const sp = g.sid[i] >= 0 ? g.spaces[g.sid[i]] : null;
+      if (sp && curtain.includes(sp) && sp.floors === top && g.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) walked++;
+    }
+    for (let i = 0; i < W * L; i++) {
+      if (g.type[i] !== WALL || st.lay.type[i] !== OUT) continue;
+      const x = i % W, z = (i / W) | 0;
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => g.type[x + dx + (z + dz) * W] === OUT)) continue;
+      if (!m.vox[i + W * L * (st.y + 1)]) continue;      // no parapet here (a doorway, a corner cut)
+      if (m.vox[i + W * L * (st.y + 2)]) merlons++; else crenels++;
+    }
+    assert.ok(walked > 0, 'the wall-walk can be walked to');
+    assert.ok(merlons > 0 && crenels > 0, `battlements along the wall-walk: ${merlons} merlons, ${crenels} crenels`);
+  }
+  assert.deepEqual(fallHazards(m, g).slice(0, 5), [], 'no unguarded drops');
+  computeLight(m);
+  fixDarkSpots(m, g, palette.light);
+  const ls = lightStats(m, g);
+  assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
+  return { lays, m };
+}
+for (const [plan, towers, w, l, floors] of [['keep', 'round', 56, 56, 1], ['keep', 'mixed', 72, 72, 2], ['keep', 'square', 96, 80, 3], ['quad', 'square', 72, 64, 2], ['quad', 'round', 96, 96, 3], ['keep', 'round', 128, 112, 4], ['quad', 'mixed', 64, 64, 4]]) {
+  test(`castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit`, () => {
+    castleWorks({ ...base, style: 'castle', castlePlan: plan, castleTowers: towers, width: w, length: l, rooms: 8, floors, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, lightSpacing: 5 });
+  });
+}
+
+test('castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked', () => {
+  const rand = seeded(777);
+  let castles = 0, crenOther = 0, other = 0;
+  for (let i = 0; i < 400; i++) {
+    const r = randomSettings(rand, ['White lab'], {});
+    if (r.style === 'castle') castles++;
+    else { other++; if (r.crenels !== 'auto') crenOther++; }
+  }
+  assert.ok(castles > 10 && castles < 60, `${castles} castles in 400`);
+  assert.ok(crenOther > 10 && crenOther < other * 0.25, `${crenOther} of ${other} other bases with battlements`);
+  // old settings (no castle or battlement keys) build with a plain parapet
+  const old = build(floorLays({ ...base, style: 'cross', floors: 1 }).lays, { ...base, style: 'cross' }, palette, []);
+  const plain = build(floorLays({ ...base, style: 'cross', floors: 1 }).lays, { ...base, style: 'cross', crenels: 'auto' }, palette, []);
+  assert.deepEqual([...old.vox], [...plain.vox], 'no battlements on a cross unless asked for');
+  for (let i = 0; i < 6; i++) {
+    const S = randomSettings(seeded(900 + i), ['White lab'], { style: 'castle' });
+    const r = candidate(S);
+    assert.deepEqual(problems(r.lays, r.m, null), [], `castle ${i} (${S.width}x${S.length}, ${S.floors} floors)`);
   }
 });
 

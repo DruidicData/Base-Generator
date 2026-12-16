@@ -21,7 +21,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !(opts.symmetric || opts.mirror) || STYLES[k].sym)));
+  // (castles are picked from the seed below, so the random picks of every other base stay as they were)
+  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
   const district = !!(STYLES[style] && STYLES[style].district);
   const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
   const width = v('width', () => tower ? int(5, 10) * 8 : int(district ? 9 : 6, 18) * 8);   // 48 (districts 72, towers 40) … 144
@@ -70,6 +71,16 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // stream, so every other pick stays as it was before massing existed. A locked massing is kept.
   const h = Math.imul(out.seed | 0, 2654435761) >>> 0;
   out.massing = has('massing') ? fixed.massing : out.floors > 2 && !district && !tower && h % 100 < 45 ? ['stepped', 'hero', 'skyline'][(h >>> 8) % 3] : 'none';
+  // about one base in thirteen (as often as any other style) is a castle, picked from the seed like massing.
+  // A castle has no service floors, overhang, atrium or massing, and picks its own plan and towers.
+  const hc = Math.imul((out.seed | 0) ^ 0x2545f491, 2654435761) >>> 0;
+  if (!has('style') && !(opts.symmetric || opts.mirror) && !tower && hc % 13 === 0) {
+    Object.assign(out, { style: 'castle', service: false, overhang: 0, atrium: 1, massing: 'none', width: Math.max(56, out.width), length: Math.max(56, out.length) });
+  }
+  out.castlePlan = has('castlePlan') ? fixed.castlePlan : 'random';
+  out.castleTowers = has('castleTowers') ? fixed.castleTowers : 'random';
+  // battlements: a castle's pattern; other buildings now and then (Randomize may switch the option on)
+  out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
   // style, say), the usability check decides whether the base still works
   for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;

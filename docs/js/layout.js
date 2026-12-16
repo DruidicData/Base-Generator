@@ -850,6 +850,152 @@ function genSuburb(W, L, n, o, rand) {
   return p;
 }
 
+// ---------------------------------------------------------------- castle
+// A curtain wall round a bailey: towers on its corners, a gatehouse on its front (south) between two gate
+// towers, and either a keep in the bailey ('keep': the curtain holds a passage, or rooms where it is wide
+// enough) or ranges of rooms all round inside the curtain and no keep ('quad', after Bodiam). Every space
+// carries s.floors, the floors it rises: the keep all of them, the towers one or two fewer, the curtain
+// fewest. castleFloor() cuts the ground plan down to the spaces that rise to an upper floor, so a doorway
+// from a tower to the curtain becomes a doorway out onto the wall-walk on the curtain's roof.
+export const CASTLE_PLANS = ['keep', 'quad'];
+export function castleOpts(cfg) {
+  const h = Math.imul((cfg.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
+  const plan = CASTLE_PLANS.includes(cfg.castlePlan) ? cfg.castlePlan : CASTLE_PLANS[h % CASTLE_PLANS.length];
+  const towers = ['round', 'square', 'mixed'].includes(cfg.castleTowers) ? cfg.castleTowers : ['round', 'square', 'mixed'][(h >>> 8) % 3];
+  return { plan, towers };
+}
+function genCastle(W, L, n, o, rand) {
+  const p = district(W, L);
+  p.castle = true;
+  const { plan, towers } = o.castle;
+  const F = Math.max(1, o.floors | 0);
+  const odd = v => v - (1 - v % 2);
+  const m = 2;                                                               // plot edge to the outer walls
+  let T = odd(clamp(Math.round(Math.min(W, L) * 0.15), 7, 15));             // a corner tower's inside width
+  // the curtain: a passage (or rooms, from 6 wide) in the keep plan; ranges of rooms (7 to 11 wide) round a quadrangle
+  const cw = plan === 'quad' ? clamp(Math.round(Math.min(W, L) * 0.13), 7, 11) : 4 + Math.floor(rand() * 4);
+  if (cw > T - 2) T = odd(cw + 3);
+  const gw = W >= 80 ? 5 : 3;                                                // the gate passage's width
+  const Tg = odd(Math.max(7, T - 2));                                       // a gate tower's inside width (7: room for a spiral stair)
+  // floors: the keep all of them, the towers (and gatehouse) one fewer, the curtain one fewer again; with
+  // no keep the towers take them all and the ranges one fewer
+  const keepF = F, towerF = plan === 'quad' ? F : F > 1 ? Math.max(2, F - 1) : 1;
+  const curtF = Math.max(1, towerF - 1);
+  const round = which => towers === 'round' || (towers === 'mixed' && which === 'corner');
+  const occupy = r => { for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (gIn(p, x, z)) p.occ[x + z * W] = 1; };
+  const tower = (name, r, shape, fl) => { occupy(r); return p.add('room', name, [r], { bld: ++p.bld, floors: fl, shape, tower: true }); };
+  const off = Math.floor((T - cw) / 2);
+  const xw0 = m + 1, xw1 = m + T, xe1 = W - 2 - m, xe0 = xe1 - T + 1;
+  const zn0 = m + 1, zn1 = m + T, zs1 = L - 2 - m, zs0 = zs1 - T + 1;
+  const corner = {
+    NW: tower('North-West Tower', R(xw0, zn0, xw1, zn1), round('corner') ? 'round' : 'rect', towerF),
+    NE: tower('North-East Tower', R(xe0, zn0, xe1, zn1), round('corner') ? 'round' : 'rect', towerF),
+    SW: tower('South-West Tower', R(xw0, zs0, xw1, zs1), round('corner') ? 'round' : 'rect', towerF),
+    SE: tower('South-East Tower', R(xe0, zs0, xe1, zs1), round('corner') ? 'round' : 'rect', towerF),
+  };
+  // the curtain along each side, centred on the towers' width so they stand out both ways
+  const sideRect = {
+    N: R(xw1 + 2, zn0 + off, xe0 - 2, zn0 + off + cw - 1),
+    S: R(xw1 + 2, zs1 - off - cw + 1, xe0 - 2, zs1 - off),
+    W: R(xw0 + off, zn1 + 2, xw0 + off + cw - 1, zs0 - 2),
+    E: R(xe1 - off - cw + 1, zn1 + 2, xe1 - off, zs0 - 2),
+  };
+  const inward = { N: 'S', S: 'N', W: 'E', E: 'W' };
+  const sideName = { N: 'North', S: 'South', W: 'West', E: 'East' };
+  const curtBld = ++p.bld;
+  // one stretch of curtain from tower a to tower b: a passage, or rooms in a row with doors into the bailey
+  const stretch = (d, r, a, b, label) => {
+    if (!valid(r)) { p.link(a, b, dw(o, 2)); return; }
+    occupy(r);
+    const along = d === 'N' || d === 'S' ? 'x' : 'z', len = along === 'x' ? rw(r) : rl(r);
+    if (cw < 6 || len < 7) {
+      const s = p.add('corridor', `${label} Wall Passage`, [r], { bld: curtBld, floors: curtF });
+      p.link(a, s, dw(o, cw)); p.link(s, b, dw(o, cw));
+      return;
+    }
+    const k = Math.max(1, Math.round(len / Math.max(cw * 1.6, 10)));
+    const lens = k > 1 ? splitLen(len, k, rand, 0.15) : [len];
+    let t = along === 'x' ? r.x0 : r.z0, prev = a;
+    lens.forEach((ln, i) => {
+      const rr = along === 'x' ? R(t, r.z0, t + ln - 1, r.z1) : R(r.x0, t, r.x1, t + ln - 1);
+      const s = p.add('room', lens.length > 1 ? `${label} Range ${i + 1}` : `${label} Range`, [rr], { bld: curtBld, floors: curtF, door: [inward[d]] });
+      p.link(prev, s, dw(o, cw)); prev = s; t += ln + 1;
+    });
+    p.link(prev, b, dw(o, cw));
+  };
+  stretch('N', sideRect.N, corner.NW, corner.NE, sideName.N);
+  stretch('W', sideRect.W, corner.NW, corner.SW, sideName.W);
+  stretch('E', sideRect.E, corner.NE, corner.SE, sideName.E);
+  // the gatehouse in the middle of the south curtain: a passage through it between two gate towers
+  const S = sideRect.S, gx0 = Math.floor((W - gw) / 2), gx1 = gx0 + gw - 1;
+  const gc = (S.z0 + S.z1) / 2, gz0 = Math.round(gc - (Tg - 1) / 2), gz1 = gz0 + Tg - 1;
+  const gtW = R(gx0 - 1 - Tg, gz0, gx0 - 2, gz1), gtE = R(gx1 + 2, gz0, gx1 + 1 + Tg, gz1);
+  // gate towers where the wall either side of them still leaves a stretch of curtain; else the gate passage
+  // goes straight through the curtain and is part of it
+  const withTowers = gtW.x0 - 2 - (xw1 + 2) + 1 >= 3;
+  const gateBld = withTowers ? ++p.bld : curtBld;
+  const gate = p.add('corridor', 'Gate Passage', [withTowers ? R(gx0, gz0, gx1, gz1) : R(gx0, S.z0, gx1, S.z1)], { bld: gateBld, floors: withTowers ? towerF : curtF, door: ['S', 'N'], doorAll: true, doorWidth: gw, gate: true });
+  occupy(gate.rects[0]);
+  if (withTowers) {
+    const sq = round('gate') && Tg >= 7 ? 'round' : 'rect';
+    const tw = p.add('room', 'West Gate Tower', [gtW], { bld: gateBld, floors: towerF, shape: sq, tower: true });
+    const te = p.add('room', 'East Gate Tower', [gtE], { bld: gateBld, floors: towerF, shape: sq, tower: true });
+    occupy(gtW); occupy(gtE);
+    p.link(tw, gate, dw(o, 2)); p.link(gate, te, dw(o, 2));
+    stretch('S', R(S.x0, S.z0, gtW.x0 - 2, S.z1), corner.SW, tw, 'South-West');
+    stretch('S', R(gtE.x1 + 2, S.z0, S.x1, S.z1), te, corner.SE, 'South-East');
+  } else {
+    stretch('S', R(S.x0, S.z0, gx0 - 2, S.z1), corner.SW, gate, 'South-West');
+    stretch('S', R(gx1 + 2, S.z0, S.x1, S.z1), gate, corner.SE, 'South-East');
+  }
+  // the bailey: lawn, a path from the gate, and in the keep plan the keep in its northern half
+  const bx0 = xw1 + 3, bx1 = xe0 - 3, bz0 = zn1 + 3, bz1 = zs0 - 3;
+  const gateIn = withTowers ? gz0 - 1 : S.z0 - 1;
+  paint(p, R(gx0, gz1 + 1, gx1, L - 1), G.PATH);                             // out of the gate to the plot's edge
+  let keepFront = null;
+  if (plan === 'keep') {
+    const bw = bx1 - bx0 + 1, bl = bz1 - bz0 + 1;
+    const kw = Math.min(bw, Math.max(9, Math.round(bw * 0.5))), kl = Math.min(bl - 6, Math.max(9, Math.round(bl * 0.45)));
+    if (kw >= 9 && kl >= 9) {
+      const kx0 = Math.floor((W - kw) / 2), kz0 = bz0 + Math.max(0, Math.floor((bl - kl) / 4));
+      const main = building(p, R(kx0, kz0, kx0 + kw - 1, kz0 + kl - 1), 'S', rand, o, { parts: 3, names: ['Keep', 'Solar', 'Chapel', 'Armoury'] });
+      if (main) { for (const s of p.spaces) if (s.bld === main.bld) s.floors = keepF; keepFront = kz0 + kl; }
+    }
+  }
+  if (keepFront != null) paint(p, R(gx0, keepFront, gx1, gateIn), G.PATH);
+  else {
+    // a quadrangle: a paved square in the middle of the courtyard, joined to the gate
+    const cx = W >> 1, cz = (bz0 + bz1) >> 1, hw = Math.max(2, Math.floor((bx1 - bx0) / 6)), hl = Math.max(2, Math.floor((bz1 - bz0) / 6));
+    paint(p, R(cx - hw, cz - hl, cx + hw, cz + hl), G.PLAZA);
+    paint(p, R(gx0, cz + hl + 1, gx1, gateIn), G.PATH);
+  }
+  return p;
+}
+
+// The plan of an upper floor k of a castle: the ground plan less every space that does not rise to it.
+// A doorway between a space that rises and one that does not then opens onto the roof of the one that
+// does not (the wall-walk on the curtain); a doorway to the outside stays an entrance, which the builder
+// walls up on an upper floor.
+export function castleFloor(g, k) {
+  const { W, L } = g, N = W * L;
+  const keep = g.spaces.map(s => s.area > 0 && (s.floors || 1) > k);
+  const type = g.type.slice(), sid = g.sid.slice();
+  for (let i = 0; i < N; i++) if (sid[i] >= 0 && !keep[sid[i]]) { type[i] = OUT; sid[i] = -1; }
+  const at = (x, z) => x + z * W, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const i = at(x, z);
+    if (type[i] !== WALL && type[i] !== DOOR) continue;
+    let near = false;
+    for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === FLOOR) { near = true; break; }
+    if (!near) type[i] = OUT;
+    // a doorway left with floor on neither side of it is wall
+    else if (type[i] === DOOR && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === FLOOR)) type[i] = WALL;
+  }
+  const spaces = g.spaces.map((s, j) => ({ ...s, area: keep[j] ? s.area : 0, box: keep[j] ? s.box : null }));
+  const doors = g.doors.filter(d => keep[d.a] || keep[d.b]);
+  return { ...g, type, sid, spaces, doors, courts: [], unreachable: [], warnings: [], ground: null };
+}
+
 export const STYLES = {
   cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross, sym: true },
   ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing, sym: true },
@@ -863,6 +1009,7 @@ export const STYLES = {
   village: { label: 'Village (cottages along paths round a green)', gen: genVillage, district: true },
   town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true, sym: true },
   suburb: { label: 'Suburb (houses with lawns along cul-de-sacs)', gen: genSuburb, district: true },
+  castle: { label: 'Castle (curtain wall, towers and a gatehouse round a bailey)', gen: genCastle, district: true, castle: true },
 };
 
 // ---------------------------------------------------------------- rasterize
@@ -883,6 +1030,7 @@ export function generate(cfg, mask = null, atrium = null) {
   const style = STYLES[cfg.style] || STYLES.cross;
   o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
+  if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }
@@ -1109,7 +1257,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
   if (mask) reconnect();
-  if (o.roomShape !== 'rect') roundRooms();
+  if (o.roomShape !== 'rect' || plan.spaces.some(s => s.shape === 'round')) roundRooms();
   if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize(true);   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
   // courtyards: outside cells not reachable from the border
   const seen = new Uint8Array(N);
@@ -1185,13 +1333,17 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // nearest the edge of the footprint (centred on that wall)
   // (in a district, only each building's front room, on its front side first)
   if (plan.doorEach) for (const s of plan.spaces) {
-    if (!s.area || s.kind === 'corridor' || entrances.some(e => e.space === s.id)) continue;
+    if (!s.area || (s.kind === 'corridor' && !s.door) || (!s.doorAll && entrances.some(e => e.space === s.id))) continue;
     if (plan.frontDoors && !s.door) continue;
     const b = s.rects[0];
     let sides = [['N', b.z0], ['S', L - 1 - b.z1], ['W', b.x0], ['E', W - 1 - b.x1]].sort((p, q) => p[1] - q[1]);
     if (s.door) sides = [...s.door.map(d => [d]), ...sides.filter(([d]) => !s.door.includes(d))];
+    // a passage through a building (a castle's gate) has a doorway on each side it names, and only there
+    if (s.doorAll) sides = s.door.map(d => [d]);
+    const done = new Set();
     let placed = false;
     for (let shrink = 0; shrink < 4 && !placed; shrink++) for (const [side] of sides) {
+      if (done.has(side)) continue;
       const ns = side === 'N' || side === 'S';
       const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
       const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
@@ -1204,6 +1356,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
       if (!ok) continue;
       for (const c of cells) type[at(...c)] = DOOR;
       entrances.push({ side, cells, space: s.id });
+      done.add(side);
+      if (s.doorAll && done.size < sides.length) continue;
       placed = true;
       break;
     }
@@ -1253,9 +1407,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
   function roundRooms() {
     const doorsOf = id => doors.filter(dr => dr.a === id || dr.b === id);
     for (const s of plan.spaces) {
-      if (s.kind === 'corridor' || !s.area) continue;
-      if (o.roomShape === 'hub' && s.kind !== 'hub') continue;
-      if (o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
+      if (s.kind === 'corridor' || !s.area || s.shape === 'rect') continue;
+      // a space that sets its own shape (castle towers) keeps it, whatever the room shape setting
+      if (s.shape !== 'round' && o.roomShape === 'rect') continue;
+      if (s.shape !== 'round' && o.roomShape === 'hub' && s.kind !== 'hub') continue;
+      if (s.shape !== 'round' && o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
       let x0 = W, z0 = L, x1 = -1, z1 = -1;
       for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === s.id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       const w = x1 - x0 + 1, l = z1 - z0 + 1;

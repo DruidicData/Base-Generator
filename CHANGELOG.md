@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.4.0 — 2026-12-16
+- New layout style **Castle**: a curtain wall round a bailey, with corner towers, a gate between two gate towers and, in the Keep and bailey plan, a keep in the yard; the Quadrangle plan puts the ranges round an open courtyard. Wide walls hold rooms, narrow ones a wall passage; the towers open onto the wall-walk. Towers can be round, square or mixed.
+- New **Battlements** setting under Heights: crenellations on roof edges, lit by lamps in the merlons. Castles have them by default; other styles only when chosen, so old plans don't change.
+- New **Castle** theme: Twilight Forest castle brick.
+- Randomize builds a castle about one time in 13, and adds battlements to other styles now and then.
+
 ## 1.3.1 — 2026-12-16
 - Wall light bars stop under the top band, so the neon trim (or the top accent band) runs unbroken along the wall. The lower accent band still runs behind the bars.
 - Service floors have no light bars: from outside they are a plain band of wall between the floors.

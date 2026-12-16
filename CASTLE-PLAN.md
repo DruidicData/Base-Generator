@@ -162,6 +162,17 @@ Each phase gets tests and ratchet figures:
 4. Which of the section 7 features would you want in the other layouts, and should they come before or after the castle itself?
 5. Should the moat be wet water by default? It is the most castle-like, but water in a schematic can be awkward to paste on uneven ground.
 
+### Your answers
+1. Any order that makes sense.
+2. Wide outer walls can hold rooms, but rooms must not be squished: narrow walls get a passage.
+3. A new Castle theme is fine, but every theme must work with the castle layouts.
+4. Any order, but every new option starts **off**, so older plans don't change. Randomize may switch them on.
+5. No water: the moat is a dry ditch, with a note that you fill it yourself.
+
+### Status
+- **Phase 1 done (1.4.0)**: the Castle layout style with Keep and bailey and Quadrangle plans; round, square or mixed corner and gate towers; curtain ranges (rooms) on wide walls, a wall passage on narrow ones; a wall-walk with doors from the towers; battlements (a Battlements setting, also for other styles); the Castle theme; Randomize builds a castle now and then.
+- Next: phase 2 (gatehouse, dry moat, drawbridge, barbican), then phase 3 (detail), then concentric and two-ward plans.
+
 ## Sources
 
 Real castles:

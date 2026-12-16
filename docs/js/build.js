@@ -147,7 +147,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const F = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;   // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
-  const G = cfg.service && N > 1 ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
+  const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
   const rise = lowH + 1 + G;                                           // floor to floor
   // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
   const storeys = [];
@@ -158,7 +158,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // a wizard tower's spire: a steep cone about one and a half times as tall as the tower is wide
   const spireRise = sp => Math.min(56, Math.round(sp.round.r * 3.2 + 3));
   const maxRise = domes || spires ? Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.round && s.area > 0).map(sp => spires ? spireRise(sp) + 5 : domeRise(sp)))) : 0;
-  const H = storeys[N - 1].y + maxTop + 3 + maxRise;
+  const H = storeys[N - 1].y + maxTop + 4 + maxRise;   // walls, roof, parapet and a merlon above it
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -208,6 +208,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     return palKey.get(k);
   };
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
+  // crenellated parapets (battlements): [merlon, crenel] lengths; a castle has them unless set to plain
+  const cren = ({ '1-1': [1, 1], '2-1': [2, 1], '3-2': [3, 2] })[cfg.crenels] || (cfg.crenels !== 'plain' && STYLES[cfg.style]?.castle ? [1, 1] : null);
   // sh.cut: the part a shape was cut for (slope, base, support ...), so a gradient knows which shapes follow it
   const shaped = (name, sh, s) => ref(palette[name] || palette[FALLBACK[name]], sh && { ...sh, cut: name });
   let curAcc = accs[0];                            // accents of the floor being built
@@ -570,10 +572,11 @@ export function build(layIn, cfg, palette, roomAccent) {
       wallTop[at(x, z)] = Y + h + 1;
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
       const open = st.top || !isB(up.type[at(x, z)]);
-      const roofEdge = cfg.parapet && open && !near.some(s => domed.has(s));
-      // outside edges cut at 45°: the top block of an outside wall and the outside corners
+      const roofEdge = (cfg.parapet || cren) && open && !near.some(s => domed.has(s));
+      // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
+      // stand on a square top edge instead)
       const cut = AC && cfg.roofSlope !== false ? outline(x, z) : null;
-      const topCut = cut && open ? cut.top : null;
+      const topCut = cut && open && !cren ? cut.top : null;
       if (t === DOOR) {
         const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
         const corr = near.find(s => spaces[s].kind === 'corridor');
@@ -586,7 +589,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
         if (exterior) outMark(x, Y + h + 1, z, own);
-        if (exterior && roofEdge && !topCut) { set(x, h + 2, z, role('base', own)); outMark(x, Y + h + 2, z, own); }
+        if (exterior && roofEdge && !topCut) parapet(x, z, h, own, true);
         continue;
       }
       const wl = t2 => t2 === WALL || t2 === DOOR;
@@ -635,11 +638,23 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
       if (exterior) outMark(x, Y + h + 1, z, own);
-      if ((exterior || court) && roofEdge && !topCut) { set(x, h + 2, z, role('base', own)); if (exterior) outMark(x, Y + h + 2, z, own); }
+      if ((exterior || court) && roofEdge && !topCut) parapet(x, z, h, own, exterior);
     }
     for (const sp of spired) spire(sp);
     if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
     return wallTop;
+
+    // The parapet on the wall at (x, z), whose top is at h + 1: a row of the base block, and with
+    // crenellations a merlon (one block more) on every cell of the pattern's merlon stretch. Every third
+    // merlon holds a lamp in its lower block, so the wall-walk behind it is lit.
+    function parapet(x, z, h, own, ext) {
+      const P = cren ? cren[0] + cren[1] : 0, t = ((x + z) % (P || 1) + (P || 1)) % (P || 1);
+      const merlon = cren && t < cren[0];
+      const lamp = merlon && !noLights && ((x + z) % (3 * P) + 3 * P) % (3 * P) === 0;
+      set(x, h + 2, z, lamp ? role('light') : role('base', own));
+      if (ext && !lamp) outMark(x, Y + h + 2, z, own);
+      if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); }
+    }
 
     // Under a hanging turret where nothing stands below it: no pillars, but a corbel. A cone of the base
     // block hangs from the turret's floor and walls and narrows to a point, with a glowing pendant at its tip,

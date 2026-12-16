@@ -169,6 +169,15 @@ function presets() {
       slope: B('minecraft:stonebrick', 0), trim: B('chisel:lantern', 0), support: B('chisel:cobblestone', 1), supportCap: B('minecraft:stonebrick', 3),
       road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('chisel:lantern', 0),
     },
+    'Castle': {
+      wall: B('TwilightForest:tile.CastleBrick', 0), base: B('TwilightForest:tile.CastleBrick', 2), pillar: B('TwilightForest:tile.CastleBrick', 1), skirting: B('chisel:cobblestone', 4),
+      accent: B('TwilightForest:tile.CastleBrick', 3), frame: B('minecraft:planks', 5), floor: B('chisel:stonebricksmooth', 4),
+      aisle: B('chisel:cobblestone', 10), ceiling: B('minecraft:planks', 1), light: B('minecraft:glowstone', 0),
+      bar: B('chisel:lantern', 0), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:cobblestone', 0), subWall: B('chisel:cobblestone', 4), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:cobblestone_wall', 0),
+      slope: B('TwilightForest:tile.CastleBrick', 0), trim: B('chisel:lantern', 0), support: B('chisel:cobblestone', 1), supportCap: B('TwilightForest:tile.CastleBrick', 3),
+      road: B('chisel:cobblestone', 4), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:stonebricksmooth', 9), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('chisel:lantern', 0),
+    },
     // nether brick and polished blackstone, glowstone light and magma glow
     'Nether fortress': {
       wall: B('minecraft:nether_brick', 0), base: B('etfuturum:blackstone', 2), pillar: B('etfuturum:blackstone', 1), skirting: B('etfuturum:red_netherbrick', 0),
@@ -318,7 +327,7 @@ function presets() {
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', massing: 'none', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
@@ -353,7 +362,7 @@ function adopt(obj) {
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'corridorEdges', 'windows', 'courtyard'];
+const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'castlePlan', 'castleTowers', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
 const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
@@ -369,6 +378,7 @@ const HINTS = {
   village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
   town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
   suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
+  castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard.',
 };
 // districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
 // number of rooms sets roughly how many buildings
@@ -461,13 +471,16 @@ function syncControls() {
   $('basementF').hidden = $('basementHint').hidden = $('groundFillL').hidden = !S.basement;
   $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
   $('hangTurretsF').hidden = S.style !== 'tower' || S.floors < 2;
+  $('castleF').hidden = S.style !== 'castle';
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
+  // a castle's wall-walks are reached from the towers on the same level: no service floors or overhangs
+  if (S.style === 'castle') $('overhangF').hidden = $('atriumF').hidden = true;
   $('upperF').hidden = S.floors < 2;
   $('pillarSpacingF').hidden = S.floors < 2 || !S.overhang;
   $('massingF').hidden = $('massingHint').hidden = S.floors < 2 || !!STYLES[S.style]?.district || !!STYLES[S.style]?.repeat;
   $('padSizeF').hidden = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
-  $('serviceC').hidden = S.floors < 2;
-  $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2;
+  $('serviceC').hidden = S.floors < 2 || S.style === 'castle';
+  $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2 || S.style === 'castle';
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
   const anyRound = S.roomShape !== 'rect' || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');

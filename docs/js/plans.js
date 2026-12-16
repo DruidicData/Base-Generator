@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, STYLES } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES } from './layout.js';
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
@@ -25,7 +25,7 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 export function floorLays(S, bump = []) {
   const lays = [];
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
-  const pad = S.floors > 1 ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
+  const pad = S.floors > 1 && !STYLES[S.style]?.castle ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
   const withHalls = float ? padLay(generate({ ...S }), pad) : null;
@@ -35,6 +35,8 @@ export function floorLays(S, bump = []) {
     const fp = k ? floorPlan(S, k) : null;
     // wizard towers: from the second floor from the top (or the top floor) up, a hanging turret juts out from the main tower
     if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1 }), pad); l.floor = k; lays.push(l); continue; }
+    // a castle: each upper floor is the ground plan less the spaces that do not rise to it
+    if (k && STYLES[S.style]?.castle) { const l = castleFloor(lays[0], k); l.floor = k; lays.push(l); continue; }
     if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them

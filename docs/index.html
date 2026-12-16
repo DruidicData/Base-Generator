@@ -306,6 +306,10 @@ a.help::before{content:"? ";font-weight:700}
       <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="spire">Wizard tower spire</option><option value="flat">Flat</option></select></label>
       <p class="hint" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them.</p>
       <label class="chk" id="hangTurretsF" title="On the top floor, or the top two floors, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars"><input type="checkbox" id="hangTurrets">Hanging turrets on upper floors</label>
+      <div class="grp" id="castleF">
+        <label class="fld"><span>Castle plan</span><select id="castlePlan"><option value="random">Picked from the seed</option><option value="keep">Keep and bailey</option><option value="quad">Quadrangle (ranges round a courtyard)</option></select></label>
+        <label class="fld"><span>Castle towers</span><select id="castleTowers"><option value="random">Picked from the seed</option><option value="round">Round</option><option value="square">Square</option><option value="mixed">Round corners, square gate towers</option></select></label>
+      </div>
       <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="grp" id="pavF">
         <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
@@ -382,6 +386,7 @@ a.help::before{content:"? ";font-weight:700}
       <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
       <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
       <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
+      <label class="fld" title="Merlons (raised blocks) along the parapet, with gaps (crenels) between them; every third merlon holds a lamp. Battlements replace the 45° cut on the roof edge."><span>Battlements</span><select id="crenels"><option value="auto">On castles only</option><option value="plain">None</option><option value="1-1">1 merlon, 1 gap</option><option value="2-1">2 merlons, 1 gap</option><option value="3-2">3 merlons, 2 gaps</option></select></label>
     </div></details>
 
     <details data-short="Lighting"><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
@@ -468,7 +473,7 @@ a.help::before{content:"? ";font-weight:700}
       <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
     </div>
     <footer class="credits">
-      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.3.1</a> ·
+      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.4.0</a> ·
       Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
       Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
       Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
@@ -561,8 +566,8 @@ a.help::before{content:"? ";font-weight:700}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=2e41e5ba15","./js/build.js":"./js/build.js?v=1d5920741b","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=127545a7a2","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=4b39c47250","./js/randomize.js":"./js/randomize.js?v=367864a2b0","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=2e41e5ba15"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=fe3578c508","./js/build.js":"./js/build.js?v=5a10d1d78c","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=237424dc42","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=d1c5309a97","./js/randomize.js":"./js/randomize.js?v=0906ceccf1","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
+<script type="module" src="js/app.js?v=fe3578c508"></script>
 <!-- /modules -->
 </body>
 </html>

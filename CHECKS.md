@@ -172,6 +172,17 @@ Run them with `npm test` (Node 20 or newer).
 - With round rooms and a basement: no stair flight stands across a doorway in a curved wall.
 - With three or four floors: a spiral stair is only placed where you can reach it without crossing an angled room corner (which is solid).
 
+### Castle
+*Keep and bailey, and quadrangle; round, square and mixed towers; 56×56 to 128×112; 1 to 4 floors.*
+<!-- test: castle (${plan}, ${towers} towers, ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}): a gate in and out, every space reached, towers above a battlemented wall-walk reached from them, stairs everywhere, lit -->
+<!-- test: castle: the randomizer builds one now and then, and castles from it pass the usability check; battlements stay off elsewhere unless picked -->
+- The gate passage has a doorway out of the castle and one into the bailey.
+- At least four towers. With more than one floor, every tower rises above the curtain wall.
+- Every room, passage and tower on every floor can be walked to, and stairs (not ladders) reach every floor.
+- The wall-walk on the curtain's roof can be walked to, through a doorway from a tower, and has battlements along its edges: merlons with crenels between them.
+- No unguarded drops, and after auto-lighting nothing is at light 7 or less.
+- Randomize picks a castle about one time in thirteen, and those castles pass the in-app checks. Other bases get battlements only now and then, and a plan saved before battlements existed builds with its plain parapet as before.
+
 ### Mirrored plans
 *Cross, Ring, Spine, Grid and Wizard towers; several sizes; 1 to 3 floors; with round rooms, a basement, an atrium or overhangs; one axis or both.*
 <!-- test: symmetric (${symName(style, w, l, rooms, floors, extra)}): every floor mirrors left to right and front to back, and still works -->

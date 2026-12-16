@@ -57,6 +57,8 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
+About one random base in thirteen is a castle, with its plan and towers picked from its seed. Now and then another building gets battlements.
+
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
 
@@ -120,6 +122,18 @@ Several buildings with streets and open ground between them. Each building has i
 - The outdoor ground is paved in its own blocks: road, sidewalk, yard, grass, path and plaza.
 - **Light poles** stand on the curbs, evenly spaced about six apart, and flank doors. The Village has no roads, so it has no poles. Turn off "Light poles in districts" to hide all outdoor light in the ground instead.
 - With 2+ floors each building rises on its own, with its own stairs. Narrow ones get a 3×3 spiral stair.
+
+### Castle
+A curtain wall round a bailey (the castle's courtyard), after real castles such as Harlech, Beaumaris and Bodiam.
+- **Towers** on every corner, and a **gatehouse** in the middle of the front (south) wall: a gate passage between two gate towers, with a doorway out and one into the bailey. On a narrow plot the gate goes straight through the wall without gate towers.
+- **Castle plan**:
+  - **Keep and bailey**: a keep stands in the bailey, joined to the gate by a path. The wall holds a passage, or rooms where it is 6 or more wide.
+  - **Quadrangle**: no keep. Ranges of rooms (7 to 11 wide) run all round inside the wall, with doors into the courtyard, and a paved square in the middle.
+  - **Picked from the seed** chooses one.
+- **Castle towers**: round, square, or round corners with square gate towers. Round towers take the "Roof of circular rooms" setting, so they can have spires.
+- **Floors**: the keep rises all of them. The towers rise one fewer (all of them in a quadrangle), and the wall one fewer again. Each tower has its own stairs, and on the floor above the wall it has a doorway out onto the **wall-walk**, the wall's roof behind its battlements.
+- A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
+- Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
 
 ### Other layout settings
 - Footprint (width × length), room count, corridor width, doorway width, which sides get entrances.
@@ -216,6 +230,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Each design is centred on its room.
 - Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
 - **Details:** windows, pillars, accent bands, roof parapet and courtyard roof lights.
+- **Battlements**: merlons (raised blocks) along the parapet with gaps (crenels) between them: 1 and 1, 2 and 1, or 3 and 2. Every third merlon holds a lamp, which lights the roof behind it. Battlements stand on a square roof edge, in place of the 45° cut. **On castles only** (the default) gives castles 1 and 1 and leaves every other building with its plain parapet.
 
 ---
 
@@ -278,6 +293,7 @@ Gradients only change each part's own plain blocks. Stripes, light bars, trim, c
 | Dark industrial | Steel casings, orange neon |
 | Timber hall | Spruce and dark oak, lantern light |
 | Stone keep | Cobblestone and stone brick |
+| Castle | Twilight Forest castle brick, dark oak, lanterns |
 | Nether fortress | Nether brick, blackstone, glowstone |
 | End city | Purpur, end stone, violet light |
 | Arcane sanctum | Arcane stone, greatwood, amethyst |
