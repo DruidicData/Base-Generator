@@ -18,7 +18,11 @@ jobs:
           - { os: windows-latest, native: javet-v8-windows-x86_64 }
           - { os: macos-latest, native: javet-v8-macos-arm64 }
           - { os: macos-15-intel, native: javet-v8-macos-x86_64 }
-        java: [17, 21, 25, 26]
+        java: [8, 17, 21, 25, 26]
+        exclude:
+          # no Temurin 8 for Apple silicon; GTNH's Java 8 pack runs there as x64 under Rosetta (the Intel job)
+          - platform: { os: macos-latest, native: javet-v8-macos-arm64 }
+            java: 8
     runs-on: ${{ matrix.platform.os }}
     defaults:
       run:
@@ -36,14 +40,23 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
-      - name: Build harness
+          java-version: 17
+      - name: Build harness (Java 17)
         run: mvn -B -q package -Djavet.native=${{ matrix.platform.native }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
       - name: Run Javet
         run: |
           SEP=':'; [ "$RUNNER_OS" = Windows ] && SEP=';'
           mkdir -p results
-          java -cp "target/classes${SEP}target/lib/*" spike.Spike javet out/spike-es2022.js 2 > results/javet.jsonl
+          if [ "${{ matrix.java }}" = 8 ]; then
+            javac -source 8 -target 8 -cp "target/lib/*" -d target/java8 src/java8/spike/Java8Spike.java
+            java -cp "target/java8${SEP}target/lib/*" spike.Java8Spike out/spike-es2022.js 2 > results/javet.jsonl
+          else
+            java -cp "target/classes${SEP}target/lib/*" spike.Spike javet out/spike-es2022.js 2 > results/javet.jsonl
+          fi
       - name: Compare with Node (this machine, then the committed reference)
         run: |
           python3 compare.py --strict node.jsonl results/javet.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
