@@ -1,4 +1,5 @@
-import { STYLES } from './layout.js';
+import { STYLES, oddSize } from './layout.js';
+import { evenRooms } from './oddrooms.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
@@ -342,7 +343,7 @@ const DEFAULT = () => ({
   floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
-  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
+  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,
   origin: [0, 64, 0], facing: 0, gradients: {}, progress: null,
 });
 
@@ -377,7 +378,7 @@ const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 
 // a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
 const roundShape = sh => ['round', 'mixed', 'hub'].includes(sh);
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
+const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
 const HINTS = {
@@ -515,10 +516,16 @@ function syncControls() {
 
 // short summary of each section's settings, shown in its header so closed sections still say what they hold
 function summarize() {
+  // odd room sizes: the footprint is made odd (a block more, or less at the largest), so say what it is
+  const ow = oddSize(S.width | 0), ol = oddSize(S.length | 0);
+  $('oddHint').hidden = !S.oddRooms;
+  $('oddHint').textContent = ow !== (S.width | 0) || ol !== (S.length | 0)
+    ? `Footprint ${ow} × ${ol}: an odd footprint, so rooms centred on it come out odd too. Walls move a block where a room needs it; a wall that can't move stays a block thicker.`
+    : 'Walls move a block where a room needs it; a wall that can\'t move stays a block thicker.';
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}rooms`}`,
+    sumLayout: `${style}, ${S.oddRooms ? `${oddSize(S.width | 0)}×${oddSize(S.length | 0)}` : `${S.width}×${S.length}`}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
@@ -1663,6 +1670,10 @@ function compute(light = true) {
     bump[f] += 1;
   }
   const model = best.model, lay = best.plan.lays[0];
+  if (S.oddRooms) {
+    const even = [...new Set(best.plan.lays)].reduce((n, l) => n + evenRooms(l).length, 0);
+    if (even) model.warnings.push(`${even} room${even > 1 ? 's are' : ' is'} still an even number of blocks across: no wall next to ${even > 1 ? 'them' : 'it'} could move. Try another seed, or a slightly different footprint.`);
+  }
   if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
   else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');

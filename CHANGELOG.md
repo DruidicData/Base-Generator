@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.14.0 — 2026-12-17
+- **Odd room sizes** (Plan, under Shape; off until ticked): every room's floor comes out an odd number of blocks across, both ways, so it has a middle row and column. No other setting changes: an even footprint is made odd (a block bigger), and walls move a block where a room needs it, with corridors keeping their width. Where a wall can't move, the room gives up a block and the wall stays put, a block thicker. Works with every layout style, upper floors and mirrored plans.
+
 ## 1.13.1 — 2026-12-17
 - Fix: the Randomize message shows in the top left corner of the 3D view, inside it, so it no longer covers the buttons above the view.
 

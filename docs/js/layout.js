@@ -1,6 +1,7 @@
 // Floor-plan generator: turns size, room count and style into rooms, corridors, doors and courtyards.
 // Coordinates: x across (west→east), z down (north→south). Rects are inclusive interior floor areas.
 
+import { oddRooms } from './oddrooms.js';
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
 export function rng(seed) {
@@ -1202,12 +1203,16 @@ export const STYLES = {
 // overhang), so rooms are clipped to it; clipped rooms grow into the space left over and rooms too small
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
 export function generate(cfg, mask = null, atrium = null) {
-  const W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
+  let W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
+  // odd room sizes: an odd footprint (one block larger, or smaller at the largest), so rooms centred on it
+  // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
+  if (cfg.oddRooms) { W = oddSize(W); L = oddSize(L); }
   const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
+  o.odd = !!cfg.oddRooms;
   // two or more flights stacked in one building take separate walls: then it is that deep as well
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
@@ -1218,6 +1223,9 @@ export function generate(cfg, mask = null, atrium = null) {
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }
+
+// the odd size nearest n: one more, or one less past the largest footprint
+export const oddSize = n => n % 2 ? n : n < 300 ? n + 1 : n - 1;
 
 // Symmetry: cfg.symmetric (Mirror both axes) mirrors the plan on both axes; cfg.mirror (Mirror one axis)
 // on one only: left to right ('x') on a plot wider than long, front to back ('z') on one longer than wide,
@@ -1342,9 +1350,10 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
     const g = generate({ ...cfg, width: W, length: L, seed }, mask, atrium);
     const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
     g.seedUsed = seed;
-    const score = g.unreachable.length * 1000 - rooms;
+    // (with odd room sizes, a variation whose rooms all come out odd is preferred)
+    const score = g.unreachable.length * 1000 + (g.oddLeft || 0) * 50 - rooms;
     if (!best || score < best.score) best = { g, score };
-    if (!g.unreachable.length && rooms > 0) break;
+    if (!g.unreachable.length && rooms > 0 && !g.oddLeft) break;
   }
   return best.g;
 }
@@ -1395,6 +1404,20 @@ function rasterize(plan, o, mask = null, atrium = null) {
     mergeSmall();                                  // scraps of the room the well was cut from join it
   }
   if (o.sym) symmetrize();
+  // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
+  // rectangle of its cells as its outline, where it is one
+  let oddLeft = 0, oddMoved = false, oddWalls = null;
+  if (o.odd) {
+    const r = oddRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links });
+    oddLeft = r.even.length; oddMoved = r.changed.size > 0;
+    if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
+    for (const id of r.changed) {
+      const s = plan.spaces[id];
+      let x0 = W, z0 = L, x1 = -1, z1 = -1;
+      for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      if (x1 >= 0 && (x1 - x0 + 1) * (z1 - z0 + 1) === s.area) s.rects = [{ x0, z0, x1, z1 }];
+    }
+  }
   // walls: any non-floor cell touching floor (8-neighbourhood)
   for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const i = at(x, z);
@@ -1572,7 +1595,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // bounding boxes and display data
   for (const s of plan.spaces) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1;
-    if (mask || o.sym) {  // clipped or mirrored: the box of the cells that are left
+    if (mask || o.sym || oddMoved) {  // clipped, mirrored or moved: the box of the cells that are left
       for (let i = 0; i < N; i++) if (sid[i] === s.id && type[i] === FLOOR) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     } else for (const r of s.rects) { x0 = Math.min(x0, r.x0); z0 = Math.min(z0, r.z0); x1 = Math.max(x1, r.x1); z1 = Math.max(z1, r.z1); }
     s.box = x1 >= 0 ? { x0, z0, x1, z1 } : null;
@@ -1581,7 +1604,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground,
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 
@@ -1636,7 +1659,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       if (type[i] === FLOOR || type[i] === VOID || type[i] === DOOR) continue;
       let near = false;
       for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) if (inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === FLOOR) { near = true; break; }
-      type[i] = near ? WALL : OUT;
+      type[i] = near || oddWalls?.[i] ? WALL : OUT;   // (odd room sizes: its thicker walls stay)
     }
   }
 

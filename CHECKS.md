@@ -35,6 +35,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - The ground floor has at least two rooms.
 - **Mirror both axes:** every floor mirrors exactly, left to right and front to back.
 - **Mirror one axis:** every floor mirrors exactly at least one way.
+- **Odd room sizes:** every room is an odd number of blocks across, both ways (a warning names how many are not).
 
 ### Getting between floors
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
@@ -255,6 +256,15 @@ Run them with `npm test` (Node 20 or newer).
 **Randomize with Mirror on**
 - It picks only styles that can mirror, and an odd light spacing so the light grid is centred.
 - It finds a usable mirrored base within its 15 tries.
+
+### Odd room sizes
+*Every style, 3 random bases each; Cross, Ring, Spine and Grid mirrored on one axis or both, with round rooms or an atrium, 2 or 3 floors.*
+<!-- test: odd room sizes: the footprint is made odd (a block bigger, or smaller at the largest); off, nothing changes -->
+<!-- test: odd room sizes: every room of every style comes out an odd number of blocks across, both ways, and every room is still reachable -->
+<!-- test: odd room sizes, ${label} (${symName(style, w, l, rooms, floors, extra)}): every room odd, every floor still mirrors and works -->
+- **Footprint:** an even width or length is made odd, a block bigger (a block smaller at the largest size). With the setting off, the plan is exactly as before.
+- **Every room odd:** on every floor of every style, each room's floor is an odd number of blocks across, both ways, and every room can still be reached.
+- **Mirrored plans:** every room comes out odd, every floor still mirrors exactly, and each passes every [mirrored-plan check](#mirrored-plans).
 
 ### Basement
 *Every style, heights 2, 4 and 8.*

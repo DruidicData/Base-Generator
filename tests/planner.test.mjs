@@ -3009,3 +3009,45 @@ test('wall gradient over the whole outside (random bases): the outside base, ski
   assert.ok(joined > 500, `${joined} outside base, skirting and pillar blocks joined the gradient`);
   assert.ok(mirrored >= 2, `${mirrored} mirrored bases checked`);
 });
+
+// ---------------------------------------------------------------- odd room sizes
+import { oddSize } from '../docs/js/layout.js';
+import { evenRooms } from '../docs/js/oddrooms.js';
+
+test('odd room sizes: the footprint is made odd (a block bigger, or smaller at the largest); off, nothing changes', () => {
+  assert.deepEqual([64, 65, 88, 299, 300].map(oddSize), [65, 65, 89, 299, 299]);
+  const on = generate({ ...base, width: 88, length: 64, oddRooms: true });
+  assert.deepEqual([on.W, on.L], [89, 65]);
+  const off = generate({ ...base, width: 88, length: 64 }), off2 = generate({ ...base, width: 88, length: 64, oddRooms: false });
+  assert.deepEqual([off.W, off.L], [88, 64]);
+  assert.deepEqual(off.type, off2.type);
+  assert.ok(evenRooms(off).length > 0, 'the plain plan has even rooms to fix');
+  assert.deepEqual(evenRooms(on), []);
+});
+
+test('odd room sizes: every room of every style comes out an odd number of blocks across, both ways, and every room is still reachable', () => {
+  let s = 4242;
+  const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  let rooms = 0;
+  for (const style of Object.keys(STYLES)) for (let k = 0; k < 3; k++) {
+    const S = { ...randomSettings(rand, ['White lab'], { style }), oddRooms: true };
+    const { lays } = floorLays(S);
+    for (const ly of new Set(lays)) {
+      const name = `${style} (seed ${S.seed}), floor ${ly.floor + 1}`;
+      assert.deepEqual(evenRooms(ly).map(id => ly.spaces[id].name), [], name);
+      assert.deepEqual(ly.unreachable, [], name);
+      rooms += ly.spaces.filter(sp => sp.area && sp.kind !== 'corridor').length;
+    }
+  }
+  assert.ok(rooms > 300, `${rooms} rooms checked`);
+});
+
+for (const style of ['cross', 'ring', 'spine', 'grid']) for (const [w, l, rooms, floors, extra] of [[88, 88, 9, 2, { roomShape: 'mixed' }], [96, 72, 10, 3, { atrium: 2 }]]) {
+  for (const [label, mode] of [['symmetric', { symmetric: true }], ['mirror one axis', { mirror: true }]]) {
+    test(`odd room sizes, ${label} (${symName(style, w, l, rooms, floors, extra)}): every room odd, every floor still mirrors and works`, () => {
+      symmetricWorks(style, w, l, rooms, floors, { ...extra, oddRooms: true }, mode);
+      const { lays } = floorLays({ ...base, style, width: w, length: l, rooms, floors, storeyH: 6, lightSpacing: 5, ...extra, oddRooms: true, ...mode });
+      for (const ly of new Set(lays)) assert.deepEqual(evenRooms(ly).map(id => ly.spaces[id].name), [], `floor ${ly.floor + 1}`);
+    });
+  }
+}

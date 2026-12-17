@@ -166,6 +166,15 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - Only rooms at least 7 wide are made round.
 - Each upper floor can have its own room shape. A round floor works best over a rectangular one.
 
+### Odd room sizes
+- Off by default. When ticked, every room's floor is an odd number of blocks across, both ways, so it has a middle row and column: room to centre a multiblock's controller, a doorway or a floor design.
+- Your other settings stay as they are. Instead:
+  - an even footprint width or length is made odd, a block bigger (a block smaller at the largest size). The Plan summary shows the size it builds;
+  - walls move a block where a room needs it: the wall between two rooms moves (one grows a block, the other loses one), a corridor keeps its width and moves whole, and an outside wall moves out a block where there's room;
+  - where a wall can't move (the plot's edge, a road, or on an upper floor the walls below), the room gives up a block and the wall stays where it was, a block thicker.
+- Mirrored plans stay mirrored. Works with every layout style, upper floors, an atrium, massing and castles.
+- In the rare case a room is still even, a warning says how many; try another seed or a slightly different footprint.
+
 ### Roofs of round rooms
 | Roof | Description |
 |---|---|
