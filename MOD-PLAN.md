@@ -118,16 +118,20 @@ WorldEdit runs on the server, so where the file must go depends on where the gam
 - At start, intersect it with the live block registry: blocks this instance doesn't have are hidden, so a modified pack never produces a schematic with missing blocks.
 - Later: reuse `tools/blockdump`'s logic to rebuild the catalogue from the running game, so the mod works on other pack versions without a new release.
 
-### 3.8 Distribution: GitHub releases, aiming for the GTNH pack (decided)
+### 3.8 Distribution: GitHub releases, as an optional GTNH add-on (decided)
 
-**Track 1: GitHub releases.** Every release of the mod is a jar attached to a GitHub release. This starts with the first usable build (end of phase 3).
+**GitHub releases.** Every release of the mod is a jar attached to a GitHub release, under the MIT licence, starting with the first usable build (end of phase 3).
 
-**Track 2: inclusion in the GTNH pack.** How the pack is put together (from GTNH's DreamAssemblerXXL repository, December 2026): its mod list holds 318 mods. 286 of them live in the **GTNewHorizons GitHub organisation**, and the pack takes each one's jar from its GitHub releases. A few come from CurseForge or outside repositories. A new mod gets in by agreement with the GTNH team, usually by moving or forking its repository into their organisation. Acceptance is GTNH's decision; this plan makes it as easy as possible:
-- **Built to GTNH's standards from the start.** GTNH's ExampleMod template and its `gtnhconvention` Gradle plugin, as the phase 0 test mod already uses: their formatting (Spotless) and CI, Java 8 bytecode with Jabel, and their dev run tasks for Java 8 and 17+. No surprises when it moves.
-- **Its own repository.** The pack's tooling expects one mod per repository, with the jar on each GitHub release. So the mod gets its own repository (for example `DruidicData/GTNH-Base-Planner`), which can move into GTNewHorizons if they accept it. It takes the planner core (the bundled `core.js`, `blocks.json` and the share-link codec) from this repository's releases, pinned by version, so the website stays here, unchanged.
-- **An open licence** compatible with the pack: most of its mods are LGPL-3.0 (72) or MIT (84). See question 5.
-- **Fits the pack:** client-only use works on servers without the mod (`side: BOTH`, optional on servers); Schematica, WorldEdit and NEI are soft dependencies, written against the versions GTNH 2.9 ships; no network access at all; text in `.lang` files, so GTNH's translation work can cover it; configs in `config/`.
-- **Talk to the GTNH team early**, on their Discord, before phase 2 and again before 1.0. Show them the plan and the phase 0 results, and ask about what could block it. Above all: a 78 MB jar that is mostly V8 native libraries (they may prefer one shared library mod for Javet, or the 55 MB packed option); native code in the pack at all; and hosting in their organisation. Their answers may change decisions in this plan, and the owner decides on any change.
+**An add-on, not part of the pack.** The mod is not put forward for inclusion in GTNH itself. It is an optional add-on that players drop into their own GTNH 2.9 instance's `mods` folder, like the mods on the GTNH wiki's [Additional Mods](https://wiki.gtnewhorizons.com/wiki/Additional_Mods) page, where it should be listed. (That page couldn't be read from the planning environment, so its listing rules are still to be checked; see phase 8.)
+
+What being an add-on means:
+- **Nothing in the pack changes.** The mod adds no blocks, items or recipes and changes no pack config, so it can be added to or removed from an existing world at any time. It must never break a pack update. It is tested against each GTNH 2.9.x release, and its release notes say which ones.
+- **Optional on servers.** The client works on any server (`acceptableRemoteVersions = "*"`). A server owner adds the jar only for the WorldEdit hand-off on a dedicated server and Build now (§3.4, §3.5).
+- **Fits the pack's own mods.** Schematica, WorldEdit and NEI are soft dependencies, written against the versions GTNH 2.9 ships. Java 8 and 17–26 work, like the pack. No network access. Text in `.lang` files; configs in `config/baseplanner.cfg`.
+- **Built on GTNH's template.** GTNH's ExampleMod template and `gtnhconvention` Gradle plugin, as the phase 0 test mod uses: Java 8 bytecode with Jabel, and dev runs on Java 8 and 17+. That is the easiest way to build and test a 1.7.10 mod for GTNH, even outside the pack.
+- **Its own repository.** The mod gets its own repository (for example `DruidicData/GTNH-Base-Planner`), so its releases are only the mod jar. It takes the planner core (the bundled `core.js`, `blocks.json` and the share-link codec) from this repository's releases, pinned by version, so the website stays here, unchanged.
+- **Jar size** matters less for an add-on: players choose to download it. It stays one jar of about 78 MB.
+- **Install guide** in the mod's README and on its releases: which GTNH versions it works with, where the jar goes, that Java 8 and 17+ both work, and what a server owner gains by adding it too.
 
 ## 4. Repository layout
 
@@ -166,13 +170,13 @@ The mod never carries a hand-copied generator: it pins a planner release, and mo
 |---|---|---|
 | **0. Engine spike** ✓ | Done (17 December 2026): `tools/enginespike/`, the `Engine spike` workflow, results in §1. **Javet** picked. Settled by it: Java 8 bytecode (works on every Java tested) and Java 8 support (§1). | Large base in ~0.5 s against a target of 5 s; 24/24 identical to Node on 5 platforms × 4 Java versions and in GTNH's Forge. |
 | **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
-| **2. Mod skeleton** | First, talk to the GTNH team (§3.8). The mod's own repository on the GTNH template; the core bundle published from this repository. Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
+| **2. Mod skeleton** | The mod's own repository on the GTNH template (§3.8); the core bundle published from this repository. Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
 | **4. Settings as data** | `settings.js` (§2.2); web form generated from it; in-game screens generated from it. | Every web setting is in game; a new web setting appears in game with no Java change. |
 | **5. Blocks and colour** | Block picker with real items, search, tiers, NEI; colour finder, palettes, gradients; map view; checks panel. | Parity with the web's Blocks section. |
 | **6. Server half** | Upload channel, permissions, WorldEdit clipboard on dedicated servers; optional Build now. | `//paste` works on a dedicated server with the mod; nothing breaks on one without it. |
 | **7. Saving, sharing, polish** | Plan list, share codes both ways, GUI 3D view, settings for performance. | Release 1.0 of the mod on GitHub. |
-| **8. GTNH pack** | Propose the mod to the GTNH team with 1.0; make the changes they ask for; move or fork the repository into GTNewHorizons if they want it; test it in a full GTNH 2.9 instance (client and server) with the pack's own Schematica, WorldEdit and NEI. | Accepted into the pack's mod list, or a clear answer on what it would take. |
+| **8. Add-on listing** | Read the Additional Mods page's rules and ask to be listed there (or add the entry, if the wiki allows); test 1.0 in a full, unmodified GTNH 2.9 instance, client and server, with the pack's own Schematica, WorldEdit and NEI, on Java 8 and 17+. | Listed on the GTNH wiki's Additional Mods page, with install notes. |
 
 Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full design control; 6 opens multiplayer WorldEdit.
 
@@ -191,6 +195,6 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 1. ~~Java versions~~ Decided: Java 8 and Java 17 to 26, one jar (§1).
 2. ~~In-game UI~~ Decided: every web control in game (phases 4–5), built from the shared settings table (§2.2), so a new web setting appears in game with no Java change.
 3. ~~Server "Build now"~~ Decided: ops and creative mode only, with undo; no survival building (§3.5).
-4. ~~Distribution~~ Decided: GitHub releases, and aim for inclusion in the GTNH pack (§3.8). The mod gets its own repository for that.
-5. **Licence**: the pack needs an open licence; most of its mods are LGPL-3.0 or MIT. This repository has **no licence file** today, and the mod bundles its code, so both need one. Which: MIT for both (simplest; matches the bundled ArchitectureCraft meshes and works with Javet's Apache 2.0 and V8's BSD licences), or LGPL-3.0 for the mod (the most common in the pack)?
+4. ~~Distribution~~ Decided: GitHub releases, as an optional add-on listed on the GTNH wiki's Additional Mods page, not part of the pack (§3.8).
+5. ~~Licence~~ Decided: MIT for the planner (this repository, `LICENSE`) and the mod. The MIT licence covers code only: the mod ships no block textures (it draws blocks with the game's own renderer), and the website's textures stay credited to their owners.
 6. ~~Jar size~~ Decided: one jar with all five platforms' libraries as they are, about 78 MB.

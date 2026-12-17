@@ -228,6 +228,10 @@ If a tier is wrong, fix it in `data/tier-overrides.json`: `raw` for things found
 
 </details>
 
+## Licence
+
+The planner's code is under the [MIT licence](LICENSE). It doesn't cover the block textures in `docs/textures.png` and `data/`, which belong to Mojang Studios and to each mod's authors (see Textures below), or ArchitectureCraft's shape models, which keep their own MIT licence.
+
 ## Credits
 
 ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](https://github.com/GTNewHorizons/ArchitectureCraft) by gcewing (MIT licence, © 2016 gcewing). The licence text is in `docs/js/acmodels.js`.
