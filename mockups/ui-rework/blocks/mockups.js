@@ -64,6 +64,14 @@ window.blockMockups = (D) => {
   .mk-sel .sw{width:44px;height:44px;grid-row:1/4}
   .mk-sel b{font:600 14px "Chakra Petch",sans-serif}
   .mk-sel small{color:var(--mute);font-size:12px}
+.mk-tile.on{border-color:var(--hz);box-shadow:0 0 0 1px var(--hz)}
+  .mk-swb{position:relative;display:block;width:30px;height:30px}.mk-swb .sw{display:block;width:30px;height:30px}
+  .mk-pn{position:absolute;left:-5px;top:-5px;min-width:14px;height:14px;border-radius:7px;background:#111;color:var(--hz);border:1px solid var(--hz);font:700 8px/12px "IBM Plex Mono",monospace;text-align:center;padding:0 2px}
+  .mk-tile.on .mk-pn{background:var(--hz);color:#111}
+  .mk-selnum{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--hz);color:#111;font:700 10px "IBM Plex Mono",monospace;margin-right:6px;vertical-align:2px}
+  .mk-caprow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute)}
+  .mk-caprow .linkb{font-size:12px}
+  .mk-sel+.mk-cat{margin-top:10px}
   .mk-icons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 4px}
   .mk-ic{display:grid;justify-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:3px 0;font:500 10px/1.15 "Chakra Petch",sans-serif;text-align:center}
   .mk-ic .sw{width:34px;height:34px;border:2px solid var(--rule)}
@@ -129,7 +137,7 @@ window.blockMockups = (D) => {
   };
 
   // C: a cutaway of the build; click a part of the picture (or its icon) to pick its block
-  const C = (sel = 'wall') => {
+  const C = (sel = 'wall', hybrid = false) => {
     const W = 20, cells = [];
     const has = k => !!P[k];
     const pick = (...ks) => ks.find(has) || null;
@@ -162,6 +170,28 @@ window.blockMockups = (D) => {
     const cut = h(`<div class="mk-cut"></div>`);
     cells.forEach(row => row.forEach(k => cut.append(h(`<i class="${k === sel ? 'hl' : ''}" style="${k === 'void' ? 'background:#0c0e12' : style(k)}"></i>`))));
     for (const k of order) { const [r, c] = PIN[k] || pinAt[k]; cut.append(h(`<span class="pin${k === sel ? ' on' : ''}" style="left:${(c + .5) / W * 100}%;top:${(r + .5) / 19 * 100}%">${num[k]}</span>`)); }
+    if (hybrid) {
+      // D: the cutaway on top of A's theme card and grouped parts; picture, card and tiles share one selection
+      const w = document.createElement('div');
+      w.append(h(`<section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Theme</button></h3><div class="sgb">
+        ${progress}
+        <div class="mk-theme"><b>${esc(cur.name)} ${tier(cur.tier)}</b><span></span>${themeStrip(cur, 'big')}
+        <div class="mk-row" style="grid-column:1/-1"><button class="chip" type="button">Change theme…</button><button class="chip mk" type="button">Palette generator…</button></div></div>
+      </div></section>`));
+      const sg = h(`<section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Parts</button></h3><div class="sgb"></div></section>`);
+      const b = sg.querySelector('.sgb');
+      b.append(h(`<div class="mk-caprow"><span>Click the picture or a part below</span><button type="button" class="linkb">Hide picture</button></div>`), cut);
+      const s = P[sel], gs = (GRAD_OF[sel] || []).filter(g => G[g]);
+      b.append(h(`<div class="mk-sel">${s.sw}<b>${num[sel] ? `<span class="mk-selnum">${num[sel]}</span>` : ''}${esc(s.label)}</b><small>${esc(s.block)}</small><div class="mk-row"><button class="chip" type="button">Change block…</button>${gs.length ? `<button class="chip" type="button">${gs.some(g => G[g].on) ? 'Edit gradient…' : 'Add gradient…'}</button>` : ''}</div></div>`));
+      const open = cats().filter(([, ks]) => ks.includes(sel)).map(([n]) => n);
+      for (const [name, ks] of cats()) {
+        const c = h(`<div class="mk-cat${open.includes(name) ? '' : ' shut'}"><button class="mk-cath" type="button">${esc(name)} <span class="n">${ks.length}</span>${strip(ks)}</button><div class="mk-tiles"></div></div>`);
+        for (const k of ks) c.querySelector('.mk-tiles').append(h(`<button class="mk-tile${gradBadge(k) ? ' hasg' : ''}${k === sel ? ' on' : ''}" type="button" title="${esc(P[k].title)}"><span class="mk-swb">${P[k].sw}${num[k] ? `<span class="mk-pn">${num[k]}</span>` : ''}</span><span><b>${esc(P[k].label.replace(' (default)', ''))}</b><small>${esc(P[k].block)}</small></span>${gradBadge(k)}</button>`));
+        b.append(c);
+      }
+      w.append(sg);
+      return body(w);
+    }
     const w = document.createElement('div');
     w.append(h(`<section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Theme</button></h3><div class="sgb">
       <div class="mk-theme"><b>${esc(cur.name)} ${tier(cur.tier)}</b><button class="chip" type="button">Change…</button>${themeStrip(cur)}</div></div></section>`));
@@ -178,5 +208,6 @@ window.blockMockups = (D) => {
     w.append(sg);
     return body(w);
   };
-  return { A, B, C };
+  const Dh = sel => C(sel, true);
+  return { A, B, C, D: Dh };
 };
