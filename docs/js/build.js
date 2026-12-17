@@ -273,7 +273,10 @@ export function build(layIn, cfg, palette, roomAccent) {
     const P = { lay: l, spaces: l.spaces, type: l.type, sid: l.sid };
     P.T = (x, z) => inb(x, z) ? l.type[at(x, z)] : OUT;
     P.SID = (x, z) => inb(x, z) ? l.sid[at(x, z)] : -1;
-    P.owner = list => list.slice().sort((a, b) => (prio[l.spaces[b].kind] - prio[l.spaces[a].kind]) || a - b)[0];
+    // the space a wall belongs to: the highest kind, then the first. On a mirrored plan the larger room
+    // first, so a wall and its mirror image belong to mirror images (their ids need not be in the same order)
+    const mir = !!(cfg.symmetric || cfg.mirror);
+    P.owner = list => list.slice().sort((a, b) => (prio[l.spaces[b].kind] - prio[l.spaces[a].kind]) || (mir && (l.spaces[b].area | 0) - (l.spaces[a].area | 0)) || a - b)[0];
     P.entrance = new Uint8Array(W * L);
     for (const e of l.entrances) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 1;
     return P;

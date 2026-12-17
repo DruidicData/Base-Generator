@@ -563,11 +563,13 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: randomizer picks a room shape per floor, kept when the room shape is locked; each floor is built with its own -->
 <!-- test: usability check catches bad bases: too many rooms for the footprint, and a build above the world -->
 <!-- test: "Allow slope seams": the randomizer can tell the slope seam warning from every other problem -->
+<!-- test: randomizer: about one base in five gets odd room sizes, picked from the seed so every other pick stays the same; a locked setting is kept -->
 - Every pick stays in range, and a usable base is found within 15 tries.
 - Locked settings are kept, and the other picks fit around them.
 - Each floor gets its own room shape unless the room shape is locked.
 - The usability check rejects bad bases, such as too many rooms for the footprint, or a build above the height limit.
 - "Allow slope seams" lets only slope seams through, never any other problem.
+- About one base in five gets Odd room sizes. It's picked from the seed, so every other pick is the same as without it, and a locked setting is kept.
 
 ### Chunk count
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->

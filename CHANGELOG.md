@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.14.1 — 2026-12-17
+- Randomize turns on Odd room sizes for about one base in five (picked from the base's seed, so its other picks are as before). Lock the setting to keep it on or off.
+- Fix: on a mirrored plan, a wall shared by two rooms now belongs to the same room as its mirror image (the larger room), so gradients and per-room wall colours mirror too. Plans that aren't mirrored are unchanged.
+
 ## 1.14.0 — 2026-12-17
 - **Odd room sizes** (Plan, under Shape; off until ticked): every room's floor comes out an odd number of blocks across, both ways, so it has a middle row and column. No other setting changes: an even footprint is made odd (a block bigger), and walls move a block where a room needs it, with corridors keeping their width. Where a wall can't move, the room gives up a block and the wall stays put, a block thicker. Works with every layout style, upper floors and mirrored plans.
 

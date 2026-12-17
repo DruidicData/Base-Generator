@@ -174,6 +174,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - where a wall can't move (the plot's edge, a road, or on an upper floor the walls below), the room gives up a block and the wall stays where it was, a block thicker.
 - Mirrored plans stay mirrored. Works with every layout style, upper floors, an atrium, massing and castles.
 - In the rare case a room is still even, a warning says how many; try another seed or a slightly different footprint.
+- Randomize turns it on for about one base in five. Lock it to keep it on or off.
 
 ### Roofs of round rooms
 | Roof | Description |

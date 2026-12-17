@@ -120,6 +120,9 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const hw = Math.imul((out.seed | 0) ^ 0x7feb352d, 2654435761) >>> 0;
   if (!has('moatWater')) out.moatWater = !!out.moat && hw % 3 < 2;
   if (!has('water')) out.water = (!!STYLES[out.style]?.district || !!out.perimeterWall || out.center === 'courtyard') && (hw >>> 8) % 100 < 25;
+  // odd room sizes, from its own hash: about one base in five
+  const hr = Math.imul((out.seed | 0) ^ 0x2c1b3c6d, 2654435761) >>> 0;
+  if (!has('oddRooms')) out.oddRooms = hr % 100 < 20;
   if (!has('bentApproach')) out.bentApproach = !!out.perimeterWall && !dist && (he >>> 16) % 100 < 50;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';

@@ -3051,3 +3051,12 @@ for (const style of ['cross', 'ring', 'spine', 'grid']) for (const [w, l, rooms,
     });
   }
 }
+
+test('randomizer: about one base in five gets odd room sizes, picked from the seed so every other pick stays the same; a locked setting is kept', () => {
+  const run = fixed => { let s = 99; const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; return Array.from({ length: 400 }, () => randomSettings(rand, ['White lab'], fixed)); };
+  const free = run({}), off = run({ oddRooms: false }), on = run({ oddRooms: true });
+  const n = free.filter(r => r.oddRooms).length;
+  assert.ok(n > 50 && n < 120, `${n} of 400 with odd room sizes`);
+  assert.ok(off.every(r => r.oddRooms === false) && on.every(r => r.oddRooms === true));
+  free.forEach((r, k) => assert.deepEqual({ ...r, oddRooms: null }, { ...off[k], oddRooms: null }, `base ${k}: only odd room sizes differs`));
+});
