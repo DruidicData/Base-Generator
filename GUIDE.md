@@ -262,6 +262,11 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each square outside corner of the roof, where two straight walls 4 or more long meet. The steps of a circular room's wall get none.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls, leaving doorways clear. Not inside courtyards.
   - Where the building comes right up to the plot's edge, the plot grows by 2 blocks each side (1 without bartizans) to make room for them, so the footprint is that much bigger.
+- **Grand entrance** (off until ticked; not on districts or castles): a pylon 3 × 3 either side of each outside doorway, rising 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front. The plot grows by up to 4 blocks each side to make room. Where an upper floor overhangs a doorway, that doorway gets none.
+- **Perimeter wall** (off until ticked; not on castles): a wall along the plot's edge, 4 high, with taller posts with lamps at the corners and every 8 blocks, and one gate with taller posts and, if it is 9 wide or less, a lintel.
+  - On a single building the plot grows to leave 10 blocks round it; the ground inside the wall is a paved, lit yard, with a walk from the gate to the entrance.
+  - On a district the plot grows by up to 2 blocks; the gate is where a road meets the edge (else a path, else the middle of the south side), and the streets carry on through it.
+  - **Bent approach** (with the wall, on single buildings): the gate is moved along the wall, so the walk runs along the wall and turns before the door.
 
 ---
 

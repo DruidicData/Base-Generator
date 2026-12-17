@@ -394,6 +394,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const outdoor = lay.ground ? outdoors() : null;
   const moat = MD ? digMoat() : null;
   if (cfg.talus) talus();
+  if (cfg.grandEntrance && !STYLES[cfg.style]?.district) grandEntrance();
+  if (lay.wall) perimeterWall();
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
@@ -1529,6 +1531,63 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!bad.length) break;
       for (const [x, y, z, own] of bad) setAbs(x, y, z, role('base', own));
     }
+  }
+
+  // A grand entrance (phase 5): at each doorway in the outside walls, a pylon 3 across and 3 deep stands
+  // either side of it, from the ground to 3 above the wall's top, joined across the front of the door by
+  // a lintel two blocks deep. Each pylon has a lamp in its front face at the door's height and a glowing
+  // finial on its cap. A doorway gets them only where both pylons and the lintel have open ground on
+  // every floor they reach.
+  function grandEntrance() {
+    const P0 = plans[0], OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const lamp = noLights ? role('base') : role('light');
+    for (const e of lay.entrances || []) {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;   // out, and along the wall
+      const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts);
+      const [wx, wz] = e.cells[0];                                          // a cell of the wall line
+      const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];  // t along the wall, d out from it
+      const wallTop = Math.max(...[t0 - 1, t1 + 1].map(t => { const [x, z] = cell(t, 0); return wallTops[0][at(x, z)]; }));
+      if (!(wallTop > F)) continue;
+      const top = wallTop + 3;
+      const pylon = [], lintel = [];
+      for (const [a, b] of [[t0 - 3, t0 - 1], [t1 + 1, t1 + 3]]) for (let t = a; t <= b; t++) for (let d = 1; d <= 3; d++) pylon.push([...cell(t, d), t, d, a]);
+      for (let t = t0; t <= t1; t++) for (const d of [2, 3]) lintel.push(cell(t, d));
+      const open = ([x, z]) => inb(x, z) && storeys.every(st => st.y > top || plans[st.k].T(x, z) === OUT);
+      if (!pylon.every(open) || !lintel.every(open)) continue;
+      const doorTop = F + Math.max(2, cfg.doorH | 0);
+      for (const [x, z, t, d, a] of pylon) {
+        const mid = t === a + 1, front = d === 3;
+        for (let y = F + 1; y <= top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : front && mid && y === doorTop ? lamp : role('pillar'));
+        setAbs(x, top + 1, z, role('base'));
+        if (mid && d === 2) { setAbs(x, top + 2, z, role('base')); setAbs(x, top + 3, z, role('bar')); }
+      }
+      for (const [x, z] of lintel) for (let y = top - 1; y <= top; y++) setAbs(x, y, z, y === top ? role('base') : role('frame'));
+    }
+  }
+
+  // A perimeter wall (phase 5) on the plot's edge (lay.wall, from plans.js): 4 high with a coping, a post
+  // every 8 blocks and at each corner standing 2 higher with a lamp on top, and the gate (lay.wall.gate,
+  // left open) between two taller posts with lamps, joined by a lintel over a gate 9 or less across.
+  function perimeterWall() {
+    const gate = new Set(lay.wall.gate), lamp = noLights ? role('base') : role('light');
+    const edge = (x, z) => !x || !z || x === W - 1 || z === L - 1;
+    const t = (x, z) => (!z || z === L - 1) ? x : z;
+    const corner = (x, z) => (!x || x === W - 1) && (!z || z === L - 1);
+    const byGate = (x, z) => D4.some(([, dx, dz]) => gate.has(at(x + dx, z + dz)));
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!edge(x, z) || gate.has(at(x, z)) || plans[0].T(x, z) !== OUT) continue;
+      const gp = byGate(x, z), post = gp || corner(x, z) || t(x, z) % 8 === 0;
+      const top = F + (gp ? 7 : post ? 6 : 5);
+      for (let y = F + 1; y < top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : role(post ? 'pillar' : 'wall'));
+      setAbs(x, top, z, post ? lamp : role('base'));
+      if (gp) setAbs(x, top + 1, z, role('base'));
+    }
+    // the gate stays clear (a street-lamp pole on its walk goes), with a lintel over a narrow one, at the gate
+    // posts' height
+    const cells = lay.wall.gate.map(i => [i % W, (i / W) | 0]);
+    for (const [x, z] of cells) for (let y = F + 1; y <= F + 6; y++) setAbs(x, y, z, 0);
+    if (outdoor) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !gate.has(at(x, z)) && !edge(x, z)); if (outdoor.poles) outdoor.poles = outdoor.poleSpots.length; }
+    if (cells.length && cells.length <= 9) for (const [x, z] of cells) { setAbs(x, F + 7, z, role('frame')); setAbs(x, F + 8, z, role('base')); }
   }
 
   // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer

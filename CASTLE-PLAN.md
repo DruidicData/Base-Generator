@@ -175,8 +175,8 @@ Each phase gets tests and ratchet figures:
 - **Phase 3 done (1.6.0)**: eight-sided towers, tower roofs (pointed on every tower, or battlements on every tower), flanking towers, machicolations, bartizans, talus, arrow and cross slits (in any style). All off by default; Randomize switches them on for some castles.
 - **Phase 4 done (1.7.0)**: Concentric (outer ring, outer ward, inner ring with an aligned gate, keep or ranges inside) and Two wards (cross wall with waist towers and a Middle Gate, a great hall in the working ward, the keep in the far ward; the cross wall runs across the plot's long side). Picked only when asked for, or by Randomize on plots big or long enough; a plot too small falls back to a keep and bailey with a note.
 - Phase 5 (shared features, one release each, every one off by default):
-  - Done: crenellated parapets (1.4.0, the Battlements setting), cross and arrow slits (1.6.0), projecting stair towers (1.8.0), machicolations, bartizans and a talus on every building (1.9.0), **eight-sided rooms and lamps in parapets (1.10.0)**.
-  - Next, in this order: a grand entrance, a perimeter wall with a gate and a bent approach; then water (pools, canals, fountains) and footbridges.
+  - Done: crenellated parapets (1.4.0, the Battlements setting), cross and arrow slits (1.6.0), projecting stair towers (1.8.0), machicolations, bartizans and a talus on every building (1.9.0), **eight-sided rooms and lamps in parapets (1.10.0), **a grand entrance, a perimeter wall with a gate and a bent approach (1.11.0)**.
+  - Next, the last step: water (pools, canals, fountains) and footbridges.
 
 ## Sources
 

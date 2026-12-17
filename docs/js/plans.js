@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, GROUND } from './layout.js';
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
@@ -64,29 +64,118 @@ export function floorLays(S, bump = []) {
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
 }
 
-// Machicolations, bartizans and a talus (phase 5) stand outside the walls: on a building that is not a castle,
-// where the plan comes closer to the plot's edge than they reach (a bartizan 2 cells, the others 1), every
-// floor's plan is padded with open ground all round so they fit. The footprint grows by twice that.
+// Machicolations, bartizans, a talus and a grand entrance's pylons (phase 5) stand outside the walls: on a
+// building that is not a castle, where the plan comes closer to the plot's edge than they reach (the pylons
+// 4 cells, a bartizan 2, the others 1), every floor's plan is padded with open ground all round so they fit.
+// A perimeter wall (phase 5) stands on the plot's edge: round a building, 10 cells out, with a paved yard
+// inside; round a district, at least 2 out, the streets running on out to it. The footprint grows by twice
+// the padding.
 function detailMargin(S, { lays, rise }) {
-  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus)) return { lays, rise };
-  const need = S.bartizans ? 2 : 1;
+  const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall;
+  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || grand || wall)) return { lays, rise };
+  const need = wall ? (district ? 2 : 10) : grand ? 4 : S.bartizans ? 2 : 1;
   let m = need;
   for (const l of new Set(lays)) for (let i = 0; i < l.W * l.L; i++) if (l.type[i] !== OUT) {
     const x = i % l.W, z = (i / l.W) | 0;
     m = Math.min(m, x, z, l.W - 1 - x, l.L - 1 - z);
   }
-  const d = need - m;
-  if (d <= 0) return { lays, rise };
-  const padded = new Map();
-  const out = lays.map(l => { if (!padded.has(l)) padded.set(l, { ...padLay(l, d), floor: l.floor }); return padded.get(l); });
-  Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
-  let pr = rise;
-  if (rise) {
-    const W0 = lays[0].W, W = W0 + 2 * d;
-    pr = new Uint8Array(W * (lays[0].L + 2 * d));
-    for (let i = 0; i < rise.length; i++) pr[(i % W0 + d) + ((i / W0 | 0) + d) * W] = rise[i];
+  const d = Math.max(0, need - m);
+  let out = lays, pr = rise;
+  if (d > 0) {
+    const padded = new Map();
+    out = lays.map(l => { if (!padded.has(l)) padded.set(l, { ...padLay(l, d), floor: l.floor }); return padded.get(l); });
+    Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+    if (rise) {
+      const W0 = lays[0].W, W = W0 + 2 * d;
+      pr = new Uint8Array(W * (lays[0].L + 2 * d));
+      for (let i = 0; i < rise.length; i++) pr[(i % W0 + d) + ((i / W0 | 0) + d) * W] = rise[i];
+    }
+  }
+  if (wall) {
+    const g0 = out[0], w0 = { ...g0, ...perimeter(S, g0, lays[0], d, district) };
+    const keep = Object.fromEntries(Object.entries(out).filter(([k]) => !/^\d+$/.test(k)));
+    out = Object.assign(out.map(l => l === g0 ? w0 : l), keep);
   }
   return { lays: out, rise: pr };
+}
+
+// The ground and gate of a perimeter wall on the plan g (padded by d from the plan before, g0). Round a
+// district the new strip takes the ground of the edge beside it, so streets run on out to the wall, and
+// open ground left bare is paved as a walk; the gate is where a road meets the edge (on the front, the
+// south side, if one does), with the walks beside it. Round a building the open ground is a paved yard,
+// the gate faces the main doorway (the first of south, north, east, west), 2 wider than it, and a walk
+// leads from it to the door. With a bent approach (Himeji) the gate is set off to one side and the walk
+// runs along inside the wall before it turns to the door. Returns { ground, wall: { gate, side, bent } }
+// (gate: the edge cells left open).
+function perimeter(S, g, g0, d, district) {
+  const { W, L } = g, N = W * L, ground = new Uint8Array(N);
+  const ring = i => { const x = i % W, z = (i / W) | 0; return !x || !z || x === W - 1 || z === L - 1; };
+  if (district) {
+    for (let i = 0; i < N; i++) {
+      const x = i % W, z = (i / W) | 0, ox = Math.min(g0.W - 1, Math.max(0, x - d)), oz = Math.min(g0.L - 1, Math.max(0, z - d));
+      ground[i] = g0.ground ? g0.ground[ox + oz * g0.W] : 0;
+      if (g.type[i] === OUT && !ground[i]) ground[i] = GROUND.WALK;
+      if (g.type[i] !== OUT && (x - d !== ox || z - d !== oz)) ground[i] = 0;
+    }
+  } else for (let i = 0; i < N; i++) if (g.type[i] === OUT) ground[i] = GROUND.YARD;
+  // the edge, side by side, as runs along it: t along the side, the cell at (t, 0) on the edge
+  const SIDES = { S: [W, t => t + (L - 1) * W, 0, -1], N: [W, t => t, 0, 1], E: [L, t => W - 1 + t * W, -1, 0], W: [L, t => t * W, 1, 0] };
+  const gate = new Set();
+  let side = null, bent = false;
+  if (district) {
+    // a road, else a path, walk or plaza, meeting the edge: the run of it nearest the middle of the first
+    // side (south, north, east, west) that has one; else a gate 5 wide in the middle of the south side
+    const find = kinds => {
+      const on = i => kinds.includes(ground[i]);
+      for (const sd of ['S', 'N', 'E', 'W']) {
+        const [n, cell] = SIDES[sd];
+        let best = null;
+        for (let t = 2; t < n - 2; t++) {
+          if (!on(cell(t)) || on(cell(t - 1))) continue;
+          let e = t; while (e + 1 < n - 2 && on(cell(e + 1))) e++;
+          const score = Math.abs((t + e) / 2 - (n - 1) / 2);
+          if (!best || score < best.score) best = { sd, t, e, score };
+        }
+        if (best) return best;
+      }
+      return null;
+    };
+    const mid = (W - 1) >> 1;
+    const best = find([GROUND.ROAD, GROUND.LINE]) || find([GROUND.PATH, GROUND.WALK, GROUND.PLAZA]) || { sd: 'S', t: mid - 2, e: mid + 2 };
+    {
+      const [n, cell] = SIDES[best.sd];
+      let a = best.t, b = best.e;
+      for (let k = 0; k < 3 && a > 1 && ground[cell(a - 1)] === GROUND.WALK; k++) a--;
+      for (let k = 0; k < 3 && b < n - 2 && ground[cell(b + 1)] === GROUND.WALK; k++) b++;
+      for (let t = a; t <= b; t++) gate.add(cell(t));
+      side = best.sd;
+    }
+  } else {
+    const e = ['S', 'N', 'E', 'W'].map(sd => (g.entrances || []).find(en => en.side === sd)).find(Boolean);
+    if (e) {
+      side = e.side;
+      const [n, cell, dx, dz] = SIDES[side], along = ([x, z]) => side === 'N' || side === 'S' ? x : z;
+      const ts = e.cells.map(along), t0 = Math.min(...ts), t1 = Math.max(...ts), w = t1 - t0 + 1;
+      let g0t = t0 - 1, g1t = t1 + 1;
+      if (S.bentApproach) for (const dir of [1, -1]) {
+        const sh = dir * (w + 8);
+        if (g0t + sh >= 4 && g1t + sh <= n - 5) { g0t += sh; g1t += sh; bent = true; break; }
+      }
+      for (let t = g0t; t <= g1t; t++) gate.add(cell(t));
+      // the walk: in from the gate (straight on to the door, or a lane along inside the wall, w deep, to
+      // in front of the door), then in to the doorway
+      const walk = (t, k) => { const i = cell(t) + k * (dx + dz * W); if (ground[i] === GROUND.YARD) ground[i] = GROUND.WALK; };
+      if (bent) {
+        for (let t = Math.min(g0t + 1, t0); t <= Math.max(g1t - 1, t1); t++) for (let k = 0; k <= w; k++) walk(t, k);
+      }
+      for (let t = bent ? t0 : g0t + 1; t <= (bent ? t1 : g1t - 1); t++) for (let k = 0; ; k++) {
+        const i = cell(t) + k * (dx + dz * W);
+        if (k && g.type[i] !== OUT) break;
+        walk(t, k);
+      }
+    }
+  }
+  return { ground, wall: { gate: [...gate], side, bent } };
 }
 
 // An upper floor inside its massing volumes. A smaller volume takes fewer rooms, in proportion to its

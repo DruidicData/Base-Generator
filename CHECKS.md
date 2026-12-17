@@ -303,6 +303,15 @@ Run them with `npm test` (Node 20 or newer).
 - Mirrored both ways, every floor is still mirrored.
 - Off by default: a plan builds the same as with all three off, with no padding. Randomize switches each on for about 5% to 30% of the bases that are not castles, and keeps a locked choice.
 
+### Grand entrance, perimeter wall and bent approach
+<!-- test: grand entrance (${style}, ${w}x${l}, ${floors} floors${parts}): a pylon 3 × 3 either side of an outside doorway, 3 above the wall, with a lamp, a lintel across the front, the doorway clear, all reached and lit -->
+<!-- test: perimeter wall (${style}, ${w}x${l}, ${floors} floors${parts}): a wall on the plot's edge with posts and one gate, a paved yard or streets inside, a walk from the gate to the door, all reached and lit -->
+<!-- test: grand entrance, perimeter wall and bent approach start off (old plans build as before), never on castles, and Randomize gives them to some bases -->
+*Cross, ring, spine, campus grid, pavilion, wizard tower, city, village, warehouse and suburb; 1 to 3 floors; also mirrored, with an overhang and with the bent approach.*
+- Grand entrance: each outside doorway that has room gets two solid pylons 3 × 3 beside it, 3 blocks above the wall top, a lamp on each, and a lintel; the doorway itself stays clear. The base passes the in-app checks.
+- Perimeter wall: every edge cell of the plot is wall or gate, there is exactly one gate, it is open from the ground up, posts carry lamps, the ground inside is paved (a yard, or the district's streets), a walk leads from the gate to a door, and the base passes the in-app checks (every room reached, no dark spots).
+- Off by default: with the three off, a plan builds the same as before. Never on castles; the grand entrance never on districts. Randomize gives each to some bases and keeps a locked choice.
+
 ### Eight-sided rooms and lamps in parapets
 <!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
 <!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->

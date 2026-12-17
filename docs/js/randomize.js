@@ -108,6 +108,13 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // machicolations and bartizans about one base in eight each, a talus about one in six
   const hx = Math.imul((out.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
   if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', (hx >>> 8) % 100 < 12], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
+  // a grand entrance, a perimeter wall and a bent approach (phase 5), from their own hash: about one
+  // building in six gets a grand entrance, one base in ten a wall, and half of the walled buildings a bent
+  // approach. Never on castles (they have their own); no grand entrance or bent approach on districts.
+  const he = Math.imul((out.seed | 0) ^ 0x165667b1, 2654435761) >>> 0, dist = !!STYLES[out.style]?.district;
+  if (!has('grandEntrance')) out.grandEntrance = !castle && !dist && he % 100 < 16;
+  if (!has('perimeterWall')) out.perimeterWall = !castle && (he >>> 8) % 100 < 10;
+  if (!has('bentApproach')) out.bentApproach = !!out.perimeterWall && !dist && (he >>> 16) % 100 < 50;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';

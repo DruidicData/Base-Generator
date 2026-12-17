@@ -2168,6 +2168,106 @@ test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowb
   assert.ok(after < before * 0.05, `dark roof spots ${before} -> ${after}`);
 });
 
+// A grand entrance, a perimeter wall and a bent approach (phase 5)
+const solidAtXYZ = (m, x, y, z) => !!m.vox[x + m.W * (z + m.L * y)];
+const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2], ['ring', 80, 72, 3], ['spine', 96, 72, 2], ['grid', 80, 80, 1], ['pavilion', 88, 72, 2], ['tower', 48, 48, 3], ['spine', 96, 80, 2, { symmetric: true }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`grand entrance (${style}, ${w}x${l}, ${floors} floors${parts}): a pylon 3 × 3 either side of an outside doorway, 3 above the wall, with a lamp, a lintel across the front, the doorway clear, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, grandEntrance: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, lit = new Set(m.pal.map((p, i) => p && p.id === palette.light.id ? i : -1).filter(i => i >= 0));
+    let built = 0;
+    for (const e of g.entrances) {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0, ts = e.cells.map(([x, z]) => x * tx + z * tz);
+      const t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
+      const at = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
+      const col = (t, d) => { const [x, z] = at(t, d); let n = 0; for (let y = F + 1; y < m.H && solidAtXYZ(m, x, y, z); y++) n++; return n; };
+      if (col(t0 - 2, 2) < 6 || col(t1 + 2, 2) < 6) continue;
+      built++;
+      for (const t of [t0 - 2, t1 + 2]) {
+        assert.equal(col(t, 1), col(t, 3), 'the pylon is square: as tall at its front as at its back');
+        const [x, z] = at(t, 3);
+        let lamp = false; for (let y = F + 1; y < F + 12; y++) if (lit.has(m.vox[x + m.W * (z + m.L * y)])) lamp = true;
+        assert.ok(lamp || S.noLights, 'a lamp in the front of each pylon');
+      }
+      // the doorway and the way out of it stay open up to the lintel
+      for (let t = t0; t <= t1; t++) for (const d of [1, 2, 3]) for (let y = F + 1; y <= F + 3; y++) { const [x, z] = at(t, d); assert.ok(!solidAtXYZ(m, x, y, z), `the way out of the doorway is clear (${x},${y},${z})`); }
+      const [lx, lz] = at(t0, 3);
+      let y = F + 4; while (y < m.H && !solidAtXYZ(m, lx, y, lz)) y++;
+      assert.ok(y < m.H, 'a lintel over the way in');
+    }
+    assert.ok(built >= 1, `${built} of ${g.entrances.length} doorways have pylons`);
+  });
+}
+
+for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2, {}], ['spine', 96, 72, 2, { bentApproach: true }], ['grid', 80, 80, 1, { bentApproach: true, grandEntrance: true }], ['ring', 72, 64, 2, { overhang: 2 }],
+  ['tower', 48, 48, 3, {}], ['city', 96, 96, 1, {}], ['village', 96, 88, 1, {}], ['warehouse', 104, 96, 1, {}], ['suburb', 88, 88, 1, { bentApproach: true }]]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`perimeter wall (${style}, ${w}x${l}, ${floors} floors${parts}): a wall on the plot's edge with posts and one gate, a paved yard or streets inside, a walk from the gate to the door, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, perimeterWall: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks (the yard lit too)');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, { W, L } = m, wall = g.wall, district = !!STYLES[style].district;
+    assert.ok(wall && wall.gate.length >= 3, `a gate ${wall && wall.gate.length} wide`);
+    const gate = new Set(wall.gate);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (x && z && x < W - 1 && z < L - 1) continue;
+      const open = [1, 2, 3].every(y => !solidAtXYZ(m, x, F + y, z));
+      if (gate.has(x + z * W)) assert.ok(open, `the gate is open (${x},${z})`);
+      else assert.ok([1, 2, 3, 4].every(y => solidAtXYZ(m, x, F + y, z)), `the wall stands 4 high (${x},${z})`);
+    }
+    // the building stands well inside the wall
+    let edge = 99;
+    for (let i = 0; i < W * L; i++) if (g.type[i] !== OUT) { const x = i % W, z = (i / W) | 0; edge = Math.min(edge, x, z, W - 1 - x, L - 1 - z); }
+    assert.ok(edge >= (district ? 2 : 10), `${edge} clear inside the wall`);
+    if (district) return;
+    // a walk from the gate to a doorway, along walk cells
+    const seen = new Set(wall.gate), q = [...wall.gate];
+    let door = false;
+    while (q.length && !door) {
+      const i = q.pop(), x = i % W, z = (i / W) | 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = x + dx + (z + dz) * W;
+        if (x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L || seen.has(j)) continue;
+        if (g.type[j] === DOOR) { door = true; break; }
+        if (g.ground[j] === GROUND.WALK) { seen.add(j); q.push(j); }
+      }
+    }
+    assert.ok(door, 'a walk leads from the gate to a doorway');
+    if (S.bentApproach) {
+      const e = g.entrances.find(en => en.side === wall.side), along = ([x, z]) => wall.side === 'N' || wall.side === 'S' ? x : z;
+      const mid = c => c.reduce((a, cc) => a + along(cc), 0) / c.length;
+      assert.ok(wall.bent && Math.abs(mid(wall.gate.map(i => [i % W, (i / W) | 0])) - mid(e.cells)) >= e.cells.length + 6, 'the gate is set off to one side of the door');
+    }
+  });
+}
+
+test('grand entrance, perimeter wall and bent approach start off (old plans build as before), never on castles, and Randomize gives them to some bases', () => {
+  const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, grandEntrance: false, perimeterWall: false, bentApproach: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  const castle = castleOf({ perimeterWall: true, grandEntrance: true });
+  assert.ok(!floorLays(castle).lays[0].wall, 'no perimeter wall on a castle');
+  let n = 0, ge = 0, pw = 0, bent = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(8600 + i), ['White lab']);
+    n++;
+    if (r.style === 'castle') assert.ok(!r.grandEntrance && !r.perimeterWall, 'none on castles');
+    if (STYLES[r.style].district) assert.ok(!r.grandEntrance && !r.bentApproach, 'no grand entrance or bent approach on districts');
+    if (r.bentApproach) assert.ok(r.perimeterWall, 'a bent approach only with a wall');
+    ge += !!r.grandEntrance; pw += !!r.perimeterWall; bent += !!r.bentApproach;
+    const locked = randomSettings(seeded(8600 + i), ['White lab'], { perimeterWall: false, grandEntrance: false });
+    assert.ok(!locked.perimeterWall && !locked.grandEntrance && !locked.bentApproach, 'a locked choice is kept');
+  }
+  assert.ok(ge > n * 0.05 && ge < n * 0.2, `grand entrance on ${ge} of ${n}`);
+  assert.ok(pw > n * 0.04 && pw < n * 0.18, `perimeter wall on ${pw} of ${n}`);
+  assert.ok(bent > 0 && bent < pw, `bent approach on ${bent}`);
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {
