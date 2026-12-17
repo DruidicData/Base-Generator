@@ -293,6 +293,16 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: randomizer: buildings of 3 floors or more often get a massing style, never districts, wizard towers or lower buildings; a locked massing is kept -->
 - Randomize: across 400 random bases, each massing style turns up, only on single buildings of 3 floors or more, about half of those get one, and a locked massing is kept.
 
+### Machicolations, bartizans and talus on other buildings
+<!-- test: machicolations, bartizans and talus on a ${style} (${w}x${l}, ${floors} floors${parts}): the parapet juts out on corbels, square corners get turrets, the walls a sloped foot, and the plot grows to fit them -->
+<!-- test: machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches them on for some others than castles -->
+*Spine, cross, warehouse, pavilion, city district, ring and campus grid; 1 to 3 floors; also with an overhang, mirrored both ways, with stair towers and with battlements.*
+- With all three on, the base passes the in-app checks and has no slope seams.
+- The plan is the same, moved in by the padding (0 to 2 cells each side), and the building has at least 2 cells of open ground round it.
+- Machicolations add a ring of corbels and parapet outside the walls, above the ground. Bartizans add 30 blocks or more on each of 4 corners or more (not counted on a city district). The talus lies on the ground against the outer walls, none in front of a doorway.
+- Mirrored both ways, every floor is still mirrored.
+- Off by default: a plan builds the same as with all three off, with no padding. Randomize switches each on for about 5% to 30% of the bases that are not castles, and keeps a locked choice.
+
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
 <!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->

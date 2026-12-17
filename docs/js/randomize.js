@@ -99,6 +99,10 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   gatePick('machicolations', (hd >>> 7) % 100 < 40);
   gatePick('bartizans', (hd >>> 14) % 100 < 40);
   gatePick('talus', (hd >>> 21) % 100 < 50);
+  // the same three on any other building (phase 5), from their own hash so other picks stay as they were:
+  // machicolations and bartizans about one base in eight each, a talus about one in six
+  const hx = Math.imul((out.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
+  if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', (hx >>> 8) % 100 < 12], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';

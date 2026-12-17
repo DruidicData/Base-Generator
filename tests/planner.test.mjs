@@ -1408,7 +1408,7 @@ test('castle gate and moat options start off (old plans build as before), and Ra
     n++;
     for (const k of Object.keys(on)) if (r[k]) on[k]++;
     const o = randomSettings(seeded(4000 + i), ['White lab'], { style: 'cross' });
-    for (const k of Object.keys(on)) assert.ok(!o[k], `${k} stays off on a cross`);
+    for (const k of ['portcullis', 'barbican', 'moat', 'drawbridge', 'flankTowers']) assert.ok(!o[k], `${k} stays off on a cross`);
   }
   for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.15 && on[k] < n * 0.85, `${k} on ${on[k]} castles of ${n}`);
   assert.ok(on.drawbridge <= on.moat);
@@ -1980,6 +1980,68 @@ test('stair towers start off (old plans build as before), only suit cross, ring,
     const r = candidate(S2);
     assert.deepEqual(r.list, [], `${S2.style} ${S2.width}x${S2.length}, ${S2.floors} floors, ${S2.stairTowers} towers`);
   }
+});
+
+// Machicolations, bartizans and a talus on buildings other than castles (phase 5)
+const detailOf = extra => ({ ...base, rooms: 8, corridor: 4, door: 3, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, ...extra });
+const blocks = m => { let n = 0; for (const v of m.vox) if (v) n++; return n; };
+const outside = ({ m, lays }) => {
+  const g = lays[0], F = m.floorY | 0; let n = 0;
+  for (let y = F + 2; y < m.H; y++) for (let i = 0; i < m.W * m.L; i++) if (g.type[i] === OUT && m.vox[i + m.W * m.L * y]) n++;
+  return n;
+};
+for (const [style, w, l, floors, extra] of [['spine', 80, 64, 2], ['cross', 72, 72, 3], ['warehouse', 80, 96, 1], ['pavilion', 96, 104, 2], ['city', 96, 96, 2],
+  ['ring', 88, 80, 3, { overhang: 2 }], ['grid', 96, 96, 2, { symmetric: true }], ['spine', 104, 80, 3, { stairTowers: '2' }], ['cross', 64, 64, 2, { crenels: '2-1' }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`machicolations, bartizans and talus on a ${style} (${w}x${l}, ${floors} floors${parts}): the parapet juts out on corbels, square corners get turrets, the walls a sloped foot, and the plot grows to fit them`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, ...extra });
+    const plain = candidate(S), all = candidate({ ...S, machicolations: true, bartizans: true, talus: true });
+    assert.deepEqual(all.list, [], 'passes the in-app checks');
+    assert.equal(all.m.seams.length, 0, 'no slope seams');
+    // the plan stays the same, with room round it for what stands outside the walls
+    const g0 = plain.lays[0], g = all.lays[0], d = (g.W - g0.W) / 2;
+    assert.ok(d >= 0 && d <= 2 && g.L - g0.L === 2 * d, `padded by ${d}`);
+    for (let z = 0; z < g0.L; z++) for (let x = 0; x < g0.W; x++) assert.equal(g.type[x + d + (z + d) * g.W], g0.type[x + z * g0.W]);
+    let edge = 2;
+    for (let i = 0; i < g.W * g.L; i++) if (g.type[i] !== OUT) { const x = i % g.W, z = (i / g.W) | 0; edge = Math.min(edge, x, z, g.W - 1 - x, g.L - 1 - z); }
+    assert.ok(edge >= 2, 'two cells of open ground at least round the building');
+    // each adds blocks outside the walls, above the ground: machicolations a ring round the roof, bartizans
+    // 30 or more a corner
+    const one = k => candidate({ ...S, [k]: true }), n0 = outside(plain);
+    assert.ok(outside(one('machicolations')) > n0 + (g0.W + g0.L), 'machicolations add a ring of corbels and parapet');
+    if (style !== 'city') assert.ok(outside(one('bartizans')) >= n0 + 4 * 30, 'four corner turrets or more');
+    // the talus: shaped pieces on the ground against the outer walls, none before a doorway
+    const m = all.m, F = m.floorY, { W, L } = m;
+    let tal = 0, door = 0;
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const v = m.vox[x + W * (z + L * (F + 1))];
+      if (!v || g.type[x + z * W] !== OUT || m.pal[v].shape == null) continue;
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => g.type[x + dx + (z + dz) * W] === WALL)) continue;
+      tal++;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => g.type[x + dx + (z + dz) * W] === DOOR)) door++;
+    }
+    assert.ok(tal > g0.W + g0.L, `${tal} pieces of talus`);
+    assert.equal(door, 0, 'doorways left clear');
+    if (S.symmetric) for (const ly of all.lays) assert.ok(isSymmetric(ly), 'still mirrored both ways');
+  });
+}
+
+test('machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches them on for some others than castles', () => {
+  const S = detailOf({ style: 'spine', width: 80, length: 64, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, machicolations: false, bartizans: false, talus: false }).m;
+  assert.equal(a.W, 80, 'no padding');
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  const on = { machicolations: 0, bartizans: 0, talus: 0 };
+  let n = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(7800 + i), ['White lab']);
+    if (r.style === 'castle') continue;
+    n++;
+    for (const k of Object.keys(on)) if (r[k]) on[k]++;
+    const locked = randomSettings(seeded(7800 + i), ['White lab'], { machicolations: false, bartizans: true });
+    assert.ok(!locked.machicolations && locked.bartizans, 'a locked choice is kept');
+  }
+  for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.05 && on[k] < n * 0.3, `${k} on ${on[k]} of ${n}`);
 });
 
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {

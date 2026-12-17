@@ -11,6 +11,11 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.9.0 — 2026-12-17
+- **Machicolations, bartizans and talus on every building** (each off by default, so older plans build as before). The three castle details moved from the Castle group to Details, and now work on any style. Machicolations make the parapet jut out on corbels all round the roof. Bartizans put a turret on each square outside corner of the roof. The talus puts a sloped foot along the outer walls. A building that comes right up to the plot's edge gets 1 or 2 blocks of open ground added round it to make room. Castles build as before.
+- Randomize gives about one building in eight machicolations, one in eight bartizans and one in six a talus.
+- Fix: with shapes off and a gradient over the whole outside, a talus's stair blocks stay stairs instead of turning into full blocks.
+
 ## 1.8.0 — 2026-12-17
 - **Stair towers** (a new setting, off by default, so older plans build as before): on cross, ring, spine and campus grid buildings of 2 floors or more, the stairs move out into one, two or four towers that stand out from the outer walls, each with a spiral stair and a doorway into the building on every floor. The rooms keep their floor for machines. With stair towers, floors don't overhang.
 - Randomize gives about one in four of those buildings stair towers.

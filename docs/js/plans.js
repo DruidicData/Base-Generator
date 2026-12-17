@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT } from './layout.js';
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
@@ -60,8 +60,33 @@ export function floorLays(S, bump = []) {
     lays.push(l);
   }
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
-  const st = addStairTowers(S, lays, rise);
+  const st = detailMargin(S, addStairTowers(S, lays, rise));
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+}
+
+// Machicolations, bartizans and a talus (phase 5) stand outside the walls: on a building that is not a castle,
+// where the plan comes closer to the plot's edge than they reach (a bartizan 2 cells, the others 1), every
+// floor's plan is padded with open ground all round so they fit. The footprint grows by twice that.
+function detailMargin(S, { lays, rise }) {
+  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus)) return { lays, rise };
+  const need = S.bartizans ? 2 : 1;
+  let m = need;
+  for (const l of new Set(lays)) for (let i = 0; i < l.W * l.L; i++) if (l.type[i] !== OUT) {
+    const x = i % l.W, z = (i / l.W) | 0;
+    m = Math.min(m, x, z, l.W - 1 - x, l.L - 1 - z);
+  }
+  const d = need - m;
+  if (d <= 0) return { lays, rise };
+  const padded = new Map();
+  const out = lays.map(l => { if (!padded.has(l)) padded.set(l, { ...padLay(l, d), floor: l.floor }); return padded.get(l); });
+  Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+  let pr = rise;
+  if (rise) {
+    const W0 = lays[0].W, W = W0 + 2 * d;
+    pr = new Uint8Array(W * (lays[0].L + 2 * d));
+    for (let i = 0; i < rise.length; i++) pr[(i % W0 + d) + ((i / W0 | 0) + d) * W] = rise[i];
+  }
+  return { lays: out, rise: pr };
 }
 
 // An upper floor inside its massing volumes. A smaller volume takes fewer rooms, in proportion to its

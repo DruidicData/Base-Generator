@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets machicolations, one in eight bartizans and one in six a talus.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -147,6 +147,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - **Machicolations**: on the towers and gatehouse, the battlements stand one block out from the wall on a row of corbels.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each outside corner of a square tower's top.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls (not round the bailey), leaving doorways clear. With shapes off it is a row of stairs.
+  - These three are under Details, and work on every other building too (see there).
   - **Arrow slits** and **Cross slits** are two more choices for Exterior windows, in every style: one block wide and 3 tall, the cross with a crossbar at the middle.
 - A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
 - Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
@@ -255,6 +256,11 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
 - **Details:** windows, pillars, accent bands, roof parapet and courtyard roof lights.
 - **Battlements**: merlons (raised blocks) along the parapet with gaps (crenels) between them: 1 and 1, 2 and 1, or 3 and 2. Every third merlon holds a lamp, which lights the roof behind it. Battlements stand on a square roof edge, in place of the 45° cut. **On castles only** (the default) gives castles 1 and 1 and leaves every other building with its plain parapet.
+- **Machicolations**, **Bartizans** and **Talus** (each off until ticked): on a castle they work as under Castle above. On any other building:
+  - **Machicolations**: all round the outside of the roof (and of each terrace where a floor above is smaller), the parapet stands one block out from the wall on a row of corbels, in place of the 45° cut. It needs no Roof parapet ticked.
+  - **Bartizans**: a small turret with a pointed cap and arrow slits on each square outside corner of the roof, where two straight walls 4 or more long meet. The steps of a circular room's wall get none.
+  - **Talus**: a sloped foot, one block high, along the outside of the outer walls, leaving doorways clear. Not inside courtyards.
+  - Where the building comes right up to the plot's edge, the plot grows by 2 blocks each side (1 without bartizans) to make room for them, so the footprint is that much bigger.
 
 ---
 
