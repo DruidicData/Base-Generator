@@ -21,6 +21,8 @@ texture (times the block's tint, for grass and leaves), whether it's a full bloc
 entity, or shows different textures on different sides, and its light. It also adds every variant in the
 game's creative lists that the sources above miss, named as the game names it.
 
+Then tools/top_tiles.py adds top textures for the few blocks whose top looks unlike their side (grass).
+
 Last, tools/tiers.py adds each block's progression tier (from data/gtnh-2.9.2-recipes, dumped by
 tools/recipedump; see README.md, Block tiers).
 """
@@ -504,6 +506,10 @@ def main(mods, client_jar, out_path):
         atlas.paste(im, ((i % cols) * 16, (i // cols) * 16))
     atlas.save(Path(out_path).parent / 'textures.png', optimize=True)
     write_credits(tex_jar, van)
+    # the tops of the few blocks whose top looks unlike their side (grass...): tiles of their own
+    sys.path.insert(0, str(Path(__file__).parent))
+    import top_tiles
+    top_tiles.main([client_jar, *sorted(glob.glob(os.path.join(mods, '*tfuturum*.jar')))], out_path)
     if (ROOT / 'data' / 'gtnh-2.9.2-recipes' / 'recipes.jsonl.gz').exists():   # each block's progression tier
         sys.path.insert(0, str(Path(__file__).parent))
         import tiers

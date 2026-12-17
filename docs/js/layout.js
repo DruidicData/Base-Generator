@@ -1597,7 +1597,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const own = s.shape === 'round' || s.shape === 'octagon';
       if (!own && o.roomShape === 'rect') continue;
       if (!own && o.roomShape === 'hub' && s.kind !== 'hub') continue;
-      if (!own && o.roomShape === 'mixed' && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
+      if (!own && (o.roomShape === 'mixed' || o.roomShape === 'octmixed') && !roundPick(o.seed, plan.spaces[s.twinOf ?? s.id])) continue;   // a mirrored twin takes its original's shape
       let x0 = W, z0 = L, x1 = -1, z1 = -1;
       for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === s.id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       const w = x1 - x0 + 1, l = z1 - z0 + 1;
@@ -1608,7 +1608,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const keep = new Uint8Array(N);
       // an octagon (castle towers): the square with its corners cut off at 45°, each cut about 0.29 of
       // the side, so the eight sides come out near equal
-      const oct = s.shape === 'octagon', c = Math.round(Math.min(w, l) * 0.29);
+      // Eight-sided rooms (phase 5) are cut the same way: every room, or about half of them in a mix
+      const oct = s.shape === 'octagon' || (!own && (o.roomShape === 'octagon' || o.roomShape === 'octmixed')), c = Math.round(Math.min(w, l) * 0.29);
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++)
         if (oct ? Math.min(x - x0, x1 - x) + Math.min(z - z0, z1 - z) >= c : segDist(x + 0.5, z + 0.5, ln) <= r + 0.2) keep[at(x, z)] = 1;
       // passages from each doorway in to the round part
@@ -1627,6 +1628,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       }
       s.area = area;
       if (!oct) s.round = { ...ln, r };
+      else s.octCut = c;                                   // how far each corner is cut, for machine pads
     }
     // walls again: around what is left, and none where nothing is left beside them
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {

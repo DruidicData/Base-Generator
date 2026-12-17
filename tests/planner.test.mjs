@@ -2044,6 +2044,332 @@ test('machicolations, bartizans and talus start off on every building (old plans
   for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.05 && on[k] < n * 0.3, `${k} on ${on[k]} of ${n}`);
 });
 
+// Eight-sided rooms and lamps in parapets (phase 5)
+import { darkRoof } from './ratchet-metrics.mjs';
+// a room cut to eight sides: its box's four corner cells are not its floor, but the middle of each side is
+const eightSided = (g, sp) => {
+  const b = sp.box, T = (x, z) => g.type[x + z * g.W], mine = (x, z) => T(x, z) === FLOOR && g.sid[x + z * g.W] === sp.id;
+  const cx = (b.x0 + b.x1) >> 1, cz = (b.z0 + b.z1) >> 1;
+  return ![[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].some(([x, z]) => mine(x, z)) && mine(cx, b.z0 + 1) && mine(b.x0 + 1, cz);
+};
+const boxed = (g, sp) => {
+  let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1;
+  for (let i = 0; i < g.W * g.L; i++) if (g.sid[i] === sp.id && g.type[i] === FLOOR) { const x = i % g.W, z = (i / g.W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  return { ...sp, box: { x0, z0, x1, z1 } };
+};
+for (const [style, w, l, floors, shape, extra] of [['cross', 72, 72, 2, 'octagon'], ['ring', 88, 80, 2, 'octmixed'], ['spine', 96, 72, 3, 'octagon'], ['grid', 88, 64, 2, 'octagon'],
+  ['pavilion', 96, 96, 2, 'octmixed'], ['city', 96, 96, 1, 'octagon'], ['grid', 96, 96, 2, 'octmixed', { symmetric: true }], ['spine', 104, 80, 2, 'octagon', { mirror: true }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, roomShape: shape, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], rooms = g.spaces.filter(sp => sp.kind !== 'corridor' && sp.area > 0).map(sp => boxed(g, sp)).filter(sp => sp.box.x1 - sp.box.x0 >= 6 && sp.box.z1 - sp.box.z0 >= 6);
+    const cut = rooms.filter(sp => eightSided(g, sp));
+    assert.ok(cut.length >= 1, `${cut.length} of ${rooms.length} rooms eight-sided`);
+    if (shape === 'octagon') assert.ok(cut.length >= rooms.length * 0.6, `most rooms eight-sided (${cut.length} of ${rooms.length})`);
+    assert.ok(!g.spaces.some(sp => sp.round), 'no circular rooms, so no domes');
+    if (S.symmetric) for (const ly of lays) assert.ok(isSymmetric(ly), 'still mirrored both ways');
+    if (S.mirror) for (const ly of lays) for (const ax of symAxes(S)) assert.ok(isMirrored(ly, ax), `still mirrored on ${ax}`);
+  });
+}
+
+test('lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources', () => {
+  let dark0 = 0, dark1 = 0;
+  const lamps = m => { const li = new Set(m.pal.map((p, i) => p && p.id === palette.light.id ? i : -1).filter(i => i >= 0)); let n = 0; for (const v of m.vox) if (li.has(v)) n++; return n; };
+  for (const [style, extra] of [['spine', {}], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1' }], ['warehouse', { machicolations: true }]]) {
+    const S = detailOf({ style, width: 88, length: 72, floors: 2, parapet: true, roofSlope: false, ceilingLights: false, ...extra });
+    const off = candidate(S), on = candidate({ ...S, parapetLamps: true });
+    assert.deepEqual(on.list, [], `${style}: passes the in-app checks`);
+    const per = 2 * (on.m.W + on.m.L) / S.lightSpacing;
+    // with battlements every third merlon has a lamp already: the option puts them closer
+    const added = lamps(on.m) - lamps(off.m);
+    assert.ok(S.crenels ? added > 0 : added > per * 0.5, `${style}: ${added} lamps added (a ring of about ${Math.round(per)})`);
+    const d0 = darkRoof(off.lays, off.m), d1 = darkRoof(on.lays, on.m);
+    assert.ok(d1 <= d0, `${style}: no more dark roof spots (${d0} -> ${d1})`);
+    dark0 += d0; dark1 += d1;
+  }
+  assert.ok(dark1 < dark0 * 0.9, `fewer dark roof spots in all (${dark0} -> ${dark1})`);
+  const S = detailOf({ style: 'spine', width: 88, length: 72, floors: 2, parapetLamps: true });
+  assert.equal(lamps(candidate({ ...S, parapet: false }).m), lamps(candidate({ ...S, parapet: false, parapetLamps: false }).m), 'none without a parapet');
+  assert.equal(lamps(candidate({ ...S, noLights: true }).m), 0, 'none with no light sources');
+});
+
+test('eight-sided rooms and lamps in parapets start off (old plans build as before), and Randomize gives about one base in eight eight-sided rooms and one in three lamps', () => {
+  const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, roomShape: 'rect', parapetLamps: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  let n = 0, oct = 0, lit = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(8200 + i), ['White lab']);
+    n++;
+    if (/^oct/.test(r.roomShape)) { oct++; assert.notEqual(r.style, 'tower', 'wizard towers keep circular rooms'); }
+    if (r.parapetLamps) lit++;
+    const locked = randomSettings(seeded(8200 + i), ['White lab'], { roomShape: 'rect', parapetLamps: false });
+    assert.ok(locked.roomShape === 'rect' && !locked.parapetLamps, 'a locked choice is kept');
+  }
+  assert.ok(oct > n * 0.05 && oct < n * 0.2, `eight-sided rooms on ${oct} of ${n}`);
+  assert.ok(lit > n * 0.2 && lit < n * 0.45, `lamps on ${lit} of ${n}`);
+});
+
+// auto-lighting on roofs and terraces
+import { roofTops, LIGHT_HEADROOM } from '../docs/js/build.js';
+test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan', () => {
+  let before = 0, after = 0;
+  for (const [style, extra] of [['spine', { parapet: false }], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1', parapetLamps: true }],
+    ['castle', { castlePlan: 'keep' }], ['grid', { symmetric: true, parapet: false }], ['spine', { mirror: true, width: 104, length: 80 }]]) {
+    const S = detailOf({ style, width: 88, length: 72, floors: 2, ceilingLights: false, ...extra });
+    const { lays } = floorLays(S), m = build(lays, S, palette, []);
+    const { W, L } = m, WL = W * L, name = `${style}${Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : ''}`;
+    computeLight(m);
+    assert.equal(m.light.length, WL * (m.H + LIGHT_HEADROOM), 'light is worked out for the air above the top block');
+    const d0 = darkRoof(lays, m), old = m.vox.slice(), roof0 = roofTops(m, lays[0]);
+    const n = fixDarkSpots(m, lays[0], palette.light);
+    const d1 = darkRoof(lays, m);
+    before += d0; after += d1;
+    assert.ok(d0 > 50, `${name}: dark roof before (${d0})`);
+    assert.ok(m.roofLights > 0 && m.roofLights <= n, `${name}: ${m.roofLights} of ${n} lights on roofs`);
+    assert.deepEqual(problems(lays, m, lightStats(m, lays[0]), S.origin), [], `${name}: passes the in-app checks`);
+    // every roof spot is lit; roof lights are glowbrushed roof blocks; parapet and merlon tops are left as they were
+    const rt = roofTops(m, lays[0]);
+    let grid = 0;
+    const lit = [];
+    for (let c = 0; c < WL; c++) {
+      if (rt[c] >= 0) assert.ok(m.light[rt[c] + WL] >= 8, `${name}: roof spot ${c % W},${(c / W) | 0} lit`);
+      const f = roof0[c];
+      if (f < 0 || old[f] === m.vox[f]) continue;
+      const p = m.pal[m.vox[f]];
+      assert.ok(p.glow && p.shape == null && p.id === m.pal[old[f]].id, `${name}: a glowbrushed roof block at ${c % W},${(c / W) | 0}`);
+      lit.push(c);
+      const x = c % W, z = (c / W) | 0, a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+      if (a === b && (!a || a === GROUND_GRID / 2)) grid++;
+    }
+    assert.ok(grid > 0, `${name}: roof lights on the grid (${grid} of ${lit.length})`);
+    let crests = 0;
+    for (let c = 0; c < WL; c++) if (m.crest[c]) {
+      let y = m.H - 1;
+      while (y > 0 && !old[c + WL * y]) y--;
+      assert.equal(m.vox[c + WL * y], old[c + WL * y], `${name}: no light on a parapet or merlon top`);
+      crests++;
+    }
+    if (extra.crenels || style === 'castle') assert.ok(crests > 0, `${name}: has battlements`);
+    // a roof light has its mirror image wherever the roof there is the same
+    const axes = symAxes(S, W, L) || [];
+    let pairs = 0;
+    for (const c of lit) for (const ax of axes) {
+      const x = c % W, z = (c / W) | 0, o = ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W;
+      if (roof0[o] < 0 || (roof0[o] / WL | 0) !== (roof0[c] / WL | 0) || old[roof0[o]] !== old[roof0[c]]) continue;
+      assert.ok(m.pal[m.vox[roof0[o]]].glow, `${name}: the roof light at ${x},${z} is mirrored on ${ax}`);
+      pairs++;
+    }
+    if (axes.length) assert.ok(pairs > lit.length * 0.8, `${name}: ${pairs} mirrored pairs checked of ${lit.length} roof lights`);
+  }
+  assert.ok(after < before * 0.05, `dark roof spots ${before} -> ${after}`);
+});
+
+// A grand entrance, a perimeter wall and a bent approach (phase 5)
+const solidAtXYZ = (m, x, y, z) => !!m.vox[x + m.W * (z + m.L * y)];
+const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2], ['ring', 80, 72, 3], ['spine', 96, 72, 2], ['grid', 80, 80, 1], ['pavilion', 88, 72, 2], ['tower', 48, 48, 3], ['spine', 96, 80, 2, { symmetric: true }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`grand entrance (${style}, ${w}x${l}, ${floors} floors${parts}): a pylon 3 × 3 either side of an outside doorway, 3 above the wall, with a lamp, a lintel across the front, the doorway clear, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, grandEntrance: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, lit = new Set(m.pal.map((p, i) => p && p.id === palette.light.id ? i : -1).filter(i => i >= 0));
+    let built = 0;
+    for (const e of g.entrances) {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0, ts = e.cells.map(([x, z]) => x * tx + z * tz);
+      const t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
+      const at = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
+      const col = (t, d) => { const [x, z] = at(t, d); let n = 0; for (let y = F + 1; y < m.H && solidAtXYZ(m, x, y, z); y++) n++; return n; };
+      if (col(t0 - 2, 2) < 6 || col(t1 + 2, 2) < 6) continue;
+      built++;
+      for (const t of [t0 - 2, t1 + 2]) {
+        assert.equal(col(t, 1), col(t, 3), 'the pylon is square: as tall at its front as at its back');
+        const [x, z] = at(t, 3);
+        let lamp = false; for (let y = F + 1; y < F + 12; y++) if (lit.has(m.vox[x + m.W * (z + m.L * y)])) lamp = true;
+        assert.ok(lamp || S.noLights, 'a lamp in the front of each pylon');
+      }
+      // the doorway and the way out of it stay open up to the lintel
+      for (let t = t0; t <= t1; t++) for (const d of [1, 2, 3]) for (let y = F + 1; y <= F + 3; y++) { const [x, z] = at(t, d); assert.ok(!solidAtXYZ(m, x, y, z), `the way out of the doorway is clear (${x},${y},${z})`); }
+      const [lx, lz] = at(t0, 3);
+      let y = F + 4; while (y < m.H && !solidAtXYZ(m, lx, y, lz)) y++;
+      assert.ok(y < m.H, 'a lintel over the way in');
+    }
+    assert.ok(built >= 1, `${built} of ${g.entrances.length} doorways have pylons`);
+  });
+}
+
+for (const [plan, w, l, extra] of [['keep', 80, 72, {}], ['keep', 96, 88, { portcullis: true, moat: true, drawbridge: true }], ['quad', 80, 72, { barbican: true, portcullis: true }], ['concentric', 128, 128, { moat: true }], ['wards', 96, 112, { portcullis: true }]]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`grand entrance on a castle (${plan}, ${w}x${l}${parts}): pylons at the main doors only (keep, great hall, gates), none in the moat, the way in clear, all reached and lit`, () => {
+    const S = castleOf({ castlePlan: plan, width: w, length: l, grandEntrance: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, nameOf = e => (g.spaces.find(s => s.id === e.space) || {}).name || '';
+    const before = candidate({ ...S, grandEntrance: false }).m;
+    const changed = new Set();
+    for (let i = 0; i < m.vox.length; i++) if (m.vox[i] !== before.vox[i]) changed.add(i % (m.W * m.L));
+    assert.ok(changed.size >= 18, `pylons built (${changed.size} columns changed)`);
+    for (const c of changed) assert.notEqual(g.ground?.[c], GROUND.MOAT, 'nothing in the moat');
+    let built = 0;
+    for (const e of g.entrances) {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0, ts = e.cells.map(([x, z]) => x * tx + z * tz);
+      const t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
+      const at = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
+      const [px, pz] = at(t0 - 2, 2);
+      if (px < 0 || pz < 0 || px >= m.W || pz >= m.L || !changed.has(px + pz * m.W)) continue;
+      built++;
+      assert.match(nameOf(e), /^(Keep|Great Hall|Barbican|(Outer |Inner )?Gate Passage)/, `pylons only at a main door, not at ${nameOf(e)}`);
+      for (let t = t0; t <= t1; t++) for (const d of [1, 2, 3]) for (let y = F + 1; y <= F + 3; y++) { const [x, z] = at(t, d); assert.ok(!solidAtXYZ(m, x, y, z), `the way in is clear (${x},${y},${z})`); }
+    }
+    assert.ok(built >= 1 && built <= 4, `${built} main doors of ${g.entrances.length} have pylons`);
+  });
+}
+
+for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2, {}], ['spine', 96, 72, 2, { bentApproach: true }], ['grid', 80, 80, 1, { bentApproach: true, grandEntrance: true }], ['ring', 72, 64, 2, { overhang: 2 }],
+  ['tower', 48, 48, 3, {}], ['city', 96, 96, 1, {}], ['village', 96, 88, 1, {}], ['warehouse', 104, 96, 1, {}], ['suburb', 88, 88, 1, { bentApproach: true }]]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`perimeter wall (${style}, ${w}x${l}, ${floors} floors${parts}): a wall on the plot's edge with posts and one gate, a paved yard or streets inside, a walk from the gate to the door, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, perimeterWall: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks (the yard lit too)');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, { W, L } = m, wall = g.wall, district = !!STYLES[style].district;
+    assert.ok(wall && wall.gate.length >= 3, `a gate ${wall && wall.gate.length} wide`);
+    const gate = new Set(wall.gate);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (x && z && x < W - 1 && z < L - 1) continue;
+      const open = [1, 2, 3].every(y => !solidAtXYZ(m, x, F + y, z));
+      if (gate.has(x + z * W)) assert.ok(open, `the gate is open (${x},${z})`);
+      else assert.ok([1, 2, 3, 4].every(y => solidAtXYZ(m, x, F + y, z)), `the wall stands 4 high (${x},${z})`);
+    }
+    // the building stands well inside the wall
+    let edge = 99;
+    for (let i = 0; i < W * L; i++) if (g.type[i] !== OUT) { const x = i % W, z = (i / W) | 0; edge = Math.min(edge, x, z, W - 1 - x, L - 1 - z); }
+    assert.ok(edge >= (district ? 2 : 10), `${edge} clear inside the wall`);
+    if (district) return;
+    // a walk from the gate to a doorway, along walk cells
+    const seen = new Set(wall.gate), q = [...wall.gate];
+    let door = false;
+    while (q.length && !door) {
+      const i = q.pop(), x = i % W, z = (i / W) | 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = x + dx + (z + dz) * W;
+        if (x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L || seen.has(j)) continue;
+        if (g.type[j] === DOOR) { door = true; break; }
+        if (g.ground[j] === GROUND.WALK) { seen.add(j); q.push(j); }
+      }
+    }
+    assert.ok(door, 'a walk leads from the gate to a doorway');
+    if (S.bentApproach) {
+      const e = g.entrances.find(en => en.side === wall.side), along = ([x, z]) => wall.side === 'N' || wall.side === 'S' ? x : z;
+      const mid = c => c.reduce((a, cc) => a + along(cc), 0) / c.length;
+      assert.ok(wall.bent && Math.abs(mid(wall.gate.map(i => [i % W, (i / W) | 0])) - mid(e.cells)) >= e.cells.length + 6, 'the gate is set off to one side of the door');
+    }
+  });
+}
+
+test('grand entrance, perimeter wall and bent approach start off (old plans build as before), no wall on castles, and Randomize gives them to some bases', () => {
+  const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, grandEntrance: false, perimeterWall: false, bentApproach: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  const castle = castleOf({ perimeterWall: true, grandEntrance: true });
+  assert.ok(!floorLays(castle).lays[0].wall, 'no perimeter wall on a castle');
+  let n = 0, ge = 0, pw = 0, bent = 0, cn = 0, cge = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(8600 + i), ['White lab']);
+    n++;
+    if (r.style === 'castle') { assert.ok(!r.perimeterWall && !r.bentApproach, 'no wall on castles'); cge += !!r.grandEntrance; cn++; }
+    else if (STYLES[r.style].district) assert.ok(!r.grandEntrance && !r.bentApproach, 'no grand entrance or bent approach on other districts');
+    if (r.bentApproach) assert.ok(r.perimeterWall, 'a bent approach only with a wall');
+    ge += !!r.grandEntrance; pw += !!r.perimeterWall; bent += !!r.bentApproach;
+    const locked = randomSettings(seeded(8600 + i), ['White lab'], { perimeterWall: false, grandEntrance: false });
+    assert.ok(!locked.perimeterWall && !locked.grandEntrance && !locked.bentApproach, 'a locked choice is kept');
+  }
+  assert.ok(ge > n * 0.05 && ge < n * 0.2, `grand entrance on ${ge} of ${n}`);
+  assert.ok(pw > n * 0.04 && pw < n * 0.18, `perimeter wall on ${pw} of ${n}`);
+  assert.ok(bent > 0 && bent < pw, `bent approach on ${bent}`);
+  assert.ok(cn < 10 || cge > 0, `grand entrance on ${cge} of ${cn} castles`);
+});
+
+// Water (phase 5e): pools, fountains, canals and footbridges, and a filled moat
+const waterIn = m => { const out = []; for (let i = 0; i < m.vox.length; i++) if (m.vox[i] && m.pal[m.vox[i]].id === 'minecraft:water') out.push(i); return out; };
+// every water block is held in: water or a block on each side and below, inside the plot, `margin` or more from its edge
+const assertHeld = (m, margin, name) => {
+  const { W, L, vox } = m, WL = W * L;
+  for (const i of waterIn(m)) {
+    const x = i % W, z = ((i / W) | 0) % L, y = (i / WL) | 0;
+    assert.ok(x >= margin && z >= margin && x < W - margin && z < L - margin, `${name}: water at ${x},${y},${z} is ${margin} or more from the plot's edge`);
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) assert.ok(y + dy >= 0 && vox[(x + dx) + W * ((z + dz) + L * (y + dy))], `${name}: the water at ${x},${y},${z} is held in (${dx},${dy},${dz})`);
+  }
+};
+for (const [style, w, l, floors, extra, want] of [['town', 112, 112, 1, {}, 'canals'], ['suburb', 96, 112, 1, {}, 'pools'], ['warehouse', 120, 120, 1, {}, 'canals'], ['spine', 72, 64, 2, { perimeterWall: true }, 'fountains'],
+  ['ring', 96, 88, 2, { center: 'courtyard' }, 'courts'], ['cross', 96, 96, 1, { perimeterWall: true, symmetric: true }, 'pools'], ['castle', 88, 88, 2, { castlePlan: 'keep', castleTowers: 'square' }, 'canals']]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`water (${style}, ${w}x${l}, ${floors} floors${parts}): pools, fountains and canals with footbridges, 2 deep and flush with the ground, held in on every side and 2 or more from the plot's edge, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, water: true, seed: 7, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    assert.ok(m.water[want] > 0, `some ${want}: ${JSON.stringify(m.water)}`);
+    assert.ok(m.floorY >= 2, 'the schematic goes 2 or more below the ground');
+    assertHeld(m, 2, style);
+    const F = m.floorY, { W, L } = m, WL = W * L;
+    for (const i of waterIn(m)) { const y = (i / WL) | 0; assert.ok(y === F || y === F - 1, 'water only in the 2 layers up to the ground'); }
+    if (S.symmetric) {
+      const wet = new Set(waterIn(m));
+      for (const i of wet) { const x = i % W, r = (i - x) + (W - 1 - x), z = ((i / W) | 0) % L, y = (i / WL) | 0, r2 = x + W * ((L - 1 - z) + L * y); assert.ok(wet.has(r) && wet.has(r2), `the water at ${x},${z} is mirrored`); }
+    }
+    // a footbridge's deck is ground to walk on, with water under it
+    if (m.water.bridges) {
+      let over = 0;
+      for (let c = 0; c < WL; c++) { const top = m.pal[m.vox[c + WL * F]]; if (top && top.id !== 'minecraft:water' && m.pal[m.vox[c + WL * (F - 1)]]?.id === 'minecraft:water') over++; }
+      assert.ok(over >= 12 * m.water.bridges, `footbridge decks over the water (${over} cells for ${m.water.bridges} bridges)`);
+    }
+  });
+}
+
+test('castle moat filled with water: 2 deep in the ditch, its top block open, held in by the banks, under the drawbridge, and no note to fill it', () => {
+  const S = castleOf({ moat: true, drawbridge: true, moatWater: true });
+  const { m, list } = candidate(S);
+  assert.deepEqual(list, [], 'passes the in-app checks');
+  assert.ok(m.water.moat > 0, 'the moat is filled');
+  assertHeld(m, 1, 'moat');
+  const { W, L } = m, WL = W * L, F = m.floorY;
+  for (let c = 0; c < WL; c++) if (m.moat.bed[c]) {
+    assert.equal(m.pal[m.vox[c + WL * (m.moat.y + 1)]]?.id, 'minecraft:water', 'water above the bed');
+    assert.equal(m.pal[m.vox[c + WL * (m.moat.y + 2)]]?.id, 'minecraft:water', 'water 2 deep');
+    assert.notEqual(m.pal[m.vox[c + WL * F]]?.id, 'minecraft:water', 'the top block of the ditch stays open');
+  }
+  assert.ok(!m.warnings.some(w => /moat is dry/.test(w)), 'no note to fill it');
+  const dry = candidate({ ...S, moatWater: false }).m;
+  assert.equal(waterIn(dry).length, 0, 'a dry moat has no water');
+});
+
+test('water and a filled moat start off (old plans build as before), and Randomize gives water to some bases with open ground and fills two moats in three', () => {
+  const S = detailOf({ style: 'town', width: 112, length: 112, floors: 1 });
+  const a = candidate(S).m, b = candidate({ ...S, water: false, moatWater: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, a.floorY, blocks(a)], [b.W, b.L, b.H, b.floorY, blocks(b)], 'builds as before');
+  assert.equal(waterIn(a).length, 0, 'no water');
+  let n = 0, wet = 0, moats = 0, filled = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = randomSettings(seeded(9100 + i), ['White lab']);
+    const open = !!STYLES[r.style].district || r.perimeterWall || r.center === 'courtyard';
+    if (!open) assert.ok(!r.water, 'water only where there is open ground or a courtyard');
+    else { n++; wet += !!r.water; }
+    if (r.moat) { moats++; filled += !!r.moatWater; } else assert.ok(!r.moatWater, 'no water without a moat');
+    const locked = randomSettings(seeded(9100 + i), ['White lab'], { water: false, moatWater: false });
+    assert.ok(!locked.water && !locked.moatWater, 'a locked choice is kept');
+  }
+  assert.ok(wet > n * 0.12 && wet < n * 0.4, `water on ${wet} of ${n}`);
+  assert.ok(moats < 5 || (filled > moats * 0.4 && filled < moats * 0.9), `${filled} of ${moats} moats filled`);
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {
@@ -2368,6 +2694,32 @@ test('block catalogue from the game: real textures for nearly every block, and t
   assert.ok(!has('chisel:lavastone:0', F.transparent), 'lavastone is solid, though drawn in the translucent pass');
   // a block named only in the game's creative list, not by the hand-written sources
   assert.ok(cat.blocks.filter(b => b[0] === 'minecraft:wool').length === 16, 'every wool colour');
+});
+
+import { buildMesh } from '../docs/js/free.js';
+test('top textures: grass and the other ground blocks show their own top texture on upward faces, their side texture elsewhere', () => {
+  const cat = JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url)));
+  const tops = new Map((cat.tops || []).map(([id, meta, t]) => [`${id}:${meta}`, t]));
+  const side = new Map(cat.blocks.map(b => [`${b[0]}:${b[1]}`, b[7]]));
+  for (const k of ['minecraft:grass:0', 'minecraft:mycelium:0', 'minecraft:dirt:2', 'minecraft:farmland:0', 'etfuturum:grass_path:0']) {
+    assert.ok(tops.has(k), `${k} has a top texture`);
+    assert.ok(tops.get(k) >= 0 && tops.get(k) < cat.tiles, `${k}: its top texture is in the atlas`);
+    assert.notEqual(tops.get(k), side.get(k), `${k}: its top is not its side`);
+  }
+  assert.equal(new Set(tops.values()).size, tops.size, 'each top is a texture of its own');
+  // one grass block in the free view: the top face takes the top texture, the other five the side's
+  const grass = { id: 'minecraft:grass', meta: 0, color: '6c9a3f', flags: 0, light: 0, tile: 5, top: 9 };
+  const model = { W: 1, L: 1, H: 1, vox: new Uint8Array([1]), pal: [null, grass], floorY: 0 };
+  const m = buildMesh(model, { tex: true, cols: 64, size: [1024, 1024], ground: false });
+  const tileOf = i => Math.floor(m.solid.f[i * 5 + 3] * 1024 / 16);
+  const byFace = new Map();
+  for (let i = 0; i < m.solid.verts; i++) {
+    const up = m.solid.f[i * 5 + 1] === 1, face = Math.floor(i / 4);
+    if (!byFace.has(face)) byFace.set(face, { up: true, tiles: new Set() });
+    const f = byFace.get(face); f.up = f.up && up; f.tiles.add(tileOf(i));
+  }
+  assert.equal(byFace.size, 6, 'six faces');
+  for (const f of byFace.values()) assert.deepEqual([...f.tiles], [f.up ? 9 : 5], f.up ? 'the top face: the top texture' : 'a side or the bottom: the side texture');
 });
 
 import { hexLab, labHex, nearest, gradient as colourGradient, defaultFilters, dist as labDist } from '../docs/js/colour.js';

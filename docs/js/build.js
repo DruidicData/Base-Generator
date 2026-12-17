@@ -51,6 +51,9 @@ const SOIL = {
   dirt: { id: 'minecraft:dirt', meta: 0, label: 'Dirt', color: '8e6945', flags: 0, light: 0, tile: -1 },
   grass: { id: 'minecraft:grass', meta: 0, label: 'Grass', color: '6c9a3f', flags: 0, light: 0, tile: -1 },
 };
+// still water (a source block): light passes it, nothing spawns in it; laid only where it is held in on
+// every side and below, so it stays put when the schematic is pasted
+export const WATER = { id: 'minecraft:water', meta: 0, label: 'Water', color: '3f76e4', flags: 1 | 4, light: 0, tile: -1 };
 
 // The cells of a floor that carry a wall light bar. Each straight panel of wall (the run of plain wall between
 // two corner pillars, or between a pillar and a door frame) gets its own bars, spread evenly and mirrored
@@ -153,7 +156,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   const BF = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
   // a castle's dry moat is dug MD deep below the ground, into earth laid below the whole plot
   const MD = lay.moat && STYLES[cfg.style]?.castle ? 3 : 0;
-  const F = Math.max(BF, MD);                                          // layers below the ground floor
+  // water features (phase 5) are pools 2 deep, sunk into the ground: 2 layers below it, on a base with
+  // outdoor ground or a courtyard
+  const WD = cfg.water && (lay.ground || (lay.courts || []).length) ? 2 : 0;
+  const F = Math.max(BF, MD, WD);                                      // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
   const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
@@ -169,6 +175,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   // roof of circular rooms. A pointed roof on a tower that is not round follows its own outline: rDist is
   // the distance from the middle that is the same all round its square or octagon, rad its half-width.
   const castleStyle = !!STYLES[cfg.style]?.castle;
+  const roofSlopes = [];                        // the 45° cuts on the outside walls' tops (fixRoofEdges)
+  const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
   const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
   const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
@@ -220,7 +228,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}|${sh && sh.cut || ''}`;
     if (!palKey.has(k)) {
       palKey.set(k, pal.length);
-      const p = { id: r.id, meta: r.meta | 0, glow, label: !glow && r.glow && r.label ? r.label.replace(/^Glowing /, '') : r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1, tier: r.tier ?? 0 };
+      const p = { id: r.id, meta: r.meta | 0, glow, label: !glow && r.glow && r.label ? r.label.replace(/^Glowing /, '') : r.label, color: r.color, light: r.light | 0, flags: r.flags | 0, tile: r.tile ?? -1, top: r.top ?? -1, tier: r.tier ?? 0 };
       if (shape != null) {
         // shapes are not full blocks: light passes them (transparent) and they are partial
         Object.assign(p, { shape, side: sh.side, turn: sh.turn, cut: sh.cut || null, flags: (p.flags | 1 | 4) & ~2, fixed: true,
@@ -392,12 +400,18 @@ export function build(layIn, cfg, palette, roomAccent) {
   const outdoor = lay.ground ? outdoors() : null;
   const moat = MD ? digMoat() : null;
   if (cfg.talus) talus();
+  if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
+  if (lay.wall) perimeterWall();
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
   if (castle) gatehouse();
+  if (roofSlopes.length) fixRoofEdges();
   if (grads.length) gradients();
+  const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
+  if (WD) waterFeatures(water);
+  if (moat && cfg.moatWater) floodMoat(water);
   const earth = cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
@@ -407,7 +421,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
-    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
+    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
+    crest, sym: symAxes(cfg, W, L) || [], water };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -650,6 +665,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+        if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
         if (exterior) outMark(x, Y + h + 1, z, own);
         if (exterior && roofEdge && !topCut) { if (!castleStyle && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, true); }
         continue;
@@ -705,6 +721,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+      if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
       if (exterior) outMark(x, Y + h + 1, z, own);
       if ((exterior || court) && roofEdge && !topCut) {
         if (exterior && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, exterior);
@@ -782,6 +799,7 @@ export function build(layIn, cfg, palette, roomAccent) {
             set(x, y, z, v); if (v === role('wall', s)) outMark(x, Y + y, z, s);
           }
           set(x, h + 4, z, roof);
+          crest[at(x, z)] = 1;
           if (dx === 0 || dz === 0) set(x, h - 1, z, role('base', s));
         }
         set(mx, h + 5, mz, roof); set(mx, h + 6, mz, role('bar', s));
@@ -792,11 +810,16 @@ export function build(layIn, cfg, palette, roomAccent) {
     // The parapet on the wall at (x, z), whose top is at h + 1: a row of the base block, and with
     // crenellations a merlon (one block more) on every cell of the pattern's merlon stretch. Every third
     // merlon holds a lamp in its lower block, so the wall-walk behind it is lit.
+    // Lamps in parapets (phase 5): a lamp every light spacing along the parapet instead (with battlements,
+    // in the merlon that many blocks along, or the nearest multiple of the pattern), so the roof and its
+    // terraces are lit from the edge.
     function parapet(x, z, h, own, ext) {
       const P = cren ? cren[0] + cren[1] : 0, t = ((x + z) % (P || 1) + (P || 1)) % (P || 1);
       const merlon = cren && t < cren[0];
-      const lamp = merlon && !noLights && ((x + z) % (3 * P) + 3 * P) % (3 * P) === 0;
+      const every = cfg.parapetLamps ? (cren ? P * Math.max(1, Math.round(S / P)) : S) : 3 * P, md = n => ((x + z) % n + n) % n;
+      const lamp = !noLights && (cren ? merlon && md(every) === 0 : cfg.parapetLamps && md(every) === 0);
       set(x, h + 2, z, lamp ? role('light') : role('base', own));
+      crest[at(x, z)] = 1;
       if (ext && !lamp) outMark(x, Y + h + 2, z, own);
       if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); }
     }
@@ -906,7 +929,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       // machine pads: the side chosen, or for "auto" the one that suits the player's progress, shrinking to fit
       // (an even room's spare cell goes on the side towards the middle of the plot, so mirrored plans stay so)
       const b = sp.box, toMid = (lo, hi, N) => Math.sign((N - 1) - (lo + hi));
-      const opts = { S, corridor: cfg.corridor, pad: padFor(cfg.padSize, cfg.progress), shrink: !(+cfg.padSize), r: sp.round ? sp.round.r : 0,
+      const opts = { S, corridor: cfg.corridor, pad: padFor(cfg.padSize, cfg.progress), shrink: !(+cfg.padSize), r: sp.round ? sp.round.r : 0, cut: sp.octCut || 0,
         bias: [toMid(b.x0, b.x1, W), toMid(b.z0, b.z1, L)] };
       for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
         const c = at(x, z);
@@ -1505,6 +1528,91 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
   }
 
+  // The 45° cut along the top of the outside walls follows each wall on its own, so where a wall top
+  // steps down beside a lower one (an eight-sided room's cut corner beside a lower room, say) a cut can end
+  // open to the air or meet another at a different angle. Those pieces become a plain block of the base,
+  // as often as it takes (a plain block can leave the piece beside it open in turn).
+  function fixRoofEdges() {
+    const Pv = (x, y, z) => { if (!inb(x, z) || y < 0 || y >= H) return null; const v = vox[idx(x, y, z)]; return v ? pal[v] : null; };
+    const D5 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    for (let pass = 0; pass < 4; pass++) {
+      const bad = roofSlopes.filter(([x, y, z]) => { const p = Pv(x, y, z); return p && p.cut === 'slope' && D5.some(d => faceSeam(Pv, x, y, z, d)); });
+      if (!bad.length) break;
+      for (const [x, y, z, own] of bad) setAbs(x, y, z, role('base', own));
+    }
+  }
+
+  // A grand entrance (phase 5): at each doorway in the outside walls, a pylon 3 across and 3 deep stands
+  // either side of it, from the ground to 3 above the wall's top, joined across the front of the door by
+  // a lintel two blocks deep. Each pylon has a lamp in its front face at the door's height and a glowing
+  // finial on its cap. A doorway gets them only where both pylons and the lintel have open ground on
+  // every floor they reach, out of a moat. On a castle only the main doors get them: the keep's and the great
+  // hall's, the outermost gate (the barbican's outer door, or else the gate passage's outer side) and a
+  // concentric castle's inner gate; where none of those has room, the gate's inner side, onto the bailey.
+    function grandEntrance() {
+    const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const nameOf = e => (lay.spaces.find(s => s.id === e.space) || {}).name || '';
+    const outward = e => { const [ox, oz] = OUTV[e.side], [x, z] = e.cells[0]; return ox * (x - (W - 1) / 2) + oz * (z - (L - 1) / 2) > 0; };
+    const barbican = (lay.entrances || []).some(e => /^Barbican/.test(nameOf(e)));
+    const main = e => { const n = nameOf(e); return /^(Keep|Great Hall)\b/.test(n) || /^Inner Gate Passage/.test(n) || (outward(e) && (barbican ? /^Barbican/.test(n) : /^(Outer )?Gate Passage/.test(n))); };
+    const ents = lay.entrances || [];
+    if (!castleStyle) ents.forEach(place);
+    else if (!ents.filter(main).map(place).some(Boolean)) ents.filter(e => !outward(e) && /^(Outer )?Gate Passage/.test(nameOf(e))).forEach(place);
+  }
+  // the pylons and lintel at one doorway, if they have room; true if built
+  function place(e) {
+    const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const g = lay.ground, lamp = noLights ? role('base') : role('light');
+    {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;   // out, and along the wall
+      const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts);
+      const [wx, wz] = e.cells[0];                                          // a cell of the wall line
+      const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];  // t along the wall, d out from it
+      const wallTop = Math.max(...[t0 - 1, t1 + 1].map(t => { const [x, z] = cell(t, 0); return wallTops[0][at(x, z)]; }));
+      if (!(wallTop > F)) return false;
+      const top = wallTop + 3;
+      const pylon = [], lintel = [];
+      for (const [a, b] of [[t0 - 3, t0 - 1], [t1 + 1, t1 + 3]]) for (let t = a; t <= b; t++) for (let d = 1; d <= 3; d++) pylon.push([...cell(t, d), t, d, a]);
+      for (let t = t0; t <= t1; t++) for (const d of [2, 3]) lintel.push(cell(t, d));
+      const open = ([x, z]) => inb(x, z) && !(g && g[at(x, z)] === GROUND.MOAT) && storeys.every(st => st.y > top || plans[st.k].T(x, z) === OUT);
+      if (!pylon.every(open) || !lintel.every(open)) return false;
+      const doorTop = F + Math.max(2, cfg.doorH | 0);
+      for (const [x, z, t, d, a] of pylon) {
+        const mid = t === a + 1, front = d === 3;
+        for (let y = F + 1; y <= top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : front && mid && y === doorTop ? lamp : role('pillar'));
+        setAbs(x, top + 1, z, role('base'));
+        if (mid && d === 2) { setAbs(x, top + 2, z, role('base')); setAbs(x, top + 3, z, role('bar')); }
+      }
+      for (const [x, z] of lintel) for (let y = top - 1; y <= top; y++) setAbs(x, y, z, y === top ? role('base') : role('frame'));
+      return true;
+    }
+  }
+
+  // A perimeter wall (phase 5) on the plot's edge (lay.wall, from plans.js): 4 high with a coping, a post
+  // every 8 blocks and at each corner standing 2 higher with a lamp on top, and the gate (lay.wall.gate,
+  // left open) between two taller posts with lamps, joined by a lintel over a gate 9 or less across.
+  function perimeterWall() {
+    const gate = new Set(lay.wall.gate), lamp = noLights ? role('base') : role('light');
+    const edge = (x, z) => !x || !z || x === W - 1 || z === L - 1;
+    const t = (x, z) => (!z || z === L - 1) ? x : z;
+    const corner = (x, z) => (!x || x === W - 1) && (!z || z === L - 1);
+    const byGate = (x, z) => D4.some(([, dx, dz]) => gate.has(at(x + dx, z + dz)));
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!edge(x, z) || gate.has(at(x, z)) || plans[0].T(x, z) !== OUT) continue;
+      const gp = byGate(x, z), post = gp || corner(x, z) || t(x, z) % 8 === 0;
+      const top = F + (gp ? 7 : post ? 6 : 5);
+      for (let y = F + 1; y < top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : role(post ? 'pillar' : 'wall'));
+      setAbs(x, top, z, post ? lamp : role('base'));
+      if (gp) setAbs(x, top + 1, z, role('base'));
+    }
+    // the gate stays clear (a street-lamp pole on its walk goes), with a lintel over a narrow one, at the gate
+    // posts' height
+    const cells = lay.wall.gate.map(i => [i % W, (i / W) | 0]);
+    for (const [x, z] of cells) for (let y = F + 1; y <= F + 6; y++) setAbs(x, y, z, 0);
+    if (outdoor) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !gate.has(at(x, z)) && !edge(x, z)); if (outdoor.poles) outdoor.poles = outdoor.poleSpots.length; }
+    if (cells.length && cells.length <= 9) for (const [x, z] of cells) { setAbs(x, F + 7, z, role('frame')); setAbs(x, F + 8, z, role('base')); }
+  }
+
   // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer
   // walls (not the bailey's), leaning against the wall. It leaves the ground in front of doorways clear.
   // Without shapes it is a row of stair blocks.
@@ -1590,6 +1698,206 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
     }
     return { y: yb, bed, earth };
+  }
+
+  // ------------------------------------------------ water (phase 5)
+  // Every block of water is held in: each side and below is water or a solid block (a basin wall or bed of
+  // the base block is laid where there was air). A cell next to something that is not ground (a basement
+  // room) gets no water. Water never comes within 2 of the plot's edge (the moat's 1, behind its bank), so
+  // nothing spills when the schematic is pasted. Returns the water blocks laid.
+  function pour(cells, y0, y1, out) {
+    const wv = ref(WATER), wet = new Set(), key = (x, y, z) => idx(x, y, z);
+    let list = cells.filter(([x, z]) => inb(x, z) && !(sub && sub[at(x, z)]));
+    for (const [x, z] of list) for (let y = y0; y <= y1; y++) wet.add(key(x, y, z));
+    // drop cells next to an open basement or the plot's edge until none is left
+    for (let changed = true; changed;) {
+      changed = false;
+      list = list.filter(([x, z]) => {
+        const bad = x < 1 || z < 1 || x > W - 2 || z > L - 2 || D4.some(([, dx, dz]) => sub && inb(x + dx, z + dz) && sub[at(x + dx, z + dz)]);
+        if (bad) { for (let y = y0; y <= y1; y++) wet.delete(key(x, y, z)); changed = true; }
+        return !bad;
+      });
+    }
+    for (const [x, z] of list) for (let y = y0; y <= y1; y++) setAbs(x, y, z, wv);
+    const seal = role('base');
+    for (const [x, z] of list) for (let y = y0; y <= y1; y++) {
+      for (const [, dx, dz] of D4) { const nx = x + dx, nz = z + dz; if (inb(nx, nz) && !wet.has(key(nx, y, nz)) && !vox[idx(nx, y, nz)]) setAbs(nx, y, nz, seal); }
+      if (y === y0 && y0 > 0 && !vox[idx(x, y0 - 1, z)]) setAbs(x, y0 - 1, z, seal);
+    }
+    if (outdoor) for (const [x, z] of list) outdoor.paved[at(x, z)] = 0;
+    out.cells += list.length * (y1 - y0 + 1);
+    return list;
+  }
+
+  // The castle's moat, filled 2 deep (its top block stays open, one below the kerb); the bed's lights shine
+  // up through it. A drawbridge's deck stands over the water.
+  function floodMoat(out) {
+    const cells = [];
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (moat.bed[at(x, z)]) cells.push([x, z]);
+    const yb = moat.y;
+    // the moat lies 1 in from the edge, behind a bank on the edge: that bank holds it
+    const wv = ref(WATER), seal = role('base');
+    let n = 0;
+    for (const [x, z] of cells) for (let y = yb + 1; y <= yb + 2; y++) if (!vox[idx(x, y, z)]) { setAbs(x, y, z, wv); n++; }
+    for (const [x, z] of cells) for (let y = yb + 1; y <= yb + 2; y++) for (const [, dx, dz] of D4) {
+      const nx = x + dx, nz = z + dz;
+      if (inb(nx, nz) && !vox[idx(nx, y, nz)]) setAbs(nx, y, nz, seal);
+    }
+    out.moat = n; out.cells += n;
+  }
+
+  // Pools, fountains, canals and footbridges on the open ground, and pools in the courtyards of the ground
+  // floor. Each sits in one area of ground of a kind, at least 2 from any other ground, building or
+  // doorway: the largest rectangle there (most central if several), and its mirror images on a mirrored
+  // plan, so a symmetric plan stays symmetric.
+  //  - plazas (and a single building's walled yard): a pool, at most 7 by 21, with a fountain (a column
+  //    with a lamp on top) in the middle of one 5 or more across;
+  //  - lawns: a canal 3 wide down the long way of a stretch 7 by 13 or more, with a footbridge across its
+  //    middle; on a smaller lawn (5 by 5 or more), a pond.
+  // Water is 2 deep, its top flush with the ground.
+  function waterFeatures(out) {
+    const g = lay.ground, P0 = plans[0], y0 = F - 1, y1 = F;
+    const axes = symAxes(cfg, W, L) || [];
+    const lamp = noLights ? role('base') : role('light');
+    const used = new Uint8Array(W * L);
+    // pools in the ground floor's courtyards: the whole courtyard, if it is open below
+    for (const cells of lay.courts || []) {
+      const cl = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => P0.T(x, z) === COURT && !vox[idx(x, F, z)] && !vox[idx(x, F + 1, z)]);
+      if (cl.length < 4) continue;
+      const laid = pour(cl, y0, y1, out);
+      if (laid.length) out.courts++;
+    }
+    if (!g) return;
+    const nearDoor = new Uint8Array(W * L);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (P0.T(x, z) === DOOR) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (inb(x + dx, z + dz)) nearDoor[at(x + dx, z + dz)] = 1;
+    const kinds = [[GROUND.PLAZA, 'pool']];
+    if (lay.wall && !STYLES[cfg.style]?.district) kinds.push([GROUND.YARD, 'pool']);
+    kinds.push([GROUND.GREEN, 'canal']);
+    for (const [kind, use] of kinds) {
+      // the cells of this ground at least 2 from any other (or the plot's edge), clear above, by no doorway
+      const ok = new Uint8Array(W * L);
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const i = at(x, z);
+        if (nearDoor[i] || used[i]) continue;
+        let good = true;
+        for (let dz = -2; dz <= 2 && good; dz++) for (let dx = -2; dx <= 2 && good; dx++) {
+          const nx = x + dx, nz = z + dz;
+          if (!inb(nx, nz) || g[at(nx, nz)] !== kind || P0.T(nx, nz) !== OUT || (outdoor && !outdoor.paved[at(nx, nz)])) good = false;
+          else if (vox[idx(nx, F + 1, nz)] && Math.max(Math.abs(dx), Math.abs(dz)) <= 1) good = false;   // a pole, a post, a pylon
+        }
+        if (good && !vox[idx(x, F + 1, z)]) ok[i] = 1;
+      }
+      // each connected area of it
+      const comp = new Int32Array(W * L).fill(-1), areas = [];
+      for (let i = 0; i < W * L; i++) {
+        if (!ok[i] || comp[i] >= 0) continue;
+        const q = [i], cells = []; comp[i] = areas.length;
+        while (q.length) { const c = q.pop(); cells.push(c); const x = c % W, z = (c / W) | 0; for (const [, dx, dz] of D4) { const j = at(x + dx, z + dz); if (inb(x + dx, z + dz) && ok[j] && comp[j] < 0) { comp[j] = areas.length; q.push(j); } } }
+        areas.push(cells);
+      }
+      for (const cells of areas) {
+        if (cells.some(c => used[c])) continue;
+        const r = bestRect(cells, comp[cells[0]], comp);
+        if (!r) continue;
+        const w = r.x1 - r.x0 + 1, l = r.z1 - r.z0 + 1, sh = Math.min(w, l), lg = Math.max(w, l);
+        let plan = null;
+        if (use === 'pool' && sh >= 3) plan = 'pool';
+        else if (use === 'canal' && sh >= 7 && lg >= 13) plan = 'canal';
+        else if (use === 'canal' && sh >= 5) plan = 'pond';
+        if (!plan) continue;
+        for (const rr of mirrors(r)) {
+          if (!rectFree(rr, ok)) continue;
+          feature(plan, rr);
+          for (let z = rr.z0 - 2; z <= rr.z1 + 2; z++) for (let x = rr.x0 - 2; x <= rr.x1 + 2; x++) if (inb(x, z)) used[at(x, z)] = 1;
+        }
+      }
+    }
+
+    function rectFree(r, ok) {
+      for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (!inb(x, z) || !ok[at(x, z)] || used[at(x, z)]) return false;
+      return true;
+    }
+    // the rectangle and its mirror images across the plan's mirror axes (each once)
+    function mirrors(r) {
+      const list = [r], seen = new Set([`${r.x0},${r.z0},${r.x1},${r.z1}`]);
+      for (const ax of axes) for (const q of list.slice()) {
+        const m = ax === 'x' ? { x0: W - 1 - q.x1, x1: W - 1 - q.x0, z0: q.z0, z1: q.z1 } : { x0: q.x0, x1: q.x1, z0: L - 1 - q.z1, z1: L - 1 - q.z0 };
+        const k = `${m.x0},${m.z0},${m.x1},${m.z1}`;
+        if (!seen.has(k)) { seen.add(k); list.push(m); }
+      }
+      return list;
+    }
+    // the largest rectangle of the area (histogram method), the most central of equal ones, trimmed to the
+    // largest feature size and kept centred
+    function bestRect(cells, id, comp) {
+      let x0 = W, z0 = L, x1 = -1, z1 = -1;
+      for (const c of cells) { const x = c % W, z = (c / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const cw = x1 - x0 + 1, hgt = new Int32Array(cw);
+      let best = null;
+      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      for (let z = z0; z <= z1; z++) {
+        for (let k = 0; k < cw; k++) hgt[k] = comp[at(x0 + k, z)] === id ? hgt[k] + 1 : 0;
+        const st = [];
+        for (let k = 0; k <= cw; k++) {
+          const h = k < cw ? hgt[k] : 0;
+          let start = k;
+          while (st.length && st[st.length - 1][1] >= h) {
+            const [s0, hh] = st.pop();
+            const r = { x0: x0 + s0, x1: x0 + k - 1, z0: z - hh + 1, z1: z }, a = (r.x1 - r.x0 + 1) * hh;
+            const d = Math.abs((r.x0 + r.x1) / 2 - mx) + Math.abs((r.z0 + r.z1) / 2 - mz);
+            if (hh > 0 && (!best || a > best.a || (a === best.a && d < best.d - 1e-9))) best = { ...r, a, d };
+            start = s0;
+          }
+          st.push([start, h]);
+        }
+      }
+      if (!best) return null;
+      // at most 7 across the short way and 21 the long way, centred in what was found
+      const clip = (a0, a1, n) => { const len = a1 - a0 + 1; if (len <= n) return [a0, a1]; const s = a0 + ((len - n) >> 1); return [s, s + n - 1]; };
+      const wide = best.x1 - best.x0 >= best.z1 - best.z0;
+      const [ax0, ax1] = clip(best.x0, best.x1, wide ? 21 : 7), [az0, az1] = clip(best.z0, best.z1, wide ? 7 : 21);
+      return { x0: ax0, x1: ax1, z0: az0, z1: az1 };
+    }
+    function feature(kind, r) {
+      const w = r.x1 - r.x0 + 1, l = r.z1 - r.z0 + 1, along = w >= l ? 'x' : 'z';
+      const cells = [];
+      if (kind === 'canal') {
+        // 3 wide down the middle of the long way
+        const c = along === 'x' ? (r.z0 + r.z1) >> 1 : (r.x0 + r.x1) >> 1;
+        for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (Math.abs((along === 'x' ? z : x) - c) <= 1) cells.push([x, z]);
+      } else for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) cells.push([x, z]);
+      // a coping of the base block round the water, flush with the ground
+      const wet = new Set(cells.map(([x, z]) => at(x, z)));
+      const laid = pour(cells, y0, y1, out);
+      if (!laid.length) return;
+      for (const [x, z] of laid) for (const [, dx, dz] of [...D4, [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (inb(nx, nz) && !wet.has(at(nx, nz)) && !vox[idx(nx, F + 1, nz)] && outdoor?.paved[at(nx, nz)]) setAbs(nx, F, nz, role('base'));
+      }
+      if (kind === 'pool' || kind === 'pond') out.pools++;
+      // a fountain: a column standing in the water, with a lamp on top
+      if (kind === 'pool' && Math.min(w, l) >= 5) {
+        const cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1;
+        for (let y = y0; y <= F + 1; y++) setAbs(cx, y, cz, role('pillar'));
+        setAbs(cx, F + 2, cz, role('base')); setAbs(cx, F + 3, cz, lamp);
+        out.fountains++;
+      }
+      if (kind === 'canal') {
+        out.canals++;
+        // a footbridge across the middle: a deck 4 long over the water at ground level (the water runs on
+        // under it), railings along both sides, open at the ends
+        const m = along === 'x' ? (r.x0 + r.x1) >> 1 : (r.z0 + r.z1) >> 1;
+        const c = along === 'x' ? (r.z0 + r.z1) >> 1 : (r.x0 + r.x1) >> 1;
+        const deck = role('bridgeDeck'), rail = role('bridgeFrame');
+        for (let a = m - 1; a <= m + 2; a++) for (let b = c - 2; b <= c + 2; b++) {
+          const [x, z] = along === 'x' ? [a, b] : [b, a];
+          setAbs(x, F, z, deck);
+          if (outdoor) outdoor.paved[at(x, z)] = 1;
+          if ((a === m - 1 || a === m + 2) && Math.abs(b - c) <= 1) setAbs(x, F + 1, z, rail);
+        }
+        out.bridges++;
+      }
+    }
   }
 
   // The gatehouse's murder holes: bars in the ceiling of the gate passage, every other block down its
@@ -2001,14 +2309,18 @@ export function build(layIn, cfg, palette, roomAccent) {
 
 // ---------------------------------------------------------------- block light
 
+// The light reaches LIGHT_HEADROOM layers of open air above the model's top block (the model stops at its
+// highest block), so a roof at the top of the model has its light above it, and light can pass over a
+// parapet. model.light is that much longer than model.vox; the air above has no blocks.
+export const LIGHT_HEADROOM = 2;
 export function computeLight(model) {
   const { W, L, H, vox, pal } = model;
-  const N = W * L * H;
+  const Hl = H + LIGHT_HEADROOM, N = W * L * Hl, NV = vox.length;
   const light = new Uint8Array(N);
   const emit = pal.map(p => p ? (p.glow ? 15 : p.light | 0) : 0);
   const passes = pal.map(p => !p || (p.flags & 1) === 1);          // air and glass let light through
   const buckets = Array.from({ length: 16 }, () => []);
-  for (let i = 0; i < N; i++) { const e = emit[vox[i]]; if (e) { light[i] = e; buckets[e].push(i); } }
+  for (let i = 0; i < NV; i++) { const e = emit[vox[i]]; if (e) { light[i] = e; buckets[e].push(i); } }
   const WL = W * L;
   for (let lv = 15; lv > 1; lv--) {
     const b = buckets[lv];
@@ -2019,9 +2331,9 @@ export function computeLight(model) {
       const nb = [];
       if (x > 0) nb.push(i - 1); if (x < W - 1) nb.push(i + 1);
       if (z > 0) nb.push(i - W); if (z < L - 1) nb.push(i + W);
-      if (y > 0) nb.push(i - WL); if (y < H - 1) nb.push(i + WL);
+      if (y > 0) nb.push(i - WL); if (y < Hl - 1) nb.push(i + WL);
       for (const j of nb) {
-        if (!passes[vox[j]]) continue;
+        if (j < NV && !passes[vox[j]]) continue;
         if (light[j] < lv - 1) { light[j] = lv - 1; buckets[lv - 1].push(j); }
       }
     }
@@ -2032,8 +2344,8 @@ export function computeLight(model) {
 
 // raise light around one new emitter (light only ever increases)
 function spread(model, start, lv) {
-  const { W, L, H, vox, pal, light } = model;
-  const WL = W * L;
+  const { W, L, vox, pal, light } = model;
+  const WL = W * L, Hl = light.length / WL, NV = vox.length;
   const passes = pal.map(p => !p || (p.flags & 1) === 1);
   light[start] = Math.max(light[start], lv);
   let front = [start];
@@ -2046,15 +2358,15 @@ function spread(model, start, lv) {
       const nb = [];
       if (x > 0) nb.push(i - 1); if (x < W - 1) nb.push(i + 1);
       if (z > 0) nb.push(i - W); if (z < L - 1) nb.push(i + W);
-      if (y > 0) nb.push(i - WL); if (y < H - 1) nb.push(i + WL);
-      for (const j of nb) if (passes[vox[j]] && light[j] < v) { light[j] = v; next.push(j); }
+      if (y > 0) nb.push(i - WL); if (y < Hl - 1) nb.push(i + WL);
+      for (const j of nb) if ((j >= NV || passes[vox[j]]) && light[j] < v) { light[j] = v; next.push(j); }
     }
     front = next;
   }
 }
 
-// put a floor light under every remaining dark walkable spot: first on a grid over open outdoor ground,
-// then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
+// put a floor light under every remaining dark walkable spot, and on roofs and terraces (model.roofLights
+// counts those): first on a grid over open outdoor ground and over roofs, then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
 // largest bases need about 750.
 export const AUTO_LIGHT_MAX = 5000, GROUND_GRID = 12;
 export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
@@ -2100,6 +2412,34 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     const f = x + W * (z + L * y);
     if (ok(x + z * W) && !bad(f)) dark.push(f);
   }
+  // Roofs and terraces: the top block of each column over the building (see roofTops), lit after the floors'
+  // dark spots on a tie. A roof light goes in at its mirror images too, so a mirrored plan stays mirrored.
+  const roof = roofTops(model, lay);
+  model.roofLights = 0;
+  for (let c = 0; c < WL; c++) if (roof[c] >= 0 && !bad(roof[c])) dark.push(roof[c]);
+  // the column c's mirror images on the plan's mirror lines (none, one or three)
+  const images = c => {
+    const set = [c];
+    for (const ax of model.sym || []) for (const o of set.slice()) {
+      const x = o % W, z = (o / W) | 0, m = ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W;
+      if (!set.includes(m)) set.push(m);
+    }
+    return set.slice(1);
+  };
+  const lightRoof = (f, mirrored) => {
+    const g = glowOf(vox[f], f), put = g || li;
+    model.counts[vox[f]]--; model.counts[put]++;
+    vox[f] = put;
+    spread(model, f, g ? 15 : lv);
+    let n = 1;
+    // the same block at each mirror image, if it is roof there too and not lit by a light of its own yet
+    if (mirrored) for (const o of images(f % WL)) {
+      const f2 = roof[o];
+      if (f2 < 0 || (f2 / WL | 0) !== (f / WL | 0) || model.pal[vox[f2]]?.glow || model.pal[vox[f2]]?.light) continue;
+      n += lightRoof(f2, false);
+    }
+    return n;
+  };
   let added = 0;
   // Open outdoor ground (a bailey, a lawn, a plaza) first gets a light at each still-dark point of a
   // diagonal grid GROUND_GRID apart: points whose distances to the nearest edge across and along the plot
@@ -2121,6 +2461,15 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
       added++;
     }
   }
+  // Roofs get the same grid, counted from the plot's edges, before the darkest spots are filled in. Only a
+  // block that can be glowbrushed takes a grid light; the rest are left to the darkest-first pass.
+  for (let c = 0; c < WL && added < maxAdd; c++) {
+    const f = roof[c], x = c % W, z = (c / W) | 0;
+    if (f < 0) continue;
+    const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+    if (a !== b || (a && a !== GROUND_GRID / 2) || bad(f) || !canGlow(model.pal[vox[f]])) continue;
+    const n = lightRoof(f, true); added += n; model.roofLights += n;   // and at its images: the grid mirrors, but the lamps already there may not
+  }
   for (let pass = added; pass < maxAdd; pass++) {
     let worst = -1, wl = 8, n = 0;
     for (const f of dark) {
@@ -2130,6 +2479,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     }
     dark.length = n;
     if (worst < 0) break;
+    if (roof[worst % WL] === worst) { const n = lightRoof(worst, true); added += n; model.roofLights += n; continue; }
     // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
     // shapes can't be, so they get the light block. Outdoors (a wide grass path) the nearest paving
     // within three that can be, open above, glows instead.
@@ -2176,6 +2526,29 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     added++;
   }
   return added;
+}
+
+// Roofs and terraces (the open tops of the building, the roofs of lower parts too): for each column over a
+// cell any floor builds on, the index of its top block, or -1 where that is no roof to walk on: glass, a
+// slope or other shape, a light or fixed block, the top of a parapet, merlon or bartizan, or anything no
+// higher than the ground floor's headroom. (The light above the model's top layer is in model.light: see
+// LIGHT_HEADROOM.)
+export function roofTops(model, lay) {
+  const { W, L, H, vox, pal } = model, WL = W * L;
+  const floors = model.storeys || [{ y: model.floorY | 0, lay }];
+  const types = floors.map(st => (st.lay || lay).type);
+  const y0 = (floors[0].y | 0) + 3;
+  const out = new Int32Array(WL).fill(-1);
+  for (let c = 0; c < WL; c++) {
+    if (model.crest?.[c] || !types.some(t => t[c] !== OUT)) continue;
+    let y = H - 1;
+    while (y >= y0 && !vox[c + WL * y]) y--;
+    if (y < y0) continue;
+    const p = pal[vox[c + WL * y]];
+    if (!p || (p.flags & 1) || p.shape != null || p.fixed || p.light || p.glow) continue;
+    out[c] = c + WL * y;
+  }
+  return out;
 }
 
 // floor levels people walk on: the main floor, and the basement floor when there is one

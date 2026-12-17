@@ -30,6 +30,8 @@ export function useTextures(on) { ATLAS.on = !!on; }
 // the atlas for the free view: its canvas (null until loaded), tiles a row, and whether textures are on
 export const atlasInfo = () => ({ img: ATLAS.img, cols: ATLAS.cols, on: ATLAS.on });
 const texOf = p => ATLAS.on && ATLAS.img && p && p.tile >= 0 ? p.tile : -1;
+// the texture of a block's top: its own top texture where it has one (grass), else its side's
+const topOf = p => texOf(p) >= 0 && p.top >= 0 ? p.top : texOf(p);
 // the RGBA of pixel (u, v) of a tile, u and v in 0..15
 const texel = (t, u, v) => {
   const o = (((t / ATLAS.cols | 0) * 16 + v) * ATLAS.w + (t % ATLAS.cols) * 16 + u) * 4;
@@ -49,7 +51,7 @@ export function drawLayer(cv, model, y, opt = {}) {
   const img = ctx.createImageData(W * cell, L * cell);
   const d = img.data;
   const bg = opt.bg || [22, 48, 47];
-  const tex = cell >= 6 ? pal.map(texOf) : pal.map(() => -1);   // textures once a block is big enough to show one
+  const tex = cell >= 6 ? pal.map(topOf) : pal.map(() => -1);   // textures once a block is big enough to show one (seen from above: the top)
   const put = (x, z, c, a = 1, t = -1) => {
     for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
       const o = ((z * cell + py) * W * cell + x * cell + px) * 4;
@@ -206,7 +208,8 @@ function sprite(t, polys, alpha) {
       };
       const mx = m(0), my = m(1);
       ctx.transform(mx[0], my[0], mx[1], my[1], mx[2], my[2]);
-      ctx.drawImage(ATLAS.img, (t % ATLAS.cols) * 16, (t / ATLAS.cols | 0) * 16, 16, 16, 0, 0, 16, 16);
+      const ft = f.t ?? t;                     // a face may have its own texture (a grass block's top)
+      ctx.drawImage(ATLAS.img, (ft % ATLAS.cols) * 16, (ft / ATLAS.cols | 0) * 16, 16, 16, 0, 0, 16, 16);
       ctx.setTransform(1, 0, 0, 1, -x0, -y0);
     }
     if (f.k < 1) { path(); ctx.fillStyle = `rgba(0,0,0,${(1 - f.k).toFixed(3)})`; ctx.globalCompositeOperation = 'source-atop'; ctx.fill(); }
@@ -273,7 +276,7 @@ export function drawIso(cv, model, opt = {}) {
   const facesOf = pal.map(p => p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1];
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
-  const tex = a >= 3 ? pal.map(texOf) : pal.map(() => -1);
+  const tex = a >= 3 ? pal.map(texOf) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
   // block corners relative to the block's P(0,0,0); with an odd zoom half the blocks sit half a pixel down,
   // so each sprite comes in two versions (fy 0 or 0.5) and is always drawn at a whole pixel
   let fy = 0;
@@ -284,7 +287,7 @@ export function drawIso(cv, model, opt = {}) {
     if (!sprites.has(k)) {
       const br = bright[v], polys = [];
       const uv = [[0, 0], [16, 0], [16, 16], [0, 16]];
-      if (mask & 1) polys.push({ pts: [R(0, 0, 1), R(1, 0, 1), R(1, 1, 1), R(0, 1, 1)], uv, k: br ? 1.1 : 1 });
+      if (mask & 1) polys.push({ pts: [R(0, 0, 1), R(1, 0, 1), R(1, 1, 1), R(0, 1, 1)], uv, k: br ? 1.1 : 1, t: texTop[v] });
       if (mask & 2) polys.push({ pts: [R(1, 0, 1), R(1, 1, 1), R(1, 1, 0), R(1, 0, 0)], uv, k: br ? 1 : 0.78 });
       if (mask & 4) polys.push({ pts: [R(0, 1, 1), R(1, 1, 1), R(1, 1, 0), R(0, 1, 0)], uv, k: br ? 0.95 : 0.62 });
       sprites.set(k, sprite(tex[v], polys, transp[v] ? 0.75 : 1));
@@ -300,7 +303,7 @@ export function drawIso(cv, model, opt = {}) {
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
         const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk });
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, t: ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v] });
       }
       sprites.set(k, polys.length ? sprite(tex[v], polys, 1) : null);
     }

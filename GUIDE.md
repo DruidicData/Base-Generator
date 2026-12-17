@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets machicolations, one in eight bartizans and one in six a talus.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans and one in six a talus.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -137,7 +137,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - **Gate and moat** (each off until ticked):
   - **Gatehouse**: the gate's doorways get a stepped arch. The outer one has a portcullis of bars, shown half raised with 3 clear blocks under it. Where the gatehouse has a floor above the gate passage, murder holes (bars) run down the passage's ceiling.
   - **Barbican**: a walled passage, one floor high, in front of the gate. The way in goes through it, and its battlemented roof is reached from the gatehouse. On a short plot the castle moves back to make room.
-  - **Dry moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **The moat is left dry: fill it with water yourself once the castle is built.** With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
+  - **Moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **Fill the moat with water** fills it 2 deep, its top block left open below the kerb; the bank on the plot's edge holds it in, so nothing spills when you paste it, and the lights in the bed shine up through it. Without that the moat is left dry for you to fill once the castle is built. With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
   - **Drawbridge**: a lowered deck of boards on beams across the moat in front of the gate, with chains up to the gate's wall. Without it, a causeway of earth crosses the moat.
   - The blocks for the portcullis, the drawbridge's deck, beams and chains show under Blocks when these are on. Every theme starts them as iron bars, spruce boards and logs, and chains.
 - **Towers and details** (each off, or Auto, until set):
@@ -148,6 +148,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each outside corner of a square tower's top.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls (not round the bailey), leaving doorways clear. With shapes off it is a row of stairs.
   - These three are under Details, and work on every other building too (see there).
+  - **Grand entrance** (under Details): pylons with lamps and a lintel at the castle's main doors only: the keep's or great hall's door, the outermost gate (the barbican's outer door, or the gate passage's) and a concentric castle's inner gate, where there is room and not in the moat. A castle where none of those has room gets them on the gate's inner side, facing the bailey.
   - **Arrow slits** and **Cross slits** are two more choices for Exterior windows, in every style: one block wide and 3 tall, the cross with a crossbar at the middle.
 - A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
 - Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
@@ -159,7 +160,8 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - Leftover gaps become courtyards, glass-roofed or open.
 
 ### Room shape
-- Rectangular, circular, a mix, or a circular core only.
+- Rectangular, circular, a mix, or a circular core only; or **eight-sided**, or a mix of eight-sided and rectangular.
+- An eight-sided room is its rectangle with the corners cut off at 45°, each cut about 0.29 of the shorter side, so the eight sides come out near equal (a long room's two long sides stay longer). With shapes on, the cut walls are smooth 45° slopes. Eight-sided rooms have flat roofs, not domes.
 - A long room becomes a stadium shape (straight sides, round ends).
 - Only rooms at least 7 wide are made round.
 - Each upper floor can have its own room shape. A round floor works best over a rectangular one.
@@ -261,6 +263,16 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each square outside corner of the roof, where two straight walls 4 or more long meet. The steps of a circular room's wall get none.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls, leaving doorways clear. Not inside courtyards.
   - Where the building comes right up to the plot's edge, the plot grows by 2 blocks each side (1 without bartizans) to make room for them, so the footprint is that much bigger.
+- **Grand entrance** (off until ticked; not on districts, but on castles: see Castle above): a pylon 3 × 3 either side of each outside doorway, rising 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front. The plot grows by up to 4 blocks each side to make room. Where an upper floor overhangs a doorway, that doorway gets none.
+- **Perimeter wall** (off until ticked; not on castles): a wall along the plot's edge, 4 high, with taller posts with lamps at the corners and every 8 blocks, and one gate with taller posts and, if it is 9 wide or less, a lintel.
+  - On a single building the plot grows to leave 10 blocks round it; the ground inside the wall is a paved, lit yard, with a walk from the gate to the entrance.
+  - On a district the plot grows by up to 2 blocks; the gate is where a road meets the edge (else a path, else the middle of the south side), and the streets carry on through it.
+  - **Bent approach** (with the wall, on single buildings): the gate is moved along the wall, so the walk runs along the wall and turns before the door.
+- **Water** (off until ticked): still water, 2 deep with its top flush with the ground, in a coping of the base block. Every block of it is held in by water or a solid block on each side and below, and none comes within 2 of the plot's edge, so it stays put when the schematic is pasted. The schematic goes 2 blocks below the ground (place it 2 lower; WorldEdit's //paste allows for this).
+  - **Pools**: one in each plaza, and in a single building's walled yard, as big as fits 2 clear of everything else (at most 7 by 21), with a **fountain** (a column with a lamp on top) in the middle of one 5 or more across.
+  - **Canals**: on a lawn 7 by 13 or more (after 2 clear all round), a canal 3 wide down its length with a **footbridge** across the middle: a deck over the water with railings along both sides. A smaller lawn (5 by 5 or more) gets a pond.
+  - **Courtyard pools**: each open courtyard of the ground floor is filled.
+  - Each feature keeps 3 clear of doorways and clear of light poles and posts. On a mirrored plan each one is mirrored.
 
 ---
 
@@ -371,8 +383,11 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 - Light is simulated block by block, the way Minecraft spreads it.
 - The Layers view marks any floor block at light 7 or less, where mobs can spawn.
 - **Add floor lights at any dark spots** (auto-lighting) first lights open outdoor ground on a diagonal grid 12 apart (counted from the plot's edges, so a mirrored plan gets mirrored lights), then lights the darkest spot again and again until none are left, however many that takes. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor. A dark stair step is lit from the floor beside it.
+  - It lights **roofs and terraces** too: the open tops of the building, the roofs of lower parts in the massing styles, tower tops and wall-walks. Roofs get the same diagonal grid 12 apart first, then the darkest roof spots are filled in, each light a glowbrushed roof block. On a mirrored plan each roof light has its mirror image. Glass, slopes and the tops of parapets, merlons and bartizans don't count as roof to walk on, so they get no light.
+  - The light is worked out for the open air above the top of the building too, so even the highest roof is checked.
 - **Vertical light bars on walls** are spaced along each straight stretch of wall on its own, from corner to corner or corner to door frame: evenly, mirrored about its middle, never more than the light spacing apart. Windows sit between them. The bars stop under the top band (neon trim or accent band), which runs unbroken along the wall.
 - **Glowpainted lights in domes** (on by default) keep domes and spires lit inside.
+- **Lamps in roof parapets** (off by default): a lamp in the parapet every light spacing, so the roof and its terraces (the roofs of lower parts of a massing style, say) are lit from their edge and no lamp stands where you walk. With battlements, the lamps go in the merlons, the nearest whole number of merlon patterns apart. It needs a parapet: a roof parapet, battlements or machicolations. Where the roof's edge is cut at 45° there is no parapet to hold them. Auto-lighting lights whatever of the roof the lamps leave dark.
 - A chart shows how well lit the air is at each height.
 
 ---
