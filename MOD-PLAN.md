@@ -164,7 +164,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 ## 8. Questions to settle
 
 1. ~~Java versions~~ Decided: Java 8 and Java 17 to 26, one jar (§1).
-2. **In-game UI ambition**: full parity with every web control (phase 4–5), or a lighter in-game set (Randomize with padlocks, themes, placement) with the full planner kept on the web?
+2. ~~In-game UI~~ Decided: every web control in game (phases 4–5), built from the shared settings table (§2.2), so a new web setting appears in game with no Java change.
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
 5. **Licence** for the mod jar, given the bundled ArchitectureCraft meshes (MIT) and Javet's licence (Apache 2.0; V8 is BSD).
