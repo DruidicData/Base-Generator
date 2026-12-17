@@ -89,6 +89,8 @@ What to confirm: the API of the Schematica build in GTNH 2.9.2 (GTNewHorizons' f
 
 ### 3.4 Handing over to WorldEdit
 
+**WorldEdit isn't part of GTNH.** The pack ships Schematica (GTNH's fork, client side) but not WorldEdit: players and server owners add [WorldEdit for GTNH](https://github.com/GTNewHorizons/worldedit-gtnh/releases) themselves, as it is listed on the GTNH wiki's Additional Mods page. So Schematica is the default hand-off, and everything here only appears when WorldEdit is installed (where it matters: in single player, or on the server).
+
 WorldEdit runs on the server, so where the file must go depends on where the game is:
 - **Single player / LAN host**: the integrated server is in the same process. The mod writes to `config/worldedit/schematics/<name>.schematic` and, through WorldEdit's API, loads it straight into the player's clipboard with the right origin. The player types `//paste` (or presses a "Paste with WorldEdit" button that runs it for them). No file names to type.
 - **Dedicated server with the mod**: the client sends the schematic to the server over the mod's own network channel, split into packets (1.7.10's custom payload limit) with a size cap and rate limit. The server checks the player may use WorldEdit's clipboard (`worldedit.clipboard.load` or op), then puts it into their WorldEdit clipboard. `//paste` (or the button) does the rest. The server never writes a file unless its config allows it.
@@ -122,12 +124,16 @@ WorldEdit runs on the server, so where the file must go depends on where the gam
 
 **GitHub releases.** Every release of the mod is a jar attached to a GitHub release, under the MIT licence, starting with the first usable build (end of phase 3).
 
-**An add-on, not part of the pack.** The mod is not put forward for inclusion in GTNH itself. It is an optional add-on that players drop into their own GTNH 2.9 instance's `mods` folder, like the mods on the GTNH wiki's [Additional Mods](https://wiki.gtnewhorizons.com/wiki/Additional_Mods) page, where it should be listed. (That page couldn't be read from the planning environment, so its listing rules are still to be checked; see phase 8.)
+**An add-on, not part of the pack.** The mod is not put forward for inclusion in GTNH itself. It is an optional add-on that players drop into their own GTNH 2.9 instance's `mods` folder, listed on the GTNH wiki's [Additional Mods](https://wiki.gtnewhorizons.com/wiki/Additional_Mods) page. That page is a community list of optional mods, "not included with GTNH by default, nor ... officially recommended", with no listing rules beyond that. Each entry is a table row: the name linked to the download, a description, and conflicts and notes (often which side it's needed on and Java caveats). Proposed entry, for phase 8:
+
+| Name | Description | Conflicts / Notes |
+|---|---|---|
+| [GTNH Base Planner](https://github.com/DruidicData/GTNH-Base-Planner/releases) | Design a base in game: rooms, floors, blocks, lighting and checks, the same planner as the [website](https://druidicdata.github.io/Base-Generator/). Press B to open it. See the plan as a hologram where it will stand, then load it into Schematica or WorldEdit. | Client side. Optional on servers: add it there for the WorldEdit hand-off on a dedicated server and Build now (ops and creative mode). WorldEdit needs WorldEdit for GTNH (also on this page). Works on Java 8 and 17+. The jar is about 78 MB (it carries the V8 JavaScript engine for every platform). |
 
 What being an add-on means:
 - **Nothing in the pack changes.** The mod adds no blocks, items or recipes and changes no pack config, so it can be added to or removed from an existing world at any time. It must never break a pack update. It is tested against each GTNH 2.9.x release, and its release notes say which ones.
 - **Optional on servers.** The client works on any server (`acceptableRemoteVersions = "*"`). A server owner adds the jar only for the WorldEdit hand-off on a dedicated server and Build now (§3.4, §3.5).
-- **Fits the pack's own mods.** Schematica, WorldEdit and NEI are soft dependencies, written against the versions GTNH 2.9 ships. Java 8 and 17–26 work, like the pack. No network access. Text in `.lang` files; configs in `config/baseplanner.cfg`.
+- **Fits the pack's own mods.** Schematica and NEI are soft dependencies, written against the versions GTNH 2.9 ships. WorldEdit is a soft dependency on WorldEdit for GTNH, itself an add-on. Java 8 and 17–26 work, like the pack. No network access. Text in `.lang` files; configs in `config/baseplanner.cfg`.
 - **Built on GTNH's template.** GTNH's ExampleMod template and `gtnhconvention` Gradle plugin, as the phase 0 test mod uses: Java 8 bytecode with Jabel, and dev runs on Java 8 and 17+. That is the easiest way to build and test a 1.7.10 mod for GTNH, even outside the pack.
 - **Its own repository.** The mod gets its own repository (for example `DruidicData/GTNH-Base-Planner`), so its releases are only the mod jar. It takes the planner core (the bundled `core.js`, `blocks.json` and the share-link codec) from this repository's releases, pinned by version, so the website stays here, unchanged.
 - **Jar size** matters less for an add-on: players choose to download it. It stays one jar of about 78 MB.
@@ -176,7 +182,7 @@ The mod never carries a hand-copied generator: it pins a planner release, and mo
 | **5. Blocks and colour** | Block picker with real items, search, tiers, NEI; colour finder, palettes, gradients; map view; checks panel. | Parity with the web's Blocks section. |
 | **6. Server half** | Upload channel, permissions, WorldEdit clipboard on dedicated servers; optional Build now. | `//paste` works on a dedicated server with the mod; nothing breaks on one without it. |
 | **7. Saving, sharing, polish** | Plan list, share codes both ways, GUI 3D view, settings for performance. | Release 1.0 of the mod on GitHub. |
-| **8. Add-on listing** | Read the Additional Mods page's rules and ask to be listed there (or add the entry, if the wiki allows); test 1.0 in a full, unmodified GTNH 2.9 instance, client and server, with the pack's own Schematica, WorldEdit and NEI, on Java 8 and 17+. | Listed on the GTNH wiki's Additional Mods page, with install notes. |
+| **8. Add-on listing** | Test 1.0 in a full, unmodified GTNH 2.9 instance, client and server, on Java 8 and 17+, with the pack's own Schematica and NEI and with WorldEdit for GTNH added; then add the entry (§3.8) to the wiki's Additional Mods page. | Listed on the GTNH wiki's Additional Mods page, with install notes. |
 
 Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full design control; 6 opens multiplayer WorldEdit.
 
