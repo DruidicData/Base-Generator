@@ -2,10 +2,10 @@
   "note": "Written by npm run ratchet. Checked by tests/ratchet.test.mjs.",
   "bases": 90,
   "figures": {
-    "passed": 76,
+    "passed": 81,
     "slopeSeams": 22,
     "ladders": 0,
-    "autoLights": 10942,
+    "autoLights": 9431,
     "uncovered": 65,
     "plainPillars": 43,
     "adaptMisses": 0

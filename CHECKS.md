@@ -407,6 +407,10 @@ Run them with `npm test` (Node 20 or newer).
 - Window columns sit between the bars, at least 2 blocks from each bar and from the panel's ends.
 
 **Auto-lighting**
+<!-- test: auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot -->
+<!-- test: auto-lighting outdoors starts from a grid: open ground gets lights on a diagonal grid counted from the plot's nearest edges, so a mirrored plan gets mirrored ones -->
+- Large bases (a 144×144 ring of 3 floors, a 136×144 warehouse, a 144×144 castle) end with no dark spot, though at least one needs more than 400 lights (the old limit).
+- Outdoors, open ground first gets lights on a diagonal grid 12 apart, counted from the plot's nearest edges, so the grid is the same seen from either side (a mirrored plan gets mirrored lights). Most outdoor auto-lights on a big castle sit on the grid.
 - A dark spot on a stair step (which can't take a light) is lit from the nearest floor block within 3 that can.
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.

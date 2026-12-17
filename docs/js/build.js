@@ -2012,8 +2012,11 @@ function spread(model, start, lv) {
   }
 }
 
-// put a floor light under every remaining dark walkable spot, darkest first
-export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
+// put a floor light under every remaining dark walkable spot: first on a grid over open outdoor ground,
+// then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
+// largest bases need about 750.
+export const AUTO_LIGHT_MAX = 5000, GROUND_GRID = 12;
+export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   const { W, L, vox, light } = model;
   let li = model.pal.findIndex(p => p && p.id === lightRef.id && p.meta === (lightRef.meta | 0) && !p.glow);
   if (li < 0) { li = model.pal.length; model.pal.push({ ...lightRef, glow: false }); model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts); }
@@ -2057,7 +2060,27 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = 400) {
     if (ok(x + z * W) && !bad(f)) dark.push(f);
   }
   let added = 0;
-  for (let pass = 0; pass < maxAdd; pass++) {
+  // Open outdoor ground (a bailey, a lawn, a plaza) first gets a light at each still-dark point of a
+  // diagonal grid GROUND_GRID apart: points whose distances to the nearest edge across and along the plot
+  // are both 0, or both GROUND_GRID / 2, modulo GROUND_GRID. The grid is counted from the nearest edge, so
+  // a mirrored plan gets mirrored lights. Lighting the darkest spot one at a time leaves the lights of a
+  // large lawn closer together than a grid does (about 15% more of them).
+  if (model.outdoor) {
+    const y = model.floorY | 0, h = GROUND_GRID / 2;
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+      if (a !== b || (a && a !== h) || !model.outdoor[x + z * W] || added >= maxAdd) continue;
+      const f = x + W * (z + L * y);
+      if (bad(f)) continue;
+      const g = glowOf(vox[f], f);
+      if (!g) continue;
+      model.counts[vox[f]]--; model.counts[g]++;
+      vox[f] = g;
+      spread(model, f, 15);
+      added++;
+    }
+  }
+  for (let pass = added; pass < maxAdd; pass++) {
     let worst = -1, wl = 8, n = 0;
     for (const f of dark) {
       if (bad(f)) continue;

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, generateUpper, padLay, atriumVoid, usable, symAxes, STYLES, GROUND, FLOOR, VOID, OUT, COURT, WALL, DOOR } from '../docs/js/layout.js';
 import { solidAt, SHAPE, wedgeVertical } from '../docs/js/shapes.js';
-import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
+import { build, computeLight, fixDarkSpots, lightStats, GROUND_GRID } from '../docs/js/build.js';
 import { FLOOR_DESIGNS, designAt, axes as fAxes, isSlot as fSlot, lines as fLines, designFor, PADS, STAGE_PAD, padFor, WALK, EDGE } from '../docs/js/floors.js';
 import { schematicNBT, setblockCommands, GLOW_BLOCK } from '../docs/js/schematic.js';
 
@@ -1895,6 +1895,43 @@ test('service floors: the dark base lines above and below the crawl space run ro
       assert.ok(p.id === pal2.base.id && p.meta === pal2.base.meta, `corner at ${x},${y},${z} is ${p.id}:${p.meta}, not the base block`);
     }
   assert.ok(n > 20, `${n} corner cells`);
+});
+
+// the auto-lights on a large plot: added on top of the planned ones, and where they went
+const BIG = { seed: 1, rooms: 8, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, corridor: 4, door: 2, castlePlan: 'keep', castleTowers: 'square', lightSpacing: 4 };
+const autoLit = S => {
+  const { lays } = floorLays(S), m = build(lays, S, palette, []);
+  computeLight(m);
+  const before = m.vox.slice(), n = fixDarkSpots(m, lays[0], palette.light), st = lightStats(m, lays[0]);
+  const { W, L } = m, y = m.floorY | 0, onGrid = [], off = [];
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const f = x + W * (z + L * y);
+    if (!m.outdoor || !m.outdoor[x + z * W] || before[f] === m.vox[f]) continue;
+    const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+    (a === b && (!a || a === GROUND_GRID / 2) ? onGrid : off).push([x, z]);
+  }
+  return { n, st, onGrid, off, W, L };
+};
+test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
+  let most = 0;
+  for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {
+    const { n, st } = autoLit({ ...BIG, style, width: w, length: l, floors: F });
+    assert.equal(st.dark, 0, `${style}: ${st.dark} dark spots left after ${n} lights`);
+    most = Math.max(most, n);
+  }
+  assert.ok(most > 400, `the largest needed ${most} (more than the old limit of 400)`);
+});
+
+test('auto-lighting outdoors starts from a grid: open ground gets lights on a diagonal grid counted from the plot\'s nearest edges, so a mirrored plan gets mirrored ones', () => {
+  const S = { ...BIG, style: 'castle', width: 144, length: 136, floors: 2 };
+  const { onGrid, off, st, W, L } = autoLit(S);
+  assert.equal(st.dark, 0);
+  assert.ok(onGrid.length > 50 && onGrid.length * 2 > off.length, `${onGrid.length} grid lights, ${off.length} others outdoors`);
+  // the grid itself is the same seen from either side of the plot
+  const key = new Set(onGrid.map(([x, z]) => x + ',' + z));
+  const gridAt = (x, z) => { const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID; return a === b && (!a || a === GROUND_GRID / 2); };
+  for (const [x, z] of onGrid) assert.ok(gridAt(W - 1 - x, z) && gridAt(x, L - 1 - z), `the grid point ${x},${z} mirrors onto the grid`);
+  assert.ok(key.size === onGrid.length);
 });
 
 test('districts: auto-lighting outdoors leaves no light block on the ground, even on grass paths and gravel; each light is a glowbrushed ground block', () => {

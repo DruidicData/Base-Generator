@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.7.1 — 2026-12-17
+- Fix: auto-lighting no longer stops after 400 lights, so the largest bases (big castles, rings, warehouses, towns and villages, about one random base in 16) no longer end with dark spots. The most any random base needs is about 750.
+- Auto-lighting lights open outdoor ground on a diagonal grid 12 apart first, then fills what is left: about 14% fewer lights on the ratchet's bases. The hidden outdoor lights of an existing plan with outdoor ground move to the grid.
+
 ## 1.7.0 — 2026-12-16
 - Two new castle plans (pick them under Castle plan; "Picked from the seed" still picks a keep or a quadrangle, so older plans build as before):
   - **Concentric**: two rings of walls. The lower outer ring runs round an outer ward of lawn; the inner ring has its own gatehouse in line with the outer one, and a keep or ranges of rooms inside. Needs a plot about 96 × 96 or more.
