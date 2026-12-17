@@ -1,0 +1,50 @@
+// The planner core the in-game mod runs (MOD-PLAN.md §4): the website's own generator, bundled by build.mjs into
+// one script with no imports that sets a global `PlannerCore`. It needs nothing from its host but a JavaScript
+// engine: no browser, no Node, no file or network access. Settings go in and out as JSON text; a schematic comes
+// out as bytes (Uint8Array, NBT before gzip: the host gzips it, as the page does).
+//   PlannerCore.init(blocksJsonText)                    the block catalogue (docs/blocks.json); call once
+//   PlannerCore.adopt(settingsJson)       -> JSON        a plan completed with the defaults and its theme's blocks
+//   PlannerCore.randomize(settingsJson, seed) -> { settings: JSON | null, tried, problems }
+//   PlannerCore.generate(settingsJson)    -> { nbt, width, height, length, blocks, warnings, problems }
+//   PlannerCore.themes() -> [names], PlannerCore.version
+import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
+import { DEFAULT, presets, adoptSettings } from '../../docs/js/themes.js';
+import { problems as checkProblems } from '../../docs/js/check.js';
+import { turnModel } from '../../docs/js/turn.js';
+import { schematicNBT } from '../../docs/js/schematic.js';
+
+let CAT = null;
+const cat = () => { if (!CAT) throw new Error('PlannerCore.init(blocks.json) first'); return CAT; };
+const parse = text => (text == null || text === '' ? {} : JSON.parse(text));
+
+// the same numbers the page's Math.random would give, from a seed the host picks
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+}
+
+export const version = __PLANNER_VERSION__;
+
+export function init(blocksJsonText) { CAT = catalogFrom(JSON.parse(blocksJsonText)); return CAT.rows.length; }
+export const themes = () => Object.keys(presets(cat()));
+export const defaults = () => JSON.stringify(adoptSettings(DEFAULT(), cat()));
+export const adopt = settingsJson => JSON.stringify(adoptSettings(parse(settingsJson), cat()));
+
+// what the page's Randomize button does, from the current settings (locks kept)
+export function randomize(settingsJson, seed) {
+  const g = randomBase(adoptSettings(parse(settingsJson), cat()), cat(), lcg(seed));
+  return { settings: g.S ? JSON.stringify(g.S) : null, tried: g.tried, problems: g.S ? [] : g.last };
+}
+
+// the base for a plan, turned to its facing, as the page's .schematic download writes it
+export function generate(settingsJson) {
+  const S = adoptSettings(parse(settingsJson), cat());
+  const r = compute(S, cat());
+  const model = turnModel(r.model, S.facing & 3);
+  const nbt = schematicNBT(model);
+  return {
+    nbt, width: model.W, height: model.H, length: model.L,
+    warnings: [...(r.model.warnings || [])],
+    problems: checkProblems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }),
+  };
+}

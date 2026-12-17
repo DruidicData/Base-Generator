@@ -1,0 +1,46 @@
+// Runs out/planner-core.js in a bare JavaScript context (node:vm: no browser, no Node globals, no require), as the
+// mod's engine will, and checks it builds every plan in tools/parity/page-schematics.jsonl byte for byte as the page
+// does, and that Randomize gives what the page's shared code gives from the same seed.
+//   node check.mjs              (exit 1 on any difference)
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { parityPlans, catalogJson, pageSettings, lcg } from '../parity/plans.mjs';
+import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
+import { turnModel } from '../../docs/js/turn.js';
+import { schematicNBT } from '../../docs/js/schematic.js';
+
+const here = p => fileURLToPath(new URL(p, import.meta.url));
+const sha = b => createHash('sha256').update(b).digest('hex');
+const ctx = vm.createContext({});
+vm.runInContext(readFileSync(here('out/planner-core.js'), 'utf8'), ctx, { filename: 'planner-core.js' });
+const Core = ctx.PlannerCore;
+const leaked = ['TextEncoder', 'CompressionStream', 'window', 'document', 'fetch'].filter(n => vm.runInContext(`typeof ${n}`, ctx) !== 'undefined');
+let bad = 0;
+const say = (ok, line) => { if (!ok) bad++; console.log(`${ok ? 'same' : 'DIFFERENT'}  ${line}`); };
+if (leaked.length) say(false, `the bare context has ${leaked.join(', ')}`);
+
+const t0 = Date.now();
+const rows = Core.init(readFileSync(here('out/blocks.json'), 'utf8'));
+console.log(`planner ${Core.version}, ${rows} blocks, ${Core.themes().length} themes`);
+
+const expected = readFileSync(here('../parity/page-schematics.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+parityPlans(expected.length).forEach((S, i) => {
+  const g = Core.generate(JSON.stringify(S));
+  say(sha(g.nbt) === expected[i].sha256, `plan ${i} ${S.style} seed ${S.seed}: ${g.width}×${g.height}×${g.length}, ${g.warnings.length} warnings`);
+});
+
+const json = catalogJson(), cat = catalogFrom(json), { adopt } = pageSettings(json);
+for (let k = 0; k < 6; k++) {
+  const start = k % 2 ? { progress: json.tiers[k] } : {};
+  const r = Core.randomize(JSON.stringify(start), 900 + k);
+  const want = randomBase(adopt(start), cat, lcg(900 + k));
+  const got = r.settings && sha(Core.generate(r.settings).nbt);
+  const exp = want.S && sha(schematicNBT(turnModel(compute(want.S, cat).model, want.S.facing & 3)));
+  say(got === exp && r.tried === want.tried, `randomize ${k} from ${start.progress || 'no progress'}: ${r.tried} tries`);
+}
+const share = JSON.parse(Core.adopt('{"style":"castle"}'));
+say(share.style === 'castle' && share.palette && share.palette.wall, 'adopt fills the defaults and the theme');
+console.log(`${bad ? `${bad} differ` : 'all the same'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+process.exit(bad ? 1 : 0);

@@ -1,0 +1,22 @@
+# Planner core for the in-game mod
+
+The in-game mod (see `MOD-PLAN.md`) runs this website's own generator, so the website and the game can never build
+different bases from one plan. This folder bundles it into one plain script with no imports.
+
+```bash
+cd tools/core-bundle && npm ci && node build.mjs && node check.mjs
+```
+
+`out/` then holds:
+
+- `planner-core.js`: sets the global `PlannerCore`. It needs only a JavaScript engine (the mod uses Javet's V8):
+  no browser, no Node, no file or network access. Its functions are listed at the top of `entry.mjs`.
+- `blocks.json`: the block catalogue, the same file the page loads.
+- `core.json`: the planner version, the commit, and a SHA-256 of each file, for the mod to pin.
+
+`check.mjs` runs the bundle in a bare context and checks it builds the 40 plans in
+`tools/parity/page-schematics.jsonl` byte for byte as the page does, and that its Randomize matches the page's.
+
+The `Core bundle` workflow does all this on every change to `docs/`. Pushing a tag `core-vX.Y.Z`, where X.Y.Z is the
+planner version in `package.json`, also publishes `out/` as a GitHub release, which the mod's repository takes.
+Publishing a core changes nothing on the website.

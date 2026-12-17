@@ -1,0 +1,45 @@
+# Builds the planner core the in-game mod runs (tools/core-bundle), checks it in a bare JavaScript context against
+# the page's own schematics, and checks the page's Randomize button against the shared code in a real browser.
+# A tag core-vX.Y.Z also publishes the core as a GitHub release, for the mod's repository to take.
+name: Core bundle
+on:
+  push:
+    paths: ['docs/**', 'tools/core-bundle/**', 'tools/parity/**', '.github/workflows/core-bundle.yml']
+    tags: ['core-v*']
+  pull_request:
+    paths: ['docs/**', 'tools/core-bundle/**', 'tools/parity/**']
+  workflow_dispatch:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and check the core
+        working-directory: tools/core-bundle
+        run: |
+          npm ci
+          node build.mjs
+          node check.mjs
+      - name: The page in a browser, and its Randomize, against the shared code
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl
+          node tools/parity/web-schematics.mjs --randomize 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: planner-core
+          path: tools/core-bundle/out/
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/core-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#core-v}"
+          grep -q "\"plannerVersion\": \"$v\"" tools/core-bundle/out/core.json || { echo "tag $GITHUB_REF_NAME does not match the planner version in package.json"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" tools/core-bundle/out/* --title "Planner core $v" --notes "The planner core for the in-game mod, built from planner $v. MIT licence."

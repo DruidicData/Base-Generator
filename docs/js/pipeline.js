@@ -3,12 +3,16 @@
 // Everything it needs comes in as arguments: the settings S and the block catalogue (catalogFrom).
 //   const cat = catalogFrom(blocksJson);
 //   const r = compute(S, cat);                 // { plan, model, pal, stats }
+//   const g = randomBase(S, cat, Math.random); // what Randomize does: { S, result, tried, last }
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
 import { floorLays, floorPlan } from './plans.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES } from './layout.js';
 import { stairTowersOn } from './stairtowers.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
+import { problems, isSeamWarning } from './check.js';
+import { randomSettings, LOCK_WITH } from './randomize.js';
+import { presets, presetTier, adaptToTier } from './themes.js';
 
 // ---------------------------------------------------------------- catalogue
 export const blockKey = (id, meta) => `${id}|${meta | 0}`;
@@ -167,4 +171,48 @@ export function lightUp(S, r) {
   model.autoLights = !S.noLights && S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
   r.stats = lightStats(model, lay);
   return r;
+}
+
+// ---------------------------------------------------------------- Randomize
+const clone = v => JSON.parse(JSON.stringify(v));
+// the locked settings and the ones locked with them, with their current values
+export function lockedValues(st) {
+  const fixed = {};
+  for (const k of st.locks || []) for (const key of [k, ...(LOCK_WITH[k] || [])]) fixed[key] = clone(st[key] ?? null);
+  return fixed;
+}
+
+// Randomize: random settings, keeping the locked ones, tried until a candidate passes check.js (up to 15 tries), so
+// every random base is usable. `before` is the current settings, rand a function giving numbers in [0, 1). Returns
+// { S, result, tried, last }: the new settings and their build (both null when no try passed), the number of tries,
+// and the last try's problems.
+export function randomBase(before, cat, rand) {
+  // with a progress set, the themes the player can make every block of (or, if none, any theme, adapted)
+  const all = Object.keys(presets(cat)), p = progressIndex(before, cat);
+  setProgress(p);
+  const fit = p < 0 ? all : all.filter(n => presetTier(cat, n) <= p);
+  const names = fit.length ? fit : all;
+  let tried = 0, found = null, last = [], S = null;
+  for (; tried < 15 && !found; tried++) {
+    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
+    // a new theme starts without gradients (they were made from the old theme's blocks)
+    if (!(before.locks || []).includes('preset')) {
+      S.palette = { ...presets(cat)[S.preset] }; S.gradients = {}; S.paletteFrom = null;
+      if (p >= 0 && presetTier(cat, S.preset) > p) { adaptToTier(S, cat); S.paletteFrom = `${S.preset} for ${S.progress}`; S.preset = null; }
+    }
+    try {
+      // every check but the dark spots first, then the lighting only for a candidate that passes them,
+      // so a candidate that fails anyway costs no lighting
+      const r = compute(S, cat, false);
+      const check = () => {
+        last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights });
+        // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
+        if (before.allowSeams) last = last.filter(w => !isSeamWarning(w));
+      };
+      check();
+      if (!last.length) { lightUp(S, r); check(); }
+      if (!last.length) found = r;
+    } catch (e) { last = [String(e.message || e)]; }
+  }
+  return { S: found ? S : null, result: found, tried, last };
 }

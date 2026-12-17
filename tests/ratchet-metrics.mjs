@@ -8,6 +8,7 @@ import { problems } from '../docs/js/check.js';
 import { OUT, FLOOR, WALL, DOOR, COURT } from '../docs/js/layout.js';
 import { readFileSync } from 'node:fs';
 import { setProgress, standIn, blockKind, setOtherGroup } from '../docs/js/colour.js';
+import { presets as themePresets } from '../docs/js/themes.js';
 
 const mk = (id, meta, extra = {}) => ({ id, meta, color: '888888', flags: 0, light: 0, ...extra });
 const palette = {
@@ -41,11 +42,7 @@ function adaptMisses() {
   const tierAt = cat.fields.indexOf('tier');
   const rows = cat.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1, tier: b[tierAt] }));
   const byKey = new Map(rows.map(r => [`${r.id}:${r.meta}`, r]));
-  const src = readFileSync(new URL('docs/js/app.js', root), 'utf8');
-  const body = src.slice(src.indexOf('function presets()'), src.indexOf('const DEFAULT ='));
-  const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
-  const byLabel = (label, fallback) => { const r = rows.find(x => x.label === label); return r ? B(r.id, r.meta) : fallback; };
-  const presets = new Function('B', 'byLabel', `${body}; return presets();`)(B, byLabel);
+  const presets = themePresets({ rows });
   setOtherGroup(cat.groups.indexOf('Other'));
   let n = 0;
   try {
