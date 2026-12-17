@@ -6,14 +6,13 @@
 <title>GTNH Base Planner</title>
 <meta name="description" content="Plan a base for GregTech New Horizons 2.9.2: pick a footprint, room count and layout style, choose blocks from the pack, check the lighting, and download a Schematica schematic.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>try{const t=localStorage.getItem("gtnh-theme");if(t==="light"||t==="dark")document.documentElement.style.colorScheme=t}catch(e){}</script>
 <style>
-/* VOICE work tool: a drafting table for a base, open beside the game
-   COLOUR graphite panels, white concrete paper, cyan accent #15808f / glow #8fe6ef
-   TYPE IBM Plex Sans Condensed for titles and figures, IBM Plex Sans for controls
-   LAYOUT laptop: controls left (360px), view right, results under the view; phone: view first, then controls */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80);--on-cy:light-dark(#fff,#06100f)}
+/* VOICE work tool: a GregTech machine room for planning a base, open beside the game (see the shell section below) */
+:root{color-scheme:light dark;--bg:light-dark(#c6c6c6,#1d2027);--ink:light-dark(#1b1b1b,#dde1e8);--mute:light-dark(#454545,#8f97a7);--rule:light-dark(#8b8b8b,#363b46);--panel:light-dark(#b8b8b8,#23272f);--band:#16181d;--cy:light-dark(#6e5200,#f2c200);--glow:#f2c200;--warn:light-dark(#a8140c,#ff6a5e);--on-cy:light-dark(#fff,#141414);
+  --hz:#f2c200;--alarm:#ff5a4e;--ok:light-dark(#2f8a3a,#7dff8a);--num:light-dark(#1b1b1b,#ffd84a);--steel:light-dark(#6f6f6f,#4b505c);--rivet:light-dark(#f4f4f4,#a9aeb9);--plate:light-dark(#d3d3d3,#2a2e37);--well:light-dark(#ececec,#14161b);--hi:light-dark(#ffffff,#3d4250);--lo:light-dark(#555555,#0e1014);
+  --hazard:repeating-linear-gradient(-45deg,#f2c200 0 9px,#16181d 9px 18px)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
@@ -223,159 +222,406 @@ a.help::before{content:"? ";font-weight:700}
 .prow .sbtn small i{font-style:normal;color:var(--cy)}
 @media (max-width:640px){.pgrid,.gdgrid{grid-template-columns:minmax(0,1fr)}}
 .mute{color:var(--mute);font-weight:400}
-/* phones and narrow tablets: the view stays pinned at the top while the settings scroll under it,
-   a strip of chips jumps between sections, and the results follow the settings */
-.mnav{display:none}
+/* ================= the shell: header, icon rail, one settings panel, the view =================
+   VOICE a GregTech machine room: steel plate, rivets, hazard tape, tier lamps
+   COLOUR slate and steel greys, hazard yellow for what is on or chosen, alarm red only for problems,
+          green readouts for the figures; light mode is the grey Minecraft machine GUI under the same dark header and rail
+   TYPE Silkscreen (pixel) for titles, section heads, rail and main buttons; Chakra Petch for settings; IBM Plex Mono for numbers
+   LAYOUT laptop: rail (72px) · one panel (344px) · view; phone: view, a bottom bar of sections, panels open as a sheet */
+html{height:100%}
+body{height:100%;display:flex;flex-direction:column;overflow:hidden;font:14.5px/1.45 "Chakra Petch","IBM Plex Sans",system-ui,sans-serif;background:var(--bg)}
+h1,h2,h3,.fig-n{font-family:"Silkscreen","IBM Plex Sans Condensed",monospace;letter-spacing:.02em;font-weight:400}
+h2{font-size:17px}
+button,select,input{font-family:inherit}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:var(--cy)}
+.btn:focus-visible,.sbtn:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visible,.rail button:focus-visible,.sgh button:focus-visible,.morebtn:focus-visible,.info:focus-visible,.dlb:focus-visible{outline:2px solid var(--hz);outline-offset:2px}
+
+/* header: dark plate, pixel title, hazard tape */
+.top{flex:none;position:relative;z-index:20;background:var(--band);color:#dde1e8;display:flex;flex-wrap:nowrap;align-items:center;gap:10px 14px;padding:8px 14px 18px;border-bottom:0}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--hazard)}
+.top h1{font-size:21px;font-weight:700;color:var(--hz);text-shadow:2px 2px 0 #000;line-height:1;white-space:nowrap}
+.top .sub{font:400 10px "Silkscreen",monospace;color:#8f97a7;letter-spacing:.05em;margin-top:4px;white-space:nowrap}
+.top .tierline:not(:empty)::before{content:"// "}
+.tb{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.tsep{width:2px;height:26px;background:#2e333c;margin:0 2px}
+.btn{border-radius:0;border:2px solid #000;background:#3a3f4a;color:#e3e6ec;padding:6px 11px;min-height:36px;font:400 12px "Silkscreen",monospace;letter-spacing:.03em;white-space:nowrap;box-shadow:inset 2px 2px 0 #5a606d,inset -2px -2px 0 #23262d}
+.btn:hover{background:#454b58;border-color:#000}
+.btn:active{box-shadow:inset -2px -2px 0 #5a606d,inset 2px 2px 0 #23262d}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri,.btn.hz{background:var(--hz);color:#141414;border-color:#000;box-shadow:inset 2px 2px 0 #fff2a6,inset -2px -2px 0 #a88600;font-weight:700}
+.btn.pri:hover,.btn.hz:hover{background:#ffd21f}
+.btn.ghost{background:var(--plate);color:var(--ink);border-color:var(--lo);box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo)}
+.btn.ghost:hover{border-color:var(--lo);background:var(--panel)}
+.split{display:flex}
+.split .caret{border-left:0;padding:6px 8px}
+.theme{display:flex;border:2px solid #000;border-radius:0;overflow:hidden}
+.theme button{border:0;background:#2a2e37;color:#8f97a7;padding:4px 9px;min-height:32px;font:400 10.5px "Silkscreen",monospace}
+.theme button+button{border-left:2px solid #000}
+.theme button[aria-pressed=true]{background:#4b505c;color:var(--hz)}
+.pop{position:absolute;top:calc(100% - 6px);right:14px;z-index:30;width:min(380px,94vw);background:var(--plate);color:var(--ink);border:3px solid var(--steel);box-shadow:0 0 0 2px #000,0 14px 30px rgba(0,0,0,.5);padding:12px 14px;display:grid;gap:10px}
+.pop h2{font-size:14px;color:var(--cy);margin:0}
+.pop .rsw{display:grid;gap:2px}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:var(--band);color:#dde1e8;border:2px solid #000;border-left:6px solid var(--hz);padding:8px 12px;font-size:13.5px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.toast.bad{border-left-color:var(--warn)}
+
+/* layout */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:72px 344px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+/* rail: dark steel column; the open section is a lit yellow lamp */
+.rail{background:var(--band);border-right:2px solid #000;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;overflow-y:auto;scrollbar-width:none}
+.rail button{position:relative;width:62px;flex:none;border:0;background:none;color:#8a92a1;padding:8px 0 6px;display:grid;justify-items:center;gap:4px;font:400 9px "Silkscreen",monospace;letter-spacing:.02em}
+.rail svg{width:22px;height:22px;color:#a9aeb9}
+.rail button:hover{background:#23262d;color:#dde1e8}
+.rail button[aria-pressed=true]{background:#2a2e37;color:var(--hz);box-shadow:inset 4px 0 0 var(--hz)}
+.rail button[aria-pressed=true] svg{color:var(--hz);filter:drop-shadow(0 0 5px rgba(242,194,0,.5))}
+.rgrow{flex:1;min-height:12px}
+.rail .rgrow+button{border-top:2px dashed #2e333c}
+.rail .badge{position:absolute;top:3px;right:6px;min-width:17px;height:15px;padding:0 3px;background:var(--alarm);color:#000;font:700 9px/15px "IBM Plex Mono",monospace;box-shadow:0 0 6px var(--alarm)}
+.rail .lockmark{position:absolute;top:4px;left:7px;width:9px;height:9px;color:var(--hz)}
+
+/* settings panel */
+.ctl{position:static;max-height:none;overflow:hidden;display:flex;flex-direction:column;background:var(--panel);border-right:2px solid var(--lo)}
+.find{flex:none;display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:2px solid var(--rule);background:var(--panel)}
+.find input{flex:1;padding:7px 10px;border:2px solid var(--lo);border-radius:0;background:var(--well);color:var(--ink);font:500 13px "IBM Plex Mono",monospace;box-shadow:inset 2px 2px 0 rgba(0,0,0,.3)}
+.sheetx{display:none}
+.pbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.pnl{padding:0 14px 18px}
+.ph{position:sticky;top:0;z-index:3;background:var(--panel);margin:0 -14px;padding:12px 14px 9px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;border-bottom:2px solid var(--rule)}
+.ph h2{font-size:19px;color:var(--cy);margin:0;text-transform:uppercase}
+.ph .sums{grid-column:1/-1;margin:0;font:500 11.5px/1.4 "IBM Plex Mono",monospace;color:var(--mute)}
+.ph .sum{display:inline;padding:0;margin:0;text-align:left;white-space:normal;font:inherit;color:inherit}
+.ph .sum:not(:empty)+.sum:not(:empty)::before{content:" · "}
+.ph .lk.sect{grid-row:1;grid-column:2;margin:0}
+.sg{border-bottom:2px solid var(--rule);padding:10px 0 12px}
+.sg:last-child{border-bottom:0}
+.sgh{margin:0 0 8px;font-size:inherit}
+.sgh button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:2px 0;color:var(--mute);font:400 11px "Silkscreen",monospace;letter-spacing:.05em;text-transform:uppercase;text-align:left}
+.sgh button::before{content:"";width:8px;height:8px;background:var(--steel);flex:none}
+.sgh button::after{content:"–";margin-left:auto;font:500 16px "IBM Plex Mono",monospace;line-height:1}
+.sgh button[aria-expanded=false]::after{content:"+"}
+.sgh button:hover{color:var(--ink)}
+.sg.shut>.sgb{display:none}
+.sg.shut .sgh{margin-bottom:0}
+.sgb{display:grid;gap:10px}
+.sg.empty{display:none}
+.sg.ctx{border:2px solid var(--steel);background:var(--plate);margin:12px 0 4px;padding:0 10px 10px}
+.sg.ctx .sgh{margin:0 -10px 10px;padding:6px 10px;background:linear-gradient(90deg,var(--hz) 0 6px,var(--band) 6px)}
+.sg.ctx .sgh button{color:var(--hz)}
+.sg.ctx .sgh button::before{display:none}
+.morebtn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;width:100%;border:2px dashed var(--steel);background:transparent;padding:7px 10px;text-align:left;color:var(--ink)}
+.morebtn:hover{border-style:solid;border-color:var(--hz)}
+.morebtn b{font:400 11.5px "Silkscreen",monospace;color:var(--cy)}
+.morebtn small{grid-column:1;font-size:12.5px;color:var(--mute)}
+.morebtn::after{content:"↗";grid-row:1/3;grid-column:2;align-self:center;color:var(--cy);font-weight:700}
+.grp{border-left:3px solid var(--rule)}
+.fld>span{font-size:13px}
+.num,select,.room input,.room .fdsel{border-radius:0;border:2px solid var(--lo);background:var(--well);color:var(--ink);box-shadow:inset 2px 2px 0 rgba(0,0,0,.25)}
+.num{font:600 13.5px "IBM Plex Mono",monospace;color:var(--num)}
+select{font-size:14px}
+.room input{border:0;box-shadow:none;background:transparent}
+.rng input[type=range],.chk input,.vtools input[type=range],.prow input{accent-color:var(--hz)}
+.chk{font-size:14px}
+.hint{font-size:13px}
+.hint.fold:not(.open){display:none}
+.hint.fold.open{border-left:4px solid var(--hz);background:var(--well);color:var(--ink);padding:7px 10px}
+.info{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;padding:0;margin-left:6px;border:2px solid var(--steel);border-radius:0;background:var(--well);color:var(--mute);font:700 10px "IBM Plex Mono",monospace;vertical-align:middle}
+.info:hover,.info[aria-expanded=true]{border-color:var(--hz);color:var(--cy)}
+.flash{animation:flash 1.6s}
+@keyframes flash{0%,45%{background:color-mix(in srgb,var(--hz) 32%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--hz) 32%,transparent)}100%{background:transparent;box-shadow:none}}
+.sbtn,.room,.chip,.pi,.stop,.gstrip button,.fp,.seg,.tabs,.plist,dialog,.pk input[type=search],.cfind input[type=color],.gprev{border-radius:0}
+.sbtn,.room,.fp{border:2px solid var(--rule);background:var(--plate)}
+.sbtn:hover{border-color:var(--hz)}
+.sw,.gsw{border-radius:0;border:2px solid #000}
+.chip{border:2px solid var(--rule);background:var(--plate);font:600 13px "Chakra Petch",sans-serif;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--hz)}
+.chip[aria-pressed=true],.seg button[aria-checked=true]{background:var(--hz);border-color:#000;color:#141414}
+.chip.mk{border-style:dashed;border-color:var(--steel);color:var(--cy)}
+.chip .tier{font:600 10.5px "IBM Plex Mono",monospace;padding:1px 5px;background:#000;color:#b7b7b7;opacity:1}
+.chip[data-tier="0"] .tier{color:#9b9b9b}.chip[data-tier="1"] .tier{color:#d09a52}.chip[data-tier="2"] .tier{color:#dcdcdc}.chip[data-tier="3"] .tier{color:#ffaa00}.chip[data-tier="4"] .tier{color:#ffff55}.chip[data-tier="5"] .tier{color:#e070e0}.chip[data-tier="6"] .tier{color:#8a8aff}.chip[data-tier="7"] .tier{color:#ff8ad8}.chip[data-tier="8"] .tier{color:#ff5555}.chip[data-tier="9"] .tier{color:#55dddd}.chip[data-tier="10"] .tier{color:#ff3b3b}
+.chip.above .tier{color:#ff8a6a}
+.flr{font:400 11px "Silkscreen",monospace;color:var(--mute)}
+.bars i{background:var(--ok);height:11px}
+.bars i.lo{background:var(--alarm)}
+.bars span{font-family:"IBM Plex Mono",monospace}
+table{font-size:13.5px}
+th{border-bottom:2px solid var(--hz);font:400 11px "Silkscreen",monospace}
+td.n,th.n{font-family:"IBM Plex Mono",monospace}
+.about{display:grid;gap:10px;padding-top:12px}
+.about p{margin:0}
+.about .links{margin:0;padding-left:18px}
+.about .credits{margin:0;border-top:2px solid var(--rule)}
+.findres{display:grid;gap:3px;padding-top:12px}
+.findres button{display:flex;justify-content:space-between;gap:10px;border:2px solid transparent;background:var(--plate);padding:7px 9px;text-align:left;color:var(--ink);font-size:14px}
+.findres button:hover,.findres button:focus-visible{border-color:var(--hz)}
+.findres button:disabled{opacity:.5;cursor:default;border-color:transparent}
+.findoff{margin:10px 0 2px}
+.findres small{font:400 10px "Silkscreen",monospace;color:var(--mute);white-space:nowrap;align-self:center}
+.lk{border-radius:0;color:var(--mute)}
+.lk[aria-pressed=true]{color:#141414;background:var(--hz);border-color:#000}
+.lk[aria-pressed=mixed]{color:var(--cy);border-color:var(--hz)}
+
+/* the view and its figures */
+.main{display:flex;flex-direction:column;min-height:0;min-width:0}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.vbar{flex:none;background:var(--plate);border-bottom:2px solid var(--lo);padding:8px 12px}
+.tabs{border:2px solid #000}
+.tabs button{border-radius:0;background:#3a3f4a;color:#c9ced8;font:400 11px "Silkscreen",monospace;min-height:34px}
+.tabs button[aria-selected=true]{background:var(--hz);color:#141414}
+.vtools .ib{border-radius:0;border:2px solid #000;background:#3a3f4a;color:#e3e6ec;box-shadow:inset 2px 2px 0 #5a606d,inset -2px -2px 0 #23262d;width:36px;height:36px}
+.vtools .lv{font:600 15px "IBM Plex Mono",monospace}
+.view{flex:1;height:auto;min-height:200px;background:#0c0e12}
+.read{border-left:4px solid var(--hz);background:rgba(10,11,14,.92);color:#ffd84a;font:500 12px "IBM Plex Mono",monospace}
+.busy{color:var(--hz);font:400 13px "Silkscreen",monospace;background:rgba(12,14,18,.55)}
+.figs{flex:none;background:#000;border:0;border-top:2px solid #000;gap:2px}
+.figs div{background:var(--band);padding:7px 12px}
+.fig-n{font:600 20px "IBM Plex Mono",monospace;color:#7dff8a;text-shadow:0 0 6px rgba(125,255,138,.3)}
+.fig-sub{color:#7dff8a}
+.figs .bad .fig-n{color:var(--alarm);text-shadow:0 0 6px rgba(255,90,78,.45)}
+.figs small{font:400 9px "Silkscreen",monospace;color:#8a92a1;letter-spacing:.03em}
+.warn{flex:none;max-height:26vh;overflow:auto;border-left:0;background:var(--plate);padding:0}
+.warn>div{padding:6px 12px 6px 22px;border-top:2px solid var(--rule);background:linear-gradient(90deg,transparent 0 10px,var(--plate) 10px),var(--hazard);font-size:13.5px}
+.gprev{background:#0c0e12}
+
+/* windows (non-modal, draggable) and dialogs share the steel-plate frame with corner rivets */
+.win,dialog{border:3px solid var(--steel);background:var(--plate);color:var(--ink);box-shadow:0 0 0 2px #000,0 16px 34px rgba(0,0,0,.5)}
+.win::after,dialog::after{content:"";position:absolute;inset:3px;pointer-events:none;background:linear-gradient(var(--rivet),var(--rivet)) 0 0/6px 6px no-repeat,linear-gradient(var(--rivet),var(--rivet)) 100% 0/6px 6px no-repeat,linear-gradient(var(--rivet),var(--rivet)) 0 100%/6px 6px no-repeat,linear-gradient(var(--rivet),var(--rivet)) 100% 100%/6px 6px no-repeat}
+dialog::backdrop{background:rgba(4,5,7,.62)}
+.win{position:fixed;z-index:40;width:min(380px,94vw);max-height:min(76vh,680px);display:flex;flex-direction:column}
+.win.front{border-color:var(--hz);z-index:41}
+.wh{flex:none;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--band);border-bottom:2px solid #000;cursor:move;user-select:none;touch-action:none}
+.wh h2{flex:1;margin:0;font-size:13px;color:var(--hz);text-transform:uppercase}
+.x{border:0;background:none;width:30px;height:30px;color:#a9aeb9;font-size:20px;line-height:1;padding:0}
+.x:hover{background:var(--alarm);color:#000}
+.wb{overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}
+.pk header,.xd .dh{background:var(--band);color:var(--hz)}
+.pk header h2,.dh h2{color:var(--hz)}
+.pk header{position:relative;padding-bottom:18px}
+.pk header::after,.xd .dh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--hazard)}
+.pk header .hint,.pk header label{color:#c9ced8}
+.pk input[type=search]{border:2px solid var(--lo);background:var(--well);color:var(--ink)}
+.plist{background:var(--plate)}
+.pi{background:var(--plate)}
+.xd{display:flex;flex-direction:column;max-height:88vh}
+.xd .dh{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px 20px}
+.xd .dh h2{margin:0;font-size:17px}
+.xd .dh .sum{display:none}
+.xd .dh h2{flex:1}
+.xdb{overflow:auto;padding:14px;display:grid;gap:12px}
+.coords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.coords .row{grid-template-columns:auto minmax(0,1fr)}
+.coords .num{width:100%}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.dlb{display:grid;gap:3px;text-align:left;border:2px solid var(--rule);background:var(--panel);padding:10px;color:var(--ink)}
+.dlb:hover{border-color:var(--hz)}
+.dlb b{font:400 12px "Silkscreen",monospace}
+.dlb small{font-size:12px;color:var(--mute)}
+.dlb.go{background:var(--hz);border-color:#000;color:#141414}
+.dlb.go small{color:#3a3000}
+
+/* phones and narrow tablets: the view on top, a bottom bar of sections, a panel opens as a sheet over the view */
 @media(max-width:980px){
+.top{flex-wrap:wrap;padding:6px 10px 14px;gap:6px}
+.top::after{height:6px}
+.top h1{font-size:15px}
+.top .sub,.top .grow,.tsep{display:none}
+.tb{flex:1 0 100%;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tb>*{flex:none}
+#bUndo{order:1}#bExport{order:2}#bSave{order:3}#bLoad{order:4}#bShare{order:5}.tb .theme{order:6}
+.btn{min-height:34px;padding:4px 8px;font-size:10.5px}
 .app{display:flex;flex-direction:column}
-.main{display:contents}
-.stage{order:1;position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.ctl{order:2;max-height:none;position:static;border-right:0;border-top:0}
-.res{order:3}
-.credits{order:4;margin:8px 16px 16px}
-.rbar{position:static}
-.ctl details,.rbar,.res{scroll-margin-top:calc(var(--stage-h,0px) + 2px)}
-.view{height:38svh}
-[data-vsize=s] .view{height:22svh}
-[data-vsize=l] .view{height:62svh}
+.main{flex:1;min-height:0;order:1}
+.rail{order:3;flex:none;flex-direction:row;justify-content:space-between;padding:2px 4px;border-right:0;border-top:2px solid #000;overflow-x:auto;overflow-y:hidden}
+.rail button{width:auto;min-width:44px;flex:1 0 auto;padding:6px 2px 5px;font-size:7.5px}
+.rail svg{width:20px;height:20px}
+.rail .rgrow,.rail .rexp{display:none}
+.rail .rgrow+button{border-top:0}
+.rail button[aria-pressed=true]{box-shadow:inset 0 4px 0 var(--hz)}
+.ctl{position:fixed;left:0;right:0;top:auto;bottom:var(--rail-h,56px);height:62svh;z-index:15;border:3px solid var(--steel);border-bottom:0;box-shadow:0 -10px 26px rgba(0,0,0,.45)}
+.ctl.closed{display:none}
+.find{position:relative;padding-top:16px}
+.find::before{content:"";position:absolute;top:5px;left:50%;width:56px;height:6px;margin-left:-28px;background:var(--hazard)}
+.sheetx{display:inline-block;color:var(--mute)}
 .vbar{flex-wrap:nowrap;overflow-x:auto;padding:6px 10px;gap:8px;scrollbar-width:none}
-.vbar::-webkit-scrollbar,.mnav::-webkit-scrollbar{display:none}
+.vbar::-webkit-scrollbar,.tb::-webkit-scrollbar,.rail::-webkit-scrollbar{display:none}
 .vtools{flex-wrap:nowrap;flex:none}
 .vtools .chk{white-space:nowrap}
 .tabs{flex:none}
-.tabs button{padding:6px 10px;min-height:36px;white-space:nowrap}
-.vtools .ib{width:36px;height:36px;font-size:16px}
+.tabs button{padding:6px 10px;min-height:34px;white-space:nowrap}
 .vtools input[type=range]{width:120px}
 .vtools .lv{min-width:0;white-space:nowrap;font-size:14px}
 .fhint{display:none}
-.mnav{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;border-top:1px solid var(--rule);background:var(--panel);scrollbar-width:none}
-.mnav .chip{flex:none;white-space:nowrap}
-.mnav .chip[aria-current=true]{background:var(--cy);border-color:var(--cy);color:var(--on-cy)}
-.mnav .vsz{font-weight:600;min-width:44px}
-.mnav .bad{color:var(--warn);font-weight:700}
-.mnav .chip[aria-current=true] .bad{color:inherit}
-.top{padding:8px 12px;gap:8px}
-.top h1{font-size:20px}
-.top .sub{display:none}
-.top .grow{display:none}
-.tb{gap:6px}
-.tb .btn,.theme button{min-height:34px;padding:4px 10px;font-size:13px}
-.read{font-size:12px;left:6px;bottom:6px}
-.two{grid-template-columns:minmax(0,1fr)}
+.figs{overflow-x:auto;flex-wrap:nowrap}
+.figs div{flex:none;padding:5px 10px}
+.fig-n{font-size:16px}
+.warn{max-height:18svh}
+.read{font-size:11px;left:6px;bottom:6px}
+.two,.coords{grid-template-columns:minmax(0,1fr)}
+.win{left:6px!important;right:6px;top:116px!important;width:auto;max-height:calc(100svh - 190px)}
+.wh{cursor:default}
+.toast{top:60px}
 }
-@media(max-width:980px) and (max-height:500px){.view{height:34svh}[data-vsize=s] .view{height:22svh}[data-vsize=l] .view{height:60svh}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 · rooms, paths, blocks, lighting, schematic · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours how-to</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a></div></div>
+  <div class="brand"><h1>GTNH Base Planner</h1><div class="sub">GregTech New Horizons 2.9.2 <span class="tierline" id="tierLine"></span></div></div>
   <div class="grow"></div>
-  <div class="theme" role="group" aria-label="Colour theme" id="theme">
-    <button type="button" data-theme="auto" title="Follow your device's light or dark setting">Auto</button>
-    <button type="button" data-theme="light">Light</button>
-    <button type="button" data-theme="dark">Dark</button>
-  </div>
   <div class="tb">
-    <button class="btn" id="bShare" title="Copy a link that opens this exact plan">Copy share link</button>
-    <button class="btn" id="bSave">Save project</button>
-    <button class="btn" id="bLoad">Open project</button>
-    <button class="btn pri" id="bSchem" title="One .schematic for Schematica and for WorldEdit (//schem load, then //paste)">Download schematic</button>
+    <div class="split">
+      <button class="btn pri" id="bRandom" type="button" title="Random settings for a new base; only bases that pass the usability check are kept">Randomize</button><button class="btn pri caret" id="bRandOpt" type="button" aria-expanded="false" aria-controls="randPop" aria-label="Randomize options">▾</button>
+    </div>
+    <button class="btn" id="bUndo" type="button" disabled>Undo</button>
+    <span class="tsep"></span>
+    <div class="theme" role="group" aria-label="Colour theme" id="theme">
+      <button type="button" data-theme="auto" title="Follow your device's light or dark setting">Auto</button>
+      <button type="button" data-theme="light">Light</button>
+      <button type="button" data-theme="dark">Dark</button>
+    </div>
+    <span class="tsep"></span>
+    <button class="btn" id="bShare" title="Copy a link that opens this exact plan">Share link</button>
+    <button class="btn" id="bSave">Save</button>
+    <button class="btn" id="bLoad">Open</button>
+    <button class="btn hz" id="bExport" type="button" data-open-export title="Placement, facing, and the schematic, commands and materials downloads">Export…</button>
+  </div>
+  <div class="pop" id="randPop" hidden>
+    <h2>Randomize</h2>
+    <p class="hint" id="randNote">Random settings for a unique base. Each one is built and checked first: every room reachable and big enough to use, stairs between floors, no dark spots, inside the world's height.</p>
+    <div class="rsw">
+      <label class="chk" id="mirF" title="Mirror the plan on one axis: left to right on a plot wider than long, front to back on one longer than wide (on a square plot the seed picks; wizard towers always mirror left to right). Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those."><input type="checkbox" id="mirror">Mirror one axis</label>
+      <label class="chk" id="symF" title="Mirror the plan on both axes, so the left matches the right and the front the back. Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those."><input type="checkbox" id="symmetric">Mirror both axes</label>
+      <label class="chk" id="seamF" title="Randomize normally skips a base where sloped edges don't all line up (a slope stopping short in the air or meeting another at a different angle). Turn this on to keep such bases; the seams are still listed and can be shown in the Layers view."><input type="checkbox" id="allowSeams">Allow slope seams</label>
+    </div>
+    <p class="hint lkhint">Click a padlock to keep that setting, or a section's padlock to keep the whole section. <span id="lockNote" hidden><b id="lockCount"></b> · <button class="linkb" id="bUnlock" type="button">Unlock all</button></span></p>
   </div>
 </header>
 <div class="app">
-  <aside class="ctl" aria-label="Plan settings">
-    <div class="rbar">
-      <button class="btn pri" id="bRandom" type="button" title="Random settings for a new base; only bases that pass the usability check are kept">Randomize</button>
-      <button class="btn" id="bUndo" type="button" disabled>Undo</button>
-      <div class="rsw">
-        <label class="chk" id="mirF" title="Mirror the plan on one axis: left to right on a plot wider than long, front to back on one longer than wide (on a square plot the seed picks; wizard towers always mirror left to right). Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those."><input type="checkbox" id="mirror">Mirror one axis</label>
-        <label class="chk" id="symF" title="Mirror the plan on both axes, so the left matches the right and the front the back. Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those."><input type="checkbox" id="symmetric">Mirror both axes</label>
-        <label class="chk" id="seamF" title="Randomize normally skips a base where sloped edges don't all line up (a slope stopping short in the air or meeting another at a different angle). Turn this on to keep such bases; the seams are still listed and can be shown in the Layers view."><input type="checkbox" id="allowSeams">Allow slope seams</label>
-      </div>
-      <p class="hint" id="randNote">Random settings for a unique base. Each one is built and checked first: every room reachable and big enough to use, stairs between floors, no dark spots, inside the world's height.</p>
-      <p class="hint lkhint">Click a padlock to keep that setting, or a section's padlock to keep the whole section. <span id="lockNote" hidden><b id="lockCount"></b> · <button class="linkb" id="bUnlock" type="button">Unlock all</button></span></p>
-    </div>
-
-    <details data-short="Layout" open><summary><span>1 · Layout</span><small class="sum" id="sumLayout"></small></summary><div class="sec">
-      <label class="fld"><span>Style</span><select id="style"></select></label>
-      <p class="hint" id="styleHint"></p>
+  <nav class="rail" id="rail" aria-label="Settings sections">
+    <button type="button" data-go="plan" aria-pressed="false" title="Plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" fill="currentColor" fill-rule="evenodd"/></svg><span>Plan</span></button>
+    <button type="button" data-go="floors" aria-pressed="false" title="Floors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" fill="currentColor" fill-rule="evenodd"/></svg><span>Floors</span></button>
+    <button type="button" data-go="blocks" aria-pressed="false" title="Blocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM5 5v14h7V5z" fill="currentColor" fill-rule="evenodd"/></svg><span>Blocks</span></button>
+    <button type="button" data-go="details" aria-pressed="false" title="Details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11h3v10h5v-6h4v6h5V11h3z" fill="currentColor" fill-rule="evenodd"/></svg><span>Details</span></button>
+    <button type="button" data-go="light" aria-pressed="false" title="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z" fill="currentColor" fill-rule="evenodd"/></svg><span>Light</span></button>
+    <button type="button" data-go="rooms" aria-pressed="false" title="Rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2 2v6h6V5zm8 0v6h6V5zM5 13v6h6v-6zm8 0v6h6v-6z" fill="currentColor" fill-rule="evenodd"/></svg><span>Rooms</span></button>
+    <span class="rgrow"></span>
+    <button type="button" data-go="materials" aria-pressed="false" title="Materials"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v4H4zM4 9h16v4H4zM4 15h16v6H4z" fill="currentColor" fill-rule="evenodd"/></svg><span>Materials</span></button>
+    <button type="button" data-go="about" aria-pressed="false" title="About"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 8v8h2v-8zm0-4v2h2V6z" fill="currentColor" fill-rule="evenodd"/></svg><span>About</span></button>
+    <button type="button" class="rexp" data-open-export title="Placement and export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10l3.5-3.5 1.4 1.4L12 16.8 6.1 10.9l1.4-1.4L11 13zM4 19h16v2H4z" fill="currentColor"/></svg><span>Export</span></button>
+  </nav>
+  <aside class="ctl" id="ctl" aria-label="Plan settings">
+    <div class="find"><input type="search" id="find" placeholder="Find a setting…" aria-label="Find a setting in any section" autocomplete="off"><button class="x sheetx" type="button" id="sheetClose" aria-label="Close settings">×</button></div>
+    <div class="pbody" id="pbody">
+    <section class="pnl" id="findRes" aria-label="Settings found" hidden></section>
+    <section class="pnl" data-pnl="plan" aria-label="Plan" hidden>
+      <header class="ph"><h2>Plan</h2><p class="sums"><small class="sum" id="sumLayout"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Shape</button></h3><div class="sgb">
+<label class="fld"><span>Style</span><select id="style"></select></label>
+      <p class="hint fold" data-for="style" id="styleHint"></p>
       <div class="fld"><span>Footprint width (X)</span><div class="rng"><input type="range" id="widthR" min="32" max="192" step="1"><input class="num" id="width" type="number" min="24" max="256"></div></div>
       <div class="fld"><span>Footprint length (Z)</span><div class="rng"><input type="range" id="lengthR" min="32" max="192" step="1"><input class="num" id="length" type="number" min="24" max="256"></div></div>
       <div class="fld"><span id="roomsLbl">Number of rooms (including the core or main hall)</span><div class="rng"><input type="range" id="roomsR" min="1" max="30"><input class="num" id="rooms" type="number" min="1" max="40"></div></div>
       <label class="fld"><span>Room shape</span><select id="roomShape"><option value="rect">Rectangular</option><option value="round">Circular</option><option value="mixed">Mix of circular and rectangular</option><option value="hub">Circular core only</option></select></label>
-      <label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="spire">Wizard tower spire</option><option value="flat">Flat</option></select></label>
-      <p class="hint" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them.</p>
-      <label class="chk" id="hangTurretsF" title="On the top floor, or the top two floors, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars"><input type="checkbox" id="hangTurrets">Hanging turrets on upper floors</label>
-      <div class="grp" id="castleF">
+      </div></section>
+      <section class="sg ctx" id="castleF"><h3 class="sgh"><button type="button" aria-expanded="true">Castle</button></h3><div class="sgb">
         <label class="fld"><span>Castle plan</span><select id="castlePlan"><option value="random">Picked from the seed</option><option value="keep">Keep and bailey</option><option value="quad">Quadrangle (ranges round a courtyard)</option><option value="concentric">Concentric (two rings of walls)</option><option value="wards">Two wards (a cross wall)</option></select></label>
         <label class="fld"><span>Castle towers</span><select id="castleTowers"><option value="random">Picked from the seed</option><option value="round">Round</option><option value="square">Square</option><option value="mixed">Round corners, square gate towers</option><option value="octagon">Eight-sided</option></select></label>
-        <label class="fld" title="Pointed: a tall pointed roof on every tower, square and eight-sided ones too. Battlements: every tower has a flat top behind battlements. Auto: round towers follow the roof of circular rooms, the others have battlements."><span>Tower roofs</span><select id="towerRoof"><option value="auto">Auto (round towers follow the circular rooms' roof)</option><option value="spire">Pointed on every tower</option><option value="battlements">Battlements on every tower</option></select></label>
-        <label class="chk" title="On a long wall, one tower (two on a very long one) set into it, standing out from its face as far as the corner towers"><input type="checkbox" id="flankTowers">Flanking towers along long walls</label>
         <label class="chk" title="The gate's doorways get a stepped arch; the outer one a portcullis of bars, half raised; and with a floor above the gate passage, murder holes (bars) in its ceiling"><input type="checkbox" id="portcullis">Gatehouse: arched gate, portcullis and murder holes</label>
-        <label class="chk" title="A walled passage, one floor high, in front of the gate: the way in goes through it, and its roof is reached from the gatehouse"><input type="checkbox" id="barbican">Barbican in front of the gate</label>
         <label class="chk" title="A ditch 3 deep all round the castle, inside the plot's edge. The schematic goes 3 blocks below the ground, with earth under the rest of the plot."><input type="checkbox" id="moat">Dry moat round the castle</label>
-        <label class="chk" id="drawbridgeL" title="A lowered drawbridge of boards on beams across the moat, with chains up to the gate's wall. Without it, an earth causeway crosses the moat."><input type="checkbox" id="drawbridge">Drawbridge over the moat</label>
-        <p class="hint" id="moatHint">The moat is dug dry: fill it with water yourself once the castle is built (a water bucket along the bed, or source blocks every other block). Its bed is lit so nothing spawns in it before then.</p>
-      </div>
-      <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
-      <div class="grp" id="pavF">
+        <button class="morebtn" type="button" data-win="castleWin"><b>All castle options</b><small>Tower roofs, flanking towers, barbican, drawbridge</small></button>
+      </div></section>
+      <section class="sg ctx" id="pavF"><h3 class="sgh"><button type="button" aria-expanded="true">Pavilions</button></h3><div class="sgb">
         <div class="fld" id="hallF"><span>Hallway length between pavilions</span><div class="rng"><input type="range" id="hallR" min="1" max="24"><input class="num" id="hall" type="number" min="1" max="40"></div></div>
         <label class="chk" id="skybridgeF"><input type="checkbox" id="skybridge">Glass skybridges: hallways with glass walls and roof</label>
         <label class="chk" id="floatBridgesF"><input type="checkbox" id="floatBridges">Floating bridges: hallways on upper floors only; each pavilion gets its own door and stairs</label>
-      </div>
+      </div></section>
+      <section class="sg ctx" id="roundG"><h3 class="sgh"><button type="button" aria-expanded="true">Round rooms and turrets</button></h3><div class="sgb">
+<label class="fld" id="roundRoofF"><span>Roof of circular rooms</span><select id="roundRoof"><option value="dome">Dome, with a glass oculus</option><option value="spire">Wizard tower spire</option><option value="flat">Flat</option></select></label>
+      <p class="hint fold" data-for="roundRoof" id="roundHint">A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them.</p>
+      <label class="chk" id="hangTurretsF" title="On the top floor, or the top two floors, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars"><input type="checkbox" id="hangTurrets">Hanging turrets on upper floors</label>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Paths and doors</button></h3><div class="sgb">
+      <label class="fld" id="centerF"><span>Centre</span><select id="center"><option value="hub">Core room</option><option value="courtyard">Open courtyard</option><option value="none">No central hall</option></select></label>
       <div class="fld"><span id="corridorLbl">Corridor width</span><div class="rng"><input type="range" id="corridorR" min="2" max="8"><input class="num" id="corridor" type="number" min="2" max="9"></div></div>
       <div class="fld"><span title="Doorways into rooms and the core. Where two corridors meet they stay open at full width.">Doorway width (rooms and core)</span><div class="rng"><input type="range" id="doorR" min="1" max="8"><input class="num" id="door" type="number" min="1" max="9"></div></div>
       <div class="fld" id="entrF"><span>Outside entrances</span><div class="dirs">
         <label class="chk"><input type="checkbox" data-dir="N">North</label><label class="chk"><input type="checkbox" data-dir="S">South</label>
         <label class="chk"><input type="checkbox" data-dir="W">West</label><label class="chk"><input type="checkbox" data-dir="E">East</label></div></div>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Variation</button></h3><div class="sgb">
       <div class="row"><label for="seed">Variation (seed)</label><span><input class="num" id="seed" type="number" min="1" max="99999"> <button class="chip" id="bShuffle" type="button">Shuffle</button></span></div>
-    </div></details>
+      </div></section>
 
-    <details data-short="Floors" open><summary><span>2 · Floors</span><small class="sum" id="sumFloors"></small></summary><div class="sec">
+    </section>
+    <section class="pnl" data-pnl="floors" aria-label="Floors" hidden>
+      <header class="ph"><h2>Floors</h2><p class="sums"><small class="sum" id="sumFloors"></small><small class="sum" id="sumHeights"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Floors</button></h3><div class="sgb">
       <div class="fld"><span>Floors</span><div class="rng"><input type="range" id="floorsR" min="1" max="8"><input class="num" id="floors" type="number" min="1" max="8"></div></div>
-      <div class="grp" id="serviceG">
+      </div></section>
+      <section class="sg" id="serviceG"><h3 class="sgh"><button type="button" aria-expanded="true">Below and between</button></h3><div class="sgb">
         <label class="chk"><input type="checkbox" id="basement">Service basement under the building</label>
         <div class="fld" id="basementF"><span>Basement height (clear blocks)</span><div class="rng"><input type="range" id="basementHR" min="2" max="12"><input class="num" id="basementH" type="number" min="2" max="16"></div></div>
         <label class="chk" id="groundFillL" title="Dirt below the ground and grass at it, outside the building, so a pasted schematic meets the terrain instead of leaving a pit"><input type="checkbox" id="groundFill">Fill around the basement with earth</label>
-        <p class="hint" id="basementHint">An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling.</p>
+        <p class="hint fold" data-for="basement" id="basementHint">An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling.</p>
         <label class="chk" id="serviceC"><input type="checkbox" id="service">Service floor between floors for cables and pipes</label>
         <div class="fld" id="serviceF"><span>Service floor height (clear blocks)</span><div class="rng"><input type="range" id="serviceHR" min="2" max="6"><input class="num" id="serviceH" type="number" min="2" max="6"></div></div>
-        <p class="hint" id="serviceHint">A crawl space between each floor and the next, wherever both are built: walled round its edge, lit on the light grid, a ladder up into it from the floor below, and the stairs pass through it.</p>
-      </div>
-      <div class="grp" id="upperF">
-        <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
-        <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
-        <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
-        <label class="fld" id="massingF" title="How the building's height is shared out. The core (or the largest room) rises all the floors; the rest rise fewer, so the base reads as several volumes, with roof terraces where a part is lower than its neighbour."><span>Massing</span><select id="massing"><option value="none">None (every floor covers the plan below)</option><option value="stepped">Stepped terraces (floors step down from the core to the edges)</option><option value="hero">Hero tower (a tall core over a low podium)</option><option value="skyline">Skyline (big rooms rise high, small rooms stay low)</option></select></label>
-        <label class="fld" id="stairTowersF" title="Stair towers stand out from the outer walls, each with a spiral stair, instead of stairs in the rooms."><span>Stair towers</span><select id="stairTowers"><option value="0">None (stairs inside the building)</option><option value="1">One</option><option value="2">Two</option><option value="4">Four</option></select></label>
-        <p class="hint" id="stairTowersHint">Stair towers (7 × 7 inside) stand out 8 blocks from straight stretches of outer wall, with a spiral stair and a doorway into the building on each floor, so the rooms keep their floor for machines. They rise as high as the wall behind them, and stand outside the footprint, so the schematic is up to 16 wider and longer. With them, floors don't overhang. Cross, ring, spine and campus grid, 2 floors or more.</p>
-        <p class="hint" id="massingHint">Massing shapes the building's height: the core or largest room rises all the floors and steps back near the top, and the rest rise fewer, joined to the core so every floor stays one building. It works with 2 floors or more, on single-building styles (not districts or wizard towers).</p>
-        <div class="fld" id="pillarSpacingF"><span>Pillar spacing under overhangs (blocks)</span><div class="rng"><input type="range" id="pillarSpacingR" min="4" max="16"><input class="num" id="pillarSpacing" type="number" min="4" max="16"></div></div>
-        <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars, spaced evenly along each outer wall, as near the pillar spacing as fits. A pillar gets a wider base and capital only where both fit wholly under the floor above; elsewhere it is a plain 1×1 column.</p>
-        <div id="floorPlans"></div>
-      </div>
-    </div></details>
-
-    <details data-short="Heights"><summary><span>3 · Ceiling heights</span><small class="sum" id="sumHeights"></small></summary><div class="sec">
+        <p class="hint fold" data-for="service" id="serviceHint">A crawl space between each floor and the next, wherever both are built: walled round its edge, lit on the light grid, a ladder up into it from the floor below, and the stairs pass through it.</p>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Ceiling heights</button></h3><div class="sgb">
       <p class="hint" id="heightsHint">With several floors these set the top floor; the floors below use the lower-floor height.</p>
       <div class="fld"><span>Room ceiling height (clear blocks)</span><div class="rng"><input type="range" id="roomHR" min="3" max="30"><input class="num" id="roomH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Core / main hall height</span><div class="rng"><input type="range" id="hubHR" min="3" max="30"><input class="num" id="hubH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Corridor height</span><div class="rng"><input type="range" id="corrHR" min="3" max="30"><input class="num" id="corrH" type="number" min="3" max="40"></div></div>
       <div class="fld"><span>Doorway height</span><div class="rng"><input type="range" id="doorHR" min="2" max="12"><input class="num" id="doorH" type="number" min="2" max="20"></div></div>
-    </div></details>
-
-    <details data-short="Blocks" open><summary><span>4 · Blocks</span><small class="sum" id="sumBlocks"></small></summary><div class="sec">
-      <label class="fld"><span>My progress</span><select id="progress" title="The stage you've reached in the game. Blocks you can't make yet are greyed out and marked, the colour tools leave them out, and Randomize picks themes you can build."></select></label>
-      <p class="hint">Set the stage you've reached, and the planner marks the blocks you can't make yet. Each theme shows the stage its blocks need. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#4-blocks-for-your-progress" target="_blank" rel="noopener">How progress works</a></p>
+      </div></section>
+      <section class="sg" id="upperF"><h3 class="sgh"><button type="button" aria-expanded="true">Upper floors</button></h3><div class="sgb">
+        <div class="fld" id="storeyHF"><span>Height of each lower floor (clear blocks)</span><div class="rng"><input type="range" id="storeyHR" min="3" max="16"><input class="num" id="storeyH" type="number" min="3" max="24"></div></div>
+        <div class="fld" id="atriumF"><span>Atrium through floors (1 = none)</span><div class="rng"><input type="range" id="atriumR" min="1" max="8"><input class="num" id="atrium" type="number" min="1" max="8"></div></div>
+        <div class="fld" id="overhangF"><span>Upper floors may overhang by (blocks)</span><div class="rng"><input type="range" id="overhangR" min="0" max="6"><input class="num" id="overhang" type="number" min="0" max="6"></div></div>
+        <label class="fld" id="massingF" title="How the building's height is shared out. The core (or the largest room) rises all the floors; the rest rise fewer, so the base reads as several volumes, with roof terraces where a part is lower than its neighbour."><span>Massing</span><select id="massing"><option value="none">None (every floor covers the plan below)</option><option value="stepped">Stepped terraces (floors step down from the core to the edges)</option><option value="hero">Hero tower (a tall core over a low podium)</option><option value="skyline">Skyline (big rooms rise high, small rooms stay low)</option></select></label>
+        <label class="fld" id="stairTowersF" title="Stair towers stand out from the outer walls, each with a spiral stair, instead of stairs in the rooms."><span>Stair towers</span><select id="stairTowers"><option value="0">None (stairs inside the building)</option><option value="1">One</option><option value="2">Two</option><option value="4">Four</option></select></label>
+        <p class="hint fold" data-for="stairTowers" id="stairTowersHint">Stair towers (7 × 7 inside) stand out 8 blocks from straight stretches of outer wall, with a spiral stair and a doorway into the building on each floor, so the rooms keep their floor for machines. They rise as high as the wall behind them, and stand outside the footprint, so the schematic is up to 16 wider and longer. With them, floors don't overhang. Cross, ring, spine and campus grid, 2 floors or more.</p>
+        <p class="hint fold" data-for="massing" id="massingHint">Massing shapes the building's height: the core or largest room rises all the floors and steps back near the top, and the rest rise fewer, joined to the core so every floor stays one building. It works with 2 floors or more, on single-building styles (not districts or wizard towers).</p>
+        <div class="fld" id="pillarSpacingF"><span>Pillar spacing under overhangs (blocks)</span><div class="rng"><input type="range" id="pillarSpacingR" min="4" max="16"><input class="num" id="pillarSpacing" type="number" min="4" max="16"></div></div>
+        <button class="morebtn" type="button" data-win="floorsWin"><b>Per-floor plans</b><small>Give each floor above the ground its own layout and rooms</small></button>
+      </div></section>
+    </section>
+    <section class="pnl" data-pnl="blocks" aria-label="Blocks" hidden>
+      <header class="ph"><h2>Blocks</h2><p class="sums"><small class="sum" id="sumBlocks"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Progress and theme</button></h3><div class="sgb">
+<label class="fld"><span>My progress</span><select id="progress" title="The stage you've reached in the game. Blocks you can't make yet are greyed out and marked, the colour tools leave them out, and Randomize picks themes you can build."></select></label>
+      <p class="hint fold" data-for="progress">Set the stage you've reached, and the planner marks the blocks you can't make yet. Each theme shows the stage its blocks need. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#4-blocks-for-your-progress" target="_blank" rel="noopener">How progress works</a></p>
       <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets"><div id="presets" class="presets" style="display:contents"></div><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button><button class="chip mk ad" id="bAdapt" type="button" hidden>Adapt to my tier</button></div></div>
       <p class="hint" id="adaptNote" hidden></p>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Block for each part</button></h3><div class="sgb">
       <div class="roles" id="roles"></div>
       <p class="hint">Click a block to choose another from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">How to use the colour finder, palettes and gradients</a></p>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Gradients</button></h3><div class="sgb">
       <div class="fld"><span>Gradients</span><div class="roles" id="grads"></div></div>
       <p class="hint">Blend a part of the build from one block to another: up the walls, out across the floors, up each tower, dome or spire. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#3-add-or-fine-tune-a-gradient" target="_blank" rel="noopener">How gradients work</a></p>
-    </div></details>
+      </div></section>
 
-    <details data-short="Angles"><summary><span>5 · Angles (ArchitectureCraft)</span><small class="sum" id="sumAngles"></small></summary><div class="sec">
+    </section>
+    <section class="pnl" data-pnl="details" aria-label="Details" hidden>
+      <header class="ph"><h2>Details</h2><p class="sums"><small class="sum" id="sumDetails"></small><small class="sum" id="sumAngles"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Floors and walls</button></h3><div class="sgb">
+<label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="tiles">Framed tiles (lights at the crossings)</option><option value="checker">Large checkerboard with border</option><option value="chess">Fine checkerboard</option><option value="bosses">Framed lights</option><option value="lattice">Crossing straps</option><option value="brackets">Corner brackets</option><option value="plaid">Plaid</option><option value="dots">Dotted</option><option value="stripes">Stripes</option><option value="chevron">Chevrons</option><option value="bond">Brick bond</option><option value="spiral">Square spiral</option><option value="star">Compass star</option><option value="rosette">Rosette</option><option value="banded">Checker band border</option><option value="cross">Cross inlay</option><option value="medallion">Woven medallion</option><option value="rings">Concentric squares</option><option value="diamond">Concentric diamonds</option><option value="weave">Basket weave</option><option value="pads">Machine pads (squares sized for multiblocks)</option><option value="plain">Plain</option><option value="mixed">Mixed: a design per room</option></select></label>
+      <label class="fld" id="padSizeF" title="Pads for GregTech multiblocks, each framed by a one-block border for hatches, cables and pipes, with walkways at least 3 wide between them and round the walls. Lights go only in the walkways."><span>Machine pad size</span><select id="padSize"><option value="auto">Auto: suits My progress, smaller where a room is small</option><option value="3">3 × 3 (Coke Oven, EBF, Vacuum Freezer)</option><option value="5">5 × 5 (Pyrolyse Oven, Industrial Centrifuge)</option><option value="7">7 × 7 (Chemical Plant, Molecular Transformer)</option><option value="9">9 × 9 (Mega Chemical Reactor, Elemental Duplicator)</option><option value="11">11 × 11 (Coolant Tower, Drone Centre)</option><option value="15">15 × 15 (Fusion Reactor, Solar Tower)</option></select></label>
+      <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
+      <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="arrow">Arrow slits</option><option value="cross">Cross slits</option><option value="none">None</option></select></label>
+      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
+      <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
+      <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Roof and defences</button></h3><div class="sgb">
+      <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
+      <label class="fld" title="Merlons (raised blocks) along the parapet, with gaps (crenels) between them; every third merlon holds a lamp. Battlements replace the 45° cut on the roof edge."><span>Battlements</span><select id="crenels"><option value="auto">On castles only</option><option value="plain">None</option><option value="1-1">1 merlon, 1 gap</option><option value="2-1">2 merlons, 1 gap</option><option value="3-2">3 merlons, 2 gaps</option></select></label>
+      <label class="chk" title="The parapet stands one block out from the wall on a row of corbels, so the roof's edge juts out. On a castle, on its towers and gatehouse; on other buildings, all round the outside of the roof, in place of the 45° roof edge cut."><input type="checkbox" id="machicolations">Machicolations (overhanging parapet)</label>
+      <label class="chk" title="A small turret with a pointed cap, hung on a corbel. On a castle, on each outside corner of a square tower's top; on other buildings, on each square outside corner of the roof."><input type="checkbox" id="bartizans">Bartizans (corner turrets)</label>
+      <label class="chk" title="A sloped foot one block high along the outside of the outer walls, leaving doorways clear. Not round courtyards or a castle's bailey."><input type="checkbox" id="talus">Talus (sloped foot of the outer walls)</label>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Slopes (ArchitectureCraft)</button></h3><div class="sgb">
       <label class="chk"><input type="checkbox" id="shapes">Use ArchitectureCraft slopes</label>
       <div class="grp" id="shapesF">
       <label class="chk"><input type="checkbox" id="chamfer">Chamfered ceilings along every wall</label>
@@ -383,27 +629,14 @@ a.help::before{content:"? ";font-weight:700}
       <label class="chk"><input type="checkbox" id="bevel">Angled room corners</label>
       <label class="chk"><input type="checkbox" id="roofSlope">Cut outside edges: sloped roof edges and angled outside corners</label>
       </div>
-      <p class="hint">Slopes and corner pieces are ArchitectureCraft shapes cut from the <b>Slopes</b> block. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
-    </div></details>
+      <p class="hint fold" data-for="shapes">Slopes and corner pieces are ArchitectureCraft shapes cut from the <b>Slopes</b> block. The schematic stores the shape and its direction for each block. WorldEdit's <code>//paste</code> keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export.</p>
+      </div></section>
 
-    <details data-short="Details"><summary><span>6 · Details</span><small class="sum" id="sumDetails"></small></summary><div class="sec">
-      <label class="fld"><span>Room floors</span><select id="floorStyle"><option value="aisle">Centre aisle with accent lines</option><option value="border">Accent border</option><option value="tiles">Framed tiles (lights at the crossings)</option><option value="checker">Large checkerboard with border</option><option value="chess">Fine checkerboard</option><option value="bosses">Framed lights</option><option value="lattice">Crossing straps</option><option value="brackets">Corner brackets</option><option value="plaid">Plaid</option><option value="dots">Dotted</option><option value="stripes">Stripes</option><option value="chevron">Chevrons</option><option value="bond">Brick bond</option><option value="spiral">Square spiral</option><option value="star">Compass star</option><option value="rosette">Rosette</option><option value="banded">Checker band border</option><option value="cross">Cross inlay</option><option value="medallion">Woven medallion</option><option value="rings">Concentric squares</option><option value="diamond">Concentric diamonds</option><option value="weave">Basket weave</option><option value="pads">Machine pads (squares sized for multiblocks)</option><option value="plain">Plain</option><option value="mixed">Mixed: a design per room</option></select></label>
-      <label class="fld" id="padSizeF" title="Pads for GregTech multiblocks, each framed by a one-block border for hatches, cables and pipes, with walkways at least 3 wide between them and round the walls. Lights go only in the walkways."><span>Machine pad size</span><select id="padSize"><option value="auto">Auto: suits My progress, smaller where a room is small</option><option value="3">3 × 3 (Coke Oven, EBF, Vacuum Freezer)</option><option value="5">5 × 5 (Pyrolyse Oven, Industrial Centrifuge)</option><option value="7">7 × 7 (Chemical Plant, Molecular Transformer)</option><option value="9">9 × 9 (Mega Chemical Reactor, Elemental Duplicator)</option><option value="11">11 × 11 (Coolant Tower, Drone Centre)</option><option value="15">15 × 15 (Fusion Reactor, Solar Tower)</option></select></label>
-      <label class="fld"><span>Corridor floor edges</span><select id="corridorEdges"><option value="light">Light blocks</option><option value="accent">Accent colour</option><option value="none">Same as floor</option></select></label>
-      <label class="fld"><span>Exterior windows</span><select id="windows"><option value="slots">Slots</option><option value="tall">Tall</option><option value="arrow">Arrow slits</option><option value="cross">Cross slits</option><option value="none">None</option></select></label>
-      <label class="fld"><span>Courtyards</span><select id="courtyard"><option value="glass">Glass roof (enclosed)</option><option value="open">Open (no roof)</option></select></label>
-      <label class="chk"><input type="checkbox" id="courtWindows">Windows facing courtyards</label>
-      <label class="chk"><input type="checkbox" id="bands">Accent bands near floor and ceiling</label>
-      <label class="chk"><input type="checkbox" id="parapet">Roof parapet</label>
-      <label class="fld" title="Merlons (raised blocks) along the parapet, with gaps (crenels) between them; every third merlon holds a lamp. Battlements replace the 45° cut on the roof edge."><span>Battlements</span><select id="crenels"><option value="auto">On castles only</option><option value="plain">None</option><option value="1-1">1 merlon, 1 gap</option><option value="2-1">2 merlons, 1 gap</option><option value="3-2">3 merlons, 2 gaps</option></select></label>
-      <label class="chk" title="The parapet stands one block out from the wall on a row of corbels, so the roof's edge juts out. On a castle, on its towers and gatehouse; on other buildings, all round the outside of the roof, in place of the 45° roof edge cut."><input type="checkbox" id="machicolations">Machicolations (overhanging parapet)</label>
-      <label class="chk" title="A small turret with a pointed cap, hung on a corbel. On a castle, on each outside corner of a square tower's top; on other buildings, on each square outside corner of the roof."><input type="checkbox" id="bartizans">Bartizans (corner turrets)</label>
-      <label class="chk" title="A sloped foot one block high along the outside of the outer walls, leaving doorways clear. Not round courtyards or a castle's bailey."><input type="checkbox" id="talus">Talus (sloped foot of the outer walls)</label>
-    </div></details>
-
-    <details data-short="Lighting"><summary><span>7 · Lighting</span><small class="sum" id="sumLight"></small></summary><div class="sec">
+    </section>
+    <section class="pnl" data-pnl="light" aria-label="Lighting" hidden>
+      <header class="ph"><h2>Lighting</h2><p class="sums"><small class="sum" id="sumLight"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Light sources</button></h3><div class="sgb">
       <label class="chk" title="Places no block that gives light: no light blocks, nothing glowbrushed or glowing, no light poles and no auto-lighting, even where the theme uses them. Light blocks the theme would place become the plain block around them; glowing bars and trim stay as plain blocks. Mobs can spawn in the dark spots."><input type="checkbox" id="noLights">No light sources at all</label>
-      <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
       <label class="chk"><input type="checkbox" id="floorLights">Light blocks in the floor grid</label>
       <label class="chk"><input type="checkbox" id="ceilingLights">Light blocks in the ceiling grid</label>
       <label class="chk"><input type="checkbox" id="wallBars">Vertical light bars on walls</label>
@@ -411,27 +644,53 @@ a.help::before{content:"? ";font-weight:700}
       <label class="chk"><input type="checkbox" id="domeGlow">Glowpainted lights in domes</label>
       <label class="chk"><input type="checkbox" id="streetLamps">Light poles in districts (off: lights hidden in the paving)</label>
       <label class="chk"><input type="checkbox" id="autoLight">Add floor lights at any dark spots</label>
-    </div></details>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Grid</button></h3><div class="sgb">
+      <div class="fld"><span>Light and bar spacing</span><div class="rng"><input type="range" id="lightSpacingR" min="3" max="9"><input class="num" id="lightSpacing" type="number" min="2" max="12"></div></div>
+      </div></section>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Light levels</button></h3><div class="sgb">
+      <p class="hint" id="lightNote"></p><div class="bars" id="bars"></div>
+      </div></section>
 
-    <details data-short="Rooms"><summary><span>8 · Rooms</span><small class="sum" id="sumRooms"></small></summary><div class="sec">
+    </section>
+    <section class="pnl" data-pnl="rooms" aria-label="Rooms" hidden>
+      <header class="ph"><h2>Rooms</h2><p class="sums"><small class="sum" id="sumRooms"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Rooms</button></h3><div class="sgb">
       <label class="chk"><input type="checkbox" id="perRoom">Each room gets its own accent colour</label>
       <div class="presets"><button class="chip" id="bRecolor" type="button">Reassign colours</button><button class="chip" id="bResetRooms" type="button">Reset names and colours</button></div>
       <div class="rooms" id="roomList"></div>
       <p class="hint">Left swatch: wall bands and floor lines. Right swatch: wall light bars.</p>
-    </div></details>
+      </div></section>
 
-    <details data-short="Export"><summary><span>9 · Placement and export</span><small class="sum" id="sumPlace"></small></summary><div class="sec">
-      <p class="hint">Where you will build: the world position of the north-west corner of the main floor, as placed (after Facing). Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
-      <p class="hint" id="cornerNote" hidden></p>
-      <div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div>
-      <div class="row"><label for="oy">Y (floor)</label><input class="num" id="oy" type="number"></div>
-      <div class="row"><label for="oz">Z</label><input class="num" id="oz" type="number"></div>
-      <div class="row"><label for="facing">Facing</label><select id="facing">
-        <option value="0">As planned (north up)</option><option value="1">Turned 90° clockwise</option>
-        <option value="2">Turned 180°</option><option value="3">Turned 90° anticlockwise</option></select></div>
-      <p class="hint">Turns the downloads, with every slope, stair and ladder turned to match. Turn the build here rather than in Schematica: Schematica moves ArchitectureCraft slopes without turning them. The views stay as planned, north up; the coordinates in the layer view, the chunk borders and the corner above follow the facing.</p>
-      <div class="presets"><button class="chip" id="bSchem2" type="button" title="One .schematic for Schematica and for WorldEdit (//schem load, then //paste)">Download schematic</button><button class="chip" id="bCmds" type="button">Download setblock commands</button><button class="chip" id="bCsv" type="button">Download materials list</button></div>
-    </div></details>
+    </section>
+    <section class="pnl" data-pnl="materials" aria-label="Materials" hidden>
+      <header class="ph"><h2>Materials</h2><p class="sums"><small class="sum" id="sumMats"></small></p></header>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Blocks to gather</button></h3><div class="sgb">
+      <div class="presets"><button class="chip" type="button" data-open-export>Download as a list…</button></div>
+      <table><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody id="mats"></tbody></table>
+      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
+      </div></section>
+
+    </section>
+    <section class="pnl" data-pnl="about" aria-label="About" hidden>
+      <header class="ph"><h2>About</h2><p class="sums"></p></header>
+      <div class="about">
+      <p>Plan a base for GregTech New Horizons 2.9.2: rooms, paths, blocks, lighting and a schematic to build from.</p>
+      <ul class="links">
+        <li><a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a></li>
+        <li><a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a></li>
+        <li><a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a></li>
+      </ul>
+      <footer class="credits">
+      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.9.0</a> ·
+      Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
+      Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
+      Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
+      Built for <a href="https://www.gtnewhorizons.com/" target="_blank" rel="noopener">GregTech New Horizons</a>; not affiliated with the GTNH team or Mojang.
+    </footer>
+      </div>
+    </section>
+    </div>
   </aside>
   <main class="main">
     <div class="stage" id="stage">
@@ -473,26 +732,46 @@ a.help::before{content:"? ";font-weight:700}
       <div class="read" id="read"></div>
       <div class="busy" id="busy">Building…</div>
     </div>
-    <nav class="mnav" id="mnav" aria-label="Jump to a settings section"></nav>
     </div>
-    <div class="res">
-      <div class="figs" id="figs"></div>
-      <div class="warn" id="warn"></div>
-      <div class="two">
-        <div><h2>Lighting</h2><p class="hint" id="lightNote"></p><div class="bars" id="bars"></div></div>
-        <div><h2>Materials</h2><div style="max-height:420px;overflow:auto"><table><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody id="mats"></tbody></table></div></div>
-      </div>
-      <p class="hint">Glowing blocks are ArchitectureCraft "Square (Glow)" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands.</p>
-    </div>
-    <footer class="credits">
-      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.9.0</a> ·
-      Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
-      Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
-      Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
-      Built for <a href="https://www.gtnewhorizons.com/" target="_blank" rel="noopener">GregTech New Horizons</a>; not affiliated with the GTNH team or Mojang.
-    </footer>
+    <div class="figs" id="figs"></div>
+    <div class="warn" id="warn"></div>
   </main>
 </div>
+
+<div class="win" id="castleWin" role="dialog" aria-labelledby="castleWinT" data-pnl="plan" hidden>
+  <div class="wh"><h2 id="castleWinT">Castle options</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="wb">
+    <p class="hint">The castle's plan, towers, gatehouse and moat are under Plan; the rest are here.</p>
+    <label class="fld" title="Pointed: a tall pointed roof on every tower, square and eight-sided ones too. Battlements: every tower has a flat top behind battlements. Auto: round towers follow the roof of circular rooms, the others have battlements."><span>Tower roofs</span><select id="towerRoof"><option value="auto">Auto (round towers follow the circular rooms' roof)</option><option value="spire">Pointed on every tower</option><option value="battlements">Battlements on every tower</option></select></label>
+    <label class="chk" title="On a long wall, one tower (two on a very long one) set into it, standing out from its face as far as the corner towers"><input type="checkbox" id="flankTowers">Flanking towers along long walls</label>
+    <label class="chk" title="A walled passage, one floor high, in front of the gate: the way in goes through it, and its roof is reached from the gatehouse"><input type="checkbox" id="barbican">Barbican in front of the gate</label>
+    <label class="chk" id="drawbridgeL" title="A lowered drawbridge of boards on beams across the moat, with chains up to the gate's wall. Without it, an earth causeway crosses the moat."><input type="checkbox" id="drawbridge">Drawbridge over the moat</label>
+    <p class="hint" id="moatHint">The moat is dug dry: fill it with water yourself once the castle is built (a water bucket along the bed, or source blocks every other block). Its bed is lit so nothing spawns in it before then.</p>
+  </div>
+</div>
+<div class="win" id="floorsWin" role="dialog" aria-labelledby="floorsWinT" data-pnl="floors" hidden>
+  <div class="wh"><h2 id="floorsWinT">Per-floor plans</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="wb">
+    <p class="hint" id="floorsHint">Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars, spaced evenly along each outer wall, as near the pillar spacing as fits. A pillar gets a wider base and capital only where both fit wholly under the floor above; elsewhere it is a plain 1×1 column.</p>
+    <div id="floorPlans"></div>
+  </div>
+</div>
+<dialog id="exportDlg" aria-labelledby="exTitle">
+  <div class="xd">
+    <header class="dh"><h2 id="exTitle">Placement and export</h2><small class="sum" id="sumPlace"></small><button class="btn ghost" type="button" data-close>Close</button></header>
+    <div class="xdb">
+      <p class="hint">Where you will build: the world position of the north-west corner of the main floor, as placed (after Facing). Set this to your own site. It is used only for coordinates in the layer view and for the command export.</p>
+      <p class="hint" id="cornerNote" hidden></p>
+      <div class="coords"><div class="row"><label for="ox">X</label><input class="num" id="ox" type="number"></div><div class="row"><label for="oy">Y (floor)</label><input class="num" id="oy" type="number"></div><div class="row"><label for="oz">Z</label><input class="num" id="oz" type="number"></div></div>
+                        <div class="row"><label for="facing">Facing</label><select id="facing">
+        <option value="0">As planned (north up)</option><option value="1">Turned 90° clockwise</option>
+        <option value="2">Turned 180°</option><option value="3">Turned 90° anticlockwise</option></select></div>
+      <p class="hint">Turns the downloads, with every slope, stair and ladder turned to match. Turn the build here rather than in Schematica: Schematica moves ArchitectureCraft slopes without turning them. The views stay as planned, north up; the coordinates in the layer view, the chunk borders and the corner above follow the facing.</p>
+      <div class="dl"><button class="dlb go" id="bSchem" type="button" title="One .schematic for Schematica and for WorldEdit (//schem load, then //paste)"><b>Download schematic</b><small>For Schematica, and WorldEdit (//schem load, then //paste)</small></button><button class="dlb" id="bCmds" type="button"><b>Setblock commands</b><small>A text file of /setblock commands</small></button><button class="dlb" id="bCsv" type="button"><b>Materials list</b><small>A spreadsheet (CSV) of every block, with stacks</small></button></div>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <dialog id="picker" aria-labelledby="pkTitle">
   <div class="pk">
@@ -578,8 +857,8 @@ a.help::before{content:"? ";font-weight:700}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=91d0ccf018","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f"}}</script>
-<script type="module" src="js/app.js?v=91d0ccf018"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=2d70e8892c","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=8f0c6e463b"}}</script>
+<script type="module" src="js/app.js?v=2d70e8892c"></script>
 <!-- /modules -->
 </body>
 </html>

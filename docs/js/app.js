@@ -11,6 +11,7 @@ import { buildMesh, createFreeView } from './free.js';
 import { machineList, placeGhosts, withGhosts } from './ghosts.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, gzip, setblockCommands } from './schematic.js';
+import { initShell, setBadge, showRoom } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -553,16 +554,16 @@ function addLocks() {
     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks([k]); });
     host.classList.add('haslk'); host.append(b);
   }
-  // a padlock in each section header locks or unlocks every setting in it
-  document.querySelectorAll('.ctl details').forEach(d => {
-    const keys = [...d.querySelectorAll('.sec .lk')].map(b => b.dataset.lock);
+  // a padlock in each panel's header locks or unlocks every setting in it, and in the windows it opens
+  document.querySelectorAll('.ctl .pnl[data-pnl]').forEach(d => {
+    const keys = [...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock);
     if (!keys.length) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk sect'; b.dataset.keys = keys.join(' ');
-    b.setAttribute('aria-label', `Lock every setting in ${d.querySelector('summary span').textContent.replace(/^\d+ · /, '')} when randomizing`);
+    b.setAttribute('aria-label', `Lock every setting in ${d.querySelector('.ph h2').textContent} when randomizing`);
     b.title = 'Lock or unlock this whole section';
     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks(keys); });
-    d.querySelector('summary').append(b);
+    d.querySelector('.ph').append(b);
   });
   $('bUnlock').addEventListener('click', () => { S.locks = []; syncLocks(); saveLocal(); });
 }
@@ -725,7 +726,7 @@ function markPreset() {
   $('presets').querySelectorAll('.chip').forEach(c => {
     c.setAttribute('aria-pressed', String(c.dataset.name === S.preset));
     const t = presetTier(c.dataset.name);
-    c.querySelector('.tier').textContent = tierName(t);
+    c.querySelector('.tier').textContent = tierName(t); c.dataset.tier = t;
     c.classList.toggle('above', p >= 0 && t > p);
     c.title = p >= 0 && t > p ? `Needs ${tierName(t)}: some of its blocks are past your progress (${S.progress})` : `Every block can be made by ${tierName(t)}`;
   });
@@ -734,6 +735,7 @@ function markPreset() {
 function syncProgress() {
   setProgress(progIdx());
   $('progress').value = S.progress || '';
+  $('tierLine').textContent = S.progress ? `progress: ${S.progress}` : '';
   markPreset();
   syncAdapt();
 }
@@ -892,7 +894,7 @@ function renderRooms() {
     for (const s of lay.spaces) {
       if (s.kind === 'corridor' || !s.area) continue;
       const row = document.createElement('div');
-      row.className = 'room';
+      row.className = 'room'; row.dataset.name = s.name; row.dataset.floor = f;
       const name = document.createElement('input');
       name.value = s.name; name.setAttribute('aria-label', 'Room name');
       const orig = s.origName || s.name;
@@ -1613,7 +1615,8 @@ function renderResults() {
   const ch = chunkSpan(placed(), S.origin[0], S.origin[2]), [pw, pl] = turnedSize(m.W, m.L, S.facing & 3);
   $('figs').innerHTML = fig(`${pw} × ${pl} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(ch.total, ch.total === 1 ? 'chunk' : 'chunks', ch.total < ch.x * ch.z ? `${ch.x * ch.z - ch.total} of the ${ch.x * ch.z} chunks it spans hold none of its blocks` : 'Minecraft chunks (16 × 16) the build sits in, at its placement') +
-    fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
+    fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less', '', st.dark ? 'bad' : '');
+  setBadge('light', st.dark ? (st.dark > 99 ? '99+' : String(st.dark)) : '');
   const w = [];
   LAYS.forEach((l, k) => {
     if (k && l === LAYS[k - 1]) return;
@@ -1640,6 +1643,7 @@ function renderResults() {
   $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
   $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
   const rows = materials(m);
+  $('sumMats').textContent = `${total.toLocaleString()} blocks of ${rows.length} kinds, ${Math.ceil(rows.reduce((a, [, n]) => a + n / 64, 0)).toLocaleString()} stacks`;
   const tb = $('mats');
   tb.textContent = '';
   for (const [p, n] of rows) {
@@ -1726,6 +1730,15 @@ function bindView() {
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
   plan.addEventListener('pointerleave', () => $('read').textContent = '');
+  plan.title = 'Double-click a room to edit its name and colours';
+  plan.addEventListener('dblclick', e => {
+    if (!MODEL) return;
+    const r = plan.getBoundingClientRect(), sc = Math.min(r.width / plan.width, r.height / plan.height), cell = plan.width / MODEL.W;
+    const x = Math.floor((e.clientX - r.left - (r.width - plan.width * sc) / 2) / sc / cell), z = Math.floor((e.clientY - r.top - (r.height - plan.height * sc) / 2) / sc / cell);
+    if (x < 0 || z < 0 || x >= MODEL.W || z >= MODEL.L) return;
+    const sy = storeyAt(view.level), s = sy.lay.sid[x + z * MODEL.W];
+    if (s >= 0 && sy.lay.spaces[s].kind !== 'corridor') showRoom(sy.lay.spaces[s].name, sy.k);
+  });
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawView, 150); });
   document.addEventListener('keydown', e => {
@@ -1762,7 +1775,6 @@ function bindExport() {
     catch (e) { alert(e.message); }
   };
   $('bSchem').addEventListener('click', schem);
-  $('bSchem2').addEventListener('click', schem);
   $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(placed(), S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Tier', 'Note']];
@@ -1787,74 +1799,6 @@ function bindExport() {
   });
 }
 
-// ---------------------------------------------------------------- phone layout
-// Under 980px wide the view is pinned at the top (CSS) and the settings scroll under it. A strip of
-// chips under the view jumps to each section, only one section is open at a time, and a button sets
-// how much of the screen the view takes. Desktop is untouched: the strip is hidden there.
-function bindMobile() {
-  const mq = matchMedia('(max-width: 980px)');
-  const nav = $('mnav'), stage = $('stage'), root = document.documentElement;
-  const SIZES = [['m', 'View: medium'], ['l', 'View: large'], ['s', 'View: small']];
-  let size = 0;
-  try { size = Math.max(0, SIZES.findIndex(z => z[0] === localStorage.getItem('gtnh-vsize'))); } catch (e) { /* ignore */ }
-  const vsz = document.createElement('button');
-  vsz.type = 'button'; vsz.className = 'chip vsz';
-  const setSize = () => {
-    root.dataset.vsize = SIZES[size][0];
-    vsz.textContent = `View ${SIZES[size][0].toUpperCase()}`;
-    vsz.setAttribute('aria-label', `${SIZES[size][1]}. Tap to change.`); vsz.title = SIZES[size][1];
-  };
-  setSize();
-  vsz.addEventListener('click', () => { size = (size + 1) % SIZES.length; setSize(); try { localStorage.setItem('gtnh-vsize', SIZES[size][0]); } catch (e) { /* ignore */ } });
-  nav.append(vsz);
-
-  const secs = [{ el: document.querySelector('.rbar'), name: 'Randomize' },
-    ...[...document.querySelectorAll('.ctl details')].map(d => ({ el: d, name: d.dataset.short || d.querySelector('summary span').textContent })),
-    { el: document.querySelector('.res'), name: 'Results' }];
-  const top = el => el.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
-  const show = el => requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  for (const sec of secs) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = sec.name; sec.chip = b;
-    b.addEventListener('click', () => {
-      if (sec.el.tagName === 'DETAILS') { closeOthers(sec.el); sec.el.open = true; }
-      show(sec.el);
-    });
-    nav.append(b);
-  }
-  // one section open at a time on a phone; the one just opened is brought up under the view
-  let quiet = false;
-  function closeOthers(keep) { quiet = true; secs.forEach(s => { if (s.el !== keep && s.el.tagName === 'DETAILS') s.el.open = false; }); quiet = false; }
-  secs.forEach(s => s.el.tagName === 'DETAILS' && s.el.addEventListener('toggle', () => {
-    if (quiet || !mq.matches || !s.el.open) return;
-    closeOthers(s.el);
-    show(s.el);
-  }));
-  // a warning sign on Results when the build has warnings
-  const res = secs[secs.length - 1];
-  const badge = () => { res.chip.innerHTML = 'Results' + ($('warn').textContent.trim() ? ' <span class="bad">⚠</span>' : ''); };
-  new MutationObserver(badge).observe($('warn'), { childList: true, characterData: true, subtree: true }); badge();
-  // the chip of the section in view is lit
-  let cur = null;
-  const mark = () => {
-    if (!mq.matches) return;
-    let at = secs[0];
-    for (const s of secs) if (top(s.el) <= 8) at = s;
-    if (at === cur) return;
-    cur?.chip.removeAttribute('aria-current'); at.chip.setAttribute('aria-current', 'true'); cur = at;
-    const c = at.chip;
-    nav.scrollTo({ left: c.offsetLeft - (nav.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
-  };
-  addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
-  // keep the scroll offset for sections in step with the pinned view's height, and redraw when the view resizes
-  let rz = 0;
-  new ResizeObserver(() => { root.style.setProperty('--stage-h', `${stage.offsetHeight}px`); mark(); }).observe(stage);
-  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(drawView, 120); }).observe($('view'));
-  // on a phone, start with only the first section open
-  if (mq.matches) closeOthers(secs[1].el);
-  mark();
-}
-
 // ---------------------------------------------------------------- start
 (async function start() {
   await loadCatalog();
@@ -1863,7 +1807,7 @@ function bindMobile() {
   if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); bindMobile();
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+- **New layout and GregTech factory look.** The long sidebar is replaced by an icon rail (Plan, Floors, Blocks, Details, Lighting, Rooms, Materials, About) that opens one section at a time, with groups you can fold. A finder at the top of the panel jumps to any setting. Castle options and per-floor plans open in movable windows, and placement and downloads moved into an Export dialog. Randomize options sit in a menu beside the Randomize button. On phones the rail is a bar along the bottom and each section opens as a sheet. The look is dark slate with steel frames, hazard stripes and a pixel font for headings (light mode is a grey machine GUI). Every setting from the old sidebar is still there; plans, share links and project files are unchanged.
+
 ## 1.9.0 — 2026-12-17
 - **Machicolations, bartizans and talus on every building** (each off by default, so older plans build as before). The three castle details moved from the Castle group to Details, and now work on any style. Machicolations make the parapet jut out on corbels all round the roof. Bartizans put a turret on each square outside corner of the roof. The talus puts a sloped foot along the outer walls. A building that comes right up to the plot's edge gets 1 or 2 blocks of open ground added round it to make room. Castles build as before.
 - Randomize gives about one building in eight machicolations, one in eight bartizans and one in six a talus.
