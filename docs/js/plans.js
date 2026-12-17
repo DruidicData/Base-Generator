@@ -3,6 +3,7 @@
 // app and the tests, so both build bases the same way.
 import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES } from './layout.js';
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
+import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
@@ -25,7 +26,8 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 export function floorLays(S, bump = []) {
   const lays = [];
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
-  const pad = S.floors > 1 && !STYLES[S.style]?.castle ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
+  // (not with stair towers, which stand where an overhang would reach)
+  const pad = S.floors > 1 && !STYLES[S.style]?.castle && !stairTowersOn(S) ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
   const withHalls = float ? padLay(generate({ ...S }), pad) : null;
@@ -57,7 +59,9 @@ export function floorLays(S, bump = []) {
     l.floor = k;
     lays.push(l);
   }
-  return { lays, noWell: well === false, rise, atriumCut };
+  // projecting stair towers (off unless set): the grid grows round the plan to make room for them
+  const st = addStairTowers(S, lays, rise);
+  return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
 }
 
 // An upper floor inside its massing volumes. A smaller volume takes fewer rooms, in proportion to its

@@ -293,6 +293,16 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: randomizer: buildings of 3 floors or more often get a massing style, never districts, wizard towers or lower buildings; a locked massing is kept -->
 - Randomize: across 400 random bases, each massing style turns up, only on single buildings of 3 floors or more, about half of those get one, and a locked massing is kept.
 
+### Stair towers
+<!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
+<!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->
+*Cross, ring, spine and grid; 2 to 4 floors; 1, 2 or 4 towers; also mirrored both ways or one way, with a basement and service floors, and with an overhang set.*
+- The base passes the in-app checks: every space reached, stairs (no ladders) everywhere, lit.
+- Each tower is 7 × 7 inside, walled round, with one doorway 3 wide and floor behind it in the building.
+- A tower rises at least two floors. Its spiral has steps; where the towers reach the top floor, the rooms have no stairs (a basement's flight aside).
+- Mirrored both ways, every floor, towers included, is still mirrored. With an overhang set, the floors don't overhang.
+- Off by default: the plan is the same as without the setting and the grid stays the footprint. No towers on pavilions, wizard towers, districts, castles or one floor. Randomize gives about one in four of the buildings that suit them towers (and then no overhang), and those bases pass the in-app checks.
+
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->
 - The well is open from the ground floor up to a skylight.

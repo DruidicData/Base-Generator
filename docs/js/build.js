@@ -146,7 +146,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const lay = lays[0];
   const { W, L } = lay;
   const S = Math.max(2, cfg.lightSpacing | 0);
-  const topH = s => s.kind === 'hub' ? cfg.hubH : s.kind === 'corridor' ? cfg.corrH : cfg.roomH;
+  // (a stair tower is as tall as the space behind its doorway, so their roofs meet flush)
+  const topH = s => { const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const BF = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
@@ -348,6 +349,14 @@ export function build(layIn, cfg, palette, roomAccent) {
         else { unjoined.push(k); warnings.push(`${grp[0].name} has no way up to floor ${k + 2}.`); }
       }
       continue;
+    }
+    // projecting stair towers (stairtowers.js): a spiral in each tower that stands on both floors, carried
+    // straight on up, instead of stairs in the rooms
+    const towers = plans[k].spaces.filter(sp => sp.stairTower && sp.area && plans[k + 1].spaces.some(u => u.stairTower === sp.stairTower));
+    if (towers.length) {
+      let any = false;
+      for (const sp of towers) if (spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, `tower${sp.stairTower}`)) any = true;
+      if (any) continue;
     }
     // wizard towers take the 3 × 3 spiral first, to save room in the round towers
     if (STYLES_SPIRAL.has(cfg.style) && spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
@@ -1066,7 +1075,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       const [a, b] = corner ? walls : [walls[0]];
       // angled corner: only in rooms, with plain wall on both sides (no doorway) and room beyond it
       const dir = d => D4.find(e => e[0] === d);
-      if (corner && cfg.bevel !== false && sp.kind !== 'corridor' && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
+      // (not in a stair tower: its floor runs all round the spiral, corners too)
+      if (corner && cfg.bevel !== false && sp.kind !== 'corridor' && !sp.stairTower && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
         && T(x - dir(a)[1] - dir(b)[1], z - dir(a)[2] - dir(b)[2]) === FLOOR) {
         const sh = wedgeVertical(a, b), v = shaped('slope', sh);
         const wa = idx(x + dir(a)[1], 0, z + dir(a)[2]) - idx(x, 0, z), wb = idx(x + dir(b)[1], 0, z + dir(b)[2]) - idx(x, 0, z);
@@ -1824,7 +1834,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function bevelled(Q, x, z) {
     if (cfg.shapes === false || cfg.bevel === false || Q.T(x, z) !== FLOOR) return false;
     const sp = Q.spaces[Q.SID(x, z)];
-    if (!sp || sp.kind === 'corridor') return false;
+    if (!sp || sp.kind === 'corridor' || sp.stairTower) return false;
     const walls = D4.filter(([, dx, dz]) => { const t = Q.T(x + dx, z + dz); return t === WALL || t === DOOR; });
     if (walls.length !== 2 || walls[0][1] === -walls[1][1] && walls[0][2] === -walls[1][2]) return false;
     return walls.every(([, dx, dz]) => Q.T(x + dx, z + dz) === WALL) && Q.T(x - walls[0][1] - walls[1][1], z - walls[0][2] - walls[1][2]) === FLOOR;
@@ -1894,7 +1904,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (stack) best = try1(stack.cx, stack.cz, [(stack.e + 1) % 8], false);
     if (!best) {
       const rooms = P.spaces.filter(sp => sp.box && sp.area > 0 && sp.kind !== 'corridor' && (only == null || sp.id === only));
+      // (in a stair tower, the middle: open floor all round lets the shaft carry on up whichever way its steps end)
       for (const sp of rooms) for (let cz = sp.box.z0 + 1; cz <= sp.box.z1 - 1; cz++) for (let cx = sp.box.x0 + 1; cx <= sp.box.x1 - 1; cx++) {
+        if (sp.stairTower && (cx !== (sp.box.x0 + sp.box.x1) >> 1 || cz !== (sp.box.z0 + sp.box.z1) >> 1)) continue;
         const c = try1(cx, cz, [0, 1, 2, 3, 4, 5, 6, 7], true, best ? best.walls : -1);
         if (c && (!best || c.walls > best.walls)) best = c;
       }

@@ -1912,6 +1912,76 @@ const autoLit = S => {
   }
   return { n, st, onGrid, off, W, L };
 };
+// Projecting stair towers (castle phase 5): settings for a base with them, and the stair steps inside the
+// towers and elsewhere (a basement's flight aside)
+const towerOf = extra => ({ ...base, rooms: 9, corridor: 4, door: 3, storeyH: 6, roomH: 8, hubH: 8, corrH: 6, ...extra });
+const stepsIn = (m, g) => {
+  const { W, L, H, vox, pal } = m; let inT = 0, out = 0;
+  for (let y = m.floorY | 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const p = pal[vox[x + W * (z + L * y)]];
+    if (!p || !/stairs/.test(p.id) || !p.fixed) continue;
+    const s = g.sid[x + z * W]; if (s >= 0 && g.spaces[s].stairTower) inT++; else out++;
+  }
+  return { inT, out };
+};
+for (const [style, w, l, floors, n, extra] of [['cross', 96, 96, 2, 1], ['ring', 72, 64, 3, 2], ['spine', 104, 80, 4, 4], ['grid', 88, 96, 3, 2],
+  ['ring', 88, 88, 3, 4, { symmetric: true }], ['spine', 112, 80, 2, 2, { mirror: true }], ['cross', 96, 88, 3, 2, { basement: true, basementH: 4, service: true, serviceH: 2 }], ['ring', 96, 80, 3, 2, { overhang: 3 }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit`, () => {
+    const S = towerOf({ style, width: w, length: l, floors, stairTowers: String(n), ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    const g = lays[0], towers = g.spaces.filter(sp => sp.stairTower);
+    assert.ok(towers.length >= 1 && towers.length <= Math.max(n, 4), `${towers.length} towers`);
+    assert.equal(lays.stairTowers, towers.length);
+    for (const t of towers) {
+      const b = t.box;
+      assert.equal((b.x1 - b.x0 + 1) * (b.z1 - b.z0 + 1), 49, 'inside 7 × 7');
+      // walls round it, and a doorway 3 wide in exactly one side, into floor behind (the building)
+      const ring = [];
+      for (let x = b.x0 - 1; x <= b.x1 + 1; x++) ring.push([x, b.z0 - 1], [x, b.z1 + 1]);
+      for (let z = b.z0; z <= b.z1; z++) ring.push([b.x0 - 1, z], [b.x1 + 1, z]);
+      const doors = ring.filter(([x, z]) => g.type[x + z * g.W] === DOOR);
+      assert.equal(doors.length, 3, `${t.name}: a doorway 3 wide`);
+      assert.ok(ring.every(([x, z]) => [WALL, DOOR].includes(g.type[x + z * g.W])), `${t.name}: walled round`);
+      // it stands outside the building: the side across from the doorway faces open ground
+      const [dx, dz] = doors[1], nx = Math.sign(dx - (b.x0 + b.x1) / 2) * (Math.abs(dx - (b.x0 + b.x1) / 2) > 3 ? 1 : 0), nz = Math.sign(dz - (b.z0 + b.z1) / 2) * (Math.abs(dz - (b.z0 + b.z1) / 2) > 3 ? 1 : 0);
+      assert.equal(g.type[dx + nx + (dz + nz) * g.W], FLOOR, `${t.name}: floor behind its doorway`);
+    }
+    // every floor pair the towers reach is joined in them, and the rooms have no stairs of their own
+    const top = Math.max(...towers.map(t => lays.findLastIndex(ly => ly.spaces.some(u => u.stairTower === t.stairTower))));
+    assert.ok(top >= 1, 'a tower rises at least two floors');
+    const { inT, out } = stepsIn(m, g);
+    assert.ok(inT > 0, 'steps in the towers');
+    if (top === floors - 1 && !S.basement) assert.equal(out, 0, 'no stairs in the rooms');
+    if (S.symmetric) for (const ly of lays) assert.ok(isSymmetric(ly), 'mirrored both ways, towers too');
+    if (S.overhang) assert.ok(!lays.some(ly => ly.pad && ly.pad !== 8), 'no overhang with stair towers');
+  });
+}
+
+test('stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those', () => {
+  const S = towerOf({ style: 'ring', width: 72, length: 64, floors: 3 });
+  const a = floorLays(S).lays, b = floorLays({ ...S, stairTowers: '0' }).lays;
+  assert.ok(!a[0].spaces.some(sp => sp.stairTower) && a[0].W === b[0].W && a[0].W === 72, 'none, and the grid is the footprint');
+  for (const style of ['pavilion', 'tower', 'village', 'castle']) assert.ok(!floorLays({ ...S, style, stairTowers: '2' }).lays[0].spaces.some(sp => sp.stairTower), `none on ${style}`);
+  assert.ok(!floorLays({ ...S, floors: 1, stairTowers: '2' }).lays[0].spaces.some(sp => sp.stairTower), 'none on one floor');
+  let fit = 0, on = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(7000 + i), ['White lab']);
+    const ok = r.floors > 1 && ['cross', 'ring', 'spine', 'grid'].includes(r.style);
+    if (ok) fit++;
+    if (r.stairTowers !== '0') { assert.ok(ok, `${r.style}, ${r.floors} floors`); on++; assert.equal(r.overhang, 0, 'no overhang with them'); }
+  }
+  assert.ok(on > fit * 0.12 && on < fit * 0.4, `${on} of ${fit}`);
+  for (let i = 0, n = 0; n < 4 && i < 200; i++) {
+    const S2 = randomSettings(seeded(7400 + i), ['White lab']);
+    if (S2.stairTowers === '0') continue;
+    n++;
+    const r = candidate(S2);
+    assert.deepEqual(r.list, [], `${S2.style} ${S2.width}x${S2.length}, ${S2.floors} floors, ${S2.stairTowers} towers`);
+  }
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {

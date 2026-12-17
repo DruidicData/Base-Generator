@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.8.0 — 2026-12-17
+- **Stair towers** (a new setting, off by default, so older plans build as before): on cross, ring, spine and campus grid buildings of 2 floors or more, the stairs move out into one, two or four towers that stand out from the outer walls, each with a spiral stair and a doorway into the building on every floor. The rooms keep their floor for machines. With stair towers, floors don't overhang.
+- Randomize gives about one in four of those buildings stair towers.
+
 ## 1.7.1 — 2026-12-17
 - Fix: auto-lighting no longer stops after 400 lights, so the largest bases (big castles, rings, warehouses, towns and villages, about one random base in 16) no longer end with dark spots. The most any random base needs is about 750.
 - Auto-lighting lights open outdoor ground on a diagonal grid 12 apart first, then fills what is left: about 14% fewer lights on the ratchet's bases. The hidden outdoor lights of an existing plan with outdoor ground move to the grid.

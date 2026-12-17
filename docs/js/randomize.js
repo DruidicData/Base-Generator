@@ -71,6 +71,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // stream, so every other pick stays as it was before massing existed. A locked massing is kept.
   const h = Math.imul(out.seed | 0, 2654435761) >>> 0;
   out.massing = has('massing') ? fixed.massing : out.floors > 2 && !district && !tower && h % 100 < 45 ? ['stepped', 'hero', 'skyline'][(h >>> 8) % 3] : 'none';
+  // projecting stair towers (castle phase 5), from their own hash: about one building in four of the styles
+  // that can have them, with 2 floors or more, gets 1, 2 or 4, and then no overhang
+  const hs = Math.imul((out.seed | 0) ^ 0x3c6ef372, 2654435761) >>> 0;
+  out.stairTowers = has('stairTowers') ? fixed.stairTowers : out.floors > 1 && ['cross', 'ring', 'spine', 'grid'].includes(out.style) && hs % 100 < 25 ? ['1', '2', '4'][(hs >>> 8) % 3] : '0';
+  if (out.stairTowers !== '0' && !has('overhang')) out.overhang = 0;
   // about one base in thirteen (as often as any other style) is a castle, picked from the seed like massing.
   // A castle has no service floors, overhang, atrium or massing, and picks its own plan and towers.
   const hc = Math.imul((out.seed | 0) ^ 0x2545f491, 2654435761) >>> 0;
