@@ -10,14 +10,23 @@ The generator is about 9,000 lines of JavaScript, and it changes several times a
 
 So the mod **embeds a JavaScript engine and runs the same generator files**, bundled at build time. The website stays the single source of truth; the mod's Minecraft-side UI is new Java code.
 
+### Java versions: one jar for every Java GTNH 2.9 supports
+
+GTNH 2.9.x officially runs on **Java 8** (its Java 8 build, LWJGL 2) and **Java 17 to 26** (its Java 17+ build with lwjgl3ify). The mod must work on all of them, from **one jar**: no separate releases per Java version.
+- The mod's own Java is compiled to Java 8 bytecode, as every GTNH mod is (the GTNH template uses Jabel, so the source can still use modern syntax). It runs unchanged on 17–26.
+- The rendering (GUI, hologram) uses Minecraft's own Tessellator and render calls, which work the same on LWJGL 2 and lwjgl3ify.
+- The one place Java 8 limits choices is the **JavaScript engine** (below). Java 8 support must not cost the mod features. If keeping Java 8 would mean a weaker engine for everyone, or a second jar, that goes back to the project owner to decide, not settled quietly in code.
+- CI runs the parity test (§5) on Java 8, 17, 21 and 26.
+
 ### Choosing the engine
 
 | Engine | Java | Size | Language support | Verdict |
 |---|---|---|---|---|
 | Port to Java | any | small | n/a | No: double maintenance, drifts from the web planner |
-| **Mozilla Rhino** | 8+ | ~1.5 MB, pure Java | ES2015-ish, gaps; bundle down-levelled with esbuild/Babel | **First choice if fast enough**: no native code, works on every OS and Java GTNH supports |
-| **Javet (V8)** | 8+ | ~25 MB native per OS/arch | Full modern JS, fast | **Fallback**: ship per-platform natives (Win/Linux/macOS, x64/arm64), or download-free by shading all |
-| GraalJS | 17+ only | ~30–60 MB | Full modern JS | No: GTNH still supports Java 8 players; slow without the Graal JIT |
+| **Mozilla Rhino 1.7.15** | 8+ | ~1.5 MB, pure Java | ES2015-ish with gaps; bundle down-levelled at build time | **First choice if it passes phase 0**: no native code, every OS, every Java GTNH supports. The last Rhino line that runs on Java 8, so it gets no new language features |
+| Mozilla Rhino 1.8+ | 11+ | ~1.5 MB | Better modern JS | No: drops Java 8 |
+| **Javet (V8)** | 8+ (confirm in phase 0) | a native library per OS/CPU (Windows, Linux, macOS; x64, arm64), all shipped in the one jar | Full modern JS, fast | **Fallback** if Rhino 1.7.15 is too slow or can't run the generator. Cost: a much bigger jar |
+| GraalJS | 17+ only | ~30–60 MB | Full modern JS | No: no Java 8; slow without the Graal JIT |
 | Nashorn | 8–14 | built in | ES5.1 | No: gone on Java 17+, which most GTNH players now use |
 | Embedded Chromium (JCEF/MCEF) | — | 100 MB+ per OS | Whole web page as is | No: MCEF has no 1.7.10 port, LWJGL2 integration is fragile, and it's a huge download |
 
@@ -120,7 +129,7 @@ The bundle is built from `docs/js` on every mod build, so the mod never carries 
 
 | Phase | What | Done when |
 |---|---|---|
-| **0. Engine spike** | Bundle the core with esbuild; run it in Rhino and in Javet from a plain Java 8 program and on Java 21. | Parity with Node on 20 random bases, and a large base (big castle) builds in under ~5 s on Rhino; else pick Javet. |
+| **0. Engine spike** | Bundle the core with esbuild; run it in Rhino 1.7.15 and in Javet, each on Java 8, 17, 21 and 26, on Windows, Linux and macOS. | Rhino 1.7.15 gives parity with Node on 20 random bases on every Java, and a large base (big castle) builds in under ~5 s: pick it. Otherwise Javet, if it passes the same tests; note the jar size. If neither works on Java 8 without losing features, ask the owner before going on. |
 | **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
 | **2. Mod skeleton** | Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
@@ -142,7 +151,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 
 ## 8. Questions to settle
 
-1. **Java 8**: must the mod run for players still on Java 8, or may it need Java 17+? (Java 17+ only would allow GraalJS and simplify little else; Rhino/Javet cover both.)
+1. ~~Java 8~~ Settled: every Java GTNH 2.9.x supports (8 and 17–26), one jar, no lost features; come back to the owner if that turns out to need a trade-off (see §1).
 2. **In-game UI ambition**: full parity with every web control (phase 4–5), or a lighter in-game set (Randomize with padlocks, themes, placement) with the full planner kept on the web?
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
