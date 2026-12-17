@@ -38,6 +38,8 @@ function reveal(el) {
   if (win) { showPanel(win.dataset.pnl); openWin(win.id); }
   else showPanel(el.closest('.pnl').dataset.pnl);
   const sg = el.closest('.sg'); if (sg) setShut(sg, false);
+  el.closest('.pcat')?.classList.remove('shut');
+  if (el.matches('.ptile')) { const k = el.dataset.part; el.click(); el = document.querySelector(`.ptile[data-part="${k}"]`) || el; }
   requestAnimationFrame(() => {
     el.scrollIntoView({ block: 'center' });
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');

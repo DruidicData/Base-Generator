@@ -465,6 +465,50 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 .wh{cursor:default}
 .toast{top:60px}
 }
+
+/* Blocks: the theme card, the cutaway and the grouped parts */
+.tcard .tcur{display:grid;grid-template-columns:auto auto 1fr;gap:6px 8px;align-items:center;border:2px solid var(--rule);background:var(--plate);padding:8px 8px 6px}
+.tcur b{font:600 14px "Chakra Petch",sans-serif}
+.tcur .tier:empty{display:none}
+.tstrip{display:flex;gap:2px;grid-column:1/-1}
+.tstrip .sw{width:22px;height:22px;border-radius:0;flex:none}
+.tcard .presets{margin-top:6px}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tgrid .chip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center;text-align:left;padding:6px 7px;width:100%}
+.tgrid .chip>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tgrid .chip .tstrip .sw{flex:1;width:auto;height:16px;min-width:0}
+#themeWin{width:400px}
+.cutrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--mute)}
+.cutrow .linkb{font-size:12px}
+.cut{position:relative;margin-top:6px;border:2px solid var(--lo);background:#0c0e12;line-height:0}
+.cut canvas{width:100%;height:auto;image-rendering:pixelated;cursor:pointer;display:block}
+.pins button{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;padding:0;border-radius:50%;background:#111;color:var(--hz);border:2px solid var(--hz);font:700 9px/14px "IBM Plex Mono",monospace;text-align:center}
+.pins button[aria-pressed=true]{background:var(--hz);color:#111}
+.psel{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 10px;align-items:center;border:2px solid var(--hz);background:var(--plate);padding:8px;margin:8px 0 6px}
+.psel>.sw{width:44px;height:44px;grid-row:1/3}
+.psel>b{font:600 14px "Chakra Petch",sans-serif}
+.psel>small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.psel>.presets,.psel>.pgr{grid-column:1/-1}
+.psel .pgr{display:grid;gap:4px;margin-top:4px}
+.pnum{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--hz);color:#111;font:700 10px "IBM Plex Mono",monospace;margin-right:6px;vertical-align:2px;padding:0 3px}
+.pcat{border-top:1px solid var(--rule);padding:6px 0 2px}
+.pcath{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:var(--ink);padding:4px 0 6px;font:600 13px "Chakra Petch",sans-serif;text-align:left}
+.pcath::before{content:"▾";color:var(--mute);width:10px}
+.pcat.shut .pcath::before{content:"▸"}
+.pcath .n{color:var(--mute);font:400 11px "IBM Plex Mono",monospace}
+.pcath .tstrip{margin-left:auto;grid-column:auto}.pcath .tstrip .sw{width:14px;height:14px}
+.pcat.shut .ptiles{display:none}
+.ptiles{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ctl .ptile{position:relative;grid-template-columns:30px minmax(0,1fr);gap:7px;padding:4px 6px;min-height:42px}
+.ptile .swb{position:relative;width:30px;height:30px}
+.ptile .swb .sw{display:block;width:30px;height:30px}
+.ptile .swb i{position:absolute;left:-5px;top:-5px;min-width:14px;height:14px;border-radius:7px;background:#111;color:var(--hz);border:1px solid var(--hz);font:700 8px/12px "IBM Plex Mono",monospace;font-style:normal;text-align:center;padding:0 2px}
+.ctl .ptile b{font-size:12px;line-height:1.2}.ctl .ptile small{font-size:11px}
+.ptile.hasg{padding-right:22px}
+.ptile .gb{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:12px;height:22px;border:1px solid var(--steel);background:linear-gradient(#5d6470,#2a2e37)}
+.ptile .gb.on{border-color:var(--hz);background:linear-gradient(var(--hz),#6e5200)}
+.ptile[aria-pressed=true]{border-color:var(--hz);box-shadow:0 0 0 1px var(--hz)}
+.ptile[aria-pressed=true] .swb i{background:var(--hz);color:#111}
 @media(max-width:980px){
 .rail button{flex:1 1 0;min-width:0;letter-spacing:0}
 .rail span[data-s]{font-size:0}.rail span[data-s]::after{content:attr(data-s);font-size:7.5px}
@@ -605,16 +649,18 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
       <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Progress and theme</button></h3><div class="sgb">
 <label class="fld"><span>My progress</span><select id="progress" title="The stage you've reached in the game. Blocks you can't make yet are greyed out and marked, the colour tools leave them out, and Randomize picks themes you can build."></select></label>
       <p class="hint fold" data-for="progress">Set the stage you've reached, and the planner marks the blocks you can't make yet. Each theme shows the stage its blocks need. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#4-blocks-for-your-progress" target="_blank" rel="noopener">How progress works</a></p>
-      <div class="fld"><span id="presetLbl">Preset and blocks</span><div class="presets"><div id="presets" class="presets" style="display:contents"></div><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button><button class="chip mk ad" id="bAdapt" type="button" hidden>Adapt to my tier</button></div></div>
+      <div class="fld tcard"><span id="presetLbl">Theme</span>
+      <div class="tcur"><b id="themeName"></b><small class="tier" id="themeTier"></small><span class="tstrip" id="themeStrip"></span></div>
+      <div class="presets"><button class="chip" id="bThemes" type="button" data-win="themeWin" title="Pick a theme: each sets the block for every part">Change theme…</button><button class="chip mk" id="bPalette" type="button" title="Make a palette from one colour and apply it to the selected theme">Palette generator…</button><button class="chip mk ad" id="bAdapt" type="button" hidden>Adapt to my tier</button></div></div>
       <p class="hint" id="adaptNote" hidden></p>
       </div></section>
-      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Block for each part</button></h3><div class="sgb">
-      <div class="roles" id="roles"></div>
-      <p class="hint">Click a block to choose another from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">How to use the colour finder, palettes and gradients</a></p>
-      </div></section>
-      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Gradients</button></h3><div class="sgb">
-      <div class="fld"><span>Gradients</span><div class="roles" id="grads"></div></div>
-      <p class="hint">Blend a part of the build from one block to another: up the walls, out across the floors, up each tower, dome or spire. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#3-add-or-fine-tune-a-gradient" target="_blank" rel="noopener">How gradients work</a></p>
+      <section class="sg"><h3 class="sgh"><button type="button" aria-expanded="true">Parts</button></h3><div class="sgb">
+      <div class="cutrow"><span>Click the picture or a part below</span><button type="button" class="linkb" id="bCut" aria-controls="cutBox">Hide picture</button></div>
+      <div class="cut" id="cutBox"><canvas id="cutCv" width="400" height="380" aria-label="Cutaway of the build: click a part to choose it"></canvas><div class="pins" id="cutPins"></div></div>
+      <div class="psel" id="psel" aria-live="polite"></div>
+      <div class="pcats" id="roles"></div>
+      <p class="hint">Pick a part, then <b>Change block…</b> to choose another (or double-click the part) from the pack's 12,000+ blocks, by name or by colour. Tick <b>Glowing</b> in the picker to make any full block a light source with the Architect's Glowbrush. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">How to use the colour finder, palettes and gradients</a></p>
+      <p class="hint">Walls, floors and ceilings can blend from one block to another: pick one and use <b>Add gradient…</b>. <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md#3-add-or-fine-tune-a-gradient" target="_blank" rel="noopener">How gradients work</a></p>
       </div></section>
 
     </section>
@@ -753,6 +799,13 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
   </main>
 </div>
 
+<div class="win" id="themeWin" role="dialog" aria-labelledby="themeWinT" data-pnl="blocks" hidden>
+  <div class="wh"><h2 id="themeWinT">Themes</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="wb">
+    <p class="hint">Each theme sets the block for every part. The tag shows the stage its blocks need; the strip shows its walls, base, pillars, accent, floors, aisles, ceilings and lights.</p>
+    <div id="presets" class="tgrid"></div>
+  </div>
+</div>
 <div class="win" id="castleWin" role="dialog" aria-labelledby="castleWinT" data-pnl="plan" hidden>
   <div class="wh"><h2 id="castleWinT">Castle options</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="wb">
@@ -872,8 +925,8 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=e506bb11f4","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=8f0c6e463b"}}</script>
-<script type="module" src="js/app.js?v=e506bb11f4"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=66ad778614","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=c4f09b600b"}}</script>
+<script type="module" src="js/app.js?v=66ad778614"></script>
 <!-- /modules -->
 </body>
 </html>

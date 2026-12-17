@@ -702,12 +702,25 @@ function bindControls() {
   for (const name of Object.keys(presets())) {
     const b = document.createElement('button');
     b.className = 'chip'; b.type = 'button'; b.dataset.name = name;
-    b.innerHTML = '<span></span> <small class="tier"></small>';
+    b.innerHTML = '<span></span> <small class="tier"></small><span class="tstrip"></span>';
     b.firstChild.textContent = name;
+    for (const k of THEME_STRIP) b.lastChild.append(swatch(presets()[name][k]));
     b.setAttribute('aria-pressed', String(S.preset === name));
     b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; markPreset(); renderRoles(); changed(); });
     pr.append(b);
   }
+  // the cutaway: click a block to choose its part; it can be hidden for a shorter panel
+  const cv = $('cutCv');
+  const cellAt = e => { const r = cv.getBoundingClientRect(), rows = cv._rows || []; const y = Math.floor((e.clientY - r.top) / r.height * rows.length), c = Math.floor((e.clientX - r.left) / r.width * (rows[0] || []).length); const k = rows[y]?.[c]; return k && k !== 'soil' ? k : null; };
+  cv.addEventListener('click', e => { const k = cellAt(e); if (k) pickPart(k); });
+  cv.addEventListener('dblclick', e => { const k = cellAt(e); if (k) changeBlock(ROLE[k]); });
+  cv.addEventListener('mousemove', e => { const k = cellAt(e); cv.title = k ? ROLE[k].label : ''; cv.style.cursor = k ? 'pointer' : 'default'; });
+  const cutShown = on => {
+    $('cutBox').hidden = !on; $('bCut').textContent = on ? 'Hide picture' : 'Show picture';
+    $('bCut').setAttribute('aria-expanded', String(on)); localStorage.setItem('gtnh-cut', on ? '1' : '0');
+  };
+  cutShown(localStorage.getItem('gtnh-cut') !== '0');
+  $('bCut').addEventListener('click', () => { cutShown($('cutBox').hidden); renderRoles(); });
   // My progress
   const sel = $('progress');
   sel.add(new Option('Not set: every block', ''));
@@ -728,6 +741,11 @@ function bindControls() {
 // the preset buttons: which is chosen, and the tier each needs (marked when it's past the player's)
 function markPreset() {
   const p = progIdx();
+  const name = S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'Custom blocks');
+  $('themeName').textContent = name;
+  $('themeTier').textContent = S.preset ? tierName(presetTier(S.preset)) : '';
+  if (S.preset) $('themeTier').dataset.tier = presetTier(S.preset); else delete $('themeTier').dataset.tier;
+  $('themeStrip').replaceChildren(...THEME_STRIP.map(k => swatch(S.palette[k])));
   $('presets').querySelectorAll('.chip').forEach(c => {
     c.setAttribute('aria-pressed', String(c.dataset.name === S.preset));
     const t = presetTier(c.dataset.name);
@@ -801,28 +819,186 @@ function roleShown(r) {
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
   return true;
 }
-function renderRoles() {
-  const box = $('roles');
-  box.textContent = '';
-  for (const r of ROLES) {
-    if (!roleShown(r)) continue;
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
-    const i = info(S.palette[r.key]);
-    const t = document.createElement('span');
-    t.innerHTML = `<b></b><small></small>`;
-    t.querySelector('b').textContent = r.label;
-    t.querySelector('small').textContent = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—';
-    if (i && !canMake(i)) { b.classList.add('above'); t.querySelector('small').textContent += ` · needs ${tierName(i.tier)}`; b.title = `${r.hint}. Needs ${tierName(i.tier)} (${i.via}); your progress is ${S.progress}.`; }
-    b.append(swatch(S.palette[r.key]), t);
-    b.addEventListener('click', () => openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
-      S.palette[r.key] = ref; S.preset = null;
-      markPreset();
-      renderRoles(); changed();
-    }));
-    box.append(b);
+// the Blocks panel's parts: a cutaway of the build, the chosen part, and every part in groups
+const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
+const PART_GROUPS = [
+  ['Walls', ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame']],
+  ['Floors and ceilings', ['floor', 'aisle', 'ceiling', 'spire']],
+  ['Lights and glass', ['light', 'bar', 'trim', 'window', 'glass']],
+  ['Stairs and basement', ['stairs', 'rail', 'subFloor', 'subWall']],
+  ['Slopes and supports', ['slope', 'support', 'supportCap']],
+  ['Outdoors', ['road', 'roadLine', 'sidewalk', 'yard', 'green', 'path', 'plaza', 'lampPost', 'streetLight']],
+  ['Castle', ['portcullis', 'bridgeDeck', 'bridgeFrame', 'chain']],
+];
+const ROLE = Object.fromEntries(ROLES.map(r => [r.key, r]));
+let selPart = localStorage.getItem('gtnh-part') || 'wall';
+const partOpen = new Set();                    // groups the user opened besides the chosen part's
+const gradsOf = k => GRADIENT_PARTS.filter(p => p.role === k && partShown(p));
+// the cutaway: rows of part keys from the roof down ('' is air, 'soil' the ground under a plain base)
+function cutCells() {
+  const W = 20, rows = [];
+  const on = k => ROLE[k] && roleShown(ROLE[k]);
+  const or = (k, d) => on(k) ? k : d;
+  const row = f => { const r = []; for (let c = 0; c < W; c++) r.push(f(c)); rows.push(r); };
+  const edge = c => c < 2 || c > W - 3;
+  row(c => S.parapet ? (edge(c) || c % 3 === 0 ? 'base' : '') : '');
+  row(c => S.ceilingLights && c % 6 === 3 && !edge(c) ? 'light' : 'ceiling');
+  const stairs = on('stairs') && S.floors > 1;
+  const storey = (top, door) => {
+    const H = 7;
+    for (let y = 0; y < H; y++) row(c => {
+      if (edge(c)) return 'pillar';
+      if (y === 0 && (c === 2 || c === W - 3) && on('slope') && S.chamfer) return 'slope';
+      if (y === 0 && on('trim') && S.trim && c > 2 && c < W - 3 && c % 4 === 1) return 'trim';
+      if (y === 1 && S.bands) return 'accent';
+      if (y === H - 1) return 'skirting';
+      if (door && c >= 7 && c <= 10 && y >= 2) return c === 7 || c === 10 || y === 2 ? 'frame' : '';
+      if (door && stairs && y >= 1) { const st = 12 + (H - 1 - y); if (c === st) return 'stairs'; if (c === st - 1 && y > 1 && on('rail')) return 'rail'; }
+      if (!door && S.windows !== 'none' && (c === 5 || c === 14) && y >= 2 && y <= H - 3) return 'window';
+      if (!door && S.wallBars && (c === 9 || c === 10) && y >= 2) return 'bar';
+      return 'wall';
+    });
+  };
+  const floor = lights => row(c => edge(c) ? 'pillar' : c >= 8 && c <= 11 ? 'aisle' : lights && S.floorLights && c % 5 === 2 ? 'light' : 'floor');
+  if (S.floors > 1) { storey(rows.length, false); floor(true); }
+  storey(rows.length, true); floor(false);
+  if (on('subFloor')) {
+    for (let y = 0; y < 3; y++) row(c => edge(c) ? 'subWall' : '');
+    row(c => edge(c) ? 'subWall' : 'subFloor');
   }
-  renderGrads();
+  row(c => on('green') ? (c >= 7 && c <= 10 ? or('path', 'green') : c > 14 ? or('sidewalk', 'green') : 'green') : 'soil');
+  return rows;
+}
+function drawCut() {
+  const cv = $('cutCv'), rows = cutCells(), W = rows[0].length, px = 20;
+  cv.width = W * px; cv.height = rows.length * px;
+  const x = cv.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#0c0e12'; x.fillRect(0, 0, cv.width, cv.height);
+  const { img, cols } = atlasInfo();
+  const order = [], at = {};
+  rows.forEach((r, y) => r.forEach((k, c) => {
+    if (!k) return;
+    if (k === 'soil') { x.fillStyle = y === rows.length - 1 ? '#5b7f35' : '#6b4f33'; x.fillRect(c * px, y * px, px, px); return; }
+    if (!order.includes(k)) { order.push(k); }
+    (at[k] = at[k] || []).push([y, c]);
+    const b = info(S.palette[k]) || (k === 'spire' ? info(S.palette.accent) : null);
+    x.fillStyle = '#' + (b ? b.color : '555555'); x.fillRect(c * px, y * px, px, px);
+    if (img && b && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, y * px, px, px);
+  }));
+  // the chosen part: every one of its blocks outlined
+  x.strokeStyle = '#f2c200'; x.lineWidth = 2;
+  for (const [y, c] of at[selPart] || []) x.strokeRect(c * px + 1, y * px + 1, px - 2, px - 2);
+  cv._rows = rows;
+  // a numbered pin on a typical block of each part
+  const pins = $('cutPins'); pins.textContent = '';
+  const nums = {};
+  const placed = [];
+  order.forEach((k, i) => {
+    nums[k] = i + 1;
+    // the block of the part farthest from the pins already placed, nearer the part's middle on a tie
+    const cells = at[k], mid = cells[Math.floor(cells.length / 2)];
+    let best = mid, score = -1e9;
+    for (const [y, c] of cells) {
+      const d = placed.length ? Math.min(...placed.map(([py, pc]) => Math.hypot(py - y, pc - c))) : 9;
+      const sc = Math.min(d, 3) * 10 - Math.hypot(y - mid[0], c - mid[1]) * .1;
+      if (sc > score) { score = sc; best = [y, c]; }
+    }
+    placed.push(best);
+    const [y, c] = best;
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = i + 1; b.title = ROLE[k].label;
+    b.setAttribute('aria-label', `${ROLE[k].label} (${i + 1})`); b.setAttribute('aria-pressed', String(k === selPart));
+    b.style.left = `${(c + .5) / W * 100}%`; b.style.top = `${(y + .5) / rows.length * 100}%`;
+    b.addEventListener('click', () => pickPart(k));
+    pins.append(b);
+  });
+  return nums;
+}
+function pickPart(k, open = true) {
+  selPart = k; localStorage.setItem('gtnh-part', k);
+  renderRoles();
+  if (open) $('roles').querySelector(`.ptile[data-part="${k}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+function changeBlock(r) {
+  openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
+    S.palette[r.key] = ref; S.preset = null;
+    markPreset();
+    renderRoles(); changed();
+  });
+}
+// a part's block, its name and whether the player can make it yet
+function partText(r) {
+  const i = info(S.palette[r.key]);
+  let t = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—', above = false;
+  if (i && !canMake(i)) { above = true; t += ` · needs ${tierName(i.tier)}`; }
+  return { i, t, above };
+}
+function renderRoles() {
+  const shown = ROLES.filter(roleShown);
+  if (!shown.some(r => r.key === selPart)) selPart = shown[0].key;
+  const nums = $('cutBox').hidden ? {} : drawCut();
+  // the chosen part
+  const r = ROLE[selPart], { t, above } = partText(r);
+  const box = $('psel'); box.textContent = '';
+  const b = document.createElement('b');
+  if (nums[r.key]) { const n = document.createElement('span'); n.className = 'pnum'; n.textContent = nums[r.key]; b.append(n); }
+  b.append(r.label);
+  const sm = document.createElement('small'); sm.textContent = t; sm.title = r.hint;
+  const acts = document.createElement('div'); acts.className = 'presets';
+  const ch = document.createElement('button'); ch.type = 'button'; ch.className = 'chip'; ch.id = 'bPart'; ch.textContent = 'Change block…';
+  ch.title = above ? `${r.hint}. Needs ${tierName(info(S.palette[r.key]).tier)}; your progress is ${S.progress}.` : r.hint;
+  ch.addEventListener('click', () => changeBlock(r));
+  acts.append(ch);
+  box.append(swatch(S.palette[r.key]), b, sm, acts);
+  const gs = gradsOf(r.key);
+  if (gs.length) {
+    const g = document.createElement('div'); g.className = 'pgr';
+    for (const p of gs) g.append(gradButton(p));
+    box.append(g);
+  }
+  // every part, in groups
+  const list = $('roles'); list.textContent = '';
+  const grouped = new Set(PART_GROUPS.flatMap(([, ks]) => ks));
+  const groups = [...PART_GROUPS, ['Other', ROLES.map(x => x.key).filter(k => !grouped.has(k))]];
+  for (const [name, keys] of groups) {
+    const rs = keys.map(k => ROLE[k]).filter(x => x && roleShown(x));
+    if (!rs.length) continue;
+    const cat = document.createElement('div');
+    const open = rs.some(x => x.key === selPart) || partOpen.has(name);
+    cat.className = 'pcat' + (open ? '' : ' shut');
+    const hd = document.createElement('button');
+    hd.type = 'button'; hd.className = 'pcath'; hd.setAttribute('aria-expanded', String(open));
+    hd.innerHTML = '<span></span> <span class="n"></span><span class="tstrip"></span>';
+    hd.firstChild.textContent = name; hd.children[1].textContent = rs.length;
+    hd.lastChild.append(...rs.map(x => swatch(S.palette[x.key])));
+    hd.addEventListener('click', () => {
+      const now = cat.classList.toggle('shut');
+      hd.setAttribute('aria-expanded', String(!now));
+      now ? partOpen.delete(name) : partOpen.add(name);
+    });
+    const tiles = document.createElement('div'); tiles.className = 'ptiles';
+    for (const x of rs) {
+      const { t, above } = partText(x);
+      const tb = document.createElement('button');
+      const hasG = gradsOf(x.key);
+      tb.type = 'button'; tb.className = 'sbtn ptile' + (above ? ' above' : '') + (hasG.length ? ' hasg' : '');
+      tb.dataset.part = x.key; tb.setAttribute('aria-pressed', String(x.key === selPart));
+      tb.title = `${x.hint}${hasG.length ? '. Can take a gradient' : ''}. Double-click to change its block.`;
+      const sw = document.createElement('span'); sw.className = 'swb'; sw.append(swatch(S.palette[x.key]));
+      if (nums[x.key]) { const n = document.createElement('i'); n.textContent = nums[x.key]; sw.append(n); }
+      const tx = document.createElement('span');
+      tx.innerHTML = '<b></b><small></small>';
+      tx.firstChild.textContent = x.label.replace(' (default)', ''); tx.lastChild.textContent = t;
+      tb.append(sw, tx);
+      if (hasG.length) { const g = document.createElement('span'); g.className = 'gb' + (hasG.some(p => S.gradients[p.key]) ? ' on' : ''); tb.append(g); }
+      tb.addEventListener('click', () => { if (selPart !== x.key) pickPart(x.key, false); });
+      tb.addEventListener('dblclick', () => changeBlock(x));
+      tiles.append(tb);
+    }
+    cat.append(hd, tiles);
+    list.append(cat);
+  }
   syncAdapt();
 }
 
@@ -1098,24 +1274,19 @@ function gradSwatch(steps) {
   for (const r of [...steps].reverse()) d.append(swatch(r));
   return d;
 }
-function renderGrads() {
-  const box = $('grads');
-  if (!box) return;
-  box.textContent = '';
-  for (const p of GRADIENT_PARTS) {
-    if (!partShown(p)) continue;
-    const g = S.gradients[p.key];
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint;
-    const t = document.createElement('span');
-    t.innerHTML = '<b></b><small></small>';
-    t.querySelector('b').textContent = p.label;
-    const plain = info(S.palette[p.role]);
-    t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : `No gradient · ${plain ? plain.label : p.role === 'spire' ? 'each room\'s accent colour' : ''}`;
-    b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
-    b.addEventListener('click', () => openGradient(p));
-    box.append(b);
-  }
+function renderGrads() { renderRoles(); }
+// a gradient's button under the chosen part: its steps, or the plain block and an offer to add one
+function gradButton(p) {
+  const g = S.gradients[p.key];
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint; b.dataset.grad = p.key;
+  const t = document.createElement('span');
+  t.innerHTML = '<b></b><small></small>';
+  t.querySelector('b').textContent = g ? `${p.label} gradient` : `Add gradient: ${p.label.toLowerCase()}…`;
+  t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : 'Blend from this block to another';
+  b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
+  b.addEventListener('click', () => openGradient(p));
+  return b;
 }
 
 // how busy each texture is, from the atlas (cached per tile)
@@ -1817,5 +1988,5 @@ function bindExport() {
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);
   run();
-  if (await loadAtlas('textures.png')) { drawView(); paintWaiting(); }      // the textures arrive after the first, plain-colour draw
+  if (await loadAtlas('textures.png')) { drawView(); paintWaiting(); if (!$('cutBox').hidden) drawCut(); }      // the textures arrive after the first, plain-colour draw
 })();
