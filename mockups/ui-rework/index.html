@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Base Planner — UI rework: icon rail</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen:wght@400;700&family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* Mockup only: nothing here is wired to the planner. Tokens copied from docs/index.html. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80);--on-cy:light-dark(#fff,#06100f)}
@@ -198,6 +198,132 @@ table.mat .n{text-align:right;font-variant-numeric:tabular-nums}
 .frame.phone .win{left:6px!important;right:6px;width:auto!important;top:60px!important;bottom:70px;max-height:none}
 .sheetx{display:none}
 .frame.phone .sheetx{display:inline-block}
+
+/* ================= FACTORY THEME (body.fx) =================
+   VOICE a GregTech machine room: steel plate, rivets, hazard tape, tier lamps
+   COLOUR slate #1d2027 / plate #272b34 / steel #4b505c / rivet #a9aeb9; hazard yellow #f2c200; alarm red #ff5a4e
+   TYPE Silkscreen (pixel) for titles, section heads and big buttons; Chakra Petch for controls; IBM Plex Mono for figures
+   light mode = the grey, bevelled Minecraft machine GUI */
+body.fx{
+  --bg:light-dark(#c6c6c6,#1d2027);--ink:light-dark(#1b1b1b,#d9dde5);--mute:light-dark(#4a4a4a,#8d95a5);
+  --rule:light-dark(#8b8b8b,#383d48);--panel:light-dark(#b4b4b4,#232730);--cy:light-dark(#7a5a00,#f2c200);--on-cy:#141414;
+  --warn:light-dark(#a8140c,#ff5a4e);--hz:#f2c200;--steel:light-dark(#6f6f6f,#4b505c);--rivet:light-dark(#ffffff,#a9aeb9);
+  --plate:light-dark(#d6d6d6,#272b34);--well:light-dark(#8b8b8b,#14161b);--hi:light-dark(#ffffff,#3b404c);--lo:light-dark(#555555,#0f1115);
+  --hazard:repeating-linear-gradient(-45deg,var(--hz) 0 9px,#16181d 9px 18px);
+  font-family:"Chakra Petch","IBM Plex Sans",sans-serif;background:light-dark(#9a9a9a,#101216)}
+.fx h1,.fx h2,.fx h3,.fx h4,.fx .top .t,.fx .gh,.fx .rail button,.fx .btn,.fx .tabs button,.fx .chip,.fx .more b,.fx .figs small,.fx .badge{font-family:"Silkscreen",monospace;letter-spacing:.02em}
+.fx .intro h1{color:light-dark(#1b1b1b,var(--hz));font-size:30px;text-shadow:3px 3px 0 light-dark(#fff,#000)}
+.fx .notes>div{background:var(--plate);border:2px solid var(--steel);border-radius:0}
+/* steel frame with corner rivets */
+.fx .frame,.fx .win,.fx .dlg,.fx .pop,.fx .ctx{border-radius:0;border:3px solid var(--steel)}
+.fx .dlg,.fx .ctx{position:relative}
+.fx .frame::after,.fx .win::after,.fx .dlg::after{content:"";position:absolute;inset:3px;pointer-events:none;z-index:40;
+  background:linear-gradient(var(--rivet),var(--rivet)) 0 0/6px 6px no-repeat,linear-gradient(var(--rivet),var(--rivet)) 100% 0/6px 6px no-repeat,
+  linear-gradient(var(--rivet),var(--rivet)) 0 100%/6px 6px no-repeat,linear-gradient(var(--rivet),var(--rivet)) 100% 100%/6px 6px no-repeat}
+.fx .frame{border-width:6px;box-shadow:0 0 0 2px #000,0 14px 30px rgba(0,0,0,.4)}
+/* header: dark plate, pixel logo, hazard tape */
+.fx .top{background:#16181d;border-bottom:0;padding-bottom:16px}
+.fx .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--hazard)}
+.fx .top .t{color:var(--hz);font-size:20px;font-weight:700;text-shadow:2px 2px 0 #000;line-height:1}
+.fx .top .t small{display:block;font:400 9.5px "Silkscreen";color:#8d95a5;text-shadow:none;margin-top:3px;letter-spacing:.06em}
+/* buttons: square, bevelled like a machine GUI */
+.fx .btn{border-radius:0;border:2px solid #000;background:#3a3f4a;color:#e3e6ec;font-size:12px;box-shadow:inset 2px 2px 0 #5a606d,inset -2px -2px 0 #23262d;text-transform:uppercase}
+.fx .btn:hover{background:#454b58;border-color:#000}
+.fx .btn:active{box-shadow:inset -2px -2px 0 #5a606d,inset 2px 2px 0 #23262d}
+.fx .btn.pri{background:var(--hz);color:#141414;border-color:#000;box-shadow:inset 2px 2px 0 #fff2a6,inset -2px -2px 0 #a88600}
+.fx .btn.lt{background:var(--plate);color:var(--ink);border-color:var(--lo);box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo)}
+.fx .split .btn+.btn{border-left:2px solid #000}
+.fx .sep{background:#383d48}
+/* rail: dark steel column, active = lit yellow lamp */
+.fx .rail{background:#16181d;border-right:2px solid #000}
+.fx .rail button{border-radius:0;color:#7f8796;font-size:8.5px;padding:8px 0 6px}
+.fx .rail button i{font-size:20px;color:#a9aeb9}
+.fx .rail button:hover{background:#23262d;color:#d9dde5}
+.fx .rail button[aria-pressed=true]{background:#272b34;color:var(--hz);box-shadow:inset 4px 0 0 var(--hz)}
+.fx .rail button[aria-pressed=true] i{color:var(--hz);text-shadow:0 0 8px rgba(242,194,0,.55)}
+.fx .rail hr{border-top:2px dashed #383d48}
+.fx .badge{border-radius:0;background:#ff5a4e;color:#000;font-size:9px;box-shadow:0 0 6px #ff5a4e}
+/* panel */
+.fx .panel{background:var(--panel);border-right:2px solid var(--lo)}
+.fx .ph h3{color:var(--cy);font-size:19px;text-transform:uppercase}
+.fx .ph p{font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.fx .find input{border-radius:0;border:2px solid var(--lo);background:var(--well);color:var(--ink);font-family:"IBM Plex Mono",monospace;box-shadow:inset 2px 2px 0 rgba(0,0,0,.35)}
+.fx .grp{border-bottom:2px solid var(--rule)}
+.fx .gh{font-size:10.5px;color:var(--mute);font-weight:400}
+.fx .gh::before{content:"";width:8px;height:8px;background:var(--steel);margin-right:7px;flex:none}
+.fx .gh{justify-content:flex-start}.fx button.gh::after{margin-left:auto}
+.fx .ctx{background:var(--plate);border:2px solid var(--steel);padding-top:0;overflow:hidden}
+.fx .ctx>.gh{margin:0 -10px;padding:6px 10px;background:linear-gradient(90deg,var(--hz) 0 6px,transparent 6px);color:var(--cy)}
+.fx .ctx>.gh::before{display:none}
+/* inputs: recessed wells, mono figures */
+.fx .num,.fx select,.fx .room input{border-radius:0;border:2px solid var(--lo);background:var(--well);color:var(--ink);box-shadow:inset 2px 2px 0 rgba(0,0,0,.3)}
+.fx .num{font-family:"IBM Plex Mono",monospace;font-weight:600;color:light-dark(#1b1b1b,#ffd84a)}
+.fx .room input{border:0;box-shadow:none;background:transparent}
+.fx .rng input[type=range],.fx .chk input,.fx .vtools input{accent-color:var(--hz)}
+.fx .lab{font-size:12px;letter-spacing:.01em}
+.fx .info{border-radius:0;border:1px solid var(--steel);background:var(--well);font-family:"Silkscreen";font-size:8px;line-height:13px}
+.fx .tip{border-left:4px solid var(--hz);background:var(--well);color:var(--ink)}
+.fx .sbtn,.fx .more,.fx .room,.fx .res button,.fx .dl button,.fx .fp,.fx .plist,.fx .pi{border-radius:0}
+.fx .sbtn,.fx .room{border:2px solid var(--rule);background:var(--plate)}
+.fx .sbtn:hover,.fx .more:hover{border-color:var(--hz)}
+.fx .sw{border-radius:0;border:2px solid #000;image-rendering:pixelated}
+.fx .more{border:2px dashed var(--steel);background:transparent}
+.fx .more b{font-size:11px;color:var(--cy)}
+.fx .chip{border-radius:0;border:2px solid var(--rule);background:var(--plate);font-size:10.5px}
+.fx .chip[aria-pressed=true]{background:var(--hz);color:#141414;border-color:#000}
+/* GregTech voltage tier tags */
+.fx .tier{font-family:"Silkscreen";font-size:9px;padding:0 4px;margin-left:5px;background:#000;opacity:1;color:#aaa}
+.fx .tier.t-Stone{color:#9b9b9b}.fx .tier.t-Steam{color:#d09a52}.fx .tier.t-LV{color:#dcdcdc}.fx .tier.t-MV{color:#ffaa00}.fx .tier.t-HV{color:#ffff55}.fx .tier.t-EV{color:#d05ad0}.fx .tier.t-IV{color:#7a7aff}
+/* view */
+.fx .vbar{background:var(--plate);border-bottom:2px solid var(--lo)}
+.fx .tabs{border-radius:0;border:2px solid #000}
+.fx .tabs button{font-size:11px;background:#3a3f4a;color:#c9ced8}
+.fx .tabs button[aria-selected=true]{background:var(--hz);color:#141414}
+.fx .ib{border-radius:0;border:2px solid #000;background:#3a3f4a;color:#e3e6ec;box-shadow:inset 2px 2px 0 #5a606d,inset -2px -2px 0 #23262d}
+.fx .view{background:#0d0f13}
+.fx .view svg path{stroke:#1c2027}
+.fx .read{border-left:4px solid var(--hz);background:rgba(10,11,14,.92);font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#ffd84a;border-radius:0}
+/* figures = control-panel readouts */
+.fx .figs{background:#000;border-top:2px solid #000;gap:2px}
+.fx .figs>*{background:#16181d;color:#d9dde5}
+.fx .figs b{font:600 19px "IBM Plex Mono",monospace;color:#7dff8a;text-shadow:0 0 6px rgba(125,255,138,.35)}
+.fx .figs b[style]{color:#ff5a4e!important;text-shadow:0 0 6px rgba(255,90,78,.5)}
+.fx .figs small{font-size:8.5px;color:#7f8796;text-transform:uppercase}
+.fx .figs button:hover{background:#23262d}
+/* windows look like machine GUIs */
+.fx .win{background:var(--plate);box-shadow:0 0 0 2px #000,0 14px 30px rgba(0,0,0,.5)}
+.fx .win .wh{background:#16181d;border-bottom:2px solid #000;color:var(--hz)}
+.fx .win .wh h3{font-size:13px;text-transform:uppercase}
+.fx .win.front{border-color:var(--hz)}
+.fx .win .wf{border-top:2px solid var(--rule)}
+.fx .x{border-radius:0;color:#a9aeb9}.fx .x:hover{background:#ff5a4e;color:#000}
+.fx .pop{background:var(--plate);border-radius:0;box-shadow:0 0 0 2px #000,0 10px 26px rgba(0,0,0,.5)}
+/* export dialog: hazard tape across the top */
+.fx .dlg{background:var(--plate);box-shadow:0 0 0 2px #000}
+.fx .dlg header{background:#16181d;color:var(--hz);border-bottom:0;position:relative;padding-bottom:18px}
+.fx .dlg header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--hazard)}
+.fx .dl button{border:2px solid var(--rule);background:var(--panel)}
+.fx .dl button b{font-family:"Silkscreen";font-weight:400;font-size:12px}
+.fx .dl button.go{background:var(--hz);border-color:#000;color:#141414}
+/* dark spot warning: hazard edge */
+.fx .tip[style*="warn"]{border-left:0;padding-left:16px;background:linear-gradient(90deg,transparent 0 8px,var(--well) 8px),var(--hazard)}
+.fx .bars i{background:#7dff8a;height:10px}
+.fx .bars i.lo{background:#ff5a4e}
+.fx .bars span{font-family:"IBM Plex Mono",monospace}
+.fx table.mat th{border-bottom:2px solid var(--hz);font-family:"Silkscreen";font-weight:400;font-size:10px}
+.fx table.mat .n{font-family:"IBM Plex Mono",monospace}
+.fx .size button,.fx .theme-pick button{border-radius:0}
+.fx .size button[aria-pressed=true],.fx .theme-pick button[aria-pressed=true]{background:var(--hz);color:#141414;border-color:#000}
+.fx .frame.phone .panel{border-radius:0;border:3px solid var(--steel);border-bottom:0}
+.fx .frame.phone .ph::before{background:var(--hazard);height:6px;width:60px;border-radius:0}
+.fx .frame.phone .rail button[aria-pressed=true]{box-shadow:inset 0 4px 0 var(--hz)}
+.fx .frame.phone .top .t{font-size:14px}.fx .frame.phone .top .t small{display:none}
+.fx .frame.phone .top .btn{padding:6px 8px;font-size:11px}
+.fx .frame.phone .rail button{font-size:7px}
+.theme-pick{display:flex;gap:6px;margin:8px 0 0;flex-wrap:wrap}
+.theme-pick button{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600}
+.theme-pick button[aria-pressed=true]{background:var(--cy);color:var(--on-cy);border-color:var(--cy)}
+.fxonly{display:none}.fx .fxonly{display:revert}
 </style>
 </head>
 <body>
@@ -205,13 +331,14 @@ table.mat .n{text-align:right;font-variant-numeric:tabular-nums}
 <div class="intro">
   <h1>UI rework — icon rail</h1>
   <p>A working mockup of direction A: a rail of sections on the left, one panel open at a time, and windows for the big editors. Every control from today's sidebar is here, regrouped. Nothing is wired to the planner — the view is a placeholder — but the panels, windows, search, padlocks, ⓘ buttons and the Style menu respond, so the layout can be tried out.</p>
+  <div class="theme-pick" role="group" aria-label="Theme"><button aria-pressed="false" data-theme="">Current (cyan)</button><button aria-pressed="true" data-theme="dark">Factory — dark</button><button aria-pressed="false" data-theme="light">Factory — light (machine GUI)</button></div>
   <div class="size" role="group" aria-label="Screen size"><button aria-pressed="true" data-size="">Laptop</button><button aria-pressed="false" data-size="phone">Phone</button></div>
 </div>
 
 <div class="stage">
 <div class="frame" id="F">
   <div class="top">
-    <span class="t">GTNH Base Planner</span><span class="grow"></span>
+    <span class="t">GTNH Base Planner<small class="fxonly">GregTech New Horizons 2.9.2 // tier: LV</small></span><span class="grow"></span>
     <div class="split"><button class="btn" id="bRandom">🎲<span class="hideP"> Randomize</span></button><button class="btn" id="bRandOpt" aria-label="Randomize options" aria-expanded="false">▾</button></div>
     <button class="btn" title="Undo">↶<span class="hideP"> Undo</span></button>
     <span class="sep hideP"></span>
@@ -285,6 +412,13 @@ table.mat .n{text-align:right;font-variant-numeric:tabular-nums}
     <li><b>Rail badges</b>: a red count on Light for dark spots; a small 🔒 when a whole section is kept.</li>
     <li><b>Windows</b> (castle options, per-floor plans, gradients, block picker, palette) don't block the page and can be dragged; the plan keeps rebuilding while they're open.</li>
     <li><b>Click a room</b> in the view to open it in Rooms.</li>
+  </ul></div>
+  <div><h4>Factory theme</h4><ul>
+    <li><b>Look</b>: steel plates with corner rivets, square bevelled buttons like a machine's GUI, hazard tape under the header and on the Export dialog and dark-spot warnings.</li>
+    <li><b>Colour</b>: slate and steel greys, hazard yellow for whatever is active or chosen, alarm red only for problems, green readouts for the figures under the view.</li>
+    <li><b>Type</b>: Silkscreen (pixel) for titles, section heads and buttons; Chakra Petch for settings; IBM Plex Mono for numbers.</li>
+    <li><b>Tier tags</b> on themes use GregTech's voltage colours (LV grey, MV orange, HV yellow, EV purple…).</li>
+    <li><b>Light mode</b> borrows the grey Minecraft machine GUI, keeping the dark header and rail.</li>
   </ul></div>
   <div><h4>Decided</h4><ul>
     <li><b>Castle</b>: the common options stay as the card in Plan; the rest live in the Castle options window.</li>
@@ -373,7 +507,7 @@ const SECT={
      R("Pillar spacing under overhangs",8,4,16)):"");}},
  blocks:{icon:"◧",name:"Blocks",title:"Blocks",sum:()=>"Stone keep · LV · 2 gradients",body:()=>
   G("Progress and theme",Sel("My progress",["Stone age","Steam","LV","MV","HV","EV","IV+"],"LV","The planner marks blocks you can't make yet, and each theme shows the stage it needs.")+
-    `<div class="fld" data-l="Theme">${lab("Theme")}<div class="chips">${[["White lab","MV"],["Stone keep","Stone"],["Castle","Stone"],["Timber hall","Stone"],["Dark industrial","LV"],["Nether fortress","LV"],["Space station","HV"]].map(([n,t])=>`<button class="chip" aria-pressed="${n==="Stone keep"}">${n}<span class="tier">${t}</span></button>`).join("")}<button class="chip">More…</button></div></div>`+
+    `<div class="fld" data-l="Theme">${lab("Theme")}<div class="chips">${[["White lab","MV"],["Stone keep","Stone"],["Castle","Stone"],["Timber hall","Stone"],["Dark industrial","LV"],["Nether fortress","LV"],["Space station","HV"]].map(([n,t])=>`<button class="chip" aria-pressed="${n==="Stone keep"}">${n}<span class="tier t-${t}">${t}</span></button>`).join("")}<button class="chip">More…</button></div></div>`+
     `<div class="chips"><button class="chip" data-win="palette" data-l="Palette generator">Palette generator ↗</button></div>`)+
   G("Structure",`<div class="roles">${role("#7d7f80","Walls","Stone bricks")+role("#5b5f61","Base, roof edge and parapet","Cobblestone")+role("#5b5f61","Corner pillars","Cobblestone")+role("#6e7173","Skirting","Andesite")+role("#a0682f","Door frames","Spruce log")}</div>`)+
   G("Floors and ceilings",`<div class="roles">${role("#4a4f52","Room floors","Polished andesite")+role("#77807f","Aisles and corridor floors","Stone slab")+role("#8a8f94","Ceilings and roof","Stone")}</div>`)+
@@ -483,6 +617,8 @@ document.addEventListener("input",e=>{if(e.target.matches(".rng input")){e.targe
 $("q").addEventListener("input",e=>search(e.target.value.trim()));
 function lockNote(){const n=st.locks.size+st.sectLocks.size;$("lockCount").textContent=n?`${n} kept`:"Nothing kept"}
 document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("F").className="frame "+b.dataset.size;$("panel").classList.toggle("closed",b.dataset.size==="phone");document.querySelectorAll(".win").forEach(w=>w.hidden=true)});
+document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-theme]").forEach(x=>x.setAttribute("aria-pressed",x===b));const t=b.dataset.theme;document.body.classList.toggle("fx",!!t);document.documentElement.style.colorScheme=t||"light dark"});
+document.body.classList.add("fx");document.documentElement.style.colorScheme="dark";
 lockNote();show("plan");
 </script>
 </body>
