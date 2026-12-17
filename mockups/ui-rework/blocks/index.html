@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blocks panel mockups</title>
+<style>
+body{margin:0;background:#14161b;color:#dde1e8;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:24px}
+h1{color:#f2c200;font-size:22px;margin:0 0 4px}h2{color:#f2c200;font-size:17px;margin:0 0 6px}
+p{color:#a8afbd;margin:0 0 10px;max-width:70ch}
+.row{display:flex;gap:18px;overflow-x:auto;align-items:flex-start;padding-bottom:12px}
+figure{margin:0;flex:none;width:350px}figure img{width:350px;display:block;border:2px solid #2e333c}
+figcaption{font-size:13px;color:#a8afbd;margin-top:6px}
+ul{color:#a8afbd;padding-left:20px;margin:0 0 10px}
+</style></head><body><main>
+<h1>Blocks panel: current and three mockups</h1>
+<p>Screenshots from the planner itself on a random base with many parts (30 parts, 3 gradients). The mockups are built from the same real blocks; they are pictures only, not wired up.</p>
+<div class="row">
+<figure><img src="0-current.png" alt=""><figcaption><b>Now.</b> 22 theme chips, 30 part rows, then gradients separately. About 2,600 px tall.</figcaption></figure>
+<figure><img src="1-grouped.png" alt=""><figcaption><b>A. Grouped parts.</b> Theme as one card. Parts in foldable groups, two per row; folded groups still show their colours. Gradients sit on the parts they belong to.</figcaption></figure>
+<figure><img src="2-tabs-theme.png" alt=""><figcaption><b>B. Tabs, Theme tab.</b> Theme, Parts and Gradients on tabs. Themes are cards with their colours, grouped by tier.</figcaption></figure>
+<figure><img src="2-tabs-parts.png" alt=""><figcaption><b>B. Tabs, Parts tab.</b> The part list with headings and a search box.</figcaption></figure>
+<figure><img src="3-cutaway.png" alt=""><figcaption><b>C. Cutaway.</b> A two-storey slice of the build in its real blocks: click a part of the picture or an icon.</figcaption></figure>
+<figure><img src="1-grouped-open.png" alt=""><figcaption><b>A, every group open.</b> Still under half the height of today's panel.</figcaption></figure>
+</div>
+<h2>Side by side, first screen</h2>
+<p>What fits without scrolling on a 900 px tall window: now, A, B and C.</p>
+<img src="compare-first-screen.png" alt="" style="max-width:100%">
+<p style="margin-top:14px">Made with <code>mockups.js</code> and <code>capture.cjs</code> in this folder (serve <code>docs/</code> on port 8765, then <code>node mockups/ui-rework/blocks/capture.cjs</code>).</p>
+</main></body></html>
