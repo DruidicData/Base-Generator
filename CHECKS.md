@@ -303,6 +303,17 @@ Run them with `npm test` (Node 20 or newer).
 - Mirrored both ways, every floor is still mirrored.
 - Off by default: a plan builds the same as with all three off, with no padding. Randomize switches each on for about 5% to 30% of the bases that are not castles, and keeps a locked choice.
 
+### Eight-sided rooms and lamps in parapets
+<!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
+<!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->
+<!-- test: eight-sided rooms and lamps in parapets start off (old plans build as before), and Randomize gives about one base in eight eight-sided rooms and one in three lamps -->
+*Cross, ring, spine, campus grid, pavilion and city district; 1 to 3 floors; every room eight-sided or a mix; also mirrored both ways and one way.*
+- The base passes the in-app checks and has no slope seams.
+- Rooms 7 or more across lose their corners: the four corner cells of the room's box are not its floor, the middle of each side is. With every room eight-sided, most such rooms are. No room is circular, so none gets a dome.
+- Mirrored both ways or one way, every floor is still mirrored.
+- Lamps in parapets, on a spine, a campus grid with stepped massing, a cross with battlements and a warehouse with machicolations: a ring of lamps is added along the parapet (with battlements, closer than every third merlon), and the roofs have no more dark spots on any of them and fewer in all. None without a parapet, none with No light sources.
+- Off by default: a plan builds the same as with rectangular rooms and no lamps. Randomize gives eight-sided rooms to about 5% to 20% of bases (never wizard towers) and lamps to about 20% to 45%, and keeps a locked choice.
+
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
 <!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->
@@ -556,13 +567,14 @@ Run them with `npm test` (Node 20 or newer).
 ### Ratchet
 *60 random bases from the randomizer and 30 more with overhangs, the same every run; and every theme at each stage for Adapt to my tier.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Seven figures may not get worse than the baseline in `tests/ratchet.json`:
+- Eight figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
   - lights auto-lighting has to add;
   - overhanging cells far from a pillar;
   - pillars left as plain cut columns;
+  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less;
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.

@@ -169,6 +169,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // roof of circular rooms. A pointed roof on a tower that is not round follows its own outline: rDist is
   // the distance from the middle that is the same all round its square or octagon, rad its half-width.
   const castleStyle = !!STYLES[cfg.style]?.castle;
+  const roofSlopes = [];                        // the 45° cuts on the outside walls' tops (fixRoofEdges)
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
   const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
   const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
@@ -397,6 +398,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
   if (castle) gatehouse();
+  if (roofSlopes.length) fixRoofEdges();
   if (grads.length) gradients();
   const earth = cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
@@ -650,6 +652,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+        if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
         if (exterior) outMark(x, Y + h + 1, z, own);
         if (exterior && roofEdge && !topCut) { if (!castleStyle && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, true); }
         continue;
@@ -705,6 +708,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+      if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
       if (exterior) outMark(x, Y + h + 1, z, own);
       if ((exterior || court) && roofEdge && !topCut) {
         if (exterior && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, exterior);
@@ -792,10 +796,14 @@ export function build(layIn, cfg, palette, roomAccent) {
     // The parapet on the wall at (x, z), whose top is at h + 1: a row of the base block, and with
     // crenellations a merlon (one block more) on every cell of the pattern's merlon stretch. Every third
     // merlon holds a lamp in its lower block, so the wall-walk behind it is lit.
+    // Lamps in parapets (phase 5): a lamp every light spacing along the parapet instead (with battlements,
+    // in the merlon that many blocks along, or the nearest multiple of the pattern), so the roof and its
+    // terraces are lit from the edge.
     function parapet(x, z, h, own, ext) {
       const P = cren ? cren[0] + cren[1] : 0, t = ((x + z) % (P || 1) + (P || 1)) % (P || 1);
       const merlon = cren && t < cren[0];
-      const lamp = merlon && !noLights && ((x + z) % (3 * P) + 3 * P) % (3 * P) === 0;
+      const every = cfg.parapetLamps ? (cren ? P * Math.max(1, Math.round(S / P)) : S) : 3 * P, md = n => ((x + z) % n + n) % n;
+      const lamp = !noLights && (cren ? merlon && md(every) === 0 : cfg.parapetLamps && md(every) === 0);
       set(x, h + 2, z, lamp ? role('light') : role('base', own));
       if (ext && !lamp) outMark(x, Y + h + 2, z, own);
       if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); }
@@ -906,7 +914,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       // machine pads: the side chosen, or for "auto" the one that suits the player's progress, shrinking to fit
       // (an even room's spare cell goes on the side towards the middle of the plot, so mirrored plans stay so)
       const b = sp.box, toMid = (lo, hi, N) => Math.sign((N - 1) - (lo + hi));
-      const opts = { S, corridor: cfg.corridor, pad: padFor(cfg.padSize, cfg.progress), shrink: !(+cfg.padSize), r: sp.round ? sp.round.r : 0,
+      const opts = { S, corridor: cfg.corridor, pad: padFor(cfg.padSize, cfg.progress), shrink: !(+cfg.padSize), r: sp.round ? sp.round.r : 0, cut: sp.octCut || 0,
         bias: [toMid(b.x0, b.x1, W), toMid(b.z0, b.z1, L)] };
       for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
         const c = at(x, z);
@@ -1503,6 +1511,20 @@ export function build(layIn, cfg, palette, roomAccent) {
       setAbs(x + dx, top - 1, z + dz, shaped('supportCap', toward.length === 2 ? cornerOutDown(...toward) : wedgeDown(toward[0])));
     }
     if (h >= 7 && palette.bar) setAbs(x, Math.min(top - 3, base + 3), z, role('bar'));   // a lamp band
+  }
+
+  // The 45° cut along the top of the outside walls follows each wall on its own, so where a wall top
+  // steps down beside a lower one (an eight-sided room's cut corner beside a lower room, say) a cut can end
+  // open to the air or meet another at a different angle. Those pieces become a plain block of the base,
+  // as often as it takes (a plain block can leave the piece beside it open in turn).
+  function fixRoofEdges() {
+    const Pv = (x, y, z) => { if (!inb(x, z) || y < 0 || y >= H) return null; const v = vox[idx(x, y, z)]; return v ? pal[v] : null; };
+    const D5 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    for (let pass = 0; pass < 4; pass++) {
+      const bad = roofSlopes.filter(([x, y, z]) => { const p = Pv(x, y, z); return p && p.cut === 'slope' && D5.some(d => faceSeam(Pv, x, y, z, d)); });
+      if (!bad.length) break;
+      for (const [x, y, z, own] of bad) setAbs(x, y, z, role('base', own));
+    }
   }
 
   // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer

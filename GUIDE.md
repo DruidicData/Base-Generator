@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets machicolations, one in eight bartizans and one in six a talus.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans and one in six a talus.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -159,7 +159,8 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - Leftover gaps become courtyards, glass-roofed or open.
 
 ### Room shape
-- Rectangular, circular, a mix, or a circular core only.
+- Rectangular, circular, a mix, or a circular core only; or **eight-sided**, or a mix of eight-sided and rectangular.
+- An eight-sided room is its rectangle with the corners cut off at 45°, each cut about 0.29 of the shorter side, so the eight sides come out near equal (a long room's two long sides stay longer). With shapes on, the cut walls are smooth 45° slopes. Eight-sided rooms have flat roofs, not domes.
 - A long room becomes a stadium shape (straight sides, round ends).
 - Only rooms at least 7 wide are made round.
 - Each upper floor can have its own room shape. A round floor works best over a rectangular one.
@@ -373,6 +374,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 - **Add floor lights at any dark spots** (auto-lighting) first lights open outdoor ground on a diagonal grid 12 apart (counted from the plot's edges, so a mirrored plan gets mirrored lights), then lights the darkest spot again and again until none are left, however many that takes. It glowbrushes a floor block there rather than adding a lamp, so the light hides in the floor. A dark stair step is lit from the floor beside it.
 - **Vertical light bars on walls** are spaced along each straight stretch of wall on its own, from corner to corner or corner to door frame: evenly, mirrored about its middle, never more than the light spacing apart. Windows sit between them. The bars stop under the top band (neon trim or accent band), which runs unbroken along the wall.
 - **Glowpainted lights in domes** (on by default) keep domes and spires lit inside.
+- **Lamps in roof parapets** (off by default): a lamp in the parapet every light spacing, so the roof and its terraces (the roofs of lower parts of a massing style, say) are lit from their edge and no lamp stands where you walk. With battlements, the lamps go in the merlons, the nearest whole number of merlon patterns apart. It needs a parapet: a roof parapet, battlements or machicolations. Where the roof's edge is cut at 45° there is no parapet to hold them. Auto-lighting doesn't light roofs, so a big flat roof without ceiling lights can still be dark in its middle.
 - A chart shows how well lit the air is at each height.
 
 ---

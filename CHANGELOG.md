@@ -11,6 +11,14 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.10.0 — 2026-12-17
+- **Eight-sided rooms** (two new choices under Room shape: Eight-sided, and a mix of eight-sided and rectangular): each room 7 or more across has its corners cut off at 45°. Older plans keep their room shape.
+- **Lamps in roof parapets** (a new switch under Lighting, off by default): a lamp in the parapet, or in the merlons with battlements, every light spacing, so roofs and terraces are lit from their edge.
+- Randomize gives about one base in eight eight-sided rooms and one in three lamps in its parapets.
+- Fix: where the top of an outside wall steps down beside a lower one, its 45° cut no longer ends open to the air; that piece is a plain block. This removes 5 of the 16 slope seams on the ratchet's random bases, and changes those plans where it was wrong.
+- Fix: machine pads in an eight-sided room (a castle's eight-sided towers too) keep clear of its cut corners, with the walkway round them.
+- The ratchet has a new figure: dark spots on roofs and terraces, where mobs can spawn (auto-lighting doesn't light roofs).
+
 ## 1.9.0 — 2026-12-17
 - **Machicolations, bartizans and talus on every building** (each off by default, so older plans build as before). The three castle details moved from the Castle group to Details, and now work on any style. Machicolations make the parapet jut out on corbels all round the roof. Bartizans put a turret on each square outside corner of the roof. The talus puts a sloped foot along the outer walls. A building that comes right up to the plot's edge gets 1 or 2 blocks of open ground added round it to make room. Castles build as before.
 - Randomize gives about one building in eight machicolations, one in eight bartizans and one in six a talus.

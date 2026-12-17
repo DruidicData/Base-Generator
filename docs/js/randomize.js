@@ -76,6 +76,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const hs = Math.imul((out.seed | 0) ^ 0x3c6ef372, 2654435761) >>> 0;
   out.stairTowers = has('stairTowers') ? fixed.stairTowers : out.floors > 1 && ['cross', 'ring', 'spine', 'grid'].includes(out.style) && hs % 100 < 25 ? ['1', '2', '4'][(hs >>> 8) % 3] : '0';
   if (out.stairTowers !== '0' && !has('overhang')) out.overhang = 0;
+  // eight-sided rooms and lamps in the parapet (phase 5), from their own hash: about one base in eight
+  // gets eight-sided rooms in place of its room shape (a mix where it was a mix), about one in three lamps
+  const ho = Math.imul((out.seed | 0) ^ 0x27d4eb2f, 2654435761) >>> 0;
+  if (!has('roomShape') && !tower && ho % 100 < 12) out.roomShape = out.roomShape === 'mixed' || out.roomShape === 'hub' ? 'octmixed' : 'octagon';
+  out.parapetLamps = has('parapetLamps') ? fixed.parapetLamps : (ho >>> 8) % 100 < 33;
   // about one base in thirteen (as often as any other style) is a castle, picked from the seed like massing.
   // A castle has no service floors, overhang, atrium or massing, and picks its own plan and towers.
   const hc = Math.imul((out.seed | 0) ^ 0x2545f491, 2654435761) >>> 0;

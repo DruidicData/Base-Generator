@@ -30,6 +30,7 @@ export const FIGURES = {
   autoLights: { better: 'lower', what: 'lights auto-lighting has to add (fewer: the planned lights cover more)' },
   uncovered: { better: 'lower', what: 'overhanging floor cells more than the spacing less one from a pillar or the floor below' },
   plainPillars: { better: 'lower', what: 'pillars left as plain cut columns, with no base or capital' },
+  darkRoof: { better: 'lower', what: 'spots on roofs and terraces (the top of a full block, open to the sky, over the building) at light 7 or less, where mobs can spawn' },
   adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
 };
 
@@ -112,6 +113,25 @@ function uncoveredCells(lays, model, gap) {
   return n;
 }
 
+// spots on the roofs and terraces where mobs can spawn: the top of a full block (not glass or a slope)
+// with nothing above it, two blocks of air on it, over a cell any floor builds on, above the ground floor,
+// at light 7 or less
+export function darkRoof(lays, model) {
+  const { W, L, H, vox, light, pal } = model, WL = W * L;
+  const y0 = (model.storeys?.[0]?.y ?? (model.floorY | 0)) + 3;
+  let n = 0;
+  for (let c = 0; c < WL; c++) {
+    if (!lays.some(l => l.type[c] !== OUT)) continue;
+    let y = H - 1;
+    while (y >= y0 && !vox[c + WL * y]) y--;
+    if (y < y0 || y + 2 >= H) continue;
+    const p = pal[vox[c + WL * y]];
+    if (!p || (p.flags & 1) || p.shape != null) continue;
+    if (light[c + WL * (y + 1)] <= 7) n++;
+  }
+  return n;
+}
+
 // a small seeded generator, so the set of bases is the same on every machine
 function lcg(seed) {
   let s = seed >>> 0;
@@ -140,6 +160,7 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
     out.autoLights += r.model.autoLights;
     out.uncovered += uncoveredCells(r.lays, r.model, S.pillarSpacing || 8);
     out.plainPillars += r.model.pillarSpots.filter(q => q.cut).length;
+    out.darkRoof += darkRoof(r.lays, r.model);
     if (each) each(S, r, p);
   }
   out.adaptMisses = adaptMisses();

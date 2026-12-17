@@ -2044,6 +2044,75 @@ test('machicolations, bartizans and talus start off on every building (old plans
   for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.05 && on[k] < n * 0.3, `${k} on ${on[k]} of ${n}`);
 });
 
+// Eight-sided rooms and lamps in parapets (phase 5)
+import { darkRoof } from './ratchet-metrics.mjs';
+// a room cut to eight sides: its box's four corner cells are not its floor, but the middle of each side is
+const eightSided = (g, sp) => {
+  const b = sp.box, T = (x, z) => g.type[x + z * g.W], mine = (x, z) => T(x, z) === FLOOR && g.sid[x + z * g.W] === sp.id;
+  const cx = (b.x0 + b.x1) >> 1, cz = (b.z0 + b.z1) >> 1;
+  return ![[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].some(([x, z]) => mine(x, z)) && mine(cx, b.z0 + 1) && mine(b.x0 + 1, cz);
+};
+const boxed = (g, sp) => {
+  let x0 = 1e9, z0 = 1e9, x1 = -1, z1 = -1;
+  for (let i = 0; i < g.W * g.L; i++) if (g.sid[i] === sp.id && g.type[i] === FLOOR) { const x = i % g.W, z = (i / g.W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  return { ...sp, box: { x0, z0, x1, z1 } };
+};
+for (const [style, w, l, floors, shape, extra] of [['cross', 72, 72, 2, 'octagon'], ['ring', 88, 80, 2, 'octmixed'], ['spine', 96, 72, 3, 'octagon'], ['grid', 88, 64, 2, 'octagon'],
+  ['pavilion', 96, 96, 2, 'octmixed'], ['city', 96, 96, 1, 'octagon'], ['grid', 96, 96, 2, 'octmixed', { symmetric: true }], ['spine', 104, 80, 2, 'octagon', { mirror: true }]]) {
+  const parts = extra ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, roomShape: shape, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], rooms = g.spaces.filter(sp => sp.kind !== 'corridor' && sp.area > 0).map(sp => boxed(g, sp)).filter(sp => sp.box.x1 - sp.box.x0 >= 6 && sp.box.z1 - sp.box.z0 >= 6);
+    const cut = rooms.filter(sp => eightSided(g, sp));
+    assert.ok(cut.length >= 1, `${cut.length} of ${rooms.length} rooms eight-sided`);
+    if (shape === 'octagon') assert.ok(cut.length >= rooms.length * 0.6, `most rooms eight-sided (${cut.length} of ${rooms.length})`);
+    assert.ok(!g.spaces.some(sp => sp.round), 'no circular rooms, so no domes');
+    if (S.symmetric) for (const ly of lays) assert.ok(isSymmetric(ly), 'still mirrored both ways');
+    if (S.mirror) for (const ly of lays) for (const ax of symAxes(S)) assert.ok(isMirrored(ly, ax), `still mirrored on ${ax}`);
+  });
+}
+
+test('lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources', () => {
+  let dark0 = 0, dark1 = 0;
+  const lamps = m => { const li = new Set(m.pal.map((p, i) => p && p.id === palette.light.id ? i : -1).filter(i => i >= 0)); let n = 0; for (const v of m.vox) if (li.has(v)) n++; return n; };
+  for (const [style, extra] of [['spine', {}], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1' }], ['warehouse', { machicolations: true }]]) {
+    const S = detailOf({ style, width: 88, length: 72, floors: 2, parapet: true, roofSlope: false, ceilingLights: false, ...extra });
+    const off = candidate(S), on = candidate({ ...S, parapetLamps: true });
+    assert.deepEqual(on.list, [], `${style}: passes the in-app checks`);
+    const per = 2 * (on.m.W + on.m.L) / S.lightSpacing;
+    // with battlements every third merlon has a lamp already: the option puts them closer
+    const added = lamps(on.m) - lamps(off.m);
+    assert.ok(S.crenels ? added > 0 : added > per * 0.5, `${style}: ${added} lamps added (a ring of about ${Math.round(per)})`);
+    const d0 = darkRoof(off.lays, off.m), d1 = darkRoof(on.lays, on.m);
+    assert.ok(d1 <= d0, `${style}: no more dark roof spots (${d0} -> ${d1})`);
+    dark0 += d0; dark1 += d1;
+  }
+  assert.ok(dark1 < dark0 * 0.9, `fewer dark roof spots in all (${dark0} -> ${dark1})`);
+  const S = detailOf({ style: 'spine', width: 88, length: 72, floors: 2, parapetLamps: true });
+  assert.equal(lamps(candidate({ ...S, parapet: false }).m), lamps(candidate({ ...S, parapet: false, parapetLamps: false }).m), 'none without a parapet');
+  assert.equal(lamps(candidate({ ...S, noLights: true }).m), 0, 'none with no light sources');
+});
+
+test('eight-sided rooms and lamps in parapets start off (old plans build as before), and Randomize gives about one base in eight eight-sided rooms and one in three lamps', () => {
+  const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, roomShape: 'rect', parapetLamps: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  let n = 0, oct = 0, lit = 0;
+  for (let i = 0; i < 300; i++) {
+    const r = randomSettings(seeded(8200 + i), ['White lab']);
+    n++;
+    if (/^oct/.test(r.roomShape)) { oct++; assert.notEqual(r.style, 'tower', 'wizard towers keep circular rooms'); }
+    if (r.parapetLamps) lit++;
+    const locked = randomSettings(seeded(8200 + i), ['White lab'], { roomShape: 'rect', parapetLamps: false });
+    assert.ok(locked.roomShape === 'rect' && !locked.parapetLamps, 'a locked choice is kept');
+  }
+  assert.ok(oct > n * 0.05 && oct < n * 0.2, `eight-sided rooms on ${oct} of ${n}`);
+  assert.ok(lit > n * 0.2 && lit < n * 0.45, `lamps on ${lit} of ${n}`);
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {
