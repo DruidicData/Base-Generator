@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.13.1 — 2026-12-17
+- Fix: the Randomize message shows in the top left corner of the 3D view, inside it, so it no longer covers the buttons above the view.
+
 ## 1.13.0 — 2026-12-17
 - **The 3D view fits and centres the build.** Until you zoom, each new plan (from Randomize or a size change) fills the view and sits in its middle, instead of snapping to a whole zoom step that could leave much of the view empty. Once you use − or +, your zoom stays through new plans; the new ⤢ button goes back to fitting.
 - **Blocks panel rebuilt around a picture of the build.** A cutaway of your base, drawn in its own blocks, sits above the parts: click a wall, floor, pillar or light in it (or its numbered pin) to choose that part, then **Change block…**, or double-click to go straight to the picker. Parts are sorted into groups (Walls, Floors and ceilings, Lights and glass, Stairs and basement, Slopes and supports, Outdoors, Castle) that fold away and still show their colours. Gradients are added from the part they belong to. The theme shows as one card with its colours; **Change theme…** opens a window of every theme with a strip of its blocks. **Hide picture** folds the cutaway away.

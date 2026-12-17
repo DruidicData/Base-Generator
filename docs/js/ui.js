@@ -173,6 +173,13 @@ function clearToast(w) {
   if (phone()) w.style.setProperty('--win-top', `${y}px`);
   else w.style.top = `${y}px`;
 }
+// the message sits in the top left corner of the view, inside it, so it never covers a button
+function placeToast() {
+  const t = $('toast'); if (t.hidden) return;
+  const v = $('view').getBoundingClientRect();
+  t.style.left = `${Math.round(v.left + 10)}px`; t.style.top = `${Math.round(v.top + 10)}px`; t.style.transform = 'none';
+  t.style.maxWidth = `${Math.max(160, Math.min(560, v.width - 20))}px`;
+}
 function hideToast() {
   $('toast').hidden = true;
   document.querySelectorAll('.win').forEach(w => w.style.removeProperty('--win-top'));
@@ -243,6 +250,7 @@ export function initShell({ onResize } = {}) {
   new MutationObserver(() => {
     const t = $('toast'), msg = $('randNote').textContent;
     t.textContent = msg; t.classList.toggle('bad', /^No usable/.test(msg)); t.hidden = false;
+    placeToast();
     document.querySelectorAll('.win:not([hidden])').forEach(clearToast);
     clearTimeout(tt); tt = setTimeout(hideToast, 7000);
   }).observe($('randNote'), { childList: true, characterData: true, subtree: true });
@@ -271,6 +279,7 @@ export function initShell({ onResize } = {}) {
   const mq = matchMedia(PHONE);
   mq.addEventListener('change', () => setSheet(!mq.matches));
   let rz = 0;
+  new ResizeObserver(placeToast).observe($('view'));
   if (onResize) new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(onResize, 120); }).observe($('view'));
   showPanel(store.get('gtnh-panel', 'plan'), { open: !phone() });
   setSheet(!phone());
