@@ -1,6 +1,6 @@
 # Plan: the planner as an in-game mod
 
-Status: plan only, nothing built yet.
+Status: phase 0 (engine spike) done; the engine is Javet. Nothing of the mod itself built yet.
 
 **Goal:** the whole planner runs inside the GTNH 2.9.2 client (Minecraft 1.7.10, Forge). A player opens it with a key, designs a base, sees it as a hologram where it will stand, and hands it to Schematica or WorldEdit, all without leaving the game, opening a browser or following a link. A server-side half is optional and only adds what a client can't do alone (WorldEdit on a dedicated server).
 
@@ -24,23 +24,27 @@ How it behaves on Java 8:
 - A small launch check, compiled so it still loads on Java 8, runs first. On Java 8 the client shows one clear message in game ("Base Planner needs GTNH's Java 17+ build") and disables the mod; the game keeps running. A Java 8 server logs the same and disables the server half. Nothing crashes.
 - The jar's mod info and README say Java 17+.
 
-What phase 0 checks:
-- Whether the GTNH 2.9 Java 17+ build loads mod classes compiled to Java 17 bytecode, or whether the mod must stay on Java 8 bytecode (GTNH template with Jabel) while using Java 17 library APIs. Either works for players; it only changes the build setup.
-- CI runs the parity test (§5) on Java 17, 21, 25 and 26.
+Still to settle in phase 2:
+- Whether the GTNH 2.9 Java 17+ build loads mod classes compiled to Java 17 bytecode, or whether the mod stays on Java 8 bytecode (the GTNH template's default, with Jabel) while using Java 17 library APIs. The phase 0 test mod used Java 8 bytecode, which works. Either works for players; it only changes the build setup.
+- CI runs the parity test (§5) on Java 17, 21, 25 and 26 (the `Engine spike` workflow already does).
 
-### Choosing the engine
+### The engine: Javet (V8), decided by phase 0
 
-| Engine | Java | Size | Language support | Verdict |
+Phase 0 (`tools/enginespike/`, full results in its README) ran the real generator on 24 seeded random bases, 4 of them large, in each candidate engine, and checked every `.schematic` byte for byte against Node.
+
+| Engine | Same bases as Node | Whole set (Node: 7.9 s) | Slowest base | Verdict |
 |---|---|---|---|---|
-| Port to Java | any | small | n/a | No: double maintenance, drifts from the web planner |
-| **Mozilla Rhino 1.9 (current)** | 11+ | ~1.5 MB, pure Java | Much better modern JS than 1.7, still maintained; some features may still need down-levelling | **Candidate**: smallest jar, no native code, every OS |
-| **GraalJS** | 17+ (recent releases may need 21+: check in phase 0) | ~30–60 MB, pure Java jars | Full, up-to-date modern JS (ES2024+), no down-levelling | **Candidate**. Risks to test: on a stock JDK it runs without the Graal JIT (interpreter only) unless the JVM is started with extra flags players won't add, so it may be slower than Rhino; Minecraft's class loaders (LaunchWrapper / RetroFuturaBootstrap) may clash with Truffle's module and service loading. If current releases need Java 21+, either use the last release for Java 17 or ask the owner whether to require Java 21+ |
-| **Javet (V8)** | 8+ | a native library per OS/CPU (Windows, Linux, macOS; x64, arm64), all shipped in the one jar | Full modern JS, fastest | **Candidate**. Cost: a much bigger jar and native code to load on every platform |
-| Mozilla Rhino 1.7.15 | 8+ | ~1.5 MB | ES2015-ish with gaps | No: only needed for Java 8, which is not supported; frozen line |
-| Nashorn | 8–14 | built in | ES5.1 | No: gone on Java 17+, which most GTNH players now use |
-| Embedded Chromium (JCEF/MCEF) | — | 100 MB+ per OS | Whole web page as is | No: MCEF has no 1.7.10 port, LWJGL2 integration is fragile, and it's a huge download |
+| **Javet 6.0.5 (V8)** | 24/24 everywhere | **4.7–5.8 s** | **~1 s** | **Chosen.** Faster than Node in all 19 CI jobs: Linux x64 and arm64, Windows x64, macOS arm64 and Intel, on Java 17, 21, 25 and 26. Also identical inside GTNH's own Forge (a dev server on Java 17, 21 and 25; a dev client on Java 17 and 25, run through lwjgl3ify), loading through Minecraft's class loader |
+| GraalJS 25 | 24/24 | 169–189 s | 24–31 s | No. A normal JDK can't use Graal's compiler, so it only interprets. Even on GraalVM with exactly matching versions it took 96 s (42 s warmed up). About 67 MB of jars |
+| Rhino 1.9.3 | 24/24 only after a full ES5 rewrite | 303 s | 49 s | No. With only the missing features rewritten it was faster (148 s) but built **23 of 24 bases wrong** |
+| Port to Java, Nashorn, Rhino 1.7, embedded Chromium | — | — | — | No, for the reasons in earlier versions of this plan: double maintenance, gone on Java 17+, Java 8 only, no 1.7.10 port and a huge download |
 
-Phase 0 settles this with numbers (see §6), not guesswork.
+What Javet means for the mod:
+- **Speed.** A large base takes about 0.5 s in game, so the planner can rebuild live as settings change, on a worker thread.
+- **Native libraries.** Javet needs one per platform: Linux x64 and arm64, Windows x64, macOS x64 and arm64. All five in one jar come to **about 78 MB**, or about 55 MB if they are xz-compressed and unpacked on first start, into the instance folder rather than the system temp folder. One jar for everyone, as decided; see question 6.
+- **No Windows on ARM library.** Those players normally run x64 Java under emulation, which loads the x64 library. On an ARM64 Java the mod shows a message instead of loading.
+- Javet's classes are shaded into the mod jar without relocation: its native code finds them by name.
+- **Shims.** A bare engine has no browser APIs. The generator needed only `TextEncoder`, which a small shim supplies. Phase 1 keeps browser APIs out of the shared code.
 
 ## 2. Changes to the web planner first (they help both)
 
@@ -139,7 +143,7 @@ The bundle is built from `docs/js` on every mod build, so the mod never carries 
 
 | Phase | What | Done when |
 |---|---|---|
-| **0. Engine spike** | Bundle the core with esbuild. Run it in **Rhino 1.9, GraalJS and Javet**, each on Java 17, 21, 25 and 26, on Windows, Linux and macOS: first from a plain Java program, then inside a GTNH 2.9 Java 17+ dev client (to catch class-loader problems). For each: parity with Node on 20 random bases, time for a large base (big castle) and a typical one, memory, jar size, and how much the generator must be down-levelled. Also: Java 17 vs Java 8 bytecode for the mod (§1), and the Java 8 launch check. | A table of the results for the owner and a pick of engine. Target: a large base in under ~5 s. |
+| **0. Engine spike** ✓ | Done (17 December 2026): `tools/enginespike/`, the `Engine spike` workflow, results in §1. **Javet** picked. Left for phase 2: Java 17 bytecode vs Java 8 bytecode with Jabel (the spike mod used the template's default, Java 8 bytecode, which works), and the Java 8 launch message. | Large base in ~0.5 s against a target of 5 s; 24/24 identical to Node on 5 platforms × 4 Java versions and in GTNH's Forge. |
 | **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
 | **2. Mod skeleton** | Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
@@ -152,8 +156,8 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 
 ## 7. Risks
 
-- **Engine speed.** Big bases with auto-lighting are heavy, and GraalJS without its JIT may be slow. Mitigation: phase 0 measures first; the worker thread keeps the game smooth either way.
-- **Language gaps** (if Rhino is picked). Down-levelling at build time and the parity test catch them; a lint rule in `tests/` keeps the generator to what the chosen engine handles.
+- **Native code.** Javet loads a native library, so a crash there takes the game down with it, and an unsupported platform can't run the planner. Mitigation: the parity workflow on every platform for each release; a clear message where no library fits; Javet's releases pinned and updated deliberately.
+- **Jar size.** About 55–78 MB (question 6).
 - **Players on Java 8.** They can't use the mod. Mitigation: the in-game message names the fix (GTNH's Java 17+ build), and the README says so up front.
 - **Schematica forks.** Reflection with a file-and-message fallback, tested against the fork GTNH 2.9.2 ships.
 - **GUI size.** 240 settings in a 1.7.10 GUI needs scrolling sections and search; generating them from `settings.js` keeps this one piece of work instead of 240.
@@ -166,4 +170,5 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 2. **In-game UI ambition**: full parity with every web control (phase 4–5), or a lighter in-game set (Randomize with padlocks, themes, placement) with the full planner kept on the web?
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
-5. **Licence** for the mod jar, given the bundled ArchitectureCraft meshes (MIT) and the engine's licence (Rhino MPL 2.0, Javet Apache 2.0).
+5. **Licence** for the mod jar, given the bundled ArchitectureCraft meshes (MIT) and Javet's licence (Apache 2.0; V8 is BSD).
+6. **Jar size**: one jar with all five platforms' libraries, about 78 MB, or about 55 MB with xz-compressed libraries unpacked on first start (recommended)? The other ways to shrink it go against "one release": a jar per platform, or downloading the library on first start, which also fails offline.

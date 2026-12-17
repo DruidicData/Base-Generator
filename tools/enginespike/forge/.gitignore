@@ -1,0 +1,5 @@
+# the bundle, copied in before a run (see ../README.md)
+src/main/resources/assets/enginespike/spike.js
+.gradle/
+build/
+run/
