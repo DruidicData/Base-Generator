@@ -3,12 +3,12 @@
   "bases": 90,
   "figures": {
     "passed": 84,
-    "slopeSeams": 11,
+    "slopeSeams": 10,
     "ladders": 0,
-    "autoLights": 12147,
+    "autoLights": 13059,
     "uncovered": 65,
-    "plainPillars": 18,
-    "darkRoof": 317,
+    "plainPillars": 19,
+    "darkRoof": 309,
     "adaptMisses": 0
   }
 }
