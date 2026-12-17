@@ -474,8 +474,8 @@ function syncControls() {
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   const district = !!STYLES[S.style]?.district;
   $('entrF').hidden = district;                     // every building has its own front door
-  $('roomsLbl').textContent = district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)';
-  $('corridorLbl').textContent = district ? 'Road width (asphalt is one wider)' : 'Corridor width';
+  setLabel($('roomsLbl'), district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)');
+  setLabel($('corridorLbl'), district ? 'Road width (asphalt is one wider)' : 'Corridor width');
   $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
   $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = $('groundFillL').hidden = !S.basement;
@@ -510,7 +510,7 @@ function summarize() {
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
+    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`}`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
@@ -543,6 +543,11 @@ function lockHost(k) {
   if (k === 'preset') return $('presetLbl');
   const el = $(k);
   return el.type === 'checkbox' ? el.closest('label') : el.closest('.fld').querySelector(':scope>span');
+}
+// change a label's words but keep the buttons inside it (its padlock and info button)
+function setLabel(el, text) {
+  const t = [...el.childNodes].find(n => n.nodeType === 3);
+  if (t) t.data = text; else el.prepend(text);
 }
 function addLocks() {
   for (const k of LOCKABLE) {
