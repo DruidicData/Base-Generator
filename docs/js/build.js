@@ -394,7 +394,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const outdoor = lay.ground ? outdoors() : null;
   const moat = MD ? digMoat() : null;
   if (cfg.talus) talus();
-  if (cfg.grandEntrance && !STYLES[cfg.style]?.district) grandEntrance();
+  if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
@@ -1537,23 +1537,36 @@ export function build(layIn, cfg, palette, roomAccent) {
   // either side of it, from the ground to 3 above the wall's top, joined across the front of the door by
   // a lintel two blocks deep. Each pylon has a lamp in its front face at the door's height and a glowing
   // finial on its cap. A doorway gets them only where both pylons and the lintel have open ground on
-  // every floor they reach.
-  function grandEntrance() {
-    const P0 = plans[0], OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
-    const lamp = noLights ? role('base') : role('light');
-    for (const e of lay.entrances || []) {
+  // every floor they reach, out of a moat. On a castle only the main doors get them: the keep's and the great
+  // hall's, the outermost gate (the barbican's outer door, or else the gate passage's outer side) and a
+  // concentric castle's inner gate; where none of those has room, the gate's inner side, onto the bailey.
+    function grandEntrance() {
+    const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const nameOf = e => (lay.spaces.find(s => s.id === e.space) || {}).name || '';
+    const outward = e => { const [ox, oz] = OUTV[e.side], [x, z] = e.cells[0]; return ox * (x - (W - 1) / 2) + oz * (z - (L - 1) / 2) > 0; };
+    const barbican = (lay.entrances || []).some(e => /^Barbican/.test(nameOf(e)));
+    const main = e => { const n = nameOf(e); return /^(Keep|Great Hall)\b/.test(n) || /^Inner Gate Passage/.test(n) || (outward(e) && (barbican ? /^Barbican/.test(n) : /^(Outer )?Gate Passage/.test(n))); };
+    const ents = lay.entrances || [];
+    if (!castleStyle) ents.forEach(place);
+    else if (!ents.filter(main).map(place).some(Boolean)) ents.filter(e => !outward(e) && /^(Outer )?Gate Passage/.test(nameOf(e))).forEach(place);
+  }
+  // the pylons and lintel at one doorway, if they have room; true if built
+  function place(e) {
+    const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const g = lay.ground, lamp = noLights ? role('base') : role('light');
+    {
       const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;   // out, and along the wall
       const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts);
       const [wx, wz] = e.cells[0];                                          // a cell of the wall line
       const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];  // t along the wall, d out from it
       const wallTop = Math.max(...[t0 - 1, t1 + 1].map(t => { const [x, z] = cell(t, 0); return wallTops[0][at(x, z)]; }));
-      if (!(wallTop > F)) continue;
+      if (!(wallTop > F)) return false;
       const top = wallTop + 3;
       const pylon = [], lintel = [];
       for (const [a, b] of [[t0 - 3, t0 - 1], [t1 + 1, t1 + 3]]) for (let t = a; t <= b; t++) for (let d = 1; d <= 3; d++) pylon.push([...cell(t, d), t, d, a]);
       for (let t = t0; t <= t1; t++) for (const d of [2, 3]) lintel.push(cell(t, d));
-      const open = ([x, z]) => inb(x, z) && storeys.every(st => st.y > top || plans[st.k].T(x, z) === OUT);
-      if (!pylon.every(open) || !lintel.every(open)) continue;
+      const open = ([x, z]) => inb(x, z) && !(g && g[at(x, z)] === GROUND.MOAT) && storeys.every(st => st.y > top || plans[st.k].T(x, z) === OUT);
+      if (!pylon.every(open) || !lintel.every(open)) return false;
       const doorTop = F + Math.max(2, cfg.doorH | 0);
       for (const [x, z, t, d, a] of pylon) {
         const mid = t === a + 1, front = d === 3;
@@ -1562,6 +1575,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (mid && d === 2) { setAbs(x, top + 2, z, role('base')); setAbs(x, top + 3, z, role('bar')); }
       }
       for (const [x, z] of lintel) for (let y = top - 1; y <= top; y++) setAbs(x, y, z, y === top ? role('base') : role('frame'));
+      return true;
     }
   }
 

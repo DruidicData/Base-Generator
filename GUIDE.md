@@ -148,6 +148,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each outside corner of a square tower's top.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls (not round the bailey), leaving doorways clear. With shapes off it is a row of stairs.
   - These three are under Details, and work on every other building too (see there).
+  - **Grand entrance** (under Details): pylons with lamps and a lintel at the castle's main doors only: the keep's or great hall's door, the outermost gate (the barbican's outer door, or the gate passage's) and a concentric castle's inner gate, where there is room and not in the moat. A castle where none of those has room gets them on the gate's inner side, facing the bailey.
   - **Arrow slits** and **Cross slits** are two more choices for Exterior windows, in every style: one block wide and 3 tall, the cross with a crossbar at the middle.
 - A castle has no service floors, overhangs or atrium. Its upper floors follow from its plan, so it has no per-floor plans.
 - Any theme works. The **Castle** theme gives Twilight Forest castle brick, dark oak and lanterns.
@@ -262,7 +263,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each square outside corner of the roof, where two straight walls 4 or more long meet. The steps of a circular room's wall get none.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls, leaving doorways clear. Not inside courtyards.
   - Where the building comes right up to the plot's edge, the plot grows by 2 blocks each side (1 without bartizans) to make room for them, so the footprint is that much bigger.
-- **Grand entrance** (off until ticked; not on districts or castles): a pylon 3 × 3 either side of each outside doorway, rising 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front. The plot grows by up to 4 blocks each side to make room. Where an upper floor overhangs a doorway, that doorway gets none.
+- **Grand entrance** (off until ticked; not on districts, but on castles: see Castle above): a pylon 3 × 3 either side of each outside doorway, rising 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front. The plot grows by up to 4 blocks each side to make room. Where an upper floor overhangs a doorway, that doorway gets none.
 - **Perimeter wall** (off until ticked; not on castles): a wall along the plot's edge, 4 high, with taller posts with lamps at the corners and every 8 blocks, and one gate with taller posts and, if it is 9 wide or less, a lintel.
   - On a single building the plot grows to leave 10 blocks round it; the ground inside the wall is a paved, lit yard, with a walk from the gate to the entrance.
   - On a district the plot grows by up to 2 blocks; the gate is where a road meets the edge (else a path, else the middle of the south side), and the streets carry on through it.

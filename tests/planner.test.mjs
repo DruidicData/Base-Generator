@@ -2203,6 +2203,34 @@ for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2], ['ring', 80, 7
   });
 }
 
+for (const [plan, w, l, extra] of [['keep', 80, 72, {}], ['keep', 96, 88, { portcullis: true, moat: true, drawbridge: true }], ['quad', 80, 72, { barbican: true, portcullis: true }], ['concentric', 128, 128, { moat: true }], ['wards', 96, 112, { portcullis: true }]]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`grand entrance on a castle (${plan}, ${w}x${l}${parts}): pylons at the main doors only (keep, great hall, gates), none in the moat, the way in clear, all reached and lit`, () => {
+    const S = castleOf({ castlePlan: plan, width: w, length: l, grandEntrance: true, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    const g = lays[0], F = m.floorY | 0, nameOf = e => (g.spaces.find(s => s.id === e.space) || {}).name || '';
+    const before = candidate({ ...S, grandEntrance: false }).m;
+    const changed = new Set();
+    for (let i = 0; i < m.vox.length; i++) if (m.vox[i] !== before.vox[i]) changed.add(i % (m.W * m.L));
+    assert.ok(changed.size >= 18, `pylons built (${changed.size} columns changed)`);
+    for (const c of changed) assert.notEqual(g.ground?.[c], GROUND.MOAT, 'nothing in the moat');
+    let built = 0;
+    for (const e of g.entrances) {
+      const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0, ts = e.cells.map(([x, z]) => x * tx + z * tz);
+      const t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
+      const at = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
+      const [px, pz] = at(t0 - 2, 2);
+      if (px < 0 || pz < 0 || px >= m.W || pz >= m.L || !changed.has(px + pz * m.W)) continue;
+      built++;
+      assert.match(nameOf(e), /^(Keep|Great Hall|Barbican|(Outer |Inner )?Gate Passage)/, `pylons only at a main door, not at ${nameOf(e)}`);
+      for (let t = t0; t <= t1; t++) for (const d of [1, 2, 3]) for (let y = F + 1; y <= F + 3; y++) { const [x, z] = at(t, d); assert.ok(!solidAtXYZ(m, x, y, z), `the way in is clear (${x},${y},${z})`); }
+    }
+    assert.ok(built >= 1 && built <= 4, `${built} main doors of ${g.entrances.length} have pylons`);
+  });
+}
+
 for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2, {}], ['spine', 96, 72, 2, { bentApproach: true }], ['grid', 80, 80, 1, { bentApproach: true, grandEntrance: true }], ['ring', 72, 64, 2, { overhang: 2 }],
   ['tower', 48, 48, 3, {}], ['city', 96, 96, 1, {}], ['village', 96, 88, 1, {}], ['warehouse', 104, 96, 1, {}], ['suburb', 88, 88, 1, { bentApproach: true }]]) {
   const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
@@ -2246,18 +2274,18 @@ for (const [style, w, l, floors, extra] of [['cross', 72, 72, 2, {}], ['spine', 
   });
 }
 
-test('grand entrance, perimeter wall and bent approach start off (old plans build as before), never on castles, and Randomize gives them to some bases', () => {
+test('grand entrance, perimeter wall and bent approach start off (old plans build as before), no wall on castles, and Randomize gives them to some bases', () => {
   const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
   const a = candidate(S).m, b = candidate({ ...S, grandEntrance: false, perimeterWall: false, bentApproach: false }).m;
   assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
   const castle = castleOf({ perimeterWall: true, grandEntrance: true });
   assert.ok(!floorLays(castle).lays[0].wall, 'no perimeter wall on a castle');
-  let n = 0, ge = 0, pw = 0, bent = 0;
+  let n = 0, ge = 0, pw = 0, bent = 0, cn = 0, cge = 0;
   for (let i = 0; i < 300; i++) {
     const r = randomSettings(seeded(8600 + i), ['White lab']);
     n++;
-    if (r.style === 'castle') assert.ok(!r.grandEntrance && !r.perimeterWall, 'none on castles');
-    if (STYLES[r.style].district) assert.ok(!r.grandEntrance && !r.bentApproach, 'no grand entrance or bent approach on districts');
+    if (r.style === 'castle') { assert.ok(!r.perimeterWall && !r.bentApproach, 'no wall on castles'); cge += !!r.grandEntrance; cn++; }
+    else if (STYLES[r.style].district) assert.ok(!r.grandEntrance && !r.bentApproach, 'no grand entrance or bent approach on other districts');
     if (r.bentApproach) assert.ok(r.perimeterWall, 'a bent approach only with a wall');
     ge += !!r.grandEntrance; pw += !!r.perimeterWall; bent += !!r.bentApproach;
     const locked = randomSettings(seeded(8600 + i), ['White lab'], { perimeterWall: false, grandEntrance: false });
@@ -2266,6 +2294,7 @@ test('grand entrance, perimeter wall and bent approach start off (old plans buil
   assert.ok(ge > n * 0.05 && ge < n * 0.2, `grand entrance on ${ge} of ${n}`);
   assert.ok(pw > n * 0.04 && pw < n * 0.18, `perimeter wall on ${pw} of ${n}`);
   assert.ok(bent > 0 && bent < pw, `bent approach on ${bent}`);
+  assert.ok(cn < 10 || cge > 0, `grand entrance on ${cge} of ${cn} castles`);
 });
 
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
