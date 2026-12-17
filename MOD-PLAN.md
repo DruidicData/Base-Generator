@@ -97,7 +97,12 @@ WorldEdit runs on the server, so where the file must go depends on where the gam
 ### 3.5 Server: what it adds, and nothing more
 
 - The upload channel and WorldEdit clipboard hand-off above.
-- Optional, off by default, op/creative only: **Build now**, placing the blocks and tile entities (ArchitectureCraft shapes) directly, spread over ticks so the server doesn't stall. Useful for servers without WorldEdit.
+- **Build now** (decided: ops and creative mode only): places the blocks and tile entities (ArchitectureCraft shapes) directly, at the locked placement. Useful for servers without WorldEdit.
+  - Who: server operators in any game mode, and players in creative mode. Survival players who aren't ops can't use it, and nothing is taken from inventories or chests. In single player it works in creative mode or with cheats on. The server config can narrow it to ops only, or switch it off.
+  - On a dedicated server it is off until the server config turns it on, and it only works when the server has the mod.
+  - It places a few thousand blocks per tick, so the server doesn't stall, and shows progress to the player.
+  - It respects spawn protection and claims: each block is placed as that player would place it, firing Forge's place event, so claim mods can refuse it.
+  - **Undo**: the blocks it replaced are kept, so the player's last Build now can be undone.
 - Config: on/off per feature, max schematic size, who may use what.
 - Nothing is generated on the server: all planning stays on the client.
 
@@ -165,7 +170,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 
 1. ~~Java versions~~ Decided: Java 8 and Java 17 to 26, one jar (§1).
 2. ~~In-game UI~~ Decided: every web control in game (phases 4–5), built from the shared settings table (§2.2), so a new web setting appears in game with no Java change.
-3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
+3. ~~Server "Build now"~~ Decided: ops and creative mode only, with undo; no survival building (§3.5).
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
 5. **Licence** for the mod jar, given the bundled ArchitectureCraft meshes (MIT) and Javet's licence (Apache 2.0; V8 is BSD).
 6. ~~Jar size~~ Decided: one jar with all five platforms' libraries as they are, about 78 MB.
