@@ -85,7 +85,7 @@ Run them with `npm test` (Node 20 or newer).
 - Layout: [Basic layout](#basic-layout) · [Circular rooms](#circular-rooms) · [Pavilions](#pavilions) · [Wizard towers](#wizard-towers) · [Districts](#districts) · [Mirrored plans](#mirrored-plans)
 - Floors: [Basement](#basement) · [Earth round the basement](#earth-round-the-basement) · [Multiple floors](#multiple-floors) · [Atrium](#atrium) · [Service floors](#service-floors) · [Overhangs and pillars](#overhangs-and-pillars)
 - Look: [Slopes](#slopes-and-architecturecraft-shapes) · [Floor designs and lights](#floor-designs-and-lights) · [Themes](#themes) · [Block tiers](#block-tiers)
-- Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Ratchet](#ratchet) · [Export and files](#export-and-files)
+- Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Ratchet](#ratchet) · [Export and files](#export-and-files) · [Shared core for the in-game mod](#shared-core-for-the-in-game-mod)
 
 ### Basic layout
 *Every style, several sizes.*
@@ -583,3 +583,14 @@ Run them with `npm test` (Node 20 or newer).
 - The page loads the current scripts (this catches a forgotten `npm run stamp`).
 - This file is complete: every test and in-app check is described here, and nothing listed is gone from the code.
 - The version number is the same in package.json, at the foot of the planner page and in the newest numbered release of CHANGELOG.md, and it has the MAJOR.MINOR.PATCH form.
+
+### Shared core for the in-game mod
+The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a browser. These tests keep that part of the planner free of the page.
+<!-- test: pipeline builds the same .schematic as the page, byte for byte, for every plan in tools/parity/page-schematics.jsonl -->
+<!-- test: shared core: no browser APIs in the modules the mod runs -->
+<!-- test: share codes: written and read back, read from a whole link, and the same as raw DEFLATE made elsewhere -->
+<!-- test: schematic strings: UTF-8 exactly as TextEncoder writes it -->
+- Building a plan outside the page gives the same .schematic file, byte for byte, as pressing the download button in the page, for 40 random plans (with themes, castles, cross buildings, all four facings, with and without a progress tier). The page's files are fingerprinted in `tools/parity/page-schematics.jsonl`; `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` checks them again in a real browser.
+- The scripts the mod runs use no browser features (the page, storage, the network, the browser's text and compression tools).
+- A share code reads back to the same settings, also from a whole link, and a code made by another DEFLATE (as the mod's Java will make) reads the same. Text that isn't a code is turned down.
+- Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.

@@ -41,7 +41,7 @@ What Javet means for the mod:
 - **Native libraries.** Javet needs one per platform: Linux x64 and arm64, Windows x64, macOS x64 and arm64. **All five ship in the one jar as they are, about 78 MB** (decided). The jar's normal compression is all; nothing is repacked or downloaded. At start the mod extracts the library for the player's platform into the instance folder (not the system temp folder), once per Javet version, and loads it from there.
 - **No Windows on ARM library.** Those players normally run x64 Java under emulation, which loads the x64 library. On an ARM64 Java the mod shows a message instead of loading.
 - Javet's classes are shaded into the mod jar without relocation: its native code finds them by name.
-- **Shims.** A bare engine has no browser APIs. The generator needed only `TextEncoder`, which a small shim supplies. Phase 1 keeps browser APIs out of the shared code.
+- **Shims.** A bare engine has no browser APIs. In phase 0 the generator needed only `TextEncoder`, which a small shim supplied. Since phase 1 the shared code uses none (a test checks this), so the mod needs no shims.
 
 ## 2. Changes to the web planner first (they help both)
 
@@ -175,7 +175,7 @@ The mod never carries a hand-copied generator: it pins a planner release, and mo
 | Phase | What | Done when |
 |---|---|---|
 | **0. Engine spike** ✓ | Done (17 December 2026): `tools/enginespike/`, the `Engine spike` workflow, results in §1. **Javet** picked. Settled by it: Java 8 bytecode (works on every Java tested) and Java 8 support (§1). | Large base in ~0.5 s against a target of 5 s; 24/24 identical to Node on 5 platforms × 4 Java versions and in GTNH's Forge. |
-| **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
+| **1. Shared core** ✓ | Done (17 December 2026). `docs/js/pipeline.js` (catalogue, floors, gradients, accents, `compute` with its retries and warnings, lighting), `docs/js/codec.js` (share codes), `schematic.js` writes raw NBT and its own UTF-8 (gzip moved to the page). The catalogue and settings are passed in as arguments. `tools/parity/` checks the page in a real browser; `tests/pipeline.test.mjs` checks Node against it. | All 376 tests pass, ratchet unchanged; 40 random plans give the same `.schematic` from Node as from the page, byte for byte, and the same as the page before the change. |
 | **2. Mod skeleton** | The mod's own repository on the GTNH template (§3.8); the core bundle published from this repository. Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
 | **4. Settings as data** | `settings.js` (§2.2); web form generated from it; in-game screens generated from it. | Every web setting is in game; a new web setting appears in game with no Java change. |

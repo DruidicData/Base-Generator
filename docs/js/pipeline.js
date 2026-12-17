@@ -1,0 +1,170 @@
+// The whole way from a plan's settings to a finished build, with nothing from the page: the planner page, the
+// tests and the in-game mod all build through here, so they can't build different bases from one plan.
+// Everything it needs comes in as arguments: the settings S and the block catalogue (catalogFrom).
+//   const cat = catalogFrom(blocksJson);
+//   const r = compute(S, cat);                 // { plan, model, pal, stats }
+// It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
+import { floorLays, floorPlan } from './plans.js';
+import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
+import { STYLES } from './layout.js';
+import { stairTowersOn } from './stairtowers.js';
+import { setOtherGroup, setProgress, canMake } from './colour.js';
+
+// ---------------------------------------------------------------- catalogue
+export const blockKey = (id, meta) => `${id}|${meta | 0}`;
+// the catalogue from blocks.json: its fields, plus rows (one object per block) and byKey (id|meta → row)
+export function catalogFrom(d) {
+  const cat = { ...d };
+  cat.tiers = d.tiers || [];
+  cat.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
+    tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
+  cat.byKey = new Map();
+  for (const r of cat.rows) cat.byKey.set(blockKey(r.id, r.meta), r);
+  setOtherGroup(d.groups.indexOf('Other'));
+  return cat;
+}
+// full block info for a {id, meta, glow} reference
+export function blockInfo(cat, r) {
+  if (!r) return null;
+  const c = cat.byKey.get(blockKey(r.id, r.meta)) || cat.byKey.get(blockKey(r.id, 0));
+  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0, tile: -1, tier: 0, via: '' };
+  if (c && c.meta !== (r.meta | 0)) base.label = `${c.label} (meta ${r.meta | 0})`;
+  base.glow = !!r.glow;
+  if (r.glow) base.label = `Glowing ${base.label}`;
+  return base;
+}
+export const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
+// the tier index of the plan's progress setting, or -1 for no progress (every block can be made)
+export const progressIndex = (S, cat) => S.progress ? cat.tiers.indexOf(S.progress) : -1;
+
+// ---------------------------------------------------------------- room accents
+export const NEON_FOR = { 0: 3, 1: 1, 2: 13, 3: 7, 4: 2, 5: 4, 6: 14, 7: 8, 8: 3, 9: 6, 10: 12, 11: 7, 12: 1, 13: 5, 14: 0, 15: 10 };
+export const DYED = new Set(['etfuturum:concrete', 'etfuturum:concrete_powder', 'minecraft:stained_hardened_clay', 'minecraft:wool']);
+export const ACCENT_SEQ = [11, 14, 5, 1, 10, 2, 4, 13, 3, 6, 12, 0, 8, 7, 15];
+// the magical accents rooms take turns through, each with the wall bar block that glows in its colour
+export const MAGIC = [
+  { accent: B('etfuturum:amethyst_block', 0), bar: B('etfuturum:amethyst_block', 0) },
+  { accent: B('etfuturum:copper_block', 4), bar: B('etfuturum:copper_block', 0) },
+  { accent: B('chisel:nether_brassBlock', 1), bar: B('chisel:nether_brassBlock', 4) },
+  { accent: B('chisel:prismarineBlock', 7), bar: B('chisel:prismarineBlock', 7) },
+];
+const same = (a, b) => !!a && !!b && a.id === b.id && (a.meta | 0) === (b.meta | 0);
+export const CROSS_ACCENT = { 'North Hall': 11, 'South Hall': 14, 'West Wing': 5, 'East Wing': 1, 'North-West Lab': 10, 'North-East Lab': 2, 'South-East Lab': 4, 'South-West Lab': 13 };
+
+// room names and colours are keyed by name; on floors with their own plan the key carries the floor
+export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
+
+// per-room accents of floor f's plan, by space id: { accent, bar, floor } block references (or null)
+export function roomAccents(S, cat, lay, f = 0) {
+  const info = r => blockInfo(cat, r);
+  const out = [];
+  const hub = lay.spaces.find(s => s.kind === 'hub' && s.area > 0);
+  let seq = (S.accentShift || 0) + 4 * f;                 // each floor starts further along the colour list
+  let mseq = (S.accentShift || 0) + f;                    // the same for the four magical accents
+  const style = f ? floorPlan(S, f).style : S.style;
+  for (const s of lay.spaces) {
+    if (s.kind === 'corridor') continue;
+    let acc = null, bar = null;
+    if (S.perRoom && s.kind !== 'hub') {
+      const m = style === 'cross' && !f && !S.accentShift && CROSS_ACCENT[s.origName] != null ? CROSS_ACCENT[s.origName] : ACCENT_SEQ[seq++ % ACCENT_SEQ.length];
+      // rooms take other colours of the theme's accent block where it comes in the 16 dye colours
+      const pacc = S.palette.accent;
+      acc = pacc && DYED.has(pacc.id) ? B(pacc.id, m) : null;
+      const pbar = S.palette.bar;
+      bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
+      // a magical accent (amethyst, copper, brass, prismarine): rooms take turns through the four, and a
+      // wall bar of one of them glows in the room's own
+      // (only those the player can make, with a progress set)
+      const magic = MAGIC.filter(c => same(c.accent, pacc) || (canMake(info(c.accent)) && canMake(info(c.bar))));
+      const k = magic.findIndex(c => same(c.accent, pacc));
+      if (k >= 0) {
+        const c = magic[(k + mseq++) % magic.length];
+        acc = c.accent;
+        if (MAGIC.some(d => same(d.bar, pbar) && !!pbar.glow)) bar = { ...c.bar, glow: true };
+      }
+      // a room colour past the player's progress: the theme's own block instead
+      if (acc && !canMake(info(acc))) acc = null;
+      if (bar && !canMake(info(bar))) bar = null;
+    }
+    const ov = S.roomOverrides[roomKey(f, s.name)] || {};
+    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };
+  }
+  // corridors share the core's accent
+  for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
+  return out;
+}
+
+// ---------------------------------------------------------------- floors, gradients, palette
+// plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
+export function makeFloors(S, cat, bump) {
+  const { lays, noWell, atriumCut } = floorLays(S, bump);
+  const accs = [], accInfo = [];
+  lays.forEach((l, k) => {
+    if (k && l === lays[k - 1]) { accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); return; }
+    for (const s of l.spaces) { s.origName = s.origName || s.name; const n = S.roomNames[roomKey(k, s.origName)]; if (n) s.name = n; }
+    const acc = roomAccents(S, cat, l, k);
+    accs.push(acc);
+    accInfo.push(acc.map(a => a ? { accent: blockInfo(cat, a.accent), bar: blockInfo(cat, a.bar) } : null));
+  });
+  return { lays, accs, accInfo, noWell, atriumCut };
+}
+
+// the plan's gradients with full block info for each step
+export function buildGradients(S, cat) {
+  const out = {};
+  for (const [k, g] of Object.entries(S.gradients || {})) if (g && g.steps && g.steps.length) out[k] = { dir: g.dir, blend: g.blend, steps: g.steps.map(r => blockInfo(cat, r)) };
+  return out;
+}
+
+// full block info for every part of the build
+export function paletteInfo(S, cat) {
+  const pal = {};
+  for (const r of ROLES) pal[r.key] = blockInfo(cat, S.palette[r.key]);
+  pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
+  return pal;
+}
+
+// ---------------------------------------------------------------- the build
+// build the base for settings S: { plan, model, pal, stats }. light = false leaves the lighting out (stats null),
+// for Randomize to check everything else first; lightUp adds it.
+export function compute(S, cat, light = true) {
+  setProgress(progressIndex(S, cat));                     // which blocks the player can make, for the room accents
+  const pal = paletteInfo(S, cat);
+  // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the
+  // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
+  const bump = new Array(S.floors).fill(0);
+  let best = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const plan = makeFloors(S, cat, bump);
+    const model = build(plan.lays, { ...S, gradients: buildGradients(S, cat) }, pal, plan.accInfo);
+    // a pair of floors not joined at all is worse than one joined by a ladder
+    const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
+    if (!best || score < best.score) best = { plan, model, score };
+    if (!score) break;
+    const k = model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0);
+    let f = k + 1;
+    while (f > 0 && !floorPlan(S, f).own) f--;                    // the nearest floor with its own plan
+    if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
+    bump[f] += 1;
+  }
+  const model = best.model, lay = best.plan.lays[0];
+  if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
+  if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  if (stairTowersOn(S) && !best.plan.lays.stairTowers) model.warnings.push('No stair tower fits: a tower needs a straight stretch of outer wall 9 long, clear of doorways, that the floor above keeps. The stairs are inside the building instead.');
+  if (stairTowersOn(S) && (S.overhang | 0) > 0) model.warnings.push('With stair towers, the floors don\'t overhang: the towers stand where an overhang would reach.');
+  if (lay.castleFell) model.warnings.push(lay.castleFell === 'concentric'
+    ? 'The plot is too small for a concentric castle (two rings of walls need about 96 × 96, more with a moat or barbican), so it has a keep and bailey.'
+    : 'The plot is too short for two wards (they need 84 or more along one side and 48 across), so it has a keep and bailey.');
+  const r = { plan: best.plan, model, pal, stats: null };
+  return light ? lightUp(S, r) : r;
+}
+
+// the lighting simulation, auto-lighting and light statistics for a computed build
+export function lightUp(S, r) {
+  const { model, pal } = r, lay = r.plan.lays[0];
+  computeLight(model);
+  model.autoLights = !S.noLights && S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
+  r.stats = lightStats(model, lay);
+  return r;
+}

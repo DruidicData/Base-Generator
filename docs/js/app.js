@@ -10,22 +10,19 @@ import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.
 import { buildMesh, createFreeView } from './free.js';
 import { machineList, placeGhosts, withGhosts } from './ghosts.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
-import { schematicNBT, gzip, setblockCommands } from './schematic.js';
+import { schematicNBT, setblockCommands } from './schematic.js';
+import { shareCode, readShare } from './codec.js';
+import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, ACCENT_SEQ, B } from './pipeline.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
 
 // ---------------------------------------------------------------- catalogue
 let CAT = null, BYKEY = new Map();
-const key = (id, meta) => `${id}|${meta | 0}`;
+const key = blockKey;
 async function loadCatalog() {
-  const d = await (await fetch('blocks.json')).json();
-  CAT = d;
-  CAT.tiers = d.tiers || [];
-  CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
-    tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
-  for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
-  setOtherGroup(d.groups.indexOf('Other'));
+  CAT = catalogFrom(await (await fetch('blocks.json')).json());
+  BYKEY = CAT.byKey;
 }
 // the multiblocks for the machine outlines, loaded the first time they are turned on
 let MACHINES = null;
@@ -34,16 +31,7 @@ async function loadMachines() {
   try { MACHINES = machineList(await (await fetch('multiblocks.json')).json()); } catch (e) { console.error(e); MACHINES = []; }
 }
 // full block info for a {id, meta, glow} reference
-function info(r) {
-  if (!r) return null;
-  const c = BYKEY.get(key(r.id, r.meta)) || BYKEY.get(key(r.id, 0));
-  const base = c ? { ...c, meta: r.meta | 0 } : { id: r.id, meta: r.meta | 0, label: `${r.id}:${r.meta | 0}`, color: '8a8f94', flags: 2, light: 0, tile: -1, tier: 0, via: '' };
-  if (c && c.meta !== (r.meta | 0)) base.label = `${c.label} (meta ${r.meta | 0})`;
-  base.glow = !!r.glow;
-  if (r.glow) base.label = `Glowing ${base.label}`;
-  return base;
-}
-const B = (id, meta = 0, glow = false) => ({ id, meta, glow });
+const info = r => blockInfo(CAT, r);
 const byLabel = (label, fallback) => {
   const r = CAT.rows.find(x => x.label === label);
   return r ? B(r.id, r.meta) : fallback;
@@ -107,18 +95,6 @@ function adaptToTier() {
 
 // ---------------------------------------------------------------- presets
 const CONCRETE = ['White', 'Orange', 'Magenta', 'Light Blue', 'Yellow', 'Lime', 'Pink', 'Gray', 'Light Gray', 'Cyan', 'Purple', 'Blue', 'Brown', 'Green', 'Red', 'Black'];
-const NEON_FOR = { 0: 3, 1: 1, 2: 13, 3: 7, 4: 2, 5: 4, 6: 14, 7: 8, 8: 3, 9: 6, 10: 12, 11: 7, 12: 1, 13: 5, 14: 0, 15: 10 };
-const DYED = new Set(['etfuturum:concrete', 'etfuturum:concrete_powder', 'minecraft:stained_hardened_clay', 'minecraft:wool']);
-const ACCENT_SEQ = [11, 14, 5, 1, 10, 2, 4, 13, 3, 6, 12, 0, 8, 7, 15];
-// the magical accents rooms take turns through, each with the wall bar block that glows in its colour
-const MAGIC = [
-  { accent: B('etfuturum:amethyst_block', 0), bar: B('etfuturum:amethyst_block', 0) },
-  { accent: B('etfuturum:copper_block', 4), bar: B('etfuturum:copper_block', 0) },
-  { accent: B('chisel:nether_brassBlock', 1), bar: B('chisel:nether_brassBlock', 4) },
-  { accent: B('chisel:prismarineBlock', 7), bar: B('chisel:prismarineBlock', 7) },
-];
-const same = (a, b) => !!a && !!b && a.id === b.id && (a.meta | 0) === (b.meta | 0);
-const CROSS_ACCENT = { 'North Hall': 11, 'South Hall': 14, 'West Wing': 5, 'East Wing': 1, 'North-West Lab': 10, 'North-East Lab': 2, 'South-East Lab': 4, 'South-West Lab': 13 };
 
 function presets() {
   const all = themes();
@@ -348,17 +324,10 @@ let LAY = null, LAYS = [], MODEL = null, STATS = null;
 const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, freeLight: localStorage.getItem('gtnh-freelight') === '1', labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1', ghosts: localStorage.getItem('gtnh-ghosts') === '1' };
 
 // ---------------------------------------------------------------- persistence
-const b64u = {
-  enc: u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
-  dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
-};
-async function deflate(str) {
-  const s = new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+// gzip, for the .schematic download (schematic.js gives the bytes before gzip)
+async function gzip(bytes) {
+  const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Uint8Array(await new Response(s).arrayBuffer());
-}
-async function inflate(u8) {
-  const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new TextDecoder().decode(await new Response(s).arrayBuffer());
 }
 const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
 function adopt(obj) {
@@ -820,61 +789,11 @@ function renderRoles() {
 }
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
-const rk = (f, name) => f ? `F${f + 1}|${name}` : name;
+const rk = roomKey;
 let FLOORACC = [];
 
-// plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
-function makeFloors(bump) {
-  const { lays, noWell, atriumCut } = floorLays(S, bump);
-  const accs = [], accInfo = [];
-  lays.forEach((l, k) => {
-    if (k && l === lays[k - 1]) { accs.push(accs[k - 1]); accInfo.push(accInfo[k - 1]); return; }
-    for (const s of l.spaces) { s.origName = s.origName || s.name; const n = S.roomNames[rk(k, s.origName)]; if (n) s.name = n; }
-    const acc = roomAccents(l, k);
-    accs.push(acc);
-    accInfo.push(acc.map(a => a ? { accent: info(a.accent), bar: info(a.bar) } : null));
-  });
-  return { lays, accs, accInfo, noWell, atriumCut };
-}
-
-// per-room accents
-function roomAccents(lay, f = 0) {
-  const out = [];
-  const hub = lay.spaces.find(s => s.kind === 'hub' && s.area > 0);
-  let seq = (S.accentShift || 0) + 4 * f;                 // each floor starts further along the colour list
-  let mseq = (S.accentShift || 0) + f;                    // the same for the four magical accents
-  const style = f ? floorPlan(f).style : S.style;
-  for (const s of lay.spaces) {
-    if (s.kind === 'corridor') continue;
-    let acc = null, bar = null;
-    if (S.perRoom && s.kind !== 'hub') {
-      const m = style === 'cross' && !f && !S.accentShift && CROSS_ACCENT[s.origName] != null ? CROSS_ACCENT[s.origName] : ACCENT_SEQ[seq++ % ACCENT_SEQ.length];
-      // rooms take other colours of the theme's accent block where it comes in the 16 dye colours
-      const pacc = S.palette.accent;
-      acc = pacc && DYED.has(pacc.id) ? B(pacc.id, m) : null;
-      const pbar = S.palette.bar;
-      bar = pbar && pbar.id === 'chisel:neonite' ? B('chisel:neonite', NEON_FOR[m], pbar.glow) : null;
-      // a magical accent (amethyst, copper, brass, prismarine): rooms take turns through the four, and a
-      // wall bar of one of them glows in the room's own
-      // (only those the player can make, with a progress set)
-      const magic = MAGIC.filter(c => same(c.accent, pacc) || (canMake(info(c.accent)) && canMake(info(c.bar))));
-      const k = magic.findIndex(c => same(c.accent, pacc));
-      if (k >= 0) {
-        const c = magic[(k + mseq++) % magic.length];
-        acc = c.accent;
-        if (MAGIC.some(d => same(d.bar, pbar) && !!pbar.glow)) bar = { ...c.bar, glow: true };
-      }
-      // a room colour past the player's progress: the theme's own block instead
-      if (acc && !canMake(info(acc))) acc = null;
-      if (bar && !canMake(info(bar))) bar = null;
-    }
-    const ov = S.roomOverrides[rk(f, s.name)] || {};
-    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };
-  }
-  // corridors share the core's accent
-  for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
-  return out;
-}
+// plans, names and accents for every floor (pipeline.js). bump[f] picks another variation of floor f's plan.
+const makeFloors = bump => floorsOf(S, CAT, bump);
 
 function renderRooms() {
   const box = $('roomList');
@@ -1079,11 +998,7 @@ function partShown(p) {
   return true;
 }
 // the gradients as the build takes them: full block info for every step
-function buildGradients() {
-  const out = {};
-  for (const [k, g] of Object.entries(S.gradients || {})) if (g && g.steps && g.steps.length) out[k] = { dir: g.dir, blend: g.blend, steps: g.steps.map(info) };
-  return out;
-}
+const buildGradients = () => gradientsOf(S, CAT);
 // a small swatch of a gradient: its steps stacked, the last on top (as most gradients run upward)
 function gradSwatch(steps) {
   const d = document.createElement('span');
@@ -1453,49 +1368,11 @@ function bindPalette() {
 }
 
 // ---------------------------------------------------------------- run
-// build the base for the current settings, without drawing anything: {plan, model, stats}
+// build the base for the current settings, without drawing anything (pipeline.js): {plan, model, pal, stats}
 // light = false leaves the lighting out, for Randomize to check everything else first (see lightUp)
-function compute(light = true) {
-  const pal = {};
-  for (const r of ROLES) pal[r.key] = info(S.palette[r.key]);
-  pal.fillDirt = info({ id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = info({ id: 'minecraft:grass', meta: 0 });
-  // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the
-  // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
-  const bump = new Array(S.floors).fill(0);
-  let best = null;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const plan = makeFloors(bump);
-    const model = build(plan.lays, { ...S, gradients: buildGradients() }, pal, plan.accInfo);
-    // a pair of floors not joined at all is worse than one joined by a ladder
-    const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
-    if (!best || score < best.score) best = { plan, model, score };
-    if (!score) break;
-    const k = model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0);
-    let f = k + 1;
-    while (f > 0 && !floorPlan(f).own) f--;                       // the nearest floor with its own plan
-    if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
-    bump[f] += 1;
-  }
-  const model = best.model, lay = best.plan.lays[0];
-  if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
-  if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
-  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
-  if (stairTowersOn(S) && !best.plan.lays.stairTowers) model.warnings.push('No stair tower fits: a tower needs a straight stretch of outer wall 9 long, clear of doorways, that the floor above keeps. The stairs are inside the building instead.');
-  if (stairTowersOn(S) && (S.overhang | 0) > 0) model.warnings.push('With stair towers, the floors don\'t overhang: the towers stand where an overhang would reach.');
-  if (lay.castleFell) model.warnings.push(lay.castleFell === 'concentric'
-    ? 'The plot is too small for a concentric castle (two rings of walls need about 96 × 96, more with a moat or barbican), so it has a keep and bailey.'
-    : 'The plot is too short for two wards (they need 84 or more along one side and 48 across), so it has a keep and bailey.');
-  const r = { plan: best.plan, model, pal, stats: null };
-  return light ? lightUp(r) : r;
-}
+const compute = (light = true) => computeBuild(S, CAT, light);
 // the lighting simulation, auto-lighting and light statistics for a computed build
-function lightUp(r) {
-  const { model, pal } = r, lay = r.plan.lays[0];
-  computeLight(model);
-  model.autoLights = !S.noLights && S.autoLight && pal.light && (pal.light.light || pal.light.glow) ? fixDarkSpots(model, lay, { ...pal.light, light: pal.light.glow ? 15 : pal.light.light }) : 0;
-  r.stats = lightStats(model, lay);
-  return r;
-}
+const lightUp = r => lightUpBuild(S, r);
 
 function run(result = null) {
   const t0 = performance.now();
@@ -1779,7 +1656,7 @@ function bindExport() {
     $('fileIn').value = '';
   });
   $('bShare').addEventListener('click', async () => {
-    const h = b64u.enc(await deflate(JSON.stringify(S)));
+    const h = await shareCode(S);
     const url = `${location.origin}${location.pathname}#p=${h}`;
     history.replaceState(null, '', `#p=${h}`);
     try { await navigator.clipboard.writeText(url); $('bShare').textContent = 'Link copied'; } catch (e) { $('bShare').textContent = 'Link in address bar'; }
@@ -1860,7 +1737,7 @@ function bindMobile() {
   await loadCatalog();
   let loaded = false;
   const m = location.hash.match(/#p=([\w-]+)/);
-  if (m) { try { adopt(JSON.parse(await inflate(b64u.dec(m[1])))); loaded = true; } catch (e) { /* bad link: fall back */ } }
+  if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
   bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); bindMobile();

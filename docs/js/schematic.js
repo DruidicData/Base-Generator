@@ -1,4 +1,5 @@
-// .schematic writer (MCEdit Alpha format), gzip via the browser's CompressionStream. One file works in both
+// .schematic writer (MCEdit Alpha format): the NBT bytes, before gzip (the page gzips them; the mod uses Java's
+// GZIPOutputStream). Plain JavaScript, no browser APIs, so it runs in the mod's engine too. One file works in both
 // Schematica and GTNH's WorldEdit (worldedit-gtnh): block ids in the file are local (1..255) and both mods map
 // them to this world's blocks by name, Schematica through SchematicaMapping and WorldEdit through BlockMapping
 // (same layout: name -> short). Tile entities (ArchitectureCraft shapes) are pasted by both. WEOffset makes
@@ -21,13 +22,31 @@ function shapeTag(p) {
   return t;
 }
 
+// UTF-8 bytes of a string, as TextEncoder gives them (a lone surrogate becomes U+FFFD)
+export function utf8(s) {
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c >= 0xd800 && c < 0xe000) {
+      const d = s.charCodeAt(i + 1);
+      if (c < 0xdc00 && d >= 0xdc00 && d < 0xe000) { c = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00); i++; }
+      else c = 0xfffd;
+    }
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return new Uint8Array(out);
+}
+
 class W {
   constructor() { this.buf = new Uint8Array(1 << 16); this.n = 0; }
   need(k) { if (this.n + k > this.buf.length) { let m = this.buf.length * 2; while (m < this.n + k) m *= 2; const b = new Uint8Array(m); b.set(this.buf.subarray(0, this.n)); this.buf = b; } }
   u8(v) { this.need(1); this.buf[this.n++] = v & 255; }
   i16(v) { this.need(2); this.buf[this.n++] = (v >> 8) & 255; this.buf[this.n++] = v & 255; }
   i32(v) { this.need(4); for (let s = 24; s >= 0; s -= 8) this.buf[this.n++] = (v >> s) & 255; }
-  str(s) { const b = new TextEncoder().encode(s); this.i16(b.length); this.bytes(b); }
+  str(s) { const b = utf8(s); this.i16(b.length); this.bytes(b); }
   bytes(b) { this.need(b.length); this.buf.set(b, this.n); this.n += b.length; }
   out() { return this.buf.slice(0, this.n); }
 }
@@ -49,12 +68,6 @@ export function nbtBytes(rootName, compound) {
   const w = new W();
   w.u8(10); w.str(rootName); payload(w, 'compound', compound);
   return w.out();
-}
-
-export async function gzip(bytes) {
-  const cs = new CompressionStream('gzip');
-  const s = new Blob([bytes]).stream().pipeThrough(cs);
-  return new Uint8Array(await new Response(s).arrayBuffer());
 }
 
 // model: {W, L, H, vox (x + W*(z + L*y)), pal: [null, {id, meta, glow}]}
