@@ -137,7 +137,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - **Gate and moat** (each off until ticked):
   - **Gatehouse**: the gate's doorways get a stepped arch. The outer one has a portcullis of bars, shown half raised with 3 clear blocks under it. Where the gatehouse has a floor above the gate passage, murder holes (bars) run down the passage's ceiling.
   - **Barbican**: a walled passage, one floor high, in front of the gate. The way in goes through it, and its battlemented roof is reached from the gatehouse. On a short plot the castle moves back to make room.
-  - **Dry moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **The moat is left dry: fill it with water yourself once the castle is built.** With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
+  - **Moat**: a ditch 3 deep and 3 or 4 wide all round the castle, one block in from the plot's edge, with stone banks and lights in its bed. **Fill the moat with water** fills it 2 deep, its top block left open below the kerb; the bank on the plot's edge holds it in, so nothing spills when you paste it, and the lights in the bed shine up through it. Without that the moat is left dry for you to fill once the castle is built. With a moat the schematic goes 3 blocks below the ground, with earth under the rest of the plot, so pasting it leaves no pit; place it 3 lower (WorldEdit's //paste allows for this).
   - **Drawbridge**: a lowered deck of boards on beams across the moat in front of the gate, with chains up to the gate's wall. Without it, a causeway of earth crosses the moat.
   - The blocks for the portcullis, the drawbridge's deck, beams and chains show under Blocks when these are on. Every theme starts them as iron bars, spruce boards and logs, and chains.
 - **Towers and details** (each off, or Auto, until set):
@@ -268,6 +268,11 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
   - On a single building the plot grows to leave 10 blocks round it; the ground inside the wall is a paved, lit yard, with a walk from the gate to the entrance.
   - On a district the plot grows by up to 2 blocks; the gate is where a road meets the edge (else a path, else the middle of the south side), and the streets carry on through it.
   - **Bent approach** (with the wall, on single buildings): the gate is moved along the wall, so the walk runs along the wall and turns before the door.
+- **Water** (off until ticked): still water, 2 deep with its top flush with the ground, in a coping of the base block. Every block of it is held in by water or a solid block on each side and below, and none comes within 2 of the plot's edge, so it stays put when the schematic is pasted. The schematic goes 2 blocks below the ground (place it 2 lower; WorldEdit's //paste allows for this).
+  - **Pools**: one in each plaza, and in a single building's walled yard, as big as fits 2 clear of everything else (at most 7 by 21), with a **fountain** (a column with a lamp on top) in the middle of one 5 or more across.
+  - **Canals**: on a lawn 7 by 13 or more (after 2 clear all round), a canal 3 wide down its length with a **footbridge** across the middle: a deck over the water with railings along both sides. A smaller lawn (5 by 5 or more) gets a pond.
+  - **Courtyard pools**: each open courtyard of the ground floor is filled.
+  - Each feature keeps 3 clear of doorways and clear of light poles and posts. On a mirrored plan each one is mirrored.
 
 ---
 

@@ -336,7 +336,7 @@ function themes() {
 const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', portcullis: false, barbican: false, moat: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, locks: [], roomShape: 'rect', roundRoof: 'dome',
@@ -374,7 +374,7 @@ const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 
 // a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
 const roundShape = sh => ['round', 'mixed', 'hub'].includes(sh);
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
+const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
 const HINTS = {
@@ -486,7 +486,8 @@ function syncControls() {
   $('grandEntranceF').hidden = !!STYLES[S.style]?.district && S.style !== 'castle';
   $('perimeterWallF').hidden = S.style === 'castle';
   $('bentApproachF').hidden = S.style === 'castle' || !!STYLES[S.style]?.district || !S.perimeterWall;
-  $('drawbridgeL').hidden = $('moatHint').hidden = !S.moat;
+  $('drawbridgeL').hidden = $('moatWaterL').hidden = !S.moat;
+  $('moatHint').hidden = !S.moat || !!S.moatWater;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   // a castle's wall-walks are reached from the towers on the same level: no service floors or overhangs
   if (S.style === 'castle') $('overhangF').hidden = $('atriumF').hidden = true;
@@ -519,7 +520,7 @@ function summarize() {
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
-    sumDetails: [`${S.windows === 'none' ? 'no' : S.windows} windows`, ...on('parapet', 'parapet'), ...on('machicolations', 'machicolations'), ...on('bartizans', 'bartizans'), ...on('talus', 'talus'), ...(S.grandEntrance && (!STYLES[S.style]?.district || S.style === 'castle') ? ['grand entrance'] : []), ...(S.perimeterWall && S.style !== 'castle' ? [S.bentApproach && !STYLES[S.style]?.district ? 'perimeter wall, bent approach' : 'perimeter wall'] : [])].join(', '),
+    sumDetails: [`${S.windows === 'none' ? 'no' : S.windows} windows`, ...on('parapet', 'parapet'), ...on('machicolations', 'machicolations'), ...on('bartizans', 'bartizans'), ...on('talus', 'talus'), ...(S.grandEntrance && (!STYLES[S.style]?.district || S.style === 'castle') ? ['grand entrance'] : []), ...on('water', 'water'), ...(S.perimeterWall && S.style !== 'castle' ? [S.bentApproach && !STYLES[S.style]?.district ? 'perimeter wall, bent approach' : 'perimeter wall'] : [])].join(', '),
     sumLight: S.noLights ? 'no light sources' : `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
     sumRooms: S.perRoom ? 'own colours' : 'one accent',
     sumPlace: S.origin.join(' ') + (S.facing & 3 ? ` · turned ${['', '90° clockwise', '180°', '90° anticlockwise'][S.facing & 3]}` : ''),
@@ -669,7 +670,7 @@ function bindControls() {
     S[k] = $(k).checked;
     // Mirror one axis or Mirror both axes: one or the other
     if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
-    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'drawbridge', 'bartizans', 'perimeterWall'].includes(k)) syncControls(); changed(); });
+    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'moatWater', 'drawbridge', 'bartizans', 'perimeterWall'].includes(k)) syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
@@ -1610,7 +1611,7 @@ function layerName(y) {
 function renderResults() {
   const m = MODEL, st = STATS;
   $('cornerNote').hidden = !m.floorY;
-  $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : 'moat'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
+  $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
   const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
@@ -1629,7 +1630,7 @@ function renderResults() {
   if (m.warnings && m.warnings.length) w.push(...m.warnings);
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
-  if (m.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
+  if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
   const p = progIdx();
   if (p >= 0) {

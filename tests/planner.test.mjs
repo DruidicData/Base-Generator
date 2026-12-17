@@ -2297,6 +2297,79 @@ test('grand entrance, perimeter wall and bent approach start off (old plans buil
   assert.ok(cn < 10 || cge > 0, `grand entrance on ${cge} of ${cn} castles`);
 });
 
+// Water (phase 5e): pools, fountains, canals and footbridges, and a filled moat
+const waterIn = m => { const out = []; for (let i = 0; i < m.vox.length; i++) if (m.vox[i] && m.pal[m.vox[i]].id === 'minecraft:water') out.push(i); return out; };
+// every water block is held in: water or a block on each side and below, inside the plot, `margin` or more from its edge
+const assertHeld = (m, margin, name) => {
+  const { W, L, vox } = m, WL = W * L;
+  for (const i of waterIn(m)) {
+    const x = i % W, z = ((i / W) | 0) % L, y = (i / WL) | 0;
+    assert.ok(x >= margin && z >= margin && x < W - margin && z < L - margin, `${name}: water at ${x},${y},${z} is ${margin} or more from the plot's edge`);
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) assert.ok(y + dy >= 0 && vox[(x + dx) + W * ((z + dz) + L * (y + dy))], `${name}: the water at ${x},${y},${z} is held in (${dx},${dy},${dz})`);
+  }
+};
+for (const [style, w, l, floors, extra, want] of [['town', 112, 112, 1, {}, 'canals'], ['suburb', 96, 112, 1, {}, 'pools'], ['warehouse', 120, 120, 1, {}, 'canals'], ['spine', 72, 64, 2, { perimeterWall: true }, 'fountains'],
+  ['ring', 96, 88, 2, { center: 'courtyard' }, 'courts'], ['cross', 96, 96, 1, { perimeterWall: true, symmetric: true }, 'pools'], ['castle', 88, 88, 2, { castlePlan: 'keep', castleTowers: 'square' }, 'canals']]) {
+  const parts = Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : '';
+  test(`water (${style}, ${w}x${l}, ${floors} floors${parts}): pools, fountains and canals with footbridges, 2 deep and flush with the ground, held in on every side and 2 or more from the plot's edge, all reached and lit`, () => {
+    const S = detailOf({ style, width: w, length: l, floors, water: true, seed: 7, ...extra });
+    const { lays, m, list } = candidate(S);
+    assert.deepEqual(list, [], 'passes the in-app checks');
+    assert.equal(m.seams.length, 0, 'no slope seams');
+    assert.ok(m.water[want] > 0, `some ${want}: ${JSON.stringify(m.water)}`);
+    assert.ok(m.floorY >= 2, 'the schematic goes 2 or more below the ground');
+    assertHeld(m, 2, style);
+    const F = m.floorY, { W, L } = m, WL = W * L;
+    for (const i of waterIn(m)) { const y = (i / WL) | 0; assert.ok(y === F || y === F - 1, 'water only in the 2 layers up to the ground'); }
+    if (S.symmetric) {
+      const wet = new Set(waterIn(m));
+      for (const i of wet) { const x = i % W, r = (i - x) + (W - 1 - x), z = ((i / W) | 0) % L, y = (i / WL) | 0, r2 = x + W * ((L - 1 - z) + L * y); assert.ok(wet.has(r) && wet.has(r2), `the water at ${x},${z} is mirrored`); }
+    }
+    // a footbridge's deck is ground to walk on, with water under it
+    if (m.water.bridges) {
+      let over = 0;
+      for (let c = 0; c < WL; c++) { const top = m.pal[m.vox[c + WL * F]]; if (top && top.id !== 'minecraft:water' && m.pal[m.vox[c + WL * (F - 1)]]?.id === 'minecraft:water') over++; }
+      assert.ok(over >= 12 * m.water.bridges, `footbridge decks over the water (${over} cells for ${m.water.bridges} bridges)`);
+    }
+  });
+}
+
+test('castle moat filled with water: 2 deep in the ditch, its top block open, held in by the banks, under the drawbridge, and no note to fill it', () => {
+  const S = castleOf({ moat: true, drawbridge: true, moatWater: true });
+  const { m, list } = candidate(S);
+  assert.deepEqual(list, [], 'passes the in-app checks');
+  assert.ok(m.water.moat > 0, 'the moat is filled');
+  assertHeld(m, 1, 'moat');
+  const { W, L } = m, WL = W * L, F = m.floorY;
+  for (let c = 0; c < WL; c++) if (m.moat.bed[c]) {
+    assert.equal(m.pal[m.vox[c + WL * (m.moat.y + 1)]]?.id, 'minecraft:water', 'water above the bed');
+    assert.equal(m.pal[m.vox[c + WL * (m.moat.y + 2)]]?.id, 'minecraft:water', 'water 2 deep');
+    assert.notEqual(m.pal[m.vox[c + WL * F]]?.id, 'minecraft:water', 'the top block of the ditch stays open');
+  }
+  assert.ok(!m.warnings.some(w => /moat is dry/.test(w)), 'no note to fill it');
+  const dry = candidate({ ...S, moatWater: false }).m;
+  assert.equal(waterIn(dry).length, 0, 'a dry moat has no water');
+});
+
+test('water and a filled moat start off (old plans build as before), and Randomize gives water to some bases with open ground and fills two moats in three', () => {
+  const S = detailOf({ style: 'town', width: 112, length: 112, floors: 1 });
+  const a = candidate(S).m, b = candidate({ ...S, water: false, moatWater: false }).m;
+  assert.deepEqual([a.W, a.L, a.H, a.floorY, blocks(a)], [b.W, b.L, b.H, b.floorY, blocks(b)], 'builds as before');
+  assert.equal(waterIn(a).length, 0, 'no water');
+  let n = 0, wet = 0, moats = 0, filled = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = randomSettings(seeded(9100 + i), ['White lab']);
+    const open = !!STYLES[r.style].district || r.perimeterWall || r.center === 'courtyard';
+    if (!open) assert.ok(!r.water, 'water only where there is open ground or a courtyard');
+    else { n++; wet += !!r.water; }
+    if (r.moat) { moats++; filled += !!r.moatWater; } else assert.ok(!r.moatWater, 'no water without a moat');
+    const locked = randomSettings(seeded(9100 + i), ['White lab'], { water: false, moatWater: false });
+    assert.ok(!locked.water && !locked.moatWater, 'a locked choice is kept');
+  }
+  assert.ok(wet > n * 0.12 && wet < n * 0.4, `water on ${wet} of ${n}`);
+  assert.ok(moats < 5 || (filled > moats * 0.4 && filled < moats * 0.9), `${filled} of ${moats} moats filled`);
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {

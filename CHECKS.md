@@ -314,6 +314,17 @@ Run them with `npm test` (Node 20 or newer).
 - Grand entrance on a castle (keep and bailey, quadrangle, concentric and two wards; with a gatehouse, barbican, moat and drawbridge): pylons stand at 1 to 4 doorways, each the keep's, the great hall's or a gate's, none in the moat; the way in stays clear and the castle passes the in-app checks with no slope seams.
 - Off by default: with the three off, a plan builds the same as before. No wall on castles; no grand entrance on other districts. Randomize gives each to some bases and keeps a locked choice.
 
+### Water and a filled moat
+<!-- test: water (${style}, ${w}x${l}, ${floors} floors${parts}): pools, fountains and canals with footbridges, 2 deep and flush with the ground, held in on every side and 2 or more from the plot's edge, all reached and lit -->
+<!-- test: castle moat filled with water: 2 deep in the ditch, its top block open, held in by the banks, under the drawbridge, and no note to fill it -->
+<!-- test: water and a filled moat start off (old plans build as before), and Randomize gives water to some bases with open ground and fills two moats in three -->
+*Town, suburb, warehouse, a walled spine, a ring with a courtyard centre, a walled cross mirrored both ways, and a keep and bailey castle.*
+- Each base gets the feature it should (canals, pools, a fountain or a courtyard pool) and passes the in-app checks with no slope seams.
+- Every water block has water or a block on each side and below it, lies 2 or more from the plot's edge, and is in the 2 layers up to the ground; the schematic goes 2 or more below the ground.
+- On a plan mirrored both ways the water is mirrored. A footbridge's deck stands over the water.
+- The moat: water 2 deep over the whole bed, the ditch's top block left open, every water block held in (1 or more from the edge, behind the bank), and no note to fill it. Without the option the moat has no water.
+- Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives water to about a quarter of the bases with open ground or a courtyard and to none without, fills about two moats in three and none without a moat, and keeps a locked choice.
+
 ### Eight-sided rooms and lamps in parapets
 <!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
 <!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->

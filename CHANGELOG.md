@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.12.0 — 2026-12-17
+- **Water** (Details, off until ticked): still water, 2 deep and flush with the ground, in a coping of the base block: a pool in each plaza and in a walled yard, with a fountain (a column with a lamp on top) in a large one; on a large lawn a canal with a footbridge across the middle, on a smaller one a pond; and a pool filling each open courtyard of the ground floor. Every water block is held in on each side and below, and none comes within 2 of the plot's edge, so nothing spills when the schematic is pasted. With water the schematic goes 2 blocks below the ground.
+- **Fill the moat with water** (Castle, with a moat): 2 deep, below the kerb, held in by the banks. The note to fill the moat yourself shows only when it is left dry.
+- Randomize gives water to about a quarter of the bases with open ground or a courtyard, and fills about two moats in three.
+- The castle plan's shared features are all done (CASTLE-PLAN.md).
+
 ## 1.11.0 — 2026-12-17
 - **Grand entrance** (Details, off until ticked; not on districts): a pylon 3 × 3 either side of each outside doorway, 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front between them. Where an upper floor overhangs the doorway, it is left out there. On a castle only the main doors get them: the keep's or great hall's, the outermost gate and a concentric castle's inner gate, never in the moat.
 - **Perimeter wall** (Details, off until ticked; not on castles): a wall 4 high along the plot's edge, with taller posts at the corners and every 8 blocks (each with a lamp), and one gate with taller gate posts and a lintel over it when it is 9 or less wide. On a single building the plot grows to make room, the open ground inside becomes a paved yard, and a walk runs from the gate to the entrance. On a district the gate is where a road (or else a path) meets the plot's edge, and street lamps in the gate are taken away.

@@ -115,6 +115,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const he = Math.imul((out.seed | 0) ^ 0x165667b1, 2654435761) >>> 0, dist = !!STYLES[out.style]?.district;
   if (!has('grandEntrance')) out.grandEntrance = (castle || !dist) && he % 100 < 16;
   if (!has('perimeterWall')) out.perimeterWall = !castle && (he >>> 8) % 100 < 10;
+  // (phase 5e) two moats in three are filled with water; water features on about one base in four that has
+  // open ground or a courtyard (districts, a walled yard, a courtyard centre). Their own hash.
+  const hw = Math.imul((out.seed | 0) ^ 0x7feb352d, 2654435761) >>> 0;
+  if (!has('moatWater')) out.moatWater = !!out.moat && hw % 3 < 2;
+  if (!has('water')) out.water = (!!STYLES[out.style]?.district || !!out.perimeterWall || out.center === 'courtyard') && (hw >>> 8) % 100 < 25;
   if (!has('bentApproach')) out.bentApproach = !!out.perimeterWall && !dist && (he >>> 16) % 100 < 50;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
