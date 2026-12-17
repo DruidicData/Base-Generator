@@ -10,13 +10,28 @@ The generator is about 9,000 lines of JavaScript, and it changes several times a
 
 So the mod **embeds a JavaScript engine and runs the same generator files**, bundled at build time. The website stays the single source of truth; the mod's Minecraft-side UI is new Java code.
 
-### Java versions: one jar for every Java GTNH 2.9 supports
+### Java versions: Java 8, or Java 17 and newer only?
 
-GTNH 2.9.x officially runs on **Java 8** (its Java 8 build, LWJGL 2) and **Java 17 to 26** (its Java 17+ build with lwjgl3ify). The mod must work on all of them, from **one jar**: no separate releases per Java version.
-- The mod's own Java is compiled to Java 8 bytecode, as every GTNH mod is (the GTNH template uses Jabel, so the source can still use modern syntax). It runs unchanged on 17–26.
-- The rendering (GUI, hologram) uses Minecraft's own Tessellator and render calls, which work the same on LWJGL 2 and lwjgl3ify.
-- The one place Java 8 limits choices is the **JavaScript engine** (below). Java 8 support must not cost the mod features. If keeping Java 8 would mean a weaker engine for everyone, or a second jar, that goes back to the project owner to decide, not settled quietly in code.
-- CI runs the parity test (§5) on Java 8, 17, 21 and 26.
+GTNH 2.9.x officially runs on **Java 8** (its Java 8 build, LWJGL 2) and **Java 17 to 26** (its Java 17+ build with lwjgl3ify). Either way the mod ships as **one jar**: no separate releases per Java version. The open question is whether that one jar must also run on Java 8.
+
+**For keeping Java 8**
+- It is still an official GTNH 2.9 build, and some players (older machines, servers that never moved) are on it. A mod that refuses to load there is a support question every time.
+- If Rhino 1.7.15 passes phase 0, Java 8 costs almost nothing: the mod's own Java is compiled to Java 8 bytecode anyway (the GTNH template uses Jabel, so the source can use modern syntax), and the GUI and hologram draw the same on LWJGL 2 and lwjgl3ify.
+
+**For Java 17 and newer only**
+- GTNH itself pushes players there: its wiki strongly recommends the Java 17+ pack (Java 25+ with Prism), and the Java 8 build is the legacy path. New features in GTNH land on 17+ first.
+- It frees the engine choice, which is the one place Java 8 really limits the mod: current Rhino (1.8+ needs Java 11), GraalJS (needs 17+), and Javet without having to prove Java 8. Rhino 1.7.15 is a frozen line; the generator would have to stay down-levelled to its older JavaScript for as long as Java 8 is supported.
+- One test matrix fewer (Java 8 on LWJGL 2 is the oddest of the platforms to test).
+- Modern Java library APIs (not just syntax) can be used in the mod. Minor, but it adds up.
+
+**Recommendation: let phase 0 decide, with this rule.**
+1. If an engine that also runs on Java 8 (Rhino 1.7.15 or Javet) is as good as the best Java 17+ engine on parity, speed and jar size, **support Java 8**: it costs nothing.
+2. If the best engine needs Java 17+ (for example GraalJS or current Rhino is clearly faster, or Rhino 1.7.15 needs the generator held back to old JavaScript), **support Java 17–26 only**. The mod checks the Java version at start and, on Java 8, shows one clear message in game ("Base Planner needs GTNH's Java 17+ build") instead of crashing.
+3. Either way the owner sees the phase 0 table and makes the call before phase 1.
+
+My leaning, before the numbers: **Java 17+ only**, unless Rhino 1.7.15 turns out fully adequate. The mod is new, its users are likely on current GTNH, and holding the shared generator to old JavaScript would slow down the web planner too.
+
+- CI runs the parity test (§5) on every Java the mod supports: 17, 21, 25 and 26, plus 8 if kept.
 
 ### Choosing the engine
 
@@ -24,9 +39,9 @@ GTNH 2.9.x officially runs on **Java 8** (its Java 8 build, LWJGL 2) and **Java 
 |---|---|---|---|---|
 | Port to Java | any | small | n/a | No: double maintenance, drifts from the web planner |
 | **Mozilla Rhino 1.7.15** | 8+ | ~1.5 MB, pure Java | ES2015-ish with gaps; bundle down-levelled at build time | **First choice if it passes phase 0**: no native code, every OS, every Java GTNH supports. The last Rhino line that runs on Java 8, so it gets no new language features |
-| Mozilla Rhino 1.8+ | 11+ | ~1.5 MB | Better modern JS | No: drops Java 8 |
+| **Mozilla Rhino 1.9 (current)** | 11+ | ~1.5 MB, pure Java | Much better modern JS, still maintained | **Candidate if Java 8 is dropped**: same small pure-Java jar, no frozen engine |
 | **Javet (V8)** | 8+ (confirm in phase 0) | a native library per OS/CPU (Windows, Linux, macOS; x64, arm64), all shipped in the one jar | Full modern JS, fast | **Fallback** if Rhino 1.7.15 is too slow or can't run the generator. Cost: a much bigger jar |
-| GraalJS | 17+ only | ~30–60 MB | Full modern JS | No: no Java 8; slow without the Graal JIT |
+| **GraalJS** | 17+ (recent releases may need 21+: check in phase 0) | ~30–60 MB, pure Java jars | Full, up-to-date modern JS (ES2024+), no down-levelling | **Candidate if Java 8 is dropped**. Risks to test: on a stock JDK it runs without the Graal JIT (interpreter only) unless the JVM is started with extra flags players won't add, so it may be slower than Rhino; and Minecraft's class loaders (LaunchWrapper / RetroFuturaBootstrap) may clash with Truffle's module and service loading |
 | Nashorn | 8–14 | built in | ES5.1 | No: gone on Java 17+, which most GTNH players now use |
 | Embedded Chromium (JCEF/MCEF) | — | 100 MB+ per OS | Whole web page as is | No: MCEF has no 1.7.10 port, LWJGL2 integration is fragile, and it's a huge download |
 
@@ -129,7 +144,7 @@ The bundle is built from `docs/js` on every mod build, so the mod never carries 
 
 | Phase | What | Done when |
 |---|---|---|
-| **0. Engine spike** | Bundle the core with esbuild; run it in Rhino 1.7.15 and in Javet, each on Java 8, 17, 21 and 26, on Windows, Linux and macOS. | Rhino 1.7.15 gives parity with Node on 20 random bases on every Java, and a large base (big castle) builds in under ~5 s: pick it. Otherwise Javet, if it passes the same tests; note the jar size. If neither works on Java 8 without losing features, ask the owner before going on. |
+| **0. Engine spike** | Bundle the core with esbuild. Run it in **Rhino 1.7.15, Rhino 1.9, Javet and GraalJS**, each on every Java it claims (8, 17, 21, 25, 26), on Windows, Linux and macOS: first from a plain Java program, then inside a GTNH 2.9 dev client (to catch class-loader problems). For each: parity with Node on 20 random bases, time for a large base (big castle) and a typical one, memory, jar size, and how much the generator must be down-levelled. | A table of the results for the owner, and a decision on the engine **and** on Java 8 by the rule in §1 ("Java versions"). Target: a large base in under ~5 s. |
 | **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
 | **2. Mod skeleton** | Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
@@ -151,7 +166,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 
 ## 8. Questions to settle
 
-1. ~~Java 8~~ Settled: every Java GTNH 2.9.x supports (8 and 17–26), one jar, no lost features; come back to the owner if that turns out to need a trade-off (see §1).
+1. **Java 8 or Java 17+ only**: decided after phase 0 by the rule in §1. One jar either way.
 2. **In-game UI ambition**: full parity with every web control (phase 4–5), or a lighter in-game set (Randomize with padlocks, themes, placement) with the full planner kept on the web?
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
