@@ -1,0 +1,1 @@
+{"private":true,"type":"module","devDependencies":{"@babel/core":"^8.1.8","@babel/plugin-transform-classes":"^8.1.8","@babel/preset-env":"^8.1.5","esbuild":"^0.25.0"}}

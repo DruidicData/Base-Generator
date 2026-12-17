@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Engine spike harness (MOD-PLAN.md phase 0): runs out/spike-*.js in Rhino, GraalJS or Javet. See README.md. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>baseplanner</groupId>
+  <artifactId>enginespike</artifactId>
+  <version>0</version>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <rhino.version>1.9.3</rhino.version>
+    <graal.version>25.6.5.1</graal.version>
+    <javet.version>6.0.5</javet.version>
+    <javet.native>javet-v8-linux-x86_64</javet.native>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.mozilla</groupId><artifactId>rhino</artifactId><version>${rhino.version}</version></dependency>
+    <dependency><groupId>org.graalvm.polyglot</groupId><artifactId>polyglot</artifactId><version>${graal.version}</version></dependency>
+    <dependency><groupId>org.graalvm.polyglot</groupId><artifactId>js-community</artifactId><version>${graal.version}</version><type>pom</type></dependency>
+    <dependency><groupId>com.caoccao.javet</groupId><artifactId>javet</artifactId><version>${javet.version}</version></dependency>
+    <dependency><groupId>com.caoccao.javet</groupId><artifactId>${javet.native}</artifactId><version>${javet.version}</version></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version>
+        <executions><execution><id>copy</id><phase>package</phase><goals><goal>copy-dependencies</goal></goals>
+          <configuration><outputDirectory>${project.build.directory}/lib</outputDirectory></configuration></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,57 @@
+# Engine spike (MOD-PLAN.md phase 0): runs the planner in Javet (V8) on every platform and Java version the mod
+# would support, and checks every base comes out byte-identical to Node's (tools/enginespike/reference-node.jsonl).
+name: Engine spike
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/enginespike/**'
+      - '.github/workflows/engine-spike.yml'
+jobs:
+  javet:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { os: ubuntu-latest, native: javet-v8-linux-x86_64 }
+          - { os: ubuntu-24.04-arm, native: javet-v8-linux-arm64 }
+          - { os: windows-latest, native: javet-v8-windows-x86_64 }
+          - { os: macos-latest, native: javet-v8-macos-arm64 }
+          - { os: macos-15-intel, native: javet-v8-macos-x86_64 }
+        java: [17, 21, 25, 26]
+    runs-on: ${{ matrix.platform.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/enginespike
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node build.mjs es2022
+      - name: Node reference on this machine
+        run: node node-run.mjs > node.jsonl
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build harness
+        run: mvn -B -q package -Djavet.native=${{ matrix.platform.native }}
+      - name: Run Javet
+        run: |
+          SEP=':'; [ "$RUNNER_OS" = Windows ] && SEP=';'
+          mkdir -p results
+          java -cp "target/classes${SEP}target/lib/*" spike.Spike javet out/spike-es2022.js 2 > results/javet.jsonl
+      - name: Compare with Node (this machine, then the committed reference)
+        run: |
+          python3 compare.py --strict node.jsonl results/javet.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 compare.py --strict reference-node.jsonl node.jsonl results/javet.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-spike-${{ matrix.platform.native }}-java${{ matrix.java }}
+          path: |
+            tools/enginespike/node.jsonl
+            tools/enginespike/results/javet.jsonl
