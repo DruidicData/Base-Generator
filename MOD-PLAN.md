@@ -38,7 +38,7 @@ Phase 0 (`tools/enginespike/`, full results in its README) ran the real generato
 
 What Javet means for the mod:
 - **Speed.** A large base takes about 0.5 s in game, so the planner can rebuild live as settings change, on a worker thread.
-- **Native libraries.** Javet needs one per platform: Linux x64 and arm64, Windows x64, macOS x64 and arm64. All five in one jar come to **about 78 MB**, or about 55 MB if they are xz-compressed and unpacked on first start, into the instance folder rather than the system temp folder. One jar for everyone, as decided; see question 6.
+- **Native libraries.** Javet needs one per platform: Linux x64 and arm64, Windows x64, macOS x64 and arm64. **All five ship in the one jar as they are, about 78 MB** (decided). The jar's normal compression is all; nothing is repacked or downloaded. At start the mod extracts the library for the player's platform into the instance folder (not the system temp folder), once per Javet version, and loads it from there.
 - **No Windows on ARM library.** Those players normally run x64 Java under emulation, which loads the x64 library. On an ARM64 Java the mod shows a message instead of loading.
 - Javet's classes are shaded into the mod jar without relocation: its native code finds them by name.
 - **Shims.** A bare engine has no browser APIs. The generator needed only `TextEncoder`, which a small shim supplies. Phase 1 keeps browser APIs out of the shared code.
@@ -154,7 +154,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 ## 7. Risks
 
 - **Native code.** Javet loads a native library, so a crash there takes the game down with it, and an unsupported platform can't run the planner. Mitigation: the parity workflow on every platform for each release; a clear message where no library fits; Javet's releases pinned and updated deliberately.
-- **Jar size.** About 55–78 MB (question 6).
+- **Jar size.** About 78 MB, chosen over a 55 MB xz-packed jar to keep the jar simple. Most of it is native libraries; the planner itself is well under 2 MB.
 - **Two Java paths.** Java 8 (LWJGL 2) and 17+ (lwjgl3ify) can differ in rendering and in which library calls exist. Mitigation: Java 8 bytecode checked against Java 8's library at build time; CI on both; each release tried in game on both.
 - **Schematica forks.** Reflection with a file-and-message fallback, tested against the fork GTNH 2.9.2 ships.
 - **GUI size.** 240 settings in a 1.7.10 GUI needs scrolling sections and search; generating them from `settings.js` keeps this one piece of work instead of 240.
@@ -168,4 +168,4 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?
 5. **Licence** for the mod jar, given the bundled ArchitectureCraft meshes (MIT) and Javet's licence (Apache 2.0; V8 is BSD).
-6. **Jar size**: one jar with all five platforms' libraries, about 78 MB, or about 55 MB with xz-compressed libraries unpacked on first start (recommended)? The other ways to shrink it go against "one release": a jar per platform, or downloading the library on first start, which also fails offline.
+6. ~~Jar size~~ Decided: one jar with all five platforms' libraries as they are, about 78 MB.
