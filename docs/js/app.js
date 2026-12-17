@@ -25,6 +25,8 @@ async function loadCatalog() {
   CAT.rows = d.blocks.map(b => ({ id: b[0], meta: b[1], label: b[2], group: b[3], color: b[4], flags: b[5], light: b[6], tile: b[7] ?? -1,
     tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   for (const r of CAT.rows) BYKEY.set(key(r.id, r.meta), r);
+  // the few blocks whose top looks unlike their side (grass, mycelium...) have a top texture of their own
+  for (const [id, meta, t] of d.tops || []) { const r = BYKEY.get(key(id, meta)); if (r) r.top = t; }
   setOtherGroup(d.groups.indexOf('Other'));
 }
 // the multiblocks for the machine outlines, loaded the first time they are turned on

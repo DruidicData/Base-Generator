@@ -2696,6 +2696,32 @@ test('block catalogue from the game: real textures for nearly every block, and t
   assert.ok(cat.blocks.filter(b => b[0] === 'minecraft:wool').length === 16, 'every wool colour');
 });
 
+import { buildMesh } from '../docs/js/free.js';
+test('top textures: grass and the other ground blocks show their own top texture on upward faces, their side texture elsewhere', () => {
+  const cat = JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url)));
+  const tops = new Map((cat.tops || []).map(([id, meta, t]) => [`${id}:${meta}`, t]));
+  const side = new Map(cat.blocks.map(b => [`${b[0]}:${b[1]}`, b[7]]));
+  for (const k of ['minecraft:grass:0', 'minecraft:mycelium:0', 'minecraft:dirt:2', 'minecraft:farmland:0', 'etfuturum:grass_path:0']) {
+    assert.ok(tops.has(k), `${k} has a top texture`);
+    assert.ok(tops.get(k) >= 0 && tops.get(k) < cat.tiles, `${k}: its top texture is in the atlas`);
+    assert.notEqual(tops.get(k), side.get(k), `${k}: its top is not its side`);
+  }
+  assert.equal(new Set(tops.values()).size, tops.size, 'each top is a texture of its own');
+  // one grass block in the free view: the top face takes the top texture, the other five the side's
+  const grass = { id: 'minecraft:grass', meta: 0, color: '6c9a3f', flags: 0, light: 0, tile: 5, top: 9 };
+  const model = { W: 1, L: 1, H: 1, vox: new Uint8Array([1]), pal: [null, grass], floorY: 0 };
+  const m = buildMesh(model, { tex: true, cols: 64, size: [1024, 1024], ground: false });
+  const tileOf = i => Math.floor(m.solid.f[i * 5 + 3] * 1024 / 16);
+  const byFace = new Map();
+  for (let i = 0; i < m.solid.verts; i++) {
+    const up = m.solid.f[i * 5 + 1] === 1, face = Math.floor(i / 4);
+    if (!byFace.has(face)) byFace.set(face, { up: true, tiles: new Set() });
+    const f = byFace.get(face); f.up = f.up && up; f.tiles.add(tileOf(i));
+  }
+  assert.equal(byFace.size, 6, 'six faces');
+  for (const f of byFace.values()) assert.deepEqual([...f.tiles], [f.up ? 9 : 5], f.up ? 'the top face: the top texture' : 'a side or the bottom: the side texture');
+});
+
 import { hexLab, labHex, nearest, gradient as colourGradient, defaultFilters, dist as labDist } from '../docs/js/colour.js';
 import { GRADIENT_PARTS, gradientStep } from '../docs/js/build.js';
 const catRows = () => JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url))).blocks

@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.12.1 — 2026-12-17
+- Grass blocks (and mycelium, podzol, farmland and dirt paths) show their top texture on top in the layer, 3D and free views, not the side texture with its strip of dirt. Their sides are unchanged.
+
 ## 1.12.0 — 2026-12-17
 - **Water** (Details, off until ticked): still water, 2 deep and flush with the ground, in a coping of the base block: a pool in each plaza and in a walled yard, with a fountain (a column with a lamp on top) in a large one; on a large lawn a canal with a footbridge across the middle, on a smaller one a pond; and a pool filling each open courtyard of the ground floor. Every water block is held in on each side and below, and none comes within 2 of the plot's edge, so nothing spills when the schematic is pasted. With water the schematic goes 2 blocks below the ground.
 - **Fill the moat with water** (Castle, with a moat): 2 deep, below the kerb, held in by the banks. The note to fill the moat yourself shows only when it is left dry.

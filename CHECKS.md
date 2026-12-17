@@ -608,6 +608,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->
 <!-- test: block catalogue is well formed -->
 <!-- test: block catalogue from the game: real textures for nearly every block, and the game's own flags on known blocks -->
+<!-- test: top textures: grass and the other ground blocks show their own top texture on upward faces, their side texture elsewhere -->
 <!-- test: the page loads the current scripts (run npm run stamp after changing one) -->
 <!-- test: CHECKS.md describes every automated test, and lists none that are gone -->
 <!-- test: CHECKS.md describes every check the planner makes in the app, and lists none that are gone -->
@@ -616,6 +617,7 @@ Run them with `npm test` (Node 20 or newer).
 - It works in both Schematica and WorldEdit, with shapes saved the way ArchitectureCraft saves them and the right paste offset.
 - The block catalogue is well formed.
 - The catalogue holds the game's data: over 12,000 entries, under 3% with a guessed colour, every texture in the atlas. Known blocks carry the game's flags: stone is a plain full block, glass is see-through but full, stairs aren't full, grass is full with differing sides, a chest is a tile entity, lavastone is solid.
+- Grass, mycelium, podzol, farmland and dirt paths each have a top texture of their own in the atlas, and the free view draws it on a block's top face only, the side texture on the other five.
 - The page loads the current scripts (this catches a forgotten `npm run stamp`).
 - This file is complete: every test and in-app check is described here, and nothing listed is gone from the code.
 - The version number is the same in package.json, at the foot of the planner page and in the newest numbered release of CHANGELOG.md, and it has the MAJOR.MINOR.PATCH form.
