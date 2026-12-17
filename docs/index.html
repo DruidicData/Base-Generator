@@ -266,7 +266,7 @@ a{color:var(--cy)}
 .pop{position:absolute;top:calc(100% - 6px);right:14px;z-index:30;width:min(380px,94vw);background:var(--plate);color:var(--ink);border:3px solid var(--steel);box-shadow:0 0 0 2px #000,0 14px 30px rgba(0,0,0,.5);padding:12px 14px;display:grid;gap:10px}
 .pop h2{font-size:14px;color:var(--cy);margin:0}
 .pop .rsw{display:grid;gap:2px}
-.toast{position:fixed;right:16px;top:76px;z-index:35;max-width:min(560px,92vw);background:var(--band);color:#dde1e8;border:2px solid #000;border-left:6px solid var(--hz);padding:8px 12px;font-size:13.5px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:35;max-width:min(560px,92vw);background:var(--band);color:#dde1e8;border:2px solid #000;border-left:6px solid var(--hz);padding:8px 12px;font-size:13.5px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
 .toast.bad{border-left-color:var(--warn)}
 
 /* layout */
@@ -461,9 +461,9 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 .warn{max-height:18svh}
 .read{font-size:11px;left:6px;bottom:6px}
 .two,.coords{grid-template-columns:minmax(0,1fr)}
-.win{left:6px!important;right:6px;top:116px!important;width:auto;max-height:calc(100svh - 190px)}
+.win{left:6px!important;right:6px;top:var(--win-top,116px)!important;width:auto;max-height:calc(100svh - var(--win-top,116px) - 74px)}
 .wh{cursor:default}
-.toast{top:60px;right:auto;left:50%;transform:translateX(-50%)}
+.toast{top:60px}
 }
 
 /* Blocks: the theme card, the cutaway and the grouped parts */
@@ -925,7 +925,7 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=66ad778614","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=c4f09b600b"}}</script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=66ad778614","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=54e9be6bcf"}}</script>
 <script type="module" src="js/app.js?v=66ad778614"></script>
 <!-- /modules -->
 </body>

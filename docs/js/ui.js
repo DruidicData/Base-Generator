@@ -164,6 +164,19 @@ function find(q) {
 
 // ---------------------------------------------------------------- windows
 let wins = 0;
+// a window the Randomize message would cover moves down below it (on phones, until the message goes)
+function clearToast(w) {
+  const t = $('toast');
+  if (t.hidden || w.hidden) return;
+  const a = t.getBoundingClientRect(), b = w.getBoundingClientRect(), y = Math.ceil(a.bottom + 10);
+  if (b.top >= y || b.right <= a.left || b.left >= a.right) return;
+  if (phone()) w.style.setProperty('--win-top', `${y}px`);
+  else w.style.top = `${y}px`;
+}
+function hideToast() {
+  $('toast').hidden = true;
+  document.querySelectorAll('.win').forEach(w => w.style.removeProperty('--win-top'));
+}
 function openWin(id) {
   const w = $(id); if (!w) return;
   if (w.hidden) {
@@ -173,6 +186,7 @@ function openWin(id) {
     w.style.left = `${Math.max(0, Math.min(innerWidth - 120, x))}px`; w.style.top = `${Math.max(0, Math.min(innerHeight - 60, y))}px`;
     w.hidden = false; wins++;
   }
+  clearToast(w);
   front(w);
   w.querySelector('select,input,button:not(.x)')?.focus({ preventScroll: true });
 }
@@ -229,9 +243,10 @@ export function initShell({ onResize } = {}) {
   new MutationObserver(() => {
     const t = $('toast'), msg = $('randNote').textContent;
     t.textContent = msg; t.classList.toggle('bad', /^No usable/.test(msg)); t.hidden = false;
-    clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 7000);
+    document.querySelectorAll('.win:not([hidden])').forEach(clearToast);
+    clearTimeout(tt); tt = setTimeout(hideToast, 7000);
   }).observe($('randNote'), { childList: true, characterData: true, subtree: true });
-  $('toast').addEventListener('click', () => { $('toast').hidden = true; });
+  $('toast').addEventListener('click', hideToast);
   // keys: / finds a setting, Escape closes the top window or menu
   document.addEventListener('keydown', e => {
     if (e.key === '/' && !e.target.closest('input,select,textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); setSheet(true); $('find').focus(); }
