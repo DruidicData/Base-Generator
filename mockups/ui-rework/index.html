@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Base Planner — UI rework mockups</title>
+<title>Base Planner — UI rework: icon rail</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Static mockups only: nothing here is wired to the planner. Tokens copied from docs/index.html. */
+/* Mockup only: nothing here is wired to the planner. Tokens copied from docs/index.html. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1416);--ink:light-dark(#11191c,#e6f1f2);--mute:light-dark(#56656a,#9fb3b7);--rule:light-dark(#dfe6e8,#22343a);--panel:light-dark(#f2f6f7,#111f22);--band:#0f1d1f;--cy:light-dark(#15808f,#5fd0dc);--glow:#8fe6ef;--warn:light-dark(#b3261e,#ff8a80);--on-cy:light-dark(#fff,#06100f)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:light-dark(#e9eef0,#050b0c);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
@@ -15,27 +15,26 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 
-/* page chrome (not part of the mock) */
-.intro{max-width:1240px;margin:0 auto;padding:28px 20px 8px}
+/* page chrome around the mock */
+.intro{max-width:1240px;margin:0 auto;padding:26px 20px 6px}
 .intro h1{font-size:28px}
-.intro p{max-width:78ch;color:var(--mute);margin:8px 0}
-.pick{position:sticky;top:0;z-index:50;background:light-dark(#e9eef0,#050b0c);padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;border-bottom:1px solid var(--rule)}
-.pick button{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:7px 14px;font-weight:600}
-.pick button[aria-pressed=true]{background:var(--cy);color:var(--on-cy);border-color:var(--cy)}
-.concept{max-width:1240px;margin:18px auto 40px;padding:0 20px}
-.concept>header{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
-.concept>header h2{font-size:22px}
-.concept>header p{margin:0;color:var(--mute)}
-.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
-.notes div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
-.notes h4{font-size:15px;margin-bottom:6px}
-.notes ul{margin:0;padding-left:18px}
-.notes li{margin:3px 0}
+.intro p{max-width:84ch;color:var(--mute);margin:8px 0}
+.size{display:flex;gap:6px;margin:10px 0 0}
+.size button{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:600}
+.size button[aria-pressed=true]{background:var(--cy);color:var(--on-cy);border-color:var(--cy)}
+.stage{max-width:1240px;margin:14px auto 0;padding:0 20px}
+.notes{max-width:1240px;margin:18px auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.notes>div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.notes h4{font-size:16px;margin-bottom:6px}
+.notes ul{margin:0;padding-left:18px}.notes li{margin:3px 0}
+.notes table{border-collapse:collapse;width:100%;font-size:13px}
+.notes td,.notes th{border-bottom:1px solid var(--rule);padding:4px 6px;text-align:left;vertical-align:top}
+.notes .wide{grid-column:1/-1}
 
-/* the mocked app frame: a 1200 x 720 laptop window */
-.frame{height:720px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:0 10px 30px rgba(0,0,0,.18);position:relative}
-.top{background:var(--band);color:#e6f1f2;display:flex;align-items:center;gap:10px 14px;padding:8px 14px;border-bottom:3px solid var(--glow)}
-.top .t{font:700 19px "IBM Plex Sans Condensed"}
+/* app frame */
+.frame{height:760px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);box-shadow:0 10px 30px rgba(0,0,0,.18);position:relative;margin:0 auto}
+.top{background:var(--band);color:#e6f1f2;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:3px solid var(--glow);position:relative}
+.top .t{font:700 19px "IBM Plex Sans Condensed";margin-right:6px}
 .top .grow{flex:1}
 .btn{border:1px solid #2c464c;background:#15282b;color:#e6f1f2;border-radius:6px;padding:6px 11px;min-height:34px;font-weight:500;font-size:13.5px;white-space:nowrap}
 .btn:hover{border-color:var(--glow)}
@@ -43,436 +42,448 @@ button{cursor:pointer}
 .btn.lt{background:var(--bg);color:var(--ink);border-color:var(--rule)}
 .btn.lt:hover{border-color:var(--cy)}
 .btn.sm{min-height:28px;padding:3px 9px;font-size:12.5px}
+.split{display:flex}.split .btn:first-child{border-radius:6px 0 0 6px}.split .btn+.btn{border-radius:0 6px 6px 0;border-left:0;padding:6px 8px}
 .sep{width:1px;height:24px;background:#2c464c}
-.menu{display:flex;gap:2px}
-.menu button{border:0;background:none;color:#bfd3d6;padding:6px 10px;border-radius:5px;font-size:13.5px}
-.menu button:hover,.menu button[aria-expanded=true]{background:#1d3438;color:#fff}
+.pop{position:absolute;top:50px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.3);padding:12px;z-index:20;width:290px;display:grid;gap:8px}
+
+.body{display:grid;grid-template-columns:68px 330px minmax(0,1fr);min-height:0}
+
+/* rail */
+.rail{background:var(--band);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0}
+.rail button{position:relative;width:56px;border:0;background:none;color:#9fb3b7;border-radius:8px;padding:7px 0 5px;display:grid;justify-items:center;gap:2px;font-size:10.5px;font-weight:600}
+.rail button i{font-style:normal;font-size:19px;line-height:1}
+.rail button:hover{background:#18302f;color:#e6f1f2}
+.rail button[aria-pressed=true]{background:#24474a;color:#fff;box-shadow:inset 3px 0 0 var(--glow)}
+.rail .grow{flex:1}
+.rail hr{width:36px;border:0;border-top:1px solid #2c464c;margin:4px 0}
+.badge{position:absolute;top:3px;right:6px;min-width:16px;height:16px;border-radius:8px;background:var(--warn);color:#fff;font:700 10px/16px "IBM Plex Sans";padding:0 4px}
+.lockmark{position:absolute;top:4px;left:7px;font-size:9px;opacity:.8}
+
+/* panel */
+.panel{background:var(--panel);border-right:1px solid var(--rule);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
+.ph{padding:11px 14px 9px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 6px;align-items:center}
+.ph h3{font-size:20px}
+.ph p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.find{padding:0 12px 9px;border-bottom:1px solid var(--rule);position:relative}
+.find input{width:100%;padding:6px 9px 6px 28px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);font-size:13px}
+.find::before{content:"⌕";position:absolute;left:21px;top:4px;color:var(--mute);font-size:16px}
+.pb{overflow:auto;padding:4px 14px 16px}
+.grp{border-bottom:1px solid var(--rule);padding:10px 0 12px;display:grid;gap:10px}
+.grp:last-child{border-bottom:0}
+.gh{display:flex;align-items:center;justify-content:space-between;font:700 12px "IBM Plex Sans";text-transform:uppercase;letter-spacing:.05em;color:var(--mute);background:none;border:0;padding:0;width:100%}
+button.gh::after{content:"–";font:500 15px "IBM Plex Sans"}
+.grp.shut button.gh::after{content:"+"}
+.grp.shut>:not(.gh){display:none}
+.ctx{border:1px solid color-mix(in srgb,var(--cy) 45%,var(--rule));border-radius:8px;background:var(--bg);padding:9px 10px 11px;margin-top:10px}
+.ctx .gh{color:var(--cy)}
 
 /* controls */
-.fld{display:grid;gap:4px}
-.fld>span{font-size:12.5px;color:var(--mute)}
+.fld{display:grid;gap:3px}
+.lab{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)}
+.lab .grow{flex:1}
 .rng{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:8px;align-items:center}
-.rng input[type=range]{accent-color:var(--cy);width:100%;height:24px;margin:0}
+.rng input[type=range]{accent-color:var(--cy);width:100%;height:22px;margin:0}
 .num{width:54px;padding:4px 6px;border:1px solid var(--rule);background:var(--bg);border-radius:5px;text-align:right;font-variant-numeric:tabular-nums}
 select{padding:5px 7px;border:1px solid var(--rule);background:var(--bg);border-radius:5px;width:100%;font-size:13.5px}
-.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;min-height:26px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;min-height:26px;cursor:pointer}
 .chk input{flex:none;width:16px;height:16px;accent-color:var(--cy);margin:0}
+.chk .grow{flex:1}
+.chk.off{opacity:.45}
 .hint{font-size:12.5px;color:var(--mute);margin:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dirs{display:flex;gap:12px}
-.sbtn{display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:center;text-align:left;width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:5px 7px;min-height:40px}
+.lk{flex:none;border:0;background:none;padding:0 2px;font-size:11px;opacity:.3;line-height:1}
+.lk:hover{opacity:.8}.lk[aria-pressed=true]{opacity:1}
+.info{flex:none;border:1px solid var(--rule);background:var(--bg);border-radius:50%;width:16px;height:16px;padding:0;font:600 10px/14px "IBM Plex Sans";color:var(--mute)}
+.info:hover,.info[aria-expanded=true]{border-color:var(--cy);color:var(--cy)}
+.tip{font-size:12.5px;color:var(--mute);background:var(--bg);border-left:3px solid var(--cy);padding:6px 9px;margin:0}
+.sbtn{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:left;width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:4px 7px;min-height:38px}
 .sbtn:hover{border-color:var(--cy)}
 .sbtn b{display:block;font-size:12.5px;font-weight:600}
 .sbtn small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sw{width:26px;height:26px;border-radius:4px;border:1px solid rgba(0,0,0,.25);display:inline-block}
+.roles{display:grid;gap:5px}
 .chips{display:flex;gap:5px;flex-wrap:wrap}
 .chip{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12.5px;min-height:28px}
 .chip[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--on-cy)}
-.more{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px dashed var(--rule);background:none;border-radius:6px;padding:7px 10px;font-size:13px;color:var(--cy);font-weight:600;text-align:left}
-.more:hover{border-style:solid;border-color:var(--cy)}
-.more small{color:var(--mute);font-weight:500}
-.sec{display:grid;gap:10px}
-.sub{font:700 12px "IBM Plex Sans";text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-top:4px}
-.lk{opacity:.4;font-size:12px}
+.chip .tier{font-size:10.5px;opacity:.7;margin-left:3px}
+.more{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:7px 10px;text-align:left}
+.more:hover{border-color:var(--cy)}
+.more b{font-size:13px;color:var(--cy)}
+.more small{grid-column:1;font-size:12px;color:var(--mute)}
+.more::after{content:"↗";grid-row:1/3;grid-column:2;align-self:center;color:var(--cy)}
+.room{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;gap:7px;align-items:center;border:1px solid var(--rule);background:var(--bg);border-radius:6px;padding:5px}
+.room input{border:0;background:transparent;font-weight:600;font-size:13px;width:100%;padding:1px}
+.room small{display:block;color:var(--mute);font-size:11.5px;padding-left:1px}
+.room .sw{width:30px;height:30px}
+.flash{animation:flash 1.4s}
+@keyframes flash{0%,40%{background:color-mix(in srgb,var(--cy) 28%,transparent)}100%{background:transparent}}
+.res{display:grid;gap:3px}
+.res button{display:flex;justify-content:space-between;gap:8px;border:0;background:var(--bg);border-radius:5px;padding:6px 8px;text-align:left;font-size:13px}
+.res button:hover{background:color-mix(in srgb,var(--cy) 14%,var(--bg))}
+.res small{color:var(--mute)}
 
-/* fake viewport */
-.view{position:relative;background:#0f1d1f;overflow:hidden;display:grid;place-items:center}
-.view svg{width:88%;height:88%}
+/* main view */
+.main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;position:relative}
 .vbar{display:flex;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--rule);background:var(--bg);flex-wrap:wrap}
 .tabs{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
 .tabs button{border:0;background:var(--bg);padding:5px 12px;font-weight:600;font-size:13px}
 .tabs button[aria-selected=true]{background:var(--cy);color:var(--on-cy)}
 .ib{width:32px;height:32px;border:1px solid var(--rule);background:var(--panel);border-radius:6px}
+.view{position:relative;background:#0f1d1f;overflow:hidden;display:grid;place-items:center}
+.view svg{width:88%;height:88%;cursor:pointer}
 .read{position:absolute;left:10px;bottom:10px;background:rgba(10,20,22,.88);color:#e6f1f2;border-left:3px solid var(--glow);padding:5px 10px;font-size:12.5px}
 .figs{display:flex;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
-.figs div{background:var(--bg);padding:6px 12px;flex:1}
+.figs>*{background:var(--bg);padding:6px 12px;flex:1;border:0;text-align:left}
 .figs b{font:700 18px "IBM Plex Sans Condensed";display:block}
 .figs small{color:var(--mute);font-size:12px}
+.figs button:hover{background:var(--panel)}
 
-/* floating window (like today's picker/gradient dialogs, but non-modal) */
-.win{position:absolute;background:var(--bg);border:1px solid var(--rule);border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.35);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;z-index:5}
-.win>.wh{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;background:var(--panel);border-bottom:1px solid var(--rule);cursor:move;user-select:none}
-.win>.wh h3{font-size:15px;flex:1}
-.win>.wh .x{border:0;background:none;width:26px;height:26px;border-radius:5px;color:var(--mute);font-size:16px}
-.win>.wh .x:hover{background:var(--rule);color:var(--ink)}
-.win>.wb{overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}
-.win.front{z-index:6;border-color:var(--cy)}
-.pin{font-size:11px;color:var(--mute);border:1px solid var(--rule);border-radius:4px;padding:1px 6px}
+/* floating windows */
+.win{position:absolute;background:var(--bg);border:1px solid var(--rule);border-radius:9px;box-shadow:0 12px 32px rgba(0,0,0,.35);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;z-index:8;max-height:calc(100% - 70px)}
+.win .wh{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;background:var(--panel);border-bottom:1px solid var(--rule);cursor:move;user-select:none;touch-action:none}
+.win .wh h3{font-size:15px;flex:1}
+.x{border:0;background:none;width:26px;height:26px;border-radius:5px;color:var(--mute);font-size:17px}
+.x:hover{background:var(--rule);color:var(--ink)}
+.win .wb{overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}
+.win .wf{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;border-top:1px solid var(--rule)}
+.win.front{z-index:9;border-color:var(--cy)}
+.fp{border:1px solid var(--rule);border-radius:6px;padding:8px;display:grid;gap:6px}
+.fp .fph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fp .fph select{width:auto}
+.fp .fpg{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.plist{display:grid;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.pi{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;align-items:center;border:0;border-bottom:1px solid var(--rule);background:var(--bg);padding:5px 9px;text-align:left;font-size:13px}
+.pi:hover{background:var(--panel)}
+.pi small{color:var(--mute);font-size:11.5px}
+.gbar{height:26px;border-radius:5px;border:1px solid var(--rule);display:flex;overflow:hidden}
+.gbar i{flex:1}
 
-/* ---------- Concept A: icon rail + one panel ---------- */
-.A .body{display:grid;grid-template-columns:64px 320px minmax(0,1fr);min-height:0}
-.rail{background:var(--band);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0}
-.rail button{width:52px;border:0;background:none;color:#9fb3b7;border-radius:8px;padding:7px 0 5px;display:grid;justify-items:center;gap:2px;font-size:10.5px;font-weight:600}
-.rail button i{font-style:normal;font-size:19px;line-height:1}
-.rail button:hover{background:#18302f;color:#e6f1f2}
-.rail button[aria-pressed=true]{background:#24474a;color:#fff;box-shadow:inset 3px 0 0 var(--glow)}
-.rail .grow{flex:1}
-.rail .dot{position:relative}
-.rail .dot::after{content:"";position:absolute;top:5px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
-.panel{background:var(--panel);border-right:1px solid var(--rule);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-.panel>header{padding:12px 14px 8px;border-bottom:1px solid var(--rule)}
-.panel>header h3{font-size:19px}
-.panel>header p{margin:2px 0 0}
-.panel>.pb{overflow:auto;padding:12px 14px;display:grid;gap:11px;align-content:start}
-.main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+/* modal dialog (export) */
+.scrim{position:absolute;inset:0;background:rgba(5,12,14,.55);display:grid;place-items:center;z-index:30}
+.dlg{background:var(--bg);border:1px solid var(--rule);border-radius:10px;width:520px;max-width:94%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:90%}
+.dlg header{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--rule)}
+.dlg header h3{flex:1;font-size:19px}
+.dlg .db{padding:14px;display:grid;gap:12px;overflow:auto}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--rule)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.dl button{display:grid;gap:2px;text-align:left;border:1px solid var(--rule);background:var(--panel);border-radius:7px;padding:9px}
+.dl button:hover{border-color:var(--cy)}
+.dl button.go{background:var(--glow);color:#06100f;border-color:var(--glow)}
+.dl small{font-size:11.5px;opacity:.75}
+table.mat{border-collapse:collapse;width:100%;font-size:13px}
+table.mat th{text-align:left;border-bottom:2px solid var(--ink);padding:4px 5px}
+table.mat td{border-bottom:1px solid var(--rule);padding:4px 5px}
+table.mat .n{text-align:right;font-variant-numeric:tabular-nums}
+.bars div{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3em;gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.bars i{display:block;height:9px;background:var(--cy)}
+.bars i.lo{background:var(--warn)}
+.bars span{text-align:right;font-variant-numeric:tabular-nums}
 
-/* ---------- Concept B: workflow tabs ---------- */
-.B .body{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
-.steps{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--rule);background:var(--bg)}
-.steps button{border:0;border-bottom:3px solid transparent;background:none;padding:8px 2px 6px;font-weight:600;font-size:12.5px;color:var(--mute);display:grid;justify-items:center;gap:1px}
-.steps button small{font-weight:500;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.steps button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cy)}
-.steps button b{font:700 13px "IBM Plex Sans Condensed"}
-.Bside{background:var(--panel);border-right:1px solid var(--rule);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
-.Bside .qa{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--rule);align-items:center}
-.Bside .pb{overflow:auto;padding:12px 14px;display:grid;gap:11px;align-content:start}
-.card{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px;display:grid;gap:9px}
-.card>h4{font-size:14px;display:flex;justify-content:space-between;align-items:center}
-.Bside footer{display:flex;justify-content:space-between;padding:9px 12px;border-top:1px solid var(--rule);background:var(--bg)}
-
-/* ---------- Concept C: workspace with windows ---------- */
-.C .body{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:0}
-.ess{background:var(--panel);border-right:1px solid var(--rule);overflow:auto;padding:12px;display:grid;gap:11px;align-content:start}
-.dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;background:rgba(10,20,22,.92);border:1px solid #2c464c;border-radius:10px;padding:5px;z-index:7}
-.dock button{border:0;background:none;color:#bfd3d6;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:600;display:grid;justify-items:center;gap:1px;min-width:60px}
-.dock button i{font-style:normal;font-size:17px}
-.dock button:hover{background:#1d3438;color:#fff}
-.dock button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px 0 var(--glow)}
-.menudrop{position:absolute;top:44px;left:150px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.3);padding:5px;z-index:9;width:250px}
-.menudrop button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:6px 9px;border-radius:5px;text-align:left;font-size:13px}
-.menudrop button:hover{background:var(--panel)}
-.menudrop kbd{font:12px "IBM Plex Sans";color:var(--mute)}
-.menudrop hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
-
-/* ---------- Concept D: overview cards + inspector ---------- */
-.D .body{display:grid;grid-template-columns:270px minmax(0,1fr) 330px;min-height:0}
-.ov{background:var(--panel);border-right:1px solid var(--rule);overflow:auto;padding:10px;display:grid;gap:7px;align-content:start}
-.oc{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 9px;align-items:center;text-align:left;border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 9px;width:100%}
-.oc:hover{border-color:var(--cy)}
-.oc[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 3px 0 0 var(--cy)}
-.oc i{font-style:normal;font-size:18px;grid-row:1/3;text-align:center}
-.oc b{font:700 14px "IBM Plex Sans Condensed"}
-.oc small{grid-column:2/4;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.oc .swr{display:flex;gap:2px}
-.oc .swr .sw{width:12px;height:12px;border-radius:2px}
-.insp{background:var(--bg);border-left:1px solid var(--rule);display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}
-.insp>header{padding:10px 14px;border-bottom:1px solid var(--rule);display:grid;gap:2px}
-.insp>header .crumb{font-size:12px;color:var(--mute)}
-.insp>header h3{font-size:18px}
-.itabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--rule)}
-.itabs button{border:0;background:none;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent}
-.itabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--cy)}
-.insp .pb{overflow:auto;padding:12px 14px;display:grid;gap:11px;align-content:start}
-.drawer{border-top:1px solid var(--rule);background:var(--bg);display:flex;align-items:center;gap:14px;padding:6px 12px;font-size:12.5px}
-.drawer b{font:700 15px "IBM Plex Sans Condensed"}
-.drawer .warnp{color:var(--warn);font-weight:600}
-
-/* comparison table */
-table.cmp{border-collapse:collapse;width:100%;background:var(--bg);font-size:13.5px}
-table.cmp th,table.cmp td{border:1px solid var(--rule);padding:7px 9px;text-align:left;vertical-align:top}
-table.cmp th{background:var(--panel)}
-.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.map div{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
-.map h4{font-size:15px;margin-bottom:4px}
-.map p{margin:0;font-size:13px;color:var(--mute)}
-.map em{font-style:normal;color:var(--cy);font-weight:600}
+/* phone layout */
+.frame.phone{width:390px;height:780px}
+.frame.phone .top .t{font-size:16px}
+.frame.phone .hideP{display:none}
+.frame.phone .body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+.frame.phone .rail{grid-row:2;flex-direction:row;justify-content:space-around;padding:4px;overflow-x:auto}
+.frame.phone .rail .grow,.frame.phone .rail hr{display:none}
+.frame.phone .rail button{width:48px;flex:none}
+.frame.phone .rail [data-export]{display:none}
+.frame.phone .rail button[aria-pressed=true]{box-shadow:inset 0 3px 0 var(--glow)}
+.frame.phone .main{grid-row:1;grid-column:1}
+.frame.phone .panel{grid-row:1;grid-column:1;align-self:end;z-index:5;height:64%;border:1px solid var(--rule);border-radius:14px 14px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.frame.phone .panel.closed{display:none}
+.frame.phone .ph::before{content:"";grid-column:1/-1;justify-self:center;width:40px;height:4px;border-radius:2px;background:var(--rule);margin-bottom:6px}
+.frame.phone .win{left:6px!important;right:6px;width:auto!important;top:60px!important;bottom:70px;max-height:none}
+.sheetx{display:none}
+.frame.phone .sheetx{display:inline-block}
 </style>
 </head>
 <body>
 
 <div class="intro">
-  <h1>UI rework — four directions</h1>
-  <p>Static mockups to react to, not working screens. Each one shows the same plan (a 96 × 80 castle, 3 floors) so the layouts can be compared side by side. They all start from the same regrouping of today's nine sidebar sections, shown at the bottom.</p>
+  <h1>UI rework — icon rail</h1>
+  <p>A working mockup of direction A: a rail of sections on the left, one panel open at a time, and windows for the big editors. Every control from today's sidebar is here, regrouped. Nothing is wired to the planner — the view is a placeholder — but the panels, windows, search, padlocks, ⓘ buttons and the Style menu respond, so the layout can be tried out.</p>
+  <div class="size" role="group" aria-label="Screen size"><button aria-pressed="true" data-size="">Laptop</button><button aria-pressed="false" data-size="phone">Phone</button></div>
 </div>
 
-<nav class="pick" aria-label="Concepts">
-  <button data-go="cA" aria-pressed="true">A · Icon rail</button>
-  <button data-go="cB" aria-pressed="false">B · Workflow tabs</button>
-  <button data-go="cC" aria-pressed="false">C · Workspace windows</button>
-  <button data-go="cD" aria-pressed="false">D · Overview + inspector</button>
-  <button data-go="cMap" aria-pressed="false">Regrouping &amp; comparison</button>
-</nav>
+<div class="stage">
+<div class="frame" id="F">
+  <div class="top">
+    <span class="t">GTNH Base Planner</span><span class="grow"></span>
+    <div class="split"><button class="btn" id="bRandom">🎲<span class="hideP"> Randomize</span></button><button class="btn" id="bRandOpt" aria-label="Randomize options" aria-expanded="false">▾</button></div>
+    <button class="btn" title="Undo">↶<span class="hideP"> Undo</span></button>
+    <span class="sep hideP"></span>
+    <button class="btn hideP">Open</button><button class="btn hideP">Save</button>
+    <button class="btn pri" data-export>Export…</button>
+    <div class="pop" id="randPop" style="right:12px" hidden>
+      <b style="font:700 15px 'IBM Plex Sans Condensed'">Randomize</b>
+      <p class="hint">Random settings for a unique base. Each one is built and checked first: every room reachable, stairs between floors, no dark spots.</p>
+      <label class="chk"><input type="checkbox">Mirror one axis</label>
+      <label class="chk"><input type="checkbox">Mirror both axes</label>
+      <label class="chk"><input type="checkbox">Allow slope seams</label>
+      <p class="hint">🔒 <b id="lockCount"></b> · <button id="unlockAll" style="border:0;background:none;color:var(--cy);padding:0;text-decoration:underline;font-size:12.5px">Unlock all</button></p>
+      <p class="hint">Click a 🔓 beside any setting to keep it when you randomize, or the one beside a panel's title to keep the whole section.</p>
+    </div>
+  </div>
 
-<!-- shared viewport drawing, cloned into each frame -->
+  <div class="body">
+    <nav class="rail" aria-label="Sections" id="rail"></nav>
+
+    <section class="panel" id="panel" aria-labelledby="pT">
+      <div class="ph"><h3 id="pT"></h3><button class="lk" id="pLock" aria-pressed="false" title="Keep this whole section when randomizing">🔓</button><button class="x sheetx" id="sheetClose" aria-label="Close panel">×</button><p id="pS"></p></div>
+      <div class="find"><input type="search" id="q" placeholder="Find a setting…" aria-label="Find a setting in any section"></div>
+      <div class="pb" id="pB"></div>
+    </section>
+
+    <div class="main">
+      <div class="vbar"><div class="tabs" role="tablist"><button aria-selected="true">3D</button><button>Layers</button><button>Free</button></div><button class="ib hideP">⟲</button><button class="ib hideP">⟳</button><span class="hint hideP">Cut at</span><input type="range" class="hideP" style="width:110px;accent-color:var(--cy)"><label class="chk hideP" style="font-size:12.5px"><input type="checkbox" checked>Textures</label></div>
+      <div class="view" id="view"><div class="read">Click a room to edit it</div></div>
+      <div class="figs">
+        <button data-go="materials"><b>38,412</b><small>blocks</small></button>
+        <div class="hideP"><b>9</b><small>rooms</small></div>
+        <div class="hideP"><b>3</b><small>floors</small></div>
+        <button data-go="light"><b style="color:var(--warn)">2</b><small>dark spots</small></button>
+        <button data-go="materials"><b>41</b><small>block types</small></button>
+      </div>
+    </div>
+  </div>
+  <div id="wins"></div>
+  <div class="scrim" id="exportDlg" hidden>
+    <div class="dlg" role="dialog" aria-labelledby="exT">
+      <header><h3 id="exT">Export</h3><button class="x" data-close aria-label="Close">×</button></header>
+      <div class="db">
+        <p class="hint">Where you will build: the world position of the north-west corner of the main floor, as placed. Used for the layer view's coordinates and the command export.</p>
+        <div class="three"><label class="fld"><span class="lab">X</span><input class="num" style="width:100%" value="-1200"></label><label class="fld"><span class="lab">Y (floor)</span><input class="num" style="width:100%" value="70"></label><label class="fld"><span class="lab">Z</span><input class="num" style="width:100%" value="340"></label></div>
+        <label class="fld"><span class="lab">Facing</span><select><option>As planned (north up)</option><option>Turned 90° clockwise</option><option>Turned 180°</option><option>Turned 90° anticlockwise</option></select></label>
+        <p class="hint">Turn the build here, not in Schematica: Schematica moves ArchitectureCraft slopes without turning them.</p>
+        <div class="dl">
+          <button class="go"><b>Schematic</b><small>for Schematica / WorldEdit</small></button>
+          <button><b>Setblock commands</b><small>text file</small></button>
+          <button><b>Materials list</b><small>CSV with stacks</small></button>
+        </div>
+      </div>
+      <footer><button class="btn lt" data-close>Done</button></footer>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="notes">
+  <div><h4>What changed from today</h4><ul>
+    <li><b>9 sections → 6 on the rail</b>, plus Materials. Ceiling heights joined Floors; Angles joined Details as “Slopes”.</li>
+    <li><b>Style-only options</b> (castle, pavilions, round rooms) appear as a highlighted card only when they apply. Try the Style and Room shape menus.</li>
+    <li><b>Export</b> is one dialog, from the header or the rail; the duplicate download buttons are gone.</li>
+    <li><b>Randomize</b> sits in the header with its options in a small menu (▾).</li>
+    <li><b>Results</b>: the light chart and dark spots moved into Light; the materials table has its own rail item. The figures under the view jump there.</li>
+  </ul></div>
+  <div><h4>New helpers</h4><ul>
+    <li><b>Find a setting</b>: searches every section; picking a result opens its panel and flashes the setting. Try “moat” or “stairs”.</li>
+    <li><b>ⓘ instead of paragraphs</b>: long explanations fold behind an info button, so panels stay short.</li>
+    <li><b>Collapsible groups</b> inside a panel (click a group's heading).</li>
+    <li><b>Rail badges</b>: a red count on Light for dark spots; a small 🔒 when a whole section is kept.</li>
+    <li><b>Windows</b> (castle options, per-floor plans, gradients, block picker, palette) don't block the page and can be dragged; the plan keeps rebuilding while they're open.</li>
+    <li><b>Click a room</b> in the view to open it in Rooms.</li>
+  </ul></div>
+  <div><h4>Open questions</h4><ul>
+    <li>Castle: keep the common options as the card in Plan (as shown) with the rest in a window, or put all of them in one place?</li>
+    <li>Rail labels always on (as shown), or icons only with labels on hover to save ~20px?</li>
+    <li>Fixed panel width, or let it be dragged wider?</li>
+    <li>Phones: bottom bar + sheet (try “Phone” above), or keep today's view-then-controls page?</li>
+  </ul></div>
+  <div class="wide"><h4>Where every current setting went</h4>
+    <table><tr><th>Today</th><th>New place</th></tr>
+    <tr><td>Randomize, Undo, mirror options, lock note</td><td>Header (Randomize ▾ menu)</td></tr>
+    <tr><td>1 · Layout</td><td>Plan: Shape, Circulation, Variation groups · castle / pavilion / round-room options as contextual cards · rarer castle settings in a window</td></tr>
+    <tr><td>2 · Floors and 3 · Ceiling heights</td><td>Floors: Floors, Below and between, Heights, Upper floors · per-floor plans in a window</td></tr>
+    <tr><td>4 · Blocks</td><td>Blocks: Progress and theme, block roles in groups (castle, stairs and basement roles folded), Gradients · picker, gradient editor and palette generator stay windows</td></tr>
+    <tr><td>5 · Angles and 6 · Details</td><td>Details: Floors and walls, Roof and defences, Slopes (ArchitectureCraft)</td></tr>
+    <tr><td>7 · Lighting + light chart from the results</td><td>Light: dark spots at the top, Sources, Grid, Light levels</td></tr>
+    <tr><td>8 · Rooms</td><td>Rooms (unchanged, plus click-a-room)</td></tr>
+    <tr><td>9 · Placement and export</td><td>Export… dialog</td></tr>
+    <tr><td>Materials table under the view</td><td>Materials on the rail</td></tr></table>
+  </div>
+</div>
+
 <template id="planSvg">
   <svg viewBox="0 0 400 300" aria-label="Plan preview (placeholder)">
     <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#1a2e31" stroke-width=".6"/></pattern></defs>
     <rect width="400" height="300" fill="url(#g)"/>
     <rect x="70" y="50" width="260" height="200" fill="#4a4f52" stroke="#8a9093" stroke-width="3"/>
-    <rect x="150" y="105" width="100" height="90" fill="#2b5a5f" stroke="#8fe6ef" stroke-width="2"/>
-    <rect x="85" y="65" width="55" height="70" fill="#6b4a35"/><rect x="260" y="65" width="55" height="70" fill="#35576b"/>
-    <rect x="85" y="165" width="55" height="70" fill="#4b6b35"/><rect x="260" y="165" width="55" height="70" fill="#6b3552"/>
+    <rect x="150" y="105" width="100" height="90" fill="#2b5a5f" stroke="#8fe6ef" stroke-width="2" data-room="Keep"/>
+    <rect x="85" y="65" width="55" height="70" fill="#6b4a35" data-room="Smelting"/><rect x="260" y="65" width="55" height="70" fill="#35576b" data-room="Storage"/>
+    <rect x="85" y="165" width="55" height="70" fill="#4b6b35" data-room="Farms"/><rect x="260" y="165" width="55" height="70" fill="#6b3552" data-room="Labs"/>
     <rect x="140" y="140" width="120" height="16" fill="#77807f"/><rect x="192" y="65" width="16" height="170" fill="#77807f"/>
-    <circle cx="70" cy="50" r="18" fill="#5a6063" stroke="#8a9093" stroke-width="3"/><circle cx="330" cy="50" r="18" fill="#5a6063" stroke="#8a9093" stroke-width="3"/>
-    <circle cx="70" cy="250" r="18" fill="#5a6063" stroke="#8a9093" stroke-width="3"/><circle cx="330" cy="250" r="18" fill="#5a6063" stroke="#8a9093" stroke-width="3"/>
-    <rect x="186" y="244" width="28" height="22" fill="#5a6063" stroke="#8a9093" stroke-width="3"/>
-    <g fill="#e6f1f2" font-family="IBM Plex Sans" font-size="9" text-anchor="middle"><text x="112" y="103">Smelting</text><text x="287" y="103">Storage</text><text x="112" y="203">Farms</text><text x="287" y="203">Labs</text><text x="200" y="128">Keep</text></g>
+    <g fill="#5a6063" stroke="#8a9093" stroke-width="3"><circle cx="70" cy="50" r="18"/><circle cx="330" cy="50" r="18"/><circle cx="70" cy="250" r="18"/><circle cx="330" cy="250" r="18"/><rect x="186" y="244" width="28" height="22"/></g>
+    <g fill="#e6f1f2" font-family="IBM Plex Sans" font-size="9" text-anchor="middle" pointer-events="none"><text x="112" y="103">Smelting</text><text x="287" y="103">Storage</text><text x="112" y="203">Farms</text><text x="287" y="203">Labs</text><text x="200" y="128">Keep</text></g>
   </svg>
 </template>
 
-<!-- ======================= A ======================= -->
-<section class="concept" id="cA">
-  <header><h2>A · Icon rail with one panel at a time</h2><p>The pattern of Figma, VS Code and Blender's properties editor.</p></header>
-  <div class="frame A">
-    <div class="top"><span class="t">GTNH Base Planner</span><span class="grow"></span>
-      <button class="btn">🎲 Randomize</button><button class="btn">↶ Undo</button><span class="sep"></span>
-      <button class="btn">Open</button><button class="btn">Save</button><button class="btn pri">Export…</button></div>
-    <div class="body">
-      <nav class="rail" aria-label="Sections">
-        <button aria-pressed="true" data-a="plan"><i>▦</i>Plan</button>
-        <button data-a="floors"><i>☰</i>Floors</button>
-        <button data-a="blocks"><i>◧</i>Blocks</button>
-        <button data-a="details"><i>⌂</i>Details</button>
-        <button data-a="light" class="dot"><i>☀</i>Light</button>
-        <button data-a="rooms"><i>⌗</i>Rooms</button>
-        <span class="grow"></span>
-        <button data-a="export"><i>⤓</i>Export</button>
-      </nav>
-      <div class="panel">
-        <header><h3 id="aTitle">Plan</h3><p class="hint" id="aSum">Castle · 96 × 80 · 9 rooms · seed 4127</p></header>
-        <div class="pb" id="aBody"></div>
-      </div>
-      <div class="main">
-        <div class="vbar"><div class="tabs"><button aria-selected="true">3D</button><button>Layers</button><button>Free</button></div><button class="ib">⟲</button><button class="ib">⟳</button><span class="hint">Cut at</span><input type="range" style="width:120px;accent-color:var(--cy)"><span class="grow" style="flex:1"></span><button class="btn lt sm">Results ▾</button></div>
-        <div class="view" data-svg><div class="read">Floor 1 · Keep · 24 × 22</div></div>
-        <div class="figs"><div><b>38,412</b><small>blocks</small></div><div><b>9</b><small>rooms</small></div><div><b>3</b><small>floors</small></div><div><b style="color:var(--warn)">2</b><small>dark spots</small></div><div><b>41</b><small>block types</small></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="notes">
-    <div><h4>How it works</h4><ul><li>Nine sections become six icons; only one panel is open, so it never scrolls past a screen.</li><li>Heavy, rarely-used editors (castle options, per-floor plans, gradients) open as windows from a “more” button, like the picker does today.</li><li>A red dot on an icon flags a warning in that section.</li></ul></div>
-    <div><h4>Good</h4><ul><li>Smallest change from today: same left side, same order.</li><li>Viewport gets about 40px more width.</li><li>Works on a phone: the rail becomes a bottom tab bar.</li></ul></div>
-    <div><h4>Watch out</h4><ul><li>You can't see two sections at once (e.g. Floors while changing Blocks).</li><li>Icons need labels; new users won't know what's behind them.</li></ul></div>
-  </div>
-</section>
-
-<!-- ======================= B ======================= -->
-<section class="concept" id="cB" hidden>
-  <header><h2>B · Workflow tabs: Plan → Floors → Look → Light → Finish</h2><p>Tabs in the order you design a base, each one a short page of cards.</p></header>
-  <div class="frame B">
-    <div class="top"><span class="t">GTNH Base Planner</span><span class="grow"></span>
-      <button class="btn">Open</button><button class="btn">Save</button><button class="btn pri">Download schematic</button></div>
-    <div class="body">
-      <div class="Bside">
-        <div class="steps" role="tablist">
-          <button aria-selected="true" data-b="0"><b>1 Plan</b><small>Castle · 96×80</small></button>
-          <button data-b="1"><b>2 Floors</b><small>3 + basement</small></button>
-          <button data-b="2"><b>3 Look</b><small>Stone keep</small></button>
-          <button data-b="3"><b>4 Light</b><small style="color:var(--warn)">2 dark</small></button>
-          <button data-b="4"><b>5 Finish</b><small>Rooms, export</small></button>
-        </div>
-        <div class="qa"><button class="btn lt sm">🎲 Randomize</button><button class="btn lt sm">↶ Undo</button><span style="flex:1"></span><span class="hint">🔒 3 kept</span></div>
-        <div class="pb" id="bBody"></div>
-        <footer><button class="btn lt sm" id="bPrev">← Back</button><button class="btn lt sm" id="bNext" style="border-color:var(--cy);color:var(--cy)">Next: Floors →</button></footer>
-      </div>
-      <div class="main">
-        <div class="vbar"><div class="tabs"><button aria-selected="true">3D</button><button>Layers</button><button>Free</button></div><button class="ib">⟲</button><button class="ib">⟳</button><span class="hint">Cut at</span><input type="range" style="width:120px;accent-color:var(--cy)"></div>
-        <div class="view" data-svg></div>
-        <div class="figs"><div><b>38,412</b><small>blocks</small></div><div><b>9</b><small>rooms</small></div><div><b>3</b><small>floors</small></div><div><b style="color:var(--warn)">2</b><small>dark spots</small></div><div><b>41</b><small>block types</small></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="notes">
-    <div><h4>How it works</h4><ul><li>Five tabs in the sidebar's header, each with a live one-line summary (today's grey summaries move here).</li><li>Inside a tab, settings sit in cards; options that only apply to a style (castle, pavilions, round rooms) appear as their own card only when relevant.</li><li>Back / Next at the bottom guide first-time users through it.</li></ul></div>
-    <div><h4>Good</h4><ul><li>Teaches the order of decisions; feels like a wizard without locking you in.</li><li>Summaries make every tab's state visible at a glance.</li><li>No hidden icons: every tab has words.</li></ul></div>
-    <div><h4>Watch out</h4><ul><li>Five tabs in 360px is tight; labels must stay one word.</li><li>The “Look” tab still holds a lot (blocks, gradients, angles, details) — needs windows for gradients and palette as today.</li></ul></div>
-  </div>
-</section>
-
-<!-- ======================= C ======================= -->
-<section class="concept" id="cC" hidden>
-  <header><h2>C · Workspace: essentials on the left, everything else in windows</h2><p>The viewport is the page; tool windows float over it and can be dragged, stacked and closed. Try dragging them.</p></header>
-  <div class="frame C" id="cFrame">
-    <div class="top"><span class="t">GTNH Base Planner</span>
-      <nav class="menu"><button>File</button><button aria-expanded="false" id="cWinMenu">Windows</button><button>View</button><button>Help</button></nav>
-      <span class="grow"></span>
-      <button class="btn">🎲 Randomize</button><button class="btn">↶</button><button class="btn pri">Export…</button></div>
-    <div class="body">
-      <aside class="ess" aria-label="Essentials">
-        <div class="sub">Essentials</div>
-        <label class="fld"><span>Style</span><select><option>Castle</option></select></label>
-        <div class="fld"><span>Footprint (X × Z)</span><div class="two"><input class="num" style="width:100%" value="96"><input class="num" style="width:100%" value="80"></div></div>
-        <div class="fld"><span>Rooms</span><div class="rng"><input type="range" value="9" max="30"><input class="num" value="9"></div></div>
-        <div class="fld"><span>Floors</span><div class="rng"><input type="range" value="3" max="8"><input class="num" value="3"></div></div>
-        <label class="fld"><span>Theme</span><select><option>Stone keep (LV)</option></select></label>
-        <div class="fld"><span>Seed</span><div class="two"><input class="num" style="width:100%" value="4127"><button class="btn lt sm">Shuffle</button></div></div>
-        <div class="sub">Open windows</div>
-        <button class="more" data-open="wCastle">Castle options <small>gatehouse, moat…</small></button>
-        <button class="more" data-open="wBlocks">Blocks &amp; gradients <small>12 roles</small></button>
-        <button class="more" data-open="wLight">Lighting <small>2 dark spots</small></button>
-        <p class="hint">Windows remember where you left them. “Windows → Reset layout” puts them back.</p>
-      </aside>
-      <div class="main" style="grid-template-rows:auto minmax(0,1fr) auto;position:relative">
-        <div class="vbar"><div class="tabs"><button aria-selected="true">3D</button><button>Layers</button><button>Free</button></div><button class="ib">⟲</button><button class="ib">⟳</button><span class="hint">Cut at</span><input type="range" style="width:120px;accent-color:var(--cy)"></div>
-        <div class="view" data-svg></div>
-        <div class="figs"><div><b>38,412</b><small>blocks</small></div><div><b>9</b><small>rooms</small></div><div><b style="color:var(--warn)">2</b><small>dark spots</small></div><div><b>41</b><small>types</small></div></div>
-      </div>
-    </div>
-
-    <div class="menudrop" id="cDrop" hidden>
-      <button data-open="wCastle">Castle options <kbd>C</kbd></button>
-      <button data-open="wFloors">Floors &amp; heights <kbd>F</kbd></button>
-      <button data-open="wBlocks">Blocks &amp; gradients <kbd>B</kbd></button>
-      <button>Shapes &amp; details <kbd>D</kbd></button>
-      <button data-open="wLight">Lighting <kbd>L</kbd></button>
-      <button>Rooms <kbd>R</kbd></button>
-      <button>Materials list <kbd>M</kbd></button>
-      <hr><button>Reset layout</button><button>Close all windows</button>
-    </div>
-
-    <div class="win" id="wBlocks" style="left:280px;top:110px;width:330px;height:430px">
-      <div class="wh"><h3>Blocks &amp; gradients</h3><span class="pin">📌 dock</span><button class="x" aria-label="Close">×</button></div>
-      <div class="wb" data-fill="blocks"></div>
-    </div>
-    <div class="win" id="wLight" style="left:860px;top:150px;width:300px;height:330px">
-      <div class="wh"><h3>Lighting</h3><button class="x" aria-label="Close">×</button></div>
-      <div class="wb" data-fill="light"></div>
-    </div>
-    <div class="win" id="wCastle" style="left:640px;top:330px;width:300px;height:300px" hidden>
-      <div class="wh"><h3>Castle options</h3><button class="x" aria-label="Close">×</button></div>
-      <div class="wb" data-fill="castle"></div>
-    </div>
-    <div class="win" id="wFloors" style="left:400px;top:90px;width:320px;height:360px" hidden>
-      <div class="wh"><h3>Floors &amp; heights</h3><button class="x" aria-label="Close">×</button></div>
-      <div class="wb" data-fill="floors"></div>
-    </div>
-  </div>
-  <div class="notes">
-    <div><h4>How it works</h4><ul><li>The sidebar shrinks to the handful of settings everyone touches; the rest live in windows opened from the Windows menu, the sidebar, or a keyboard key.</li><li>The picker, gradient and palette windows you already have become the model for every section — but non-modal, so the plan keeps rebuilding while they're open.</li><li>“Dock” pins a window into the sidebar for people who prefer that.</li></ul></div>
-    <div><h4>Good</h4><ul><li>Biggest viewport; see changes while editing.</li><li>Several sections side by side (Blocks next to Lighting).</li><li>Scales: new features add a window, not more sidebar.</li></ul></div>
-    <div><h4>Watch out</h4><ul><li>Most work to build (drag, stacking, remembering positions, keyboard focus).</li><li>Windows cover the view; on a phone they must become full-screen sheets.</li><li>Clutter if people open everything.</li></ul></div>
-  </div>
-</section>
-
-<!-- ======================= D ======================= -->
-<section class="concept" id="cD" hidden>
-  <header><h2>D · Overview cards on the left, inspector on the right</h2><p>The left lists what your base is; click a card — or a room in the view — to edit it on the right.</p></header>
-  <div class="frame D">
-    <div class="top"><span class="t">GTNH Base Planner</span><span class="grow"></span>
-      <button class="btn">🎲 Randomize</button><button class="btn">↶ Undo</button><span class="sep"></span>
-      <button class="btn">Open</button><button class="btn">Save</button><button class="btn pri">Export…</button></div>
-    <div class="body">
-      <nav class="ov" aria-label="Overview">
-        <button class="oc" data-d="plan" aria-pressed="true"><i>▦</i><b>Plan</b><span class="lk">🔒</span><small>Castle · keep &amp; bailey · 96 × 80</small></button>
-        <button class="oc" data-d="castle"><i>♜</i><b>Castle</b><span></span><small>Round towers · gatehouse · moat</small></button>
-        <button class="oc" data-d="floors"><i>☰</i><b>Floors</b><span></span><small>3 floors + basement · stepped</small></button>
-        <button class="oc" data-d="blocks"><i>◧</i><b>Blocks</b><span class="swr"><span class="sw" style="background:#7d7f80"></span><span class="sw" style="background:#4a4f52"></span><span class="sw" style="background:#a0682f"></span><span class="sw" style="background:#5fd0dc"></span></span><small>Stone keep · 2 gradients</small></button>
-        <button class="oc" data-d="details"><i>⌂</i><b>Details</b><span></span><small>Arrow slits · battlements · slopes on</small></button>
-        <button class="oc" data-d="light"><i>☀</i><b>Lighting</b><span style="color:var(--warn);font-weight:700;font-size:12px">2</span><small>Ceiling grid every 5 · auto-fill on</small></button>
-        <div class="sub" style="margin:6px 2px 0">Rooms</div>
-        <button class="oc" data-d="room"><i><span class="sw" style="width:16px;height:16px;background:#a0682f"></span></i><b>Smelting</b><span></span><small>Floor 1 · 18 × 22</small></button>
-        <button class="oc"><i><span class="sw" style="width:16px;height:16px;background:#4f8db0"></span></i><b>Storage</b><span></span><small>Floor 1 · 18 × 22</small></button>
-        <button class="oc"><i><span class="sw" style="width:16px;height:16px;background:#6aa04a"></span></i><b>Farms</b><span></span><small>Floor 1 · 18 × 22</small></button>
-      </nav>
-      <div class="main">
-        <div class="vbar"><div class="tabs"><button aria-selected="true">3D</button><button>Layers</button><button>Free</button></div><button class="ib">⟲</button><button class="ib">⟳</button><span class="hint">Click a room to inspect it</span></div>
-        <div class="view" data-svg><div class="read">Selected: Smelting — click again to rename</div></div>
-        <div class="drawer"><span><b>38,412</b> blocks</span><span><b>41</b> types</span><span class="warnp">⚠ 2 dark spots</span><span style="flex:1"></span><button class="btn lt sm">Materials ▴</button><button class="btn lt sm">Light chart ▴</button></div>
-      </div>
-      <aside class="insp" aria-label="Inspector">
-        <header><span class="crumb" id="dCrumb">Base ›</span><h3 id="dTitle">Plan</h3></header>
-        <div class="itabs" id="dTabs"><button aria-selected="true">Basics</button><button>Advanced</button></div>
-        <div class="pb" id="dBody"></div>
-      </aside>
-    </div>
-  </div>
-  <div class="notes">
-    <div><h4>How it works</h4><ul><li>Left: a compact, always-visible summary of the base (today's grey summaries, promoted to cards). Rooms are listed too.</li><li>Right: one inspector, with Basics / Advanced tabs so rarely-used options stay out of the way.</li><li>Clicking a room in any view selects it and opens it in the inspector (name, colours, floor).</li><li>Results move to a slim bar under the view that expands on demand.</li></ul></div>
-    <div><h4>Good</h4><ul><li>Whole base readable at a glance without opening anything.</li><li>Basics/Advanced halves what a new user sees.</li><li>Direct manipulation: click the thing to edit it.</li></ul></div>
-    <div><h4>Watch out</h4><ul><li>Two side panels leave the view narrower on laptops (inspector could collapse).</li><li>Deciding what is “Basic” per section takes care.</li></ul></div>
-  </div>
-</section>
-
-<!-- ======================= Regrouping ======================= -->
-<section class="concept" id="cMap" hidden>
-  <header><h2>Regrouping shared by all four</h2><p>Today: 9 sections in one scrolling sidebar. Proposed: 6 groups, plus export and results moved out of the sidebar.</p></header>
-  <div class="map">
-    <div><h4>Plan</h4><p>Style, footprint, rooms, room shape, centre, corridor, doorways, entrances, seed. <em>Style-only options</em> (castle, pavilions, round roofs) become their own card/window that shows only for that style.</p></div>
-    <div><h4>Floors</h4><p>Floors, basement, service floors, <em>ceiling heights (was section 3)</em>, atrium, overhang, massing, stair towers. Per-floor plans open in a window.</p></div>
-    <div><h4>Blocks</h4><p>Progress, theme, block roles. Picker, gradient and palette generator stay windows.</p></div>
-    <div><h4>Details</h4><p>Floors, windows, courtyards, bands, battlements, machicolations, bartizans, talus, <em>plus ArchitectureCraft slopes (was section 5)</em>.</p></div>
-    <div><h4>Lighting</h4><p>Unchanged, plus the light chart from the results area.</p></div>
-    <div><h4>Rooms</h4><p>Names and colours — also reachable by clicking a room in the view.</p></div>
-    <div><h4>Export → top bar</h4><p>Placement, facing and the three downloads become one <em>Export…</em> dialog. The duplicate “Download schematic” buttons go.</p></div>
-    <div><h4>Randomize → top bar</h4><p>Randomize, Undo and the mirror options move to the header; padlocks stay next to each setting.</p></div>
-  </div>
-  <h3 style="margin:22px 0 8px;font-size:18px">Side by side</h3>
-  <table class="cmp">
-    <tr><th></th><th>A · Icon rail</th><th>B · Workflow tabs</th><th>C · Windows</th><th>D · Overview + inspector</th></tr>
-    <tr><th>Viewport width (1280px laptop)</th><td>~890px</td><td>~920px</td><td>~1030px</td><td>~680px (inspector collapsible)</td></tr>
-    <tr><th>See two sections at once</th><td>No</td><td>No</td><td>Yes</td><td>Overview yes, edit one</td></tr>
-    <tr><th>Friendly to first-time users</th><td>Medium</td><td>High</td><td>Medium</td><td>High</td></tr>
-    <tr><th>Phone layout</th><td>Bottom tab bar</td><td>Tabs on top</td><td>Full-screen sheets</td><td>Cards, then sheet</td></tr>
-    <tr><th>Build effort</th><td>Low</td><td>Low–medium</td><td>High</td><td>Medium–high</td></tr>
-    <tr><th>Room for new features</th><td>Add an icon</td><td>Add a card</td><td>Add a window</td><td>Add a card</td></tr>
-  </table>
-  <p class="hint" style="margin-top:10px">The ideas mix well: e.g. A's rail + C's non-modal windows for heavy editors, or B's tabs + D's click-a-room-to-edit.</p>
-</section>
-
 <script>
-/* ---- panel contents (shared between concepts) ---- */
-const R=(l,v,max)=>`<div class="fld"><span>${l} <span class="lk">🔓</span></span><div class="rng"><input type="range" value="${v}" max="${max}"><input class="num" value="${v}"></div></div>`;
-const S=(l,o)=>`<label class="fld"><span>${l} <span class="lk">🔓</span></span><select><option>${o}</option></select></label>`;
-const C=(l,on)=>`<label class="chk"><input type="checkbox"${on?" checked":""}>${l}</label>`;
-const M=(l,s,win)=>`<button class="more"${win?` data-open="${win}"`:""}>${l} ↗<small>${s}</small></button>`;
-const role=(c,n,b)=>`<button class="sbtn"><span class="sw" style="background:${c}"></span><span><b>${n}</b><small>${b}</small></span></button>`;
-const P={
- plan:S("Style","Castle")+`<div class="two">${R("Width (X)",96,192)}${R("Length (Z)",80,192)}</div>`+R("Rooms",9,30)+S("Room shape","Mix of circular and rectangular")+S("Centre","Core room")+`<div class="two">${R("Corridor",3,8)}${R("Doorway",2,8)}</div><div class="fld"><span>Outside entrances</span><div class="dirs">${C("N")}${C("S",1)}${C("W")}${C("E")}</div></div><div class="fld"><span>Seed</span><div class="two"><input class="num" style="width:100%" value="4127"><button class="btn lt sm">Shuffle</button></div></div>`+M("Castle options","plan, towers, gatehouse, moat","wCastle"),
- castle:S("Castle plan","Keep and bailey")+S("Towers","Round")+S("Tower roofs","Auto")+C("Flanking towers along long walls",1)+C("Gatehouse: arched gate, portcullis",1)+C("Barbican in front of the gate")+C("Dry moat round the castle",1)+C("Drawbridge over the moat",1),
- floors:R("Floors",3,8)+C("Service basement",1)+R("Basement height",4,12)+C("Service floor between floors")+`<div class="sub">Heights</div><div class="two">${R("Rooms",8,30)}${R("Core",12,30)}${R("Corridors",5,30)}${R("Doorways",3,12)}</div>`+S("Massing","Stepped terraces")+S("Stair towers","Two")+M("Per-floor plans","floor 2: 6 rooms, floor 3: 3 rooms"),
- blocks:S("My progress","LV")+`<div class="fld"><span>Theme</span><div class="chips"><button class="chip" aria-pressed="true">Stone keep</button><button class="chip">Steel</button><button class="chip">Marble</button><button class="chip">Neon</button></div></div>`+role("#7d7f80","Walls","Stone bricks")+role("#4a4f52","Floor","Polished andesite")+role("#a0682f","Accent","Spruce planks")+role("#5fd0dc","Lights","Lamp (glowing)")+`<div class="sub">Gradients</div>`+role("linear-gradient(#7d7f80,#4a4f52)","Walls, upward","4 steps")+`<div class="chips"><button class="chip">+ Gradient</button><button class="chip">Palette generator ↗</button></div>`,
- details:S("Room floors","Framed tiles")+S("Exterior windows","Arrow slits")+S("Battlements","2 merlons, 1 gap")+C("Machicolations",1)+C("Bartizans")+C("Talus",1)+C("Accent bands near floor and ceiling")+`<div class="sub">ArchitectureCraft slopes</div>`+C("Use slopes",1)+C("Chamfered ceilings",1)+C("Angled room corners"),
- light:`<p class="hint" style="color:var(--warn)">⚠ 2 dark spots: Storage (floor 2), stair tower west.</p>`+R("Light spacing",5,9)+C("Ceiling grid",1)+C("Floor grid")+C("Wall light bars",1)+C("Glowpainted lights in domes")+C("Add floor lights at dark spots",1)+`<div style="display:grid;gap:3px">${[90,70,55,30,8].map((w,i)=>`<div style="display:grid;grid-template-columns:2.5em 1fr;gap:6px;font-size:12px"><span>${15-i*3}</span><i style="display:block;height:9px;width:${w}%;background:var(--cy)"></i></div>`).join("")}</div>`,
- rooms:C("Each room its own accent colour",1)+["#a0682f Smelting","#4f8db0 Storage","#6aa04a Farms","#a04a78 Labs","#c9b458 Power"].map(s=>{const[c,...n]=s.split(" ");return`<div class="sbtn" style="grid-template-columns:26px 1fr"><span class="sw" style="background:${c}"></span><b>${n.join(" ")}</b></div>`}).join("")+`<button class="btn lt sm">Reassign colours</button>`,
- export:`<p class="hint">Where you'll build: north-west corner of the main floor.</p><div class="two">${R("X",-1200,0)}${R("Z",340,0)}</div>${R("Y (floor)",70,0)}`+S("Facing","As planned (north up)")+`<button class="btn pri">Download schematic</button><button class="btn lt">Setblock commands</button><button class="btn lt">Materials list (CSV)</button>`
+const $=id=>document.getElementById(id);
+$("view").prepend($("planSvg").content.cloneNode(true));
+
+/* mock state: only what changes which controls show */
+const st={style:"castle",roomShape:"mixed",floors:3,basement:true,service:false,slopes:true,noLights:false,perRoom:true,locks:new Set(["Footprint width (X)","Theme"]),sectLocks:new Set()};
+
+const STYLES={cross:"Cross (hub with four arms and corner labs)",ring:"Ring (core, ring corridor, rooms round the edge)",spine:"Spine (central corridor, rooms both sides)",grid:"Campus grid",pavilion:"Pavilions (rooms joined by hallways)",tower:"Wizard towers",warehouse:"Warehouse district",industrial:"Industrial zone",city:"Cityscape",village:"Village",town:"Town square",suburb:"Suburb",castle:"Castle (curtain wall, towers, gatehouse)"};
+
+/* ---- control builders; each returns html. data-l is what search finds ---- */
+const esc=s=>s.replace(/"/g,"&quot;");
+const lock=l=>`<button class="lk" data-lock="${esc(l)}" aria-pressed="${st.locks.has(l)}" title="Keep when randomizing">${st.locks.has(l)?"🔒":"🔓"}</button>`;
+const info=t=>t?`<button class="info" aria-expanded="false" data-tip="${esc(t)}" title="More about this">i</button>`:"";
+const lab=(l,t)=>`<span class="lab">${l}${info(t)}<span class="grow"></span>${lock(l)}</span>`;
+const R=(l,v,min,max,t)=>`<div class="fld" data-l="${esc(l)}">${lab(l,t)}<div class="rng"><input type="range" min="${min}" max="${max}" value="${v}" aria-label="${esc(l)}"><input class="num" type="number" value="${v}" aria-label="${esc(l)}"></div></div>`;
+const Sel=(l,opts,val,t,key)=>`<label class="fld" data-l="${esc(l)}">${lab(l,t)}<select${key?` data-k="${key}"`:""}>${(Array.isArray(opts)?opts.map(o=>[o,o]):Object.entries(opts)).map(([k,v])=>`<option value="${k}"${k===val?" selected":""}>${v}</option>`).join("")}</select></label>`;
+const Ck=(l,on,t,key,off)=>`<label class="chk${off?" off":""}" data-l="${esc(l)}"><input type="checkbox"${on?" checked":""}${key?` data-k="${key}"`:""}${off?" disabled":""}><span>${l}</span>${info(t)}<span class="grow"></span>${lock(l)}</label>`;
+const More=(l,s,w)=>`<button class="more" data-win="${w}" data-l="${esc(l)}"><b>${l}</b><small>${s}</small></button>`;
+const G=(h,body,o={})=>`<div class="grp${o.ctx?" ctx":""}${o.shut?" shut":""}"><button class="gh" type="button">${h}</button>${body}</div>`;
+const role=(c,n,b,t)=>`<button class="sbtn" data-win="picker" data-l="${esc(n)}"><span class="sw" style="background:${c}"></span><span><b>${n}</b><small>${b}</small></span>${t?`<span class="chip" style="min-height:0;padding:0 6px;font-size:10.5px">${t}</span>`:""}</button>`;
+
+/* ---- sections ---- */
+const SECT={
+ plan:{icon:"▦",name:"Plan",title:"Plan",sum:()=>`${STYLES[st.style].split(" (")[0]} · 96 × 80 · 9 rooms · seed 4127`,body:()=>{
+  const round=st.roomShape!=="rect";
+  let h=G("Shape",
+    Sel("Style",STYLES,st.style,"The overall arrangement. District styles (castle, city, village…) lay out several buildings with streets or yards between them.","style")+
+    `<div class="two">${R("Footprint width (X)",96,32,192)}${R("Footprint length (Z)",80,32,192)}</div>`+
+    R("Number of rooms",9,1,30,"Including the core or main hall.")+
+    Sel("Room shape",{rect:"Rectangular",round:"Circular",mixed:"Mix of circular and rectangular",hub:"Circular core only"},st.roomShape,"A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends.","roomShape")+
+    (st.style==="castle"||st.style==="pavilion"?"":Sel("Centre",{hub:"Core room",courtyard:"Open courtyard",none:"No central hall"},"hub")));
+  if(st.style==="castle") h+=G("Castle",
+    Sel("Castle plan",{random:"Picked from the seed",keep:"Keep and bailey",quad:"Quadrangle",concentric:"Concentric",two:"Two wards"},"keep")+
+    Sel("Castle towers",{random:"Picked from the seed",round:"Round",square:"Square",mixed:"Round corners, square gate towers"},"round")+
+    Ck("Gatehouse: arched gate, portcullis and murder holes",true)+Ck("Dry moat round the castle",true,"The moat is dug dry: fill it with water yourself once the castle is built. Its bed is lit so nothing spawns in it.")+
+    More("All castle options","tower roofs, flanking towers, barbican, drawbridge","castle"),{ctx:1});
+  if(st.style==="pavilion") h+=G("Pavilions",R("Hallway length between pavilions",8,1,24)+Ck("Glass skybridges",true,"Hallways with glass walls and roof.")+Ck("Floating bridges",false,"Hallways on upper floors only; each pavilion gets its own door and stairs."),{ctx:1});
+  if(round) h+=G("Round rooms",Sel("Roof of circular rooms",{dome:"Dome, with a glass oculus",spire:"Wizard tower spire",flat:"Flat"},"dome","Domes go on circular rooms with nothing built above them.")+Ck("Hanging turrets on upper floors",true),{ctx:1});
+  h+=G("Circulation",`<div class="two">${R(st.style==="castle"?"Street width":"Corridor width",3,2,8)}${R("Doorway width",2,1,8,"For rooms and the core.")}</div><div class="fld" data-l="Outside entrances">${lab("Outside entrances")}<div class="dirs">${["N","S","W","E"].map(d=>`<label class="chk"><input type="checkbox"${d==="S"?" checked":""}>${d}</label>`).join("")}</div></div>`);
+  h+=G("Variation",`<div class="fld" data-l="Variation (seed)">${lab("Variation (seed)","The same settings and seed always give the same base.")}<div class="two"><input class="num" style="width:100%" value="4127"><button class="btn lt sm">Shuffle</button></div></div>`);
+  return h;}},
+ floors:{icon:"☰",name:"Floors",title:"Floors",sum:()=>`${st.floors} floor${st.floors>1?"s":""}${st.basement?" + basement":""}${st.floors>1?" · stepped · 2 stair towers":""}`,body:()=>{
+  const up=st.floors>1;
+  return G("Floors",R("Floors",st.floors,1,8)+(up?More("Per-floor plans",`${st.floors-1} upper floor${st.floors>2?"s":""} · floor 2 has its own plan`,"floors"):""))+
+   G("Below and between",Ck("Service basement under the building",st.basement,"An open level under the whole building, with pillars under the walls and stairs down from the core.","basement")+(st.basement?R("Basement height",4,2,12)+Ck("Fill around the basement with earth",false):"")+
+     (up?Ck("Service floor between floors for cables and pipes",st.service,"A crawl space between each floor and the next, walled, lit, with a ladder up into it.","service")+(st.service?R("Service floor height",2,2,6):""):""))+
+   G("Heights (clear blocks)",(up?`<p class="hint">These set the top floor; floors below use the lower-floor height.</p>`+R("Each lower floor",6,3,16):"")+`<div class="two">${R("Rooms",8,3,30)}${R("Core / main hall",12,3,30)}${R("Corridors",5,3,30)}${R("Doorways",3,2,12)}</div>`)+
+   (up?G("Upper floors",R("Atrium through floors (1 = none)",2,1,8)+R("Overhang (blocks)",0,0,6)+
+     Sel("Massing",{none:"None",stepped:"Stepped terraces",hero:"Hero tower",skyline:"Skyline"},"stepped","Massing shapes the building's height: the core rises all the floors and the rest rise fewer.")+
+     Sel("Stair towers",{"0":"None (stairs inside)","1":"One","2":"Two","4":"Four"},"2","7 × 7 towers outside straight stretches of outer wall, with a spiral stair and a doorway on each floor.")+
+     R("Pillar spacing under overhangs",8,4,16)):"");}},
+ blocks:{icon:"◧",name:"Blocks",title:"Blocks",sum:()=>"Stone keep · LV · 2 gradients",body:()=>
+  G("Progress and theme",Sel("My progress",["Stone age","Steam","LV","MV","HV","EV","IV+"],"LV","The planner marks blocks you can't make yet, and each theme shows the stage it needs.")+
+    `<div class="fld" data-l="Theme">${lab("Theme")}<div class="chips">${[["White lab","MV"],["Stone keep","Stone"],["Castle","Stone"],["Timber hall","Stone"],["Dark industrial","LV"],["Nether fortress","LV"],["Space station","HV"]].map(([n,t])=>`<button class="chip" aria-pressed="${n==="Stone keep"}">${n}<span class="tier">${t}</span></button>`).join("")}<button class="chip">More…</button></div></div>`+
+    `<div class="chips"><button class="chip" data-win="palette" data-l="Palette generator">Palette generator ↗</button></div>`)+
+  G("Structure",`<div class="roles">${role("#7d7f80","Walls","Stone bricks")+role("#5b5f61","Base, roof edge and parapet","Cobblestone")+role("#5b5f61","Corner pillars","Cobblestone")+role("#6e7173","Skirting","Andesite")+role("#a0682f","Door frames","Spruce log")}</div>`)+
+  G("Floors and ceilings",`<div class="roles">${role("#4a4f52","Room floors","Polished andesite")+role("#77807f","Aisles and corridor floors","Stone slab")+role("#8a8f94","Ceilings and roof","Stone")}</div>`)+
+  G("Colour and light",`<div class="roles">${role("#a0682f","Accent (default)","Spruce planks","rooms vary")+role("#f2d27a","Light blocks","Glowstone")+role("#ffb347","Wall light bars (default)","Lamp (glowing)")+role("#bfe3ea","Courtyard glass","Glass")+role("#9fc6d1","Exterior windows","Glass pane")}</div>`)+
+  G("Castle parts",`<div class="roles">${role("#6a6f72","Portcullis and murder holes","Iron bars")+role("#7a5a35","Drawbridge deck","Spruce planks")+role("#4e3a22","Drawbridge frame","Spruce log")}</div>`,{shut:1})+
+  G("Stairs, basement, slopes",`<div class="roles">${role("#5b5f61","Stairs","Stone brick stairs")+role("#3b3f41","Railings","Iron bars")+role("#4a4f52","Basement floor","Stone")+role("#7d7f80","Slopes and chamfers","Stone bricks")}</div>`,{shut:1})+
+  G("Gradients",`<button class="sbtn" data-win="gradient" data-l="Gradients"><span class="sw" style="background:linear-gradient(#9a9c9d,#4a4f52)"></span><span><b>Walls, upward</b><small>Stone bricks → cobblestone · 4 steps</small></span></button><button class="sbtn" data-win="gradient"><span class="sw" style="background:linear-gradient(#bfe3ea,#5fd0dc)"></span><span><b>Tower roofs, upward</b><small>3 steps</small></span></button><div class="chips"><button class="chip" data-win="gradient">+ Add a gradient</button></div>`)
+ },
+ details:{icon:"⌂",name:"Details",title:"Details",sum:()=>`Arrow slits · battlements${st.slopes?" · slopes on":""}`,body:()=>
+  G("Floors and walls",Sel("Room floors",{aisle:"Centre aisle with accent lines",border:"Accent border",tiles:"Framed tiles",checker:"Checkerboard"},"tiles")+
+    Sel("Machine pad size",{auto:"Auto: suits My progress",3:"3 × 3",5:"5 × 5",7:"7 × 7"},"auto","Pads are marked on room floors for multiblock machines.")+
+    Sel("Corridor floor edges",{light:"Light blocks",accent:"Accent colour",none:"Same as floor"},"light")+
+    Sel("Exterior windows",{slots:"Slots",tall:"Tall",arrow:"Arrow slits",cross:"Cross slits",none:"None"},"arrow")+
+    Sel("Courtyards",{glass:"Glass roof (enclosed)",open:"Open (no roof)"},"open")+Ck("Windows facing courtyards",true)+Ck("Accent bands near floor and ceiling",false))+
+  G("Roof and defences",Ck("Roof parapet",true)+Sel("Battlements",{auto:"On castles only",plain:"None","1-1":"1 merlon, 1 gap","2-1":"2 merlons, 1 gap","3-2":"3 merlons, 2 gaps"},"2-1")+Ck("Machicolations (overhanging parapet)",true)+Ck("Bartizans (corner turrets)",false)+Ck("Talus (sloped foot of the outer walls)",true))+
+  G("Slopes (ArchitectureCraft)",Ck("Use ArchitectureCraft slopes",st.slopes,"Slopes and corner pieces are cut from the Slopes block. WorldEdit's //paste keeps them; stock Schematica's printer doesn't.","slopes")+
+    ["Chamfered ceilings along every wall","Neon trim strip under the chamfers","Angled room corners","Sloped roof edges and angled outside corners"].map((l,i)=>Ck(l,st.slopes&&i!==1,"",null,!st.slopes)).join(""))
+ },
+ light:{icon:"☀",name:"Light",title:"Lighting",badge:2,sum:()=>st.noLights?"No light sources":"Ceiling grid every 5 · 2 dark spots",body:()=>
+  `<div class="grp"><p class="tip" style="border-color:var(--warn)"><b style="color:var(--warn)">2 dark spots</b> where mobs can spawn. Click one to show it in the view.</p><div class="res"><button>Storage, floor 2 <small>light 6 at 14, 2, 31</small></button><button>West stair tower <small>light 5 at 3, 9, 40</small></button></div>${Ck("Add floor lights at any dark spots",true,"Adds a light block in the floor wherever the level would fall to 7 or below.")}</div>`+
+  G("Sources",Ck("No light sources at all",st.noLights,"","noLights")+(st.noLights?"":Ck("Light blocks in the floor grid",false)+Ck("Light blocks in the ceiling grid",true)+Ck("Vertical light bars on walls",true)+Ck("Lights in courtyard roofs",false)+Ck("Glowpainted lights in domes",true)+Ck("Light poles in districts",true,"Off: lights hidden in the paving.")))+
+  (st.noLights?"":G("Grid",R("Light and bar spacing",5,3,9)))+
+  G("Light levels",`<div class="bars">${[[15,62],[14,18],[13,9],[12,5],[10,3],[8,2],[7,.4]].map(([l,p])=>`<div><span>${l}</span><i class="${l<8?"lo":""}" style="width:${Math.max(2,p*1.5)}%"></i><span>${p}%</span></div>`).join("")}</div>`)
+ },
+ rooms:{icon:"⌗",name:"Rooms",title:"Rooms",sum:()=>"9 rooms · each its own accent",body:()=>
+  G("Colours",Ck("Each room gets its own accent colour",st.perRoom,"","perRoom")+`<div class="chips"><button class="chip">Reassign colours</button><button class="chip">Reset names and colours</button></div>`)+
+  G("Rooms",`<p class="hint">Left swatch: wall bands and floor lines. Right: wall light bars. Click a room in the view to jump here.</p>`+
+   [["Keep","#5fd0dc","#8fe6ef","Core · floors 1–3"],["Smelting","#a0682f","#ffb347","Floor 1 · 18 × 22"],["Storage","#4f8db0","#7fc4ea","Floor 1 · 18 × 22"],["Farms","#6aa04a","#a6e07a","Floor 1 · 18 × 22"],["Labs","#a04a78","#e08ac0","Floor 1 · 18 × 22"],["Power","#c9b458","#f3e08a","Floor 2 · 20 × 16"]].map(([n,a,b,s])=>`<div class="room" data-l="${n}"><button class="sw" style="background:${a}" data-win="picker" aria-label="${n} accent"></button><span><input value="${n}" aria-label="Room name"><small>${s}</small></span><button class="sw" style="background:${b}" data-win="picker" aria-label="${n} light bars"></button></div>`).join(""))
+ },
+ materials:{icon:"▤",name:"Materials",title:"Materials",out:1,sum:()=>"38,412 blocks · 41 types · 601 stacks",body:()=>
+  `<div class="grp"><div class="chips"><button class="chip" data-export>Download as CSV…</button></div><table class="mat"><thead><tr><th>Block</th><th class="n">Count</th><th class="n">Stacks</th></tr></thead><tbody>${[["#7d7f80","Stone bricks",14210],["#4a4f52","Polished andesite",8034],["#5b5f61","Cobblestone",5120],["#77807f","Stone slab",3302],["#a0682f","Spruce planks",1980],["#8a8f94","Stone",1544],["#7d7f80","Stone brick slope",1018],["#9fc6d1","Glass pane",612],["#f2d27a","Glowstone",388],["#6a6f72","Iron bars",204]].map(([c,n,k])=>`<tr><td><span class="sw" style="width:16px;height:16px;vertical-align:middle;margin-right:7px;background:${c}"></span>${n}</td><td class="n">${k.toLocaleString()}</td><td class="n">${Math.ceil(k/64)}</td></tr>`).join("")}</tbody></table><p class="hint">Glowing blocks are ArchitectureCraft “Square (Glow)” shapes cut on the Sawbench and painted with the Glowbrush.</p></div>`}
 };
-const T={plan:["Plan","Castle · 96 × 80 · 9 rooms · seed 4127"],floors:["Floors","3 floors + basement · stepped"],blocks:["Blocks","Stone keep · LV · 2 gradients"],details:["Details","Arrow slits · battlements · slopes on"],light:["Lighting","Ceiling grid every 5 · 2 dark spots"],rooms:["Rooms","9 rooms · own colours"],export:["Export","At −1200, 70, 340 · north up"],castle:["Castle","Keep and bailey · round towers"]};
+const ORDER=["plan","floors","blocks","details","light","rooms"];
+let cur="plan";
 
-document.querySelectorAll("[data-svg]").forEach(v=>v.prepend(document.getElementById("planSvg").content.cloneNode(true)));
+/* ---- rail ---- */
+function drawRail(){
+  const b=k=>{const s=SECT[k];return`<button data-go="${k}" aria-pressed="${k===cur}" title="${s.title}"><i>${s.icon}</i>${s.name}${s.badge&&!st.noLights?`<span class="badge">${s.badge}</span>`:""}${st.sectLocks.has(k)?`<span class="lockmark">🔒</span>`:""}</button>`};
+  $("rail").innerHTML=ORDER.map(b).join("")+`<span class="grow"></span><hr>`+b("materials")+`<button data-export title="Export"><i>⤓</i>Export</button>`;
+}
+/* ---- panel ---- */
+function show(k,flashLabel){
+  cur=k;const s=SECT[k];
+  $("pT").textContent=s.title;$("pS").textContent=s.sum();
+  $("pLock").hidden=!!s.out;$("pLock").setAttribute("aria-pressed",st.sectLocks.has(k));$("pLock").textContent=st.sectLocks.has(k)?"🔒":"🔓";
+  $("pB").innerHTML=s.body();$("panel").classList.remove("closed");
+  drawRail();
+  if(flashLabel){const el=[...$("pB").querySelectorAll("[data-l]")].find(e=>e.dataset.l===flashLabel);if(el){el.closest(".grp")?.classList.remove("shut");el.scrollIntoView({block:"center"});el.classList.add("flash")}}
+  else $("pB").scrollTop=0;
+}
+/* ---- search across sections ---- */
+function search(q){
+  if(!q){show(cur);return}
+  const hits=[],tmp=document.createElement("div"),ql=q.toLowerCase();
+  for(const k of [...ORDER,"materials"]){tmp.innerHTML=SECT[k].body();tmp.querySelectorAll("[data-l]").forEach(e=>{const l=e.dataset.l,tip=[...e.querySelectorAll("[data-tip]")].map(t=>t.dataset.tip).join(" ");if((l+" "+tip).toLowerCase().includes(ql)&&!hits.some(h=>h.l===l&&h.k===k))hits.push({k,l})})}
+  for(const[k,w] of Object.entries(WINS)){tmp.innerHTML=w.body();tmp.querySelectorAll("[data-l]").forEach(e=>{const l=e.dataset.l;if(l.toLowerCase().includes(ql)&&!hits.some(h=>h.l===l))hits.push({w:k,l})})}
+  $("pB").innerHTML=`<div class="grp"><span class="gh">${hits.length} match${hits.length===1?"":"es"}</span><div class="res">${hits.map(h=>`<button data-hit="${h.w?"win:"+h.w:h.k}|${esc(h.l)}">${h.l}<small>${h.w?WINS[h.w].t+" ↗":SECT[h.k].name}</small></button>`).join("")||`<p class="hint">Nothing matches “${q}”.</p>`}</div></div>`;
+}
 
-/* concept switcher */
-document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll(".pick button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  document.querySelectorAll(".concept").forEach(s=>s.hidden=s.id!==b.dataset.go);
+/* ---- windows ---- */
+const WINS={
+ castle:{t:"Castle options",w:330,body:()=>Sel("Castle plan",{random:"Picked from the seed",keep:"Keep and bailey",quad:"Quadrangle (ranges round a courtyard)",concentric:"Concentric (inner and outer walls)",two:"Two wards"},"keep")+Sel("Castle towers",{random:"Picked from the seed",round:"Round",square:"Square",mixed:"Round corners, square gate towers"},"round")+Sel("Tower roofs",{auto:"Auto (follow the circular rooms' roof)",spire:"Pointed on every tower",battlements:"Battlements on every tower"},"auto")+Ck("Flanking towers along long walls",true)+Ck("Gatehouse: arched gate, portcullis and murder holes",true)+Ck("Barbican in front of the gate",false)+Ck("Dry moat round the castle",true)+Ck("Drawbridge over the moat",true)+`<p class="hint">The moat is dug dry: fill it with water yourself once the castle is built.</p>`},
+ floors:{t:"Per-floor plans",w:340,body:()=>{let h=`<p class="hint">Each floor above the ground can have its own plan, fitted over the floor below.</p>`;for(let k=2;k<=Math.max(2,st.floors);k++){const own=k===2;h+=`<div class="fp"><div class="fph"><b>Floor ${k}</b><select><option${own?" selected":""}>Own plan</option><option${own?"":" selected"}>Same as floor ${k-1}</option></select></div>${own?`<div class="fpg"><span>Layout</span><select><option>Ring</option><option>Cross</option></select></div><div class="fpg"><span>Room shape</span><select><option>As floor 1</option><option>Circular</option></select></div><div class="fpg"><span>Rooms</span><input class="num" value="6"></div><div class="fpg"><span>Variation</span><button class="chip">Shuffle</button></div>`:""}</div>`}return h}},
+ gradient:{t:"Gradient — Walls",w:360,foot:1,body:()=>`<p class="hint">Blend from one block to another up the walls.</p><div class="gbar"><i style="background:#9a9c9d"></i><i style="background:#7d7f80"></i><i style="background:#6a6d6f"></i><i style="background:#4a4f52"></i></div><div class="roles">${role("#9a9c9d","From","Stone bricks")+role("#4a4f52","To","Cobblestone")}</div>${Sel("Direction",["Up the walls","Out across the floors","Up each tower, dome or spire"],"Up the walls")}${R("Steps",4,2,12)}${Sel("Blend",["Nearest colours","Same families only"],"Nearest colours")}`},
+ picker:{t:"Choose a block",w:360,foot:1,body:()=>`<div class="tabs" style="width:max-content"><button aria-selected="true">By name</button><button>By colour</button></div><input type="search" placeholder="Search 12,000+ blocks" style="padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--bg)"><div class="chips"><button class="chip" aria-pressed="true">All</button><button class="chip">Stone</button><button class="chip">Wood</button><button class="chip">Concrete</button><button class="chip">Glass</button></div><div class="plist">${[["#7d7f80","Stone bricks","minecraft:stonebrick"],["#6e7173","Mossy stone bricks","minecraft:stonebrick:1"],["#8b8d8e","Chiseled stone","chisel:stonebrick:4"],["#5b5f61","Cobblestone","minecraft:cobblestone"],["#9a9c9d","Smooth stone","etfuturum:smooth_stone"]].map(([c,n,i])=>`<button class="pi"><span class="sw" style="background:${c}"></span><span>${n}<br><small>${i}</small></span><small>Stone</small></button>`).join("")}</div>${Ck("Glowing (Architect's Glowbrush)",false)}`},
+ palette:{t:"Palette generator",w:360,foot:1,body:()=>`<div class="fld"><span class="lab">Base colour</span><div class="two"><input type="color" value="#7d7f80" style="width:100%;height:32px;border:1px solid var(--rule);border-radius:5px"><button class="btn lt sm">From walls</button></div></div>${Sel("Scheme",["Analogous","Complementary","Triadic","Monochrome"],"Analogous")}${R("Contrast",5,1,9)}<div class="gbar"><i style="background:#7d7f80"></i><i style="background:#5b5f61"></i><i style="background:#a0682f"></i><i style="background:#c9b458"></i><i style="background:#4a4f52"></i></div>`}
+};
+let wn=0;
+function openWin(k,flashLabel){
+  let w=$("w-"+k);
+  if(!w){const d=WINS[k];w=document.createElement("div");w.className="win";w.id="w-"+k;w.style.width=d.w+"px";
+    w.style.left=(440+(wn%3)*40)+"px";w.style.top=(70+(wn%3)*36)+"px";wn++;
+    w.innerHTML=`<div class="wh"><h3>${d.t}</h3><button class="x" aria-label="Close">×</button></div><div class="wb">${d.body()}</div>${d.foot?`<div class="wf"><button class="btn lt sm x2">Cancel</button><button class="btn pri sm x2">Apply</button></div>`:""}`;
+    $("wins").append(w);drag(w)}
+  w.hidden=false;front(w);
+  if(flashLabel){const el=[...w.querySelectorAll("[data-l]")].find(e=>e.dataset.l===flashLabel);if(el){el.scrollIntoView({block:"center"});el.classList.add("flash")}}
+}
+const front=w=>document.querySelectorAll(".win").forEach(x=>x.classList.toggle("front",x===w));
+function drag(w){const h=w.querySelector(".wh"),F=$("F");w.addEventListener("pointerdown",()=>front(w));
+  h.addEventListener("pointerdown",e=>{if(e.target.closest("button")||F.classList.contains("phone"))return;const sx=e.clientX-w.offsetLeft,sy=e.clientY-w.offsetTop;h.setPointerCapture(e.pointerId);
+    h.onpointermove=m=>{w.style.left=Math.max(0,Math.min(F.clientWidth-80,m.clientX-sx))+"px";w.style.top=Math.max(50,Math.min(F.clientHeight-40,m.clientY-sy))+"px"};h.onpointerup=()=>h.onpointermove=null});}
+
+/* ---- events ---- */
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(!t.closest("#randPop")&&!t.closest("#bRandOpt"))$("randPop").hidden=true;
+  const go=t.closest("[data-go]");if(go){$("q").value="";const phone=$("F").classList.contains("phone");if(phone&&go.dataset.go===cur&&!$("panel").classList.contains("closed")){$("panel").classList.add("closed");return}show(go.dataset.go);return}
+  if(t.closest("[data-export]")){$("exportDlg").hidden=false;return}
+  if(t.closest("[data-close]")||t===$("exportDlg")){$("exportDlg").hidden=true;return}
+  const wb=t.closest("[data-win]");if(wb){openWin(wb.dataset.win);return}
+  const x=t.closest(".x,.x2");if(x&&x.closest(".win")){x.closest(".win").hidden=true;return}
+  if(x&&x.id==="sheetClose"){$("panel").classList.add("closed");return}
+  const gh=t.closest("button.gh");if(gh){gh.parentElement.classList.toggle("shut");return}
+  const inf=t.closest(".info");if(inf){e.preventDefault();const host=inf.closest(".fld,.chk");const open=inf.getAttribute("aria-expanded")==="true";inf.setAttribute("aria-expanded",!open);
+    if(open){const n=host.nextElementSibling;if(n&&n.classList.contains("tip"))n.remove()}else host.insertAdjacentHTML("afterend",`<p class="tip">${inf.dataset.tip}</p>`);return}
+  const lk=t.closest(".lk[data-lock]");if(lk){e.preventDefault();const l=lk.dataset.lock;st.locks.has(l)?st.locks.delete(l):st.locks.add(l);lk.setAttribute("aria-pressed",st.locks.has(l));lk.textContent=st.locks.has(l)?"🔒":"🔓";lockNote();return}
+  if(t===$("pLock")){st.sectLocks.has(cur)?st.sectLocks.delete(cur):st.sectLocks.add(cur);show(cur);lockNote();return}
+  const hit=t.closest("[data-hit]");if(hit){const[k,l]=hit.dataset.hit.split("|");$("q").value="";if(k.startsWith("win:")){show(cur);openWin(k.slice(4),l)}else show(k,l);return}
+  const chip=t.closest(".chip");if(chip&&chip.closest("[data-l=Theme]")){chip.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===chip));return}
+  if(t.closest("#bRandOpt")){const p=$("randPop");p.hidden=!p.hidden;$("bRandOpt").setAttribute("aria-expanded",!p.hidden);return}
+  if(t===$("unlockAll")){st.locks.clear();st.sectLocks.clear();show(cur);lockNote();return}
+  const room=t.closest("[data-room]");if(room){$("q").value="";show("rooms",room.dataset.room);return}
 });
-
-/* A */
-const aShow=k=>{aTitle.textContent=T[k][0];aSum.textContent=T[k][1];aBody.innerHTML=P[k];document.querySelectorAll(".rail button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===k))};
-document.querySelectorAll(".rail button").forEach(b=>b.onclick=()=>aShow(b.dataset.a));aShow("plan");
-
-/* B */
-const bPages=[
- `<div class="card"><h4>Shape</h4>${P.plan.split('<button class="more"')[0]}</div><div class="card"><h4>Castle <span class="hint">shown for Castle style</span></h4>${S("Castle plan","Keep and bailey")+S("Towers","Round")}${M("All castle options","gatehouse, moat, barbican…")}</div>`,
- `<div class="card"><h4>Floors</h4>${R("Floors",3,8)+C("Service basement",1)+S("Massing","Stepped terraces")+S("Stair towers","Two")}</div><div class="card"><h4>Ceiling heights</h4><div class="two">${R("Rooms",8,30)}${R("Core",12,30)}${R("Corridors",5,30)}${R("Doorways",3,12)}</div></div>`+M("Per-floor plans","edit each floor's rooms"),
- `<div class="card"><h4>Blocks</h4>${P.blocks}</div><div class="card"><h4>Details</h4>${S("Exterior windows","Arrow slits")+S("Battlements","2 merlons, 1 gap")+C("Machicolations",1)+C("Talus",1)}</div><div class="card"><h4>Slopes</h4>${C("Use ArchitectureCraft slopes",1)+C("Chamfered ceilings",1)}</div>`,
- `<div class="card"><h4>Lighting</h4>${P.light}</div>`,
- `<div class="card"><h4>Rooms</h4>${P.rooms}</div><div class="card"><h4>Placement &amp; export</h4>${P.export}</div>`];
-const bNames=["Plan","Floors","Look","Light","Finish"];let bi=0;
-const bShow=i=>{bi=Math.max(0,Math.min(4,i));bBody.innerHTML=bPages[bi];document.querySelectorAll(".steps button").forEach((b,j)=>b.setAttribute("aria-selected",j===bi));bPrev.disabled=bi===0;bNext.textContent=bi<4?`Next: ${bNames[bi+1]} →`:"Download ⤓";bBody.scrollTop=0};
-document.querySelectorAll(".steps button").forEach(b=>b.onclick=()=>bShow(+b.dataset.b));bPrev.onclick=()=>bShow(bi-1);bNext.onclick=()=>bShow(bi+1);bShow(0);
-
-/* C: fill windows, drag, open/close, menu */
-document.querySelectorAll("[data-fill]").forEach(w=>w.innerHTML=P[w.dataset.fill]);
-const cf=document.getElementById("cFrame");
-document.getElementById("cWinMenu").onclick=e=>{const d=document.getElementById("cDrop");d.hidden=!d.hidden;e.currentTarget.setAttribute("aria-expanded",!d.hidden)};
-const front=w=>{cf.querySelectorAll(".win").forEach(x=>x.classList.toggle("front",x===w))};
-cf.addEventListener("click",e=>{const o=e.target.closest("[data-open]");if(o){const w=document.getElementById(o.dataset.open);w.hidden=false;front(w);if(o.closest("#cDrop")){cDrop.hidden=true;cWinMenu.setAttribute("aria-expanded",false)}}
-  const x=e.target.closest(".x");if(x)x.closest(".win").hidden=true;});
-cf.querySelectorAll(".win").forEach(w=>{w.addEventListener("pointerdown",()=>front(w));const h=w.querySelector(".wh");h.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const sx=e.clientX-w.offsetLeft,sy=e.clientY-w.offsetTop;h.setPointerCapture(e.pointerId);
-  h.onpointermove=m=>{w.style.left=Math.max(0,Math.min(cf.clientWidth-80,m.clientX-sx))+"px";w.style.top=Math.max(40,Math.min(cf.clientHeight-40,m.clientY-sy))+"px"};
-  h.onpointerup=()=>{h.onpointermove=null}})});
-front(document.getElementById("wBlocks"));
-
-/* D */
-const dAdv={plan:P.castle,floors:`<div class="sub">Heights</div>`+P.floors.split('<div class="sub">Heights</div>')[1],blocks:`<p class="hint">Glowing blocks, per-room overrides, custom block IDs.</p>`,details:P.details.split('<div class="sub">ArchitectureCraft slopes</div>')[1],light:C("Light poles in districts")+C("Lights in courtyard roofs"),castle:C("Barbican in front of the gate")+C("Flanking towers along long walls",1),room:`<p class="hint">Move to floor, merge with neighbour.</p>`};
-const dBasic={...P,plan:P.plan.split('<button class="more"')[0],floors:P.floors.split('<div class="sub">Heights</div>')[0],details:P.details.split('<div class="sub">ArchitectureCraft slopes</div>')[0],castle:P.castle,
- room:`<label class="fld"><span>Name</span><input class="num" style="width:100%;text-align:left" value="Smelting"></label><div class="fld"><span>Colours</span>${role("#a0682f","Bands and floor lines","Orange terracotta")}${role("#ffb347","Wall light bars","Orange lamp (glowing)")}</div><p class="hint">Floor 1 · 18 × 22 · 3 doorways · machine pads 5 × 5</p>`};
-let dk="plan",dt=0;
-const dShow=()=>{const t=dk==="room"?["Smelting","Room on floor 1"]:T[dk];dCrumb.textContent=dk==="room"?"Base › Rooms ›":"Base ›";dTitle.textContent=t[0];dBody.innerHTML=(dt?dAdv:dBasic)[dk]||"";dTabs.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-selected",i===dt));document.querySelectorAll(".oc").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===dk))};
-document.querySelectorAll(".oc[data-d]").forEach(b=>b.onclick=()=>{dk=b.dataset.d;dt=0;dShow()});
-dTabs.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{dt=i;dShow()});
-document.querySelector("#cD .view").onclick=()=>{dk="room";dt=0;dShow()};
-dShow();
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){st[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;show(cur);return}
+  if(e.target.matches('.rng input[aria-label="Floors"]'))show("floors")});
+document.addEventListener("input",e=>{if(e.target.matches(".rng input")){e.target.parentElement.querySelectorAll("input").forEach(i=>i!==e.target&&(i.value=e.target.value));if(e.target.getAttribute("aria-label")==="Floors"){st.floors=+e.target.value;$("pS").textContent=SECT.floors.sum()}}});
+$("q").addEventListener("input",e=>search(e.target.value.trim()));
+function lockNote(){const n=st.locks.size+st.sectLocks.size;$("lockCount").textContent=n?`${n} kept`:"Nothing kept"}
+document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-size]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("F").className="frame "+b.dataset.size;$("panel").classList.toggle("closed",b.dataset.size==="phone");document.querySelectorAll(".win").forEach(w=>w.hidden=true)});
+lockNote();show("plan");
 </script>
 </body>
 </html>
