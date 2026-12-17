@@ -170,6 +170,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // the distance from the middle that is the same all round its square or octagon, rad its half-width.
   const castleStyle = !!STYLES[cfg.style]?.castle;
   const roofSlopes = [];                        // the 45° cuts on the outside walls' tops (fixRoofEdges)
+  const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
   const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
   const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
@@ -409,7 +410,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
-    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0 };
+    stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
+    crest, sym: symAxes(cfg, W, L) || [] };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -786,6 +788,7 @@ export function build(layIn, cfg, palette, roomAccent) {
             set(x, y, z, v); if (v === role('wall', s)) outMark(x, Y + y, z, s);
           }
           set(x, h + 4, z, roof);
+          crest[at(x, z)] = 1;
           if (dx === 0 || dz === 0) set(x, h - 1, z, role('base', s));
         }
         set(mx, h + 5, mz, roof); set(mx, h + 6, mz, role('bar', s));
@@ -805,6 +808,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const every = cfg.parapetLamps ? (cren ? P * Math.max(1, Math.round(S / P)) : S) : 3 * P, md = n => ((x + z) % n + n) % n;
       const lamp = !noLights && (cren ? merlon && md(every) === 0 : cfg.parapetLamps && md(every) === 0);
       set(x, h + 2, z, lamp ? role('light') : role('base', own));
+      crest[at(x, z)] = 1;
       if (ext && !lamp) outMark(x, Y + h + 2, z, own);
       if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); }
     }
@@ -2023,14 +2027,18 @@ export function build(layIn, cfg, palette, roomAccent) {
 
 // ---------------------------------------------------------------- block light
 
+// The light reaches LIGHT_HEADROOM layers of open air above the model's top block (the model stops at its
+// highest block), so a roof at the top of the model has its light above it, and light can pass over a
+// parapet. model.light is that much longer than model.vox; the air above has no blocks.
+export const LIGHT_HEADROOM = 2;
 export function computeLight(model) {
   const { W, L, H, vox, pal } = model;
-  const N = W * L * H;
+  const Hl = H + LIGHT_HEADROOM, N = W * L * Hl, NV = vox.length;
   const light = new Uint8Array(N);
   const emit = pal.map(p => p ? (p.glow ? 15 : p.light | 0) : 0);
   const passes = pal.map(p => !p || (p.flags & 1) === 1);          // air and glass let light through
   const buckets = Array.from({ length: 16 }, () => []);
-  for (let i = 0; i < N; i++) { const e = emit[vox[i]]; if (e) { light[i] = e; buckets[e].push(i); } }
+  for (let i = 0; i < NV; i++) { const e = emit[vox[i]]; if (e) { light[i] = e; buckets[e].push(i); } }
   const WL = W * L;
   for (let lv = 15; lv > 1; lv--) {
     const b = buckets[lv];
@@ -2041,9 +2049,9 @@ export function computeLight(model) {
       const nb = [];
       if (x > 0) nb.push(i - 1); if (x < W - 1) nb.push(i + 1);
       if (z > 0) nb.push(i - W); if (z < L - 1) nb.push(i + W);
-      if (y > 0) nb.push(i - WL); if (y < H - 1) nb.push(i + WL);
+      if (y > 0) nb.push(i - WL); if (y < Hl - 1) nb.push(i + WL);
       for (const j of nb) {
-        if (!passes[vox[j]]) continue;
+        if (j < NV && !passes[vox[j]]) continue;
         if (light[j] < lv - 1) { light[j] = lv - 1; buckets[lv - 1].push(j); }
       }
     }
@@ -2054,8 +2062,8 @@ export function computeLight(model) {
 
 // raise light around one new emitter (light only ever increases)
 function spread(model, start, lv) {
-  const { W, L, H, vox, pal, light } = model;
-  const WL = W * L;
+  const { W, L, vox, pal, light } = model;
+  const WL = W * L, Hl = light.length / WL, NV = vox.length;
   const passes = pal.map(p => !p || (p.flags & 1) === 1);
   light[start] = Math.max(light[start], lv);
   let front = [start];
@@ -2068,15 +2076,15 @@ function spread(model, start, lv) {
       const nb = [];
       if (x > 0) nb.push(i - 1); if (x < W - 1) nb.push(i + 1);
       if (z > 0) nb.push(i - W); if (z < L - 1) nb.push(i + W);
-      if (y > 0) nb.push(i - WL); if (y < H - 1) nb.push(i + WL);
-      for (const j of nb) if (passes[vox[j]] && light[j] < v) { light[j] = v; next.push(j); }
+      if (y > 0) nb.push(i - WL); if (y < Hl - 1) nb.push(i + WL);
+      for (const j of nb) if ((j >= NV || passes[vox[j]]) && light[j] < v) { light[j] = v; next.push(j); }
     }
     front = next;
   }
 }
 
-// put a floor light under every remaining dark walkable spot: first on a grid over open outdoor ground,
-// then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
+// put a floor light under every remaining dark walkable spot, and on roofs and terraces (model.roofLights
+// counts those): first on a grid over open outdoor ground and over roofs, then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
 // largest bases need about 750.
 export const AUTO_LIGHT_MAX = 5000, GROUND_GRID = 12;
 export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
@@ -2122,6 +2130,34 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     const f = x + W * (z + L * y);
     if (ok(x + z * W) && !bad(f)) dark.push(f);
   }
+  // Roofs and terraces: the top block of each column over the building (see roofTops), lit after the floors'
+  // dark spots on a tie. A roof light goes in at its mirror images too, so a mirrored plan stays mirrored.
+  const roof = roofTops(model, lay);
+  model.roofLights = 0;
+  for (let c = 0; c < WL; c++) if (roof[c] >= 0 && !bad(roof[c])) dark.push(roof[c]);
+  // the column c's mirror images on the plan's mirror lines (none, one or three)
+  const images = c => {
+    const set = [c];
+    for (const ax of model.sym || []) for (const o of set.slice()) {
+      const x = o % W, z = (o / W) | 0, m = ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W;
+      if (!set.includes(m)) set.push(m);
+    }
+    return set.slice(1);
+  };
+  const lightRoof = (f, mirrored) => {
+    const g = glowOf(vox[f], f), put = g || li;
+    model.counts[vox[f]]--; model.counts[put]++;
+    vox[f] = put;
+    spread(model, f, g ? 15 : lv);
+    let n = 1;
+    // the same block at each mirror image, if it is roof there too and not lit by a light of its own yet
+    if (mirrored) for (const o of images(f % WL)) {
+      const f2 = roof[o];
+      if (f2 < 0 || (f2 / WL | 0) !== (f / WL | 0) || model.pal[vox[f2]]?.glow || model.pal[vox[f2]]?.light) continue;
+      n += lightRoof(f2, false);
+    }
+    return n;
+  };
   let added = 0;
   // Open outdoor ground (a bailey, a lawn, a plaza) first gets a light at each still-dark point of a
   // diagonal grid GROUND_GRID apart: points whose distances to the nearest edge across and along the plot
@@ -2143,6 +2179,15 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
       added++;
     }
   }
+  // Roofs get the same grid, counted from the plot's edges, before the darkest spots are filled in. Only a
+  // block that can be glowbrushed takes a grid light; the rest are left to the darkest-first pass.
+  for (let c = 0; c < WL && added < maxAdd; c++) {
+    const f = roof[c], x = c % W, z = (c / W) | 0;
+    if (f < 0) continue;
+    const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+    if (a !== b || (a && a !== GROUND_GRID / 2) || bad(f) || !canGlow(model.pal[vox[f]])) continue;
+    const n = lightRoof(f, true); added += n; model.roofLights += n;   // and at its images: the grid mirrors, but the lamps already there may not
+  }
   for (let pass = added; pass < maxAdd; pass++) {
     let worst = -1, wl = 8, n = 0;
     for (const f of dark) {
@@ -2152,6 +2197,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     }
     dark.length = n;
     if (worst < 0) break;
+    if (roof[worst % WL] === worst) { const n = lightRoof(worst, true); added += n; model.roofLights += n; continue; }
     // the floor block itself, glowbrushed, so the light hides in the floor design; glass, slabs and
     // shapes can't be, so they get the light block. Outdoors (a wide grass path) the nearest paving
     // within three that can be, open above, glows instead.
@@ -2198,6 +2244,29 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     added++;
   }
   return added;
+}
+
+// Roofs and terraces (the open tops of the building, the roofs of lower parts too): for each column over a
+// cell any floor builds on, the index of its top block, or -1 where that is no roof to walk on: glass, a
+// slope or other shape, a light or fixed block, the top of a parapet, merlon or bartizan, or anything no
+// higher than the ground floor's headroom. (The light above the model's top layer is in model.light: see
+// LIGHT_HEADROOM.)
+export function roofTops(model, lay) {
+  const { W, L, H, vox, pal } = model, WL = W * L;
+  const floors = model.storeys || [{ y: model.floorY | 0, lay }];
+  const types = floors.map(st => (st.lay || lay).type);
+  const y0 = (floors[0].y | 0) + 3;
+  const out = new Int32Array(WL).fill(-1);
+  for (let c = 0; c < WL; c++) {
+    if (model.crest?.[c] || !types.some(t => t[c] !== OUT)) continue;
+    let y = H - 1;
+    while (y >= y0 && !vox[c + WL * y]) y--;
+    if (y < y0) continue;
+    const p = pal[vox[c + WL * y]];
+    if (!p || (p.flags & 1) || p.shape != null || p.fixed || p.light || p.glow) continue;
+    out[c] = c + WL * y;
+  }
+  return out;
 }
 
 // floor levels people walk on: the main floor, and the basement floor when there is one

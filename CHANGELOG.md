@@ -11,6 +11,11 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.10.1 — 2026-12-17
+- Fix: auto-lighting now lights roofs and terraces too (the open tops of the building, the roofs of lower parts, tower tops and wall-walks), where mobs could spawn before. Like the floors, a roof gets glowbrushed blocks on a diagonal grid 12 apart first, then its darkest spots are filled in; on a mirrored plan each roof light is mirrored. Glass, slopes and the tops of parapets, merlons and bartizans are left alone. Existing plans with auto-lighting on get these roof lights.
+- Fix: light is now worked out for the air just above the top of the building, so the highest roof is checked and lit, and light can pass over a parapet.
+- The ratchet's dark-roof figure now counts the highest roofs too (they were left out before, about two thirds of all roof). Over its 90 bases, dark roof spots go from 54,370 to 317 (the tops of parapets and merlons); auto-lighting adds about 2,700 more lights for them.
+
 ## 1.10.0 — 2026-12-17
 - **Eight-sided rooms** (two new choices under Room shape: Eight-sided, and a mix of eight-sided and rectangular): each room 7 or more across has its corners cut off at 45°. Older plans keep their room shape.
 - **Lamps in roof parapets** (a new switch under Lighting, off by default): a lamp in the parapet, or in the merlons with battlements, every light spacing, so roofs and terraces are lit from their edge.

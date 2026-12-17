@@ -2113,6 +2113,61 @@ test('eight-sided rooms and lamps in parapets start off (old plans build as befo
   assert.ok(lit > n * 0.2 && lit < n * 0.45, `lamps on ${lit} of ${n}`);
 });
 
+// auto-lighting on roofs and terraces
+import { roofTops, LIGHT_HEADROOM } from '../docs/js/build.js';
+test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan', () => {
+  let before = 0, after = 0;
+  for (const [style, extra] of [['spine', { parapet: false }], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1', parapetLamps: true }],
+    ['castle', { castlePlan: 'keep' }], ['grid', { symmetric: true, parapet: false }], ['spine', { mirror: true, width: 104, length: 80 }]]) {
+    const S = detailOf({ style, width: 88, length: 72, floors: 2, ceilingLights: false, ...extra });
+    const { lays } = floorLays(S), m = build(lays, S, palette, []);
+    const { W, L } = m, WL = W * L, name = `${style}${Object.keys(extra).length ? ` with ${Object.keys(extra).join(', ')}` : ''}`;
+    computeLight(m);
+    assert.equal(m.light.length, WL * (m.H + LIGHT_HEADROOM), 'light is worked out for the air above the top block');
+    const d0 = darkRoof(lays, m), old = m.vox.slice(), roof0 = roofTops(m, lays[0]);
+    const n = fixDarkSpots(m, lays[0], palette.light);
+    const d1 = darkRoof(lays, m);
+    before += d0; after += d1;
+    assert.ok(d0 > 50, `${name}: dark roof before (${d0})`);
+    assert.ok(m.roofLights > 0 && m.roofLights <= n, `${name}: ${m.roofLights} of ${n} lights on roofs`);
+    assert.deepEqual(problems(lays, m, lightStats(m, lays[0]), S.origin), [], `${name}: passes the in-app checks`);
+    // every roof spot is lit; roof lights are glowbrushed roof blocks; parapet and merlon tops are left as they were
+    const rt = roofTops(m, lays[0]);
+    let grid = 0;
+    const lit = [];
+    for (let c = 0; c < WL; c++) {
+      if (rt[c] >= 0) assert.ok(m.light[rt[c] + WL] >= 8, `${name}: roof spot ${c % W},${(c / W) | 0} lit`);
+      const f = roof0[c];
+      if (f < 0 || old[f] === m.vox[f]) continue;
+      const p = m.pal[m.vox[f]];
+      assert.ok(p.glow && p.shape == null && p.id === m.pal[old[f]].id, `${name}: a glowbrushed roof block at ${c % W},${(c / W) | 0}`);
+      lit.push(c);
+      const x = c % W, z = (c / W) | 0, a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
+      if (a === b && (!a || a === GROUND_GRID / 2)) grid++;
+    }
+    assert.ok(grid > 0, `${name}: roof lights on the grid (${grid} of ${lit.length})`);
+    let crests = 0;
+    for (let c = 0; c < WL; c++) if (m.crest[c]) {
+      let y = m.H - 1;
+      while (y > 0 && !old[c + WL * y]) y--;
+      assert.equal(m.vox[c + WL * y], old[c + WL * y], `${name}: no light on a parapet or merlon top`);
+      crests++;
+    }
+    if (extra.crenels || style === 'castle') assert.ok(crests > 0, `${name}: has battlements`);
+    // a roof light has its mirror image wherever the roof there is the same
+    const axes = symAxes(S, W, L) || [];
+    let pairs = 0;
+    for (const c of lit) for (const ax of axes) {
+      const x = c % W, z = (c / W) | 0, o = ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W;
+      if (roof0[o] < 0 || (roof0[o] / WL | 0) !== (roof0[c] / WL | 0) || old[roof0[o]] !== old[roof0[c]]) continue;
+      assert.ok(m.pal[m.vox[roof0[o]]].glow, `${name}: the roof light at ${x},${z} is mirrored on ${ax}`);
+      pairs++;
+    }
+    if (axes.length) assert.ok(pairs > lit.length * 0.8, `${name}: ${pairs} mirrored pairs checked of ${lit.length} roof lights`);
+  }
+  assert.ok(after < before * 0.05, `dark roof spots ${before} -> ${after}`);
+});
+
 test('auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot', () => {
   let most = 0;
   for (const [style, w, l, F] of [['ring', 144, 144, 3], ['warehouse', 136, 144, 3], ['castle', 144, 144, 2]]) {

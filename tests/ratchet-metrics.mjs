@@ -114,8 +114,9 @@ function uncoveredCells(lays, model, gap) {
 }
 
 // spots on the roofs and terraces where mobs can spawn: the top of a full block (not glass or a slope)
-// with nothing above it, two blocks of air on it, over a cell any floor builds on, above the ground floor,
-// at light 7 or less
+// with nothing above it, over a cell any floor builds on, above the ground floor, at light 7 or less. The
+// model stops at its highest block; the light above that is in model.light too (LIGHT_HEADROOM), so the
+// highest roofs count.
 export function darkRoof(lays, model) {
   const { W, L, H, vox, light, pal } = model, WL = W * L;
   const y0 = (model.storeys?.[0]?.y ?? (model.floorY | 0)) + 3;
@@ -124,7 +125,7 @@ export function darkRoof(lays, model) {
     if (!lays.some(l => l.type[c] !== OUT)) continue;
     let y = H - 1;
     while (y >= y0 && !vox[c + WL * y]) y--;
-    if (y < y0 || y + 2 >= H) continue;
+    if (y < y0 || c + WL * (y + 1) >= light.length) continue;
     const p = pal[vox[c + WL * y]];
     if (!p || (p.flags & 1) || p.shape != null) continue;
     if (light[c + WL * (y + 1)] <= 7) n++;

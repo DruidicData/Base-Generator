@@ -440,9 +440,11 @@ Run them with `npm test` (Node 20 or newer).
 **Auto-lighting**
 <!-- test: auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot -->
 <!-- test: auto-lighting outdoors starts from a grid: open ground gets lights on a diagonal grid counted from the plot's nearest edges, so a mirrored plan gets mirrored ones -->
+<!-- test: auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan -->
 - Large bases (a 144×144 ring of 3 floors, a 136×144 warehouse, a 144×144 castle) end with no dark spot, though at least one needs more than 400 lights (the old limit).
 - Outdoors, open ground first gets lights on a diagonal grid 12 apart, counted from the plot's nearest edges, so the grid is the same seen from either side (a mirrored plan gets mirrored lights). Most outdoor auto-lights on a big castle sit on the grid.
 - A dark spot on a stair step (which can't take a light) is lit from the nearest floor block within 3 that can.
+- Roofs and terraces (*a spine with no parapet, a stepped campus grid of 3 floors, a cross with battlements and parapet lamps, a castle, a grid mirrored both ways and a spine mirrored one way; no ceiling lights*): each has dark roof before auto-lighting, and after it every roof spot (the top of a full block over the building, not glass, a slope or the top of a parapet, merlon or bartizan) is at light 8 or more, and dark roof spots fall to under 5% in all. Each roof light is the roof block itself, glowbrushed; some sit on the 12-apart grid; the tops of parapets and merlons are left as they were. On a mirrored plan every roof light has its mirror image where the roof there is the same. The bases pass the in-app checks, and light is worked out for the two layers of air above the top block.
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.
 - With "Light poles in districts" off, there are no poles. The paving where each pole would have stood is glowbrushed instead, and nothing outside is dark.
@@ -574,7 +576,7 @@ Run them with `npm test` (Node 20 or newer).
   - lights auto-lighting has to add;
   - overhanging cells far from a pillar;
   - pillars left as plain cut columns;
-  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less;
+  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
