@@ -1742,10 +1742,15 @@ function drawView() {
   if (view.tab === 'free') { drawFree(); return; }
   if (view.tab === '3d') {
     $('iso').hidden = false; $('plan').hidden = true;
-    const vb = $('view').getBoundingClientRect();
-    const fit = Math.max(1, Math.floor(Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
-    if (!view.scale) view.fit = fit;
-    drawIso($('iso'), shown(), { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a', groundY: MODEL.floorY });
+    // Until the player zooms, the whole build fills the view: drawn at the next whole zoom up (blocks need
+    // whole pixels) and shown shrunk to the exact fit. Once they zoom, their zoom stays through new plans.
+    const vb = $('view').getBoundingClientRect(), cv = $('iso');
+    view.fit = Math.min(16, Math.max(0.25, Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
+    const a = view.scale || Math.max(1, Math.ceil(view.fit - 0.05));
+    drawIso(cv, shown(), { rot: view.rot, cut: view.cut, scale: a, ground: '#24474a', groundY: MODEL.floorY });
+    const k = view.scale ? 1 : view.fit / a;
+    cv.style.width = `${cv.width * k}px`; cv.style.height = `${cv.height * k}px`;
+    $('zFit').disabled = !view.scale;
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
@@ -1852,8 +1857,15 @@ function bindView() {
   $('freeHome').addEventListener('click', () => FREE && FREE.reset());
   $('rotL').addEventListener('click', () => { view.rot = (view.rot + 3) % 4; drawView(); });
   $('rotR').addEventListener('click', () => { view.rot = (view.rot + 1) % 4; drawView(); });
-  $('zIn').addEventListener('click', () => { view.scale = Math.min(16, (view.scale || view.fit) + 1); drawView(); });
-  $('zOut').addEventListener('click', () => { view.scale = Math.max(1, (view.scale || view.fit) - 1); drawView(); });
+  // zoom by whole steps from what's shown, keeping the middle of the view in the middle
+  const zoomTo = sc => {
+    const v = $('view'), cx = (v.scrollLeft + v.clientWidth / 2) / Math.max(1, v.scrollWidth), cy = (v.scrollTop + v.clientHeight / 2) / Math.max(1, v.scrollHeight);
+    view.scale = sc; drawView();
+    v.scrollLeft = cx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = cy * v.scrollHeight - v.clientHeight / 2;
+  };
+  $('zIn').addEventListener('click', () => zoomTo(Math.min(16, view.scale ? view.scale + 1 : Math.floor(view.fit) + 1)));
+  $('zOut').addEventListener('click', () => { if (view.scale ? view.scale > 1 : view.fit > 1) zoomTo(Math.max(1, view.scale ? view.scale - 1 : Math.ceil(view.fit) - 1)); });
+  $('zFit').addEventListener('click', () => { view.scale = 0; drawView(); });
   for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawView(); });
   const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawView(); };
   $('lv').addEventListener('input', () => setLv(+$('lv').value));

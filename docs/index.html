@@ -120,7 +120,8 @@ select{text-overflow:ellipsis}
 .vtools .lv{font:700 16px "IBM Plex Sans Condensed";min-width:9em}
 .vtools .lv span{font:500 13px "IBM Plex Sans";color:var(--mute)}
 .view{position:relative;background:#0f1d1f;height:min(72vh,820px);overflow:auto;touch-action:pan-x pan-y}
-.view canvas{display:block;margin:auto}
+.view{display:flex}
+.view canvas{display:block;margin:auto;flex:none}
 #free{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#bfeff4}
 .nogl[hidden]{display:none}
@@ -763,7 +764,7 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
         <label class="chk">Cut at <input type="range" id="cut" min="1" max="20"> <span id="cutV"></span></label>
         <label class="chk" title="Show block textures (owned by Mojang and the mod authors, see the README)"><input type="checkbox" id="showTex" checked>Textures</label>
         <label class="chk" id="ghostsL" hidden title="Outlines of real GregTech multiblocks that fit each machine pad and its headroom, no later than My progress, to show their scale. Shown here only, never exported."><input type="checkbox" id="ghosts">Machines</label>
-        <button class="ib" id="zOut" aria-label="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in">+</button>
+        <button class="ib" id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="zFit" aria-label="Fit the build to the view" title="Fit the build to the view (it does until you zoom)" disabled>⤢</button>
       </div>
       <div class="vtools" id="toolsFree" hidden>
         <label class="chk">Cut at <input type="range" id="cut2" min="1" max="20"> <span id="cutV2"></span></label>
@@ -925,8 +926,8 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=66ad778614","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=54e9be6bcf"}}</script>
-<script type="module" src="js/app.js?v=66ad778614"></script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=18ead16a53","./js/build.js":"./js/build.js?v=1388cdb29a","./js/check.js":"./js/check.js?v=991c74edd4","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=bcbe9706da","./js/free.js":"./js/free.js?v=f3dfe9bca0","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/layout.js":"./js/layout.js?v=e67724a6b7","./js/massing.js":"./js/massing.js?v=791dd06748","./js/plans.js":"./js/plans.js?v=5c966f55ad","./js/randomize.js":"./js/randomize.js?v=bb07c2f110","./js/render.js":"./js/render.js?v=f534914184","./js/schematic.js":"./js/schematic.js?v=8650cdc5c1","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=54e9be6bcf"}}</script>
+<script type="module" src="js/app.js?v=18ead16a53"></script>
 <!-- /modules -->
 </body>
 </html>
