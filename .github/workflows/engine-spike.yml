@@ -52,6 +52,7 @@ jobs:
           SEP=':'; [ "$RUNNER_OS" = Windows ] && SEP=';'
           mkdir -p results
           if [ "${{ matrix.java }}" = 8 ]; then
+            mkdir -p target/java8
             javac -source 8 -target 8 -cp "target/lib/*" -d target/java8 src/java8/spike/Java8Spike.java
             java -cp "target/java8${SEP}target/lib/*" spike.Java8Spike out/spike-es2022.js 2 > results/javet.jsonl
           else

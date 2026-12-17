@@ -10,7 +10,7 @@ import java.nio.file.Paths;
  * The Javet run of Spike.java, written for Java 8 (Spike.java needs Java 17 for GraalJS). Same output lines, so
  * compare.py reads them.
  *
- *   javac -source 8 -target 8 -cp 'target/lib/*' -d target/java8 src/java8/spike/Java8Spike.java
+*   mkdir -p target/java8 && javac -source 8 -target 8 -cp 'target/lib/*' -d target/java8 src/java8/spike/Java8Spike.java
  *   java -cp 'target/java8:target/lib/*' spike.Java8Spike out/spike-es2022.js [passes]
  */
 public class Java8Spike {
