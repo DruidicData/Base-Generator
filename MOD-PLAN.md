@@ -10,23 +10,19 @@ The generator is about 9,000 lines of JavaScript, and it changes several times a
 
 So the mod **embeds a JavaScript engine and runs the same generator files**, bundled at build time. The website stays the single source of truth; the mod's Minecraft-side UI is new Java code.
 
-### Java versions: Java 17 and newer only (decided)
+### Java versions: reopened now that the engine is Javet
 
-GTNH 2.9.x officially runs on Java 8 (its Java 8 build, LWJGL 2) and Java 17 to 26 (its Java 17+ build with lwjgl3ify). **The mod supports Java 17 to 26 only**, from one jar. Java 8 is not supported.
+GTNH 2.9.x officially runs on Java 8 (its Java 8 build, LWJGL 2) and Java 17 to 26 (its Java 17+ build with lwjgl3ify). Before phase 0 the owner chose **Java 17 to 26 only**. The main reason was the engine: on Java 8 only frozen Rhino 1.7.15 would run, and its old JavaScript would have held back the shared generator and the website. Phase 0 picked Javet, which removes that reason:
+- Javet's jar is Java 8 bytecode. On Java 8 it built all 24 test bases identical to Node, at the same speed as on Java 17: on Linux x64 and arm64, Windows x64 and macOS Intel in CI, and inside GTNH's Java 8 setup (plain LaunchWrapper, LWJGL 2) on a dev server and a dev client.
+- The mod is one jar either way. The phase 0 test mod was already Java 8 bytecode (the GTNH template's default, with Jabel for modern syntax) and ran unchanged on Java 8, 17, 21 and 25.
 
-Why:
-- GTNH itself pushes players to Java 17+: its wiki strongly recommends the Java 17+ pack (Java 25+ with Prism), and the Java 8 build is the legacy path.
-- Java 8 was the one thing limiting the mod: it allowed only frozen Rhino 1.7.15, whose old JavaScript would have held back the shared generator, and so the website too. Without it, current Rhino, GraalJS and Javet are all open.
-- One fewer, and the oddest, platform to test (Java 8 on LWJGL 2).
-- Modern Java library APIs can be used in the mod.
+What supporting Java 8 would still cost:
+- The mod's Java code can't use Java 9+ library calls, such as `List.of` or `java.net.http`; modern syntax is still fine. All GTNH mods already work this way.
+- Java 8 in the CI matrix (already in the `Engine spike` workflow) and in manual testing, including the LWJGL 2 rendering path for the GUI and hologram. Both GTNH builds give mods the same LWJGL 2-style API, so little should differ.
+- If a future Javet drops Java 8, the mod pins the last release that supports it, or the owner revisits this.
+- On Apple silicon, GTNH's Java 8 pack runs as x64 under Rosetta, so it uses the macOS x64 library (tested).
 
-How it behaves on Java 8:
-- A small launch check, compiled so it still loads on Java 8, runs first. On Java 8 the client shows one clear message in game ("Base Planner needs GTNH's Java 17+ build") and disables the mod; the game keeps running. A Java 8 server logs the same and disables the server half. Nothing crashes.
-- The jar's mod info and README say Java 17+.
-
-Still to settle in phase 2:
-- Whether the GTNH 2.9 Java 17+ build loads mod classes compiled to Java 17 bytecode, or whether the mod stays on Java 8 bytecode (the GTNH template's default, with Jabel) while using Java 17 library APIs. The phase 0 test mod used Java 8 bytecode, which works. Either works for players; it only changes the build setup.
-- CI runs the parity test (§5) on Java 17, 21, 25 and 26 (the `Engine spike` workflow already does).
+**Recommendation: support Java 8 again**, from the same one jar. That matches the original goal of every Java GTNH 2.9 supports, at a small cost. **Awaiting the owner's decision.** Until then the plan reads Java 17 to 26, and on Java 8 the mod would show a clear message in game instead of loading.
 
 ### The engine: Javet (V8), decided by phase 0
 
@@ -34,7 +30,7 @@ Phase 0 (`tools/enginespike/`, full results in its README) ran the real generato
 
 | Engine | Same bases as Node | Whole set (Node: 7.9 s) | Slowest base | Verdict |
 |---|---|---|---|---|
-| **Javet 6.0.5 (V8)** | 24/24 everywhere | **4.7–5.8 s** | **~1 s** | **Chosen.** Faster than Node in all 19 CI jobs: Linux x64 and arm64, Windows x64, macOS arm64 and Intel, on Java 17, 21, 25 and 26. Also identical inside GTNH's own Forge (a dev server on Java 17, 21 and 25; a dev client on Java 17 and 25, run through lwjgl3ify), loading through Minecraft's class loader |
+| **Javet 6.0.5 (V8)** | 24/24 everywhere | **4.7–5.8 s** | **~1 s** | **Chosen.** Faster than Node in every CI job: Linux x64 and arm64, Windows x64, macOS arm64 and Intel, on Java 8, 17, 21, 25 and 26 (no Java 8 for Apple silicon). Also identical inside GTNH's own Forge: a dev server on Java 8, 17, 21 and 25, and a dev client on Java 8 (LWJGL 2) and on 17 and 25 (lwjgl3ify), loading through Minecraft's class loader |
 | GraalJS 25 | 24/24 | 169–189 s | 24–31 s | No. A normal JDK can't use Graal's compiler, so it only interprets. Even on GraalVM with exactly matching versions it took 96 s (42 s warmed up). About 67 MB of jars |
 | Rhino 1.9.3 | 24/24 only after a full ES5 rewrite | 303 s | 49 s | No. With only the missing features rewritten it was faster (148 s) but built **23 of 24 bases wrong** |
 | Port to Java, Nashorn, Rhino 1.7, embedded Chromium | — | — | — | No, for the reasons in earlier versions of this plan: double maintenance, gone on Java 17+, Java 8 only, no 1.7.10 port and a huge download |
@@ -143,7 +139,7 @@ The bundle is built from `docs/js` on every mod build, so the mod never carries 
 
 | Phase | What | Done when |
 |---|---|---|
-| **0. Engine spike** ✓ | Done (17 December 2026): `tools/enginespike/`, the `Engine spike` workflow, results in §1. **Javet** picked. Left for phase 2: Java 17 bytecode vs Java 8 bytecode with Jabel (the spike mod used the template's default, Java 8 bytecode, which works), and the Java 8 launch message. | Large base in ~0.5 s against a target of 5 s; 24/24 identical to Node on 5 platforms × 4 Java versions and in GTNH's Forge. |
+| **0. Engine spike** ✓ | Done (17 December 2026): `tools/enginespike/`, the `Engine spike` workflow, results in §1. **Javet** picked. Left for phase 2: Java 17 bytecode vs Java 8 bytecode with Jabel (the spike mod used the template's default, Java 8 bytecode, which works everywhere), and, if Java 8 stays unsupported, the Java 8 launch message. | Large base in ~0.5 s against a target of 5 s; 24/24 identical to Node on 5 platforms × 4 Java versions and in GTNH's Forge. |
 | **1. Shared core** | `pipeline.js`, `codec.js`, raw NBT in `schematic.js` (§2.1, 2.3, 2.4). Web planner unchanged to users. | All tests and ratchet unchanged; pipeline test passes. |
 | **2. Mod skeleton** | Gradle project, engine on a worker thread, key binding, a bare screen: Randomize + Generate + "Save .schematic". | A random base saved from inside the game loads in Schematica by hand. |
 | **3. Placement and hand-off** | Hologram, "Place here", facing, Schematica auto-load, WorldEdit in single player. | Single player: open, randomize, place, `//paste` or print, with no typing of file names or coordinates. |
@@ -166,7 +162,7 @@ Phases 0–3 give a useful mod early (randomize, place, paste); 4–5 bring full
 
 ## 8. Questions to settle
 
-1. ~~Java versions~~ Decided: Java 17 to 26 only, one jar; Java 8 gets a clear message, not a crash (§1).
+1. **Java 8, reopened**: Javet runs on Java 8 (phase 0), so supporting it again costs little. Support Java 8 and 17–26 from one jar (recommended), or keep Java 17 to 26 only (§1)?
 2. **In-game UI ambition**: full parity with every web control (phase 4–5), or a lighter in-game set (Randomize with padlocks, themes, placement) with the full planner kept on the web?
 3. **Server "Build now"**: wanted at all, and for whom (ops, creative only, or survival with materials taken from a chest)?
 4. **Distribution**: GitHub releases only, CurseForge/Modrinth, or aiming for inclusion in the GTNH pack (which would mean following GTNH's code style, licence and review process, and building under their organisation's template)?

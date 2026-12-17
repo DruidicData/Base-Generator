@@ -41,15 +41,17 @@ GraalJS needs about 67 MB of jars, against about 16 MB for one platform of Javet
 
 Every job: 24/24 identical to Node on that machine, and to `reference-node.jsonl`.
 
-| Platform | Java 17 | Java 21 | Java 25 | Java 26 | Node (Java 21 runner) |
-|---|---|---|---|---|---|
-| Linux x86_64 | 7.4 | 7.1 | 5.2 | 4.0 | 10.9 |
-| Linux arm64 | 3.2 | 5.0 | 3.4 | 3.3 | 7.5 |
-| Windows x86_64 | 5.8 | 5.3 | 7.6 | 7.5 | 9.0 |
-| macOS arm64 | (queued) | 6.2 | 5.6 | 5.5 | 10.5 |
-| macOS x86_64 (Intel) | 13.1 | 18.5 | 12.9 | 11.1 | 25.9 |
+| Platform | Java 8 | Java 17 | Java 21 | Java 25 | Java 26 | Node (Java 21 runner) |
+|---|---|---|---|---|---|---|
+| Linux x86_64 | 6.8 | 7.4 | 7.1 | 5.2 | 4.0 | 10.9 |
+| Linux arm64 | 4.8 | 3.2 | 5.0 | 3.4 | 3.3 | 7.5 |
+| Windows x86_64 | 7.8 | 5.8 | 5.3 | 7.6 | 7.5 | 9.0 |
+| macOS arm64 | — | 6.8 | 6.2 | 5.6 | 5.5 | 10.5 |
+| macOS x86_64 (Intel) | 15.2 | 13.1 | 18.5 | 12.9 | 11.1 | 25.9 |
 
-Pass 1 seconds. The slowest base was 0.6–1.4 s everywhere, and 2.2–2.9 s on the (slow) Intel Mac runners. Javet was
+Pass 1 seconds; runner speeds vary from run to run by about ±40%. Java 8 runs `src/java8/spike/Java8Spike.java`
+(Spike.java itself needs Java 17 for GraalJS). There is no Temurin Java 8 for Apple silicon; GTNH's Java 8 pack runs
+on those Macs as x64 under Rosetta, which the Intel job covers. The slowest base was 0.6–1.4 s everywhere, and 2.2–2.9 s on the (slow) Intel Mac runners. Javet was
 faster than Node on every runner.
 
 ### Inside GTNH's Forge (the `forge/` test mod)
@@ -58,10 +60,10 @@ The `forge/` mod, built on GTNH's ExampleMod template, loads Javet and the bundl
 (`LaunchClassLoader`, under RetroFuturaBootstrap and lwjgl3ify with Hodgepodge, as GTNH's Java 17+ pack runs), builds
 bases 3, 14, 1 and 20 (the large one), and quits. All four hashes matched Node in every run:
 
-| Side | Java 17 | Java 21 | Java 25 |
-|---|---|---|---|
-| Dedicated server (`runServer17/21/25`) | ✓ 0.57 s for the large base | ✓ 0.50 s | ✓ 0.51 s |
-| Client, on the client thread (`runClient17/25`, Xvfb + Mesa) | ✓ 0.48 s | — | ✓ 0.56 s |
+| Side | Java 8 (LWJGL 2, plain LaunchWrapper) | Java 17 | Java 21 | Java 25 |
+|---|---|---|---|---|
+| Dedicated server (`runServer`, `runServer17/21/25`) | ✓ 0.61 s for the large base | ✓ 0.57 s | ✓ 0.50 s | ✓ 0.51 s |
+| Client, on the client thread (`runClient`, `runClient17/25`, Xvfb + Mesa) | ✓ 0.53 s | ✓ 0.48 s | — | ✓ 0.56 s |
 
 The bundle loads in about 0.4 s. GTNH's template has no Java 26 run task; Java 26 is covered by the plain-Java runs above.
 
@@ -74,6 +76,8 @@ The bundle loads in about 0.4 s. GTNH's template has no Java 26 run task; Java 2
 - **Native libraries.** Javet needs one per platform (MB, compressed in a jar): Linux x86_64 16.7, Linux arm64 15.4,
   macOS x86_64 17.8, macOS arm64 16.5, Windows x86_64 11.9. That is **about 78 MB for one jar with all five**, or
   about 55 MB with xz compression, unpacked on first start (the Linux library is 50.6 MB unpacked, 10.9 MB as xz).
+- **Java 8 works.** Javet's jar is Java 8 bytecode (class version 52) and it gave identical results on Java 8 in every
+  test above, so the engine is no reason to drop Java 8.
 - **No Windows on ARM build** of Javet. Players there usually run x64 Java under emulation, which would load the x64 library.
 - Javet's classes must not be relocated when they are shaded into the mod jar: the native library looks them up by name.
 - GraalJS is ruled out for players: its compiler only runs on a JVMCI JDK (GraalVM) with the exact same version as the
@@ -112,4 +116,5 @@ out/spike-es2022.js out/spike-rhino.js`, or, for the partial rewrite, add `class
 `es2015` bundle. On other platforms, pass `-Djavet.native=javet-v8-<os>-<arch>` to `mvn`.
 
 The Forge test: copy `out/spike-es2022.js` to `forge/src/main/resources/assets/enginespike/spike.js`, then in `forge/`, with
-a Java 25 JDK for Gradle, run `./gradlew runServer17` (or `runClient17`, `runServer21`, `runServer25`, ...).
+a Java 25 JDK for Gradle, run `./gradlew runServer17` (or `runClient17`, `runServer21`, `runServer25`, ..., and
+`runServer` or `runClient` for Java 8). Headless, the client needs Xvfb, Mesa's EGL (Java 17+) and `xrandr` (Java 8).
