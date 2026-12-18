@@ -42,5 +42,9 @@ for (let k = 0; k < 6; k++) {
 }
 const share = JSON.parse(Core.adopt('{"style":"castle"}'));
 say(share.style === 'castle' && share.palette && share.palette.wall, 'adopt fills the defaults and the theme');
+const set = JSON.parse(Core.set(Core.adopt('{"floors":2}'), 'atrium', '9'));
+say(set.atrium === 2 && Core.set('{}', 'rooms', '"x"') === null, 'set keeps a setting in its range and refuses what is not a value');
+const fm = JSON.parse(Core.form(Core.lock(Core.adopt('{}'), '["width"]')));
+say(fm.panels[0].groups[0].items.find(i => i.key === 'width').locked === true && fm.panels[0].locks === 'some', 'form shows a padlock locked');
 console.log(`${bad ? `${bad} differ` : 'all the same'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(bad ? 1 : 0);
