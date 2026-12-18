@@ -12,6 +12,8 @@ cd tools/core-bundle && npm ci && node build.mjs && node check.mjs
 - `planner-core.js`: sets the global `PlannerCore`. It needs only a JavaScript engine (the mod uses Javet's V8):
   no browser, no Node, no file or network access. Its functions are listed at the top of `entry.mjs`.
 - `blocks.json`: the block catalogue, the same file the page loads.
+- `theme.json`: the page's colours (the dark values of its `:root` colour variables), so the mod's screens look
+  like the website. A colour changed on the page reaches the game with the next core.
 - `core.json`: the planner version, the commit, and a SHA-256 of each file, for the mod to pin.
 
 `check.mjs` runs the bundle in a bare context and checks it builds the 40 plans in
