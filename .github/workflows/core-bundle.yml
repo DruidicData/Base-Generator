@@ -4,6 +4,8 @@
 name: Core bundle
 on:
   push:
+    # branches too: listing only tags would make the workflow run for tag pushes alone
+    branches: ['**']
     paths: ['docs/**', 'tools/core-bundle/**', 'tools/parity/**', '.github/workflows/core-bundle.yml']
     tags: ['core-v*']
   pull_request:
