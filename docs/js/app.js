@@ -11,9 +11,10 @@ import { machineList, placeGhosts, withGhosts } from './ghosts.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
-import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset, adaptToTier as adaptS } from './themes.js';
+import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
+import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
 import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -43,9 +44,9 @@ const presets = () => themePresets(CAT);
 const progIdx = () => S.progress ? CAT.tiers.indexOf(S.progress) : -1;
 const tierName = i => CAT.tiers[i] || '?';
 // ArchitectureCraft shapes and glowing blocks are cut on the Architect's Sawbench, so they need its tier too
-const sawTier = () => BYKEY.get(key('ArchitectureCraft:sawbench', 0))?.tier ?? 2;
+const sawTier = () => sawOf(CAT);
 // the tier a material row needs: its block's, and the Sawbench's for a shape or a glowing block
-const needTier = p => Math.max(p.tier ?? 0, p.shape != null || p.glow ? sawTier() : 0);
+const needTier = p => needOf(CAT, p);
 // the latest tier among a theme's blocks (themes.js)
 const presetTier = name => tierOfPreset(CAT, name);
 // the blocks of the current choice (the parts' blocks and the gradients' steps) the player can't make yet
@@ -68,7 +69,6 @@ function aboveTier() {
   return out;
 }
 // Adapt to my tier (themes.js), on the current settings
-const adaptToTier = () => adaptS(S, CAT);
 
 // ---------------------------------------------------------------- presets
 let S = DEFAULT();
@@ -345,7 +345,7 @@ function bindControls() {
     b.firstChild.textContent = name;
     for (const k of THEME_STRIP) b.lastChild.append(swatch(presets()[name][k]));
     b.setAttribute('aria-pressed', String(S.preset === name));
-    b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; markPreset(); renderRoles(); changed(); });
+    b.addEventListener('click', () => { useTheme(S, name, CAT); markPreset(); renderRoles(); changed(); });
     pr.append(b);
   }
   // the cutaway: click a block to choose its part; it can be hidden for a shorter panel
@@ -368,12 +368,9 @@ function bindControls() {
   $('bAdapt').addEventListener('click', () => {
     undoStack.push(JSON.parse(JSON.stringify(S))); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
-    const swaps = adaptToTier();
-    if (S.preset) { S.paletteFrom = `${S.preset} for ${S.progress}`; S.preset = null; }
-    const done = swaps.filter(w => w.to), none = swaps.filter(w => !w.to);
+    const { note } = adaptTheme(S, CAT);
     $('adaptNote').hidden = false;
-    $('adaptNote').textContent = (done.length ? `Swapped ${done.map(w => `${w.from.label} (${tierName(w.from.tier)}) for ${w.to.label} (${tierName(w.to.tier)})`).join('; ')}.` : '') +
-      (none.length ? ` Nothing you can make yet stands in for ${none.map(w => w.from.label).join(', ')}.` : '') + ' Undo goes back.';
+    $('adaptNote').textContent = note;
     markPreset(); renderRoles(); changed();
   });
 }
@@ -447,28 +444,9 @@ function paintWaiting() {
   }
 }
 
-// whether a part's block matters for the current settings (the Blocks list shows only those)
-function roleShown(r) {
-  if (r.sub && !S.basement) return false;
-  if (r.stairs && !S.basement && S.floors < 2) return false;
-  if (r.shapes && !S.shapes) return false;
-  if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
-  if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
-  if (r.spire && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire')) return false;
-  if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
-  return true;
-}
+// whether a part's block matters for the current settings (parts.js)
+const roleShown = r => shownFor(S, r);
 // the Blocks panel's parts: a cutaway of the build, the chosen part, and every part in groups
-const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
-const PART_GROUPS = [
-  ['Walls', ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame']],
-  ['Floors and ceilings', ['floor', 'aisle', 'ceiling', 'spire']],
-  ['Lights and glass', ['light', 'bar', 'trim', 'window', 'glass']],
-  ['Stairs and basement', ['stairs', 'rail', 'subFloor', 'subWall']],
-  ['Slopes and supports', ['slope', 'support', 'supportCap']],
-  ['Outdoors', ['road', 'roadLine', 'sidewalk', 'yard', 'green', 'path', 'plaza', 'lampPost', 'streetLight']],
-  ['Castle', ['portcullis', 'bridgeDeck', 'bridgeFrame', 'chain']],
-];
 const ROLE = Object.fromEntries(ROLES.map(r => [r.key, r]));
 let selPart = localStorage.getItem('gtnh-part') || 'wall';
 const partOpen = new Set();                    // groups the user opened besides the chosen part's
@@ -561,7 +539,7 @@ function pickPart(k, open = true) {
 }
 function changeBlock(r) {
   openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
-    S.palette[r.key] = ref; S.preset = null;
+    setPart(S, r.key, ref);
     markPreset();
     renderRoles(); changed();
   });
@@ -598,11 +576,7 @@ function renderRoles() {
   }
   // every part, in groups
   const list = $('roles'); list.textContent = '';
-  const grouped = new Set(PART_GROUPS.flatMap(([, ks]) => ks));
-  const groups = [...PART_GROUPS, ['Other', ROLES.map(x => x.key).filter(k => !grouped.has(k))]];
-  for (const [name, keys] of groups) {
-    const rs = keys.map(k => ROLE[k]).filter(x => x && roleShown(x));
-    if (!rs.length) continue;
+  for (const [name, rs] of partGroups(S)) {
     const cat = document.createElement('div');
     const open = rs.some(x => x.key === selPart) || partOpen.has(name);
     cat.className = 'pcat' + (open ? '' : ' shut');
@@ -1489,19 +1463,6 @@ function download(name, data, type) {
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-// one row per block and shape: slopes facing different ways count together
-const acId = p => p.glow ? 'ArchitectureCraft:shapeSE' : p.shape != null ? 'ArchitectureCraft:shape' : p.id;
-function materials(m) {
-  const rows = new Map();
-  m.pal.forEach((p, i) => {
-    if (!p || !m.counts[i]) return;
-    const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}`;
-    if (rows.has(k)) rows.get(k)[1] += m.counts[i]; else rows.set(k, [p, m.counts[i]]);
-  });
-  return [...rows.values()].sort((a, b) => b[1] - a[1]);
-}
-const howTo = p => p.shape != null ? `${p.label.replace(/^.*\((.*)\)$/, '$1')} shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench${p.glow ? ', then glowbrushed' : ''}`
-  : p.glow ? `Square (Glow) shapes cut from ${p.id}:${p.meta} on the Architect's Sawbench, then glowbrushed` : '';
 const fileBase = () => `gtnh_${S.style}_${MODEL.W}x${MODEL.L}_${LAYS.reduce((n, l) => n + l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length, 0)}rooms${MODEL.storeys.length > 1 ? `_${MODEL.storeys.length}floors` : ''}`;
 function bindExport() {
   const schem = async () => {

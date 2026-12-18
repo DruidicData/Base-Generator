@@ -659,3 +659,16 @@ The page's settings controls are also written down as data in `docs/js/settings.
 - Every control and label that the show-and-hide rules in settings.js refer to exists in the page.
 - Setting a value from a control changes the plan as the page does: numbers are rounded and kept in range (the atrium no higher than the floors), a tower's domes become spires, only one mirror switch stays on, and a section's padlock locks every setting in it and in its windows.
 - For every style, with one floor and with three, the controls settings.js gives the mod (`form`) carry the plan's values, show and hide as the page's rules say, offer every style and progress stage, and relabel Rooms for districts.
+
+### Blocks as data
+The page's Blocks section (which parts show, their groups, the themes, Adapt to my tier and the materials list) is in `docs/js/parts.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
+<!-- test: every part is in one group of the Blocks list, or under Other -->
+<!-- test: the Blocks form shows exactly the parts that matter for each style and floor count -->
+<!-- test: choosing a theme or a part's block changes the plan as the page does -->
+<!-- test: Adapt to my tier leaves no swapped block past the progress, and the stage marks follow it -->
+<!-- test: the materials list counts every block of the build once -->
+- No part is listed in two groups, and every part a group or a theme's strip names exists.
+- For every style, with one floor and three, with and without a basement, the Blocks list shows exactly the parts that matter for the plan, in groups with none empty, and lists every theme.
+- Choosing a theme gives every part its block; choosing one part's block keeps the rest and the plan shows "Custom blocks".
+- Adapt to my tier, for every theme at the second stage, swaps blocks only for ones the player can make and names the theme it came from; the themes past the player's stage are marked.
+- The materials list adds up to every block in the build, most first.

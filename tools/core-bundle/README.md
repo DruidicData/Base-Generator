@@ -14,6 +14,9 @@ cd tools/core-bundle && npm ci && node build.mjs && node check.mjs
   `PlannerCore.form(settings)` gives the settings controls for a plan from `docs/js/settings.js`, with the page's
   rules for which show already applied, so the mod's screens draw them without knowing any setting.
   `PlannerCore.set(settings, key, value)` changes one setting as the page's control does, and `PlannerCore.lock` toggles padlocks.
+  `PlannerCore.blocks(settings)` gives the Blocks section from `docs/js/parts.js` (the theme, every theme with the
+  stage it needs, the parts that matter in their groups); `useTheme`, `setPart` and `adapt` make its changes, and
+  `generate` adds the materials list.
 - `blocks.json`: the block catalogue, the same file the page loads.
 - `theme.json`: the page's colours (the dark values of its `:root` colour variables), so the mod's screens look
   like the website. A colour changed on the page reaches the game with the next core.
