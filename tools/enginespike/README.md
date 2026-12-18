@@ -12,7 +12,7 @@ Rhino and GraalJS are far too slow, and Rhino also builds wrong bases unless the
 `js/entry.mjs` makes 24 seeded random bases (20 as the randomizer makes them, and 4 large 144 × 144 ones of 3 or 4 floors),
 each built the way the app builds it (ladder retries, light, auto-lighting, checks), turned to a facing, and written as
 a `.schematic`. For each base it reports a 64-bit hash of the schematic's NBT bytes. A run passes when every hash is
-the same as Node's (`reference-node.jsonl`). Times are for the generator only, on the engine's thread.
+the same as Node's (`reference-node.jsonl`, recorded with `node node-run.mjs`; re-recorded for planner 1.14.1, as the generator builds some bases differently since 1.9.0). Times are for the generator only, on the engine's thread.
 
 ## Results
 
