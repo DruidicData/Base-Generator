@@ -5,7 +5,8 @@
 //   PlannerCore.init(blocksJsonText)                    the block catalogue (docs/blocks.json); call once
 //   PlannerCore.adopt(settingsJson)       -> JSON        a plan completed with the defaults and its theme's blocks
 //   PlannerCore.randomize(settingsJson, seed) -> { settings: JSON | null, tried, problems }
-//   PlannerCore.generate(settingsJson)    -> { nbt, width, height, length, blocks, warnings, problems }
+//   PlannerCore.generate(settingsJson)    -> { nbt, width, height, length, floorY, facing, warnings, problems }
+//     floorY: the layer of the main floor (the layers below it are the basement); facing: the quarter turns applied
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
 import { DEFAULT, presets, adoptSettings } from '../../docs/js/themes.js';
@@ -43,7 +44,7 @@ export function generate(settingsJson) {
   const model = turnModel(r.model, S.facing & 3);
   const nbt = schematicNBT(model);
   return {
-    nbt, width: model.W, height: model.H, length: model.L,
+    nbt, width: model.W, height: model.H, length: model.L, floorY: model.floorY | 0, facing: S.facing & 3,
     warnings: [...(r.model.warnings || [])],
     problems: checkProblems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }),
   };
