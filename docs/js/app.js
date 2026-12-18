@@ -14,7 +14,7 @@ import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset, adaptToTier as adaptS } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
-import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES } from './settings.js';
+import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -85,9 +85,6 @@ const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); 
 function adopt(obj) { S = adoptSettings(obj, CAT); }
 
 // ---------------------------------------------------------------- controls
-const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
 // number of rooms sets roughly how many buildings
 
@@ -204,8 +201,6 @@ function summarize() {
 let undoStack = [];
 
 // ---------------------------------------------------------------- locks
-// a padlock beside every setting Randomize changes; a locked setting keeps its value
-const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset'];
 const PADLOCK = open => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/><path d="${open ? 'M5 7V5a3 3 0 0 1 5.8-1' : 'M5 7V5a3 3 0 0 1 6 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 function lockHost(k) {
   if (k === 'entrances') return document.querySelector('.dirs').closest('.fld').querySelector(':scope>span');
@@ -244,8 +239,7 @@ function addLocks() {
 }
 // lock all of keys, or unlock them if they are all locked already
 function toggleLocks(keys) {
-  const all = keys.every(k => S.locks.includes(k));
-  S.locks = all ? S.locks.filter(k => !keys.includes(k)) : [...new Set([...S.locks, ...keys])];
+  lockToggle(S, keys);
   syncLocks(); saveLocal();
 }
 function syncLocks() {
@@ -304,24 +298,22 @@ function bindControls() {
   addLocks();
   for (const k of NUMS) {
     const n = $(k), r = $(k + 'R');
-    const set = v => { const x = Math.round(+v); if (!Number.isFinite(x)) return; S[k] = Math.max(+n.min, Math.min(+n.max, x)); n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang') syncControls(); changed(); };
+    const set = v => { if (!setSetting(S, k, v)) return; n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang') syncControls(); changed(); };
     n.addEventListener('change', () => set(n.value));
     if (r) r.addEventListener('input', () => set(r.value));
   }
   for (const k of SELS) $(k).addEventListener('change', () => {
-    S[k] = $(k).value;
-    if (k === 'style' && S.style === 'tower' && S.roundRoof === 'dome') { S.roundRoof = 'spire'; }   // towers wear spires
+    setSetting(S, k, $(k).value);
     syncControls(); changed();
   });
   for (const k of CHKS) $(k).addEventListener('change', () => {
-    S[k] = $(k).checked;
-    // Mirror one axis or Mirror both axes: one or the other
-    if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
+    setSetting(S, k, $(k).checked);
+    for (const o of ['symmetric', 'mirror']) $(o).checked = !!S[o];
     if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'moatWater', 'drawbridge', 'bartizans', 'perimeterWall'].includes(k)) syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
-    S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
+    setSetting(S, 'entrances', [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir)); changed();
   }));
-  $('seed').addEventListener('change', () => { S.seed = Math.max(1, +$('seed').value | 0); changed(); });
+  $('seed').addEventListener('change', () => { setSetting(S, 'seed', $('seed').value); changed(); });
   // colour theme: a setting of this browser, not of the plan, so it is kept apart from saved plans and share links
   const themeBtns = [...document.querySelectorAll('[data-theme]')];
   const setTheme = t => {
@@ -333,8 +325,8 @@ function bindControls() {
   setTheme(saved);
   themeBtns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.theme)));
   $('bRandom').addEventListener('click', randomize);
-  $('allowSeams').addEventListener('change', () => { S.allowSeams = $('allowSeams').checked; saveLocal(); });
-  $('noLights').addEventListener('change', () => { S.noLights = $('noLights').checked; syncControls(); changed(); });
+  $('allowSeams').addEventListener('change', () => { setSetting(S, 'allowSeams', $('allowSeams').checked); saveLocal(); });
+  $('noLights').addEventListener('change', () => { setSetting(S, 'noLights', $('noLights').checked); syncControls(); changed(); });
   $('bUndo').addEventListener('click', undo);
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });

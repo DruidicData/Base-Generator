@@ -183,10 +183,10 @@ export const PANELS = [
 ];
 
 export const WINDOWS = {
-  themeWin: { label: "Themes", items: [
+  themeWin: { label: "Themes", panel: "blocks", items: [
     { type: "hint", text: "Each theme sets the block for every part. The tag shows the stage its blocks need; the strip shows its walls, base, pillars, accent, floors, aisles, ceilings and lights." },
   ] },
-  castleWin: { label: "Castle options", items: [
+  castleWin: { label: "Castle options", panel: "plan", items: [
     { type: "hint", text: "The castle's plan, towers, gatehouse and moat are under Plan; the rest are here." },
     { type: "select", key: "towerRoof", label: "Tower roofs", options: [["auto", "Auto (round towers follow the circular rooms' roof)"], ["spire", "Pointed on every tower"], ["battlements", "Battlements on every tower"]], help: "Pointed: a tall pointed roof on every tower, square and eight-sided ones too. Battlements: every tower has a flat top behind battlements. Auto: round towers follow the roof of circular rooms, the others have battlements." },
     { type: "check", key: "flankTowers", label: "Flanking towers along long walls", help: "On a long wall, one tower (two on a very long one) set into it, standing out from its face as far as the corner towers" },
@@ -194,7 +194,7 @@ export const WINDOWS = {
     { type: "check", key: "drawbridge", id: "drawbridgeL", label: "Drawbridge over the moat", help: "A lowered drawbridge of boards on beams across the moat, with chains up to the gate's wall. Without it, an earth causeway crosses the moat." },
     { type: "hint", id: "moatHint", text: "Without \"Fill the moat with water\" the moat is dug dry: fill it with water yourself once the castle is built (a water bucket along the bed, or source blocks every other block). Its bed is lit so nothing spawns in it before then." },
   ] },
-  floorsWin: { label: "Per-floor plans", items: [
+  floorsWin: { label: "Per-floor plans", panel: "floors", items: [
     { type: "hint", id: "floorsHint", text: "Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars, spaced evenly along each outer wall, as near the pillar spacing as fits. A pillar gets a wider base and capital only where both fit wholly under the floor above; elsewhere it is a plain 1×1 column." },
   ] },
   randPop: { label: "Randomize", items: [
@@ -203,6 +203,13 @@ export const WINDOWS = {
     { type: "check", key: "allowSeams", id: "seamF", label: "Allow slope seams", help: "Randomize normally skips a base where sloped edges don't all line up (a slope stopping short in the air or meeting another at a different angle). Turn this on to keep such bases; the seams are still listed and can be shown in the Layers view." },
   ] },
 };
+
+// the settings of each kind, as the page lists them
+export const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+// a padlock beside every setting Randomize changes; a locked setting keeps its value
+export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset'];
 
 // the floors above the ground with a plan of their own
 const ownPlans = S => Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(S, k + 1)).filter(f => f.own);
@@ -264,7 +271,7 @@ export function formState(S) {
 // Each item gets hidden, its label, choices and largest value for this plan, off, and value (the setting's value); a
 // group is hidden when the rules hide it or nothing in it but notes shows. tiers: the catalogue's progress stages.
 export function form(S, tiers = []) {
-  const st = formState(S);
+  const st = formState(S), locks = S.locks || [];
   const choices = {
     style: Object.entries(STYLES).map(([k, v]) => [k, v.label]),
     progress: [['', 'Not set: every block'], ...tiers.map(t => [t, t])],
@@ -283,15 +290,58 @@ export function form(S, tiers = []) {
       o.value = S[i.key];
     }
     if (i.type === 'check') { o.value = !!S[i.key]; o.off = !!st.off[i.key]; }
+    if (i.key === 'entrances') o.value = [...(S.entrances || [])];
+    if (i.key === 'seed') o.value = S.seed | 0;
+    const lk = lockKey(i);
+    if (lk) { o.lock = lk; o.locked = locks.includes(lk); }
     return o;
   };
   const items = its => its.map(item);
   const shows = its => its.some(i => !i.hidden && i.type !== 'hint' && i.type !== 'more');
   return {
-    panels: PANELS.map(p => ({ ...p, groups: p.groups.map(g => { const its = items(g.items); return { ...g, hidden: !!st.hidden[g.id] || !shows(its), items: its }; }) })),
+    panels: PANELS.map(p => ({ ...p, locks: lockState(sectionLocks(p.key), locks), groups: p.groups.map(g => { const its = items(g.items); return { ...g, hidden: !!st.hidden[g.id] || !shows(its), items: its }; }) })),
     windows: Object.fromEntries(Object.entries(WINDOWS).map(([k, w]) => [k, { ...w, items: items(w.items) }])),
   };
 }
+
+// set one setting from a control, as the page does: numbers rounded and kept in their range, choices as text,
+// towers given spires for domes, and only one of the two mirror switches on. Returns false for a value that
+// can't be a number (nothing changes).
+export function setSetting(S, key, value) {
+  const i = itemOf(key);
+  if (key === 'entrances') S.entrances = ['N', 'S', 'W', 'E'].filter(d => value.includes(d));
+  else if (key === 'seed') S.seed = Math.max(1, +value | 0);
+  else if (i && i.type === 'range') {
+    const x = Math.round(+value);
+    if (!Number.isFinite(x)) return false;
+    S[key] = Math.max(i.min, Math.min(formState(S).max[key] ?? i.max, x));
+  } else if (i && i.type === 'select') {
+    S[key] = String(value);
+    if (key === 'style' && S.style === 'tower' && S.roundRoof === 'dome') S.roundRoof = 'spire';   // towers wear spires
+  } else if (i && i.type === 'check') {
+    S[key] = !!value;
+    // Mirror one axis or Mirror both axes: one or the other
+    if (S[key] && (key === 'symmetric' || key === 'mirror')) S[key === 'symmetric' ? 'mirror' : 'symmetric'] = false;
+  } else return false;
+  return true;
+}
+
+// lock all of keys, or unlock them if they are all locked already
+export function toggleLocks(S, keys) {
+  const locks = S.locks || [];
+  const all = keys.every(k => locks.includes(k));
+  S.locks = (all ? locks.filter(k => !keys.includes(k)) : [...new Set([...locks, ...keys])]).filter(k => LOCKABLE.includes(k));
+}
+
+// the settings a section's padlock locks: those in its panel and in the windows it opens
+export const sectionLocks = panel => [...PANELS.find(p => p.key === panel).groups.flatMap(g => g.items),
+  ...Object.values(WINDOWS).filter(w => w.panel === panel).flatMap(w => w.items)].map(lockKey).filter(Boolean);
+const lockKey = i => i.type === 'custom' ? (i.key === 'theme' ? 'preset' : LOCKABLE.includes(i.key) ? i.key : null)
+  : LOCKABLE.includes(i.key) ? i.key : null;
+const itemOf = key => [...PANELS.flatMap(p => p.groups.flatMap(g => g.items)), ...Object.values(WINDOWS).flatMap(w => w.items)]
+  .find(i => i.key === key && i.type !== 'custom');
+
+const lockState = (keys, locks) => { const n = keys.filter(k => locks.includes(k)).length; return !keys.length ? 'none' : n === keys.length ? 'all' : n ? 'some' : 'off'; };
 
 // settings the plan holds that no control above sets, and where they are set instead
 export const ELSEWHERE = {

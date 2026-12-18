@@ -653,7 +653,9 @@ The page's settings controls are also written down as data in `docs/js/settings.
 <!-- test: every setting a plan holds has a control in settings.js, or a place it is set -->
 <!-- test: every element formState shows or hides, or relabels, is in index.html -->
 <!-- test: form gives each control for a plan with the rules applied and the plan's values -->
+<!-- test: setSetting changes a plan as the page's controls do -->
 - Every control in the page's settings panels (its label, range, choices, help text and notes, in order and in its section) is described the same way in settings.js. So is every control in the Castle options, Per-floor plans and Themes windows, and the switches in the Randomize menu. If one changes without the other, the test fails.
 - Every setting a plan holds has a control in settings.js, or is listed with the place it is set instead (the theme, the per-floor plans, the rooms, the padlocks, placement). No control is for a setting the plan doesn't hold.
 - Every control and label that the show-and-hide rules in settings.js refer to exists in the page.
+- Setting a value from a control changes the plan as the page does: numbers are rounded and kept in range (the atrium no higher than the floors), a tower's domes become spires, only one mirror switch stays on, and a section's padlock locks every setting in it and in its windows.
 - For every style, with one floor and with three, the controls settings.js gives the mod (`form`) carry the plan's values, show and hide as the page's rules say, offer every style and progress stage, and relabel Rooms for districts.

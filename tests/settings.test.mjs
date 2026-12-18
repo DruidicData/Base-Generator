@@ -49,8 +49,8 @@ function fromPage() {
     panels.push({ key: p[1], label: p[2], groups });
   }
   const windows = {};
-  for (const w of html.matchAll(/<div class="win" id="(\w+)"[^>]*>\s*<div class="wh"><h2[^>]*>([^<]*)<\/h2>.*?<div class="wb">(.*?)\n  <\/div>\n<\/div>/gs))
-    windows[w[1]] = { label: text(w[2]), items: items(w[3]) };
+  for (const w of html.matchAll(/<div class="win" id="(\w+)"[^>]*data-pnl="(\w+)"[^>]*>\s*<div class="wh"><h2[^>]*>([^<]*)<\/h2>.*?<div class="wb">(.*?)\n  <\/div>\n<\/div>/gs))
+    windows[w[1]] = { label: text(w[3]), panel: w[2], items: items(w[4]) };
   windows.randPop = { label: 'Randomize', items: items(html.match(/<div class="rsw">(.*?)\n    <\/div>/s)[1]) };
   return { panels, windows };
 }
@@ -104,4 +104,22 @@ test('form gives each control for a plan with the rules applied and the plan\'s 
     assert.equal(sel('rooms').label, STYLES[style].district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)');
     assert.equal(f.panels[0].groups.find(g => g.id === 'castleF').hidden, style !== 'castle');
   }
+});
+
+test('setSetting changes a plan as the page\'s controls do', async () => {
+  const { setSetting, toggleLocks, sectionLocks } = await import('../docs/js/settings.js');
+  const S = { ...DEFAULT(), floors: 3, atrium: 1 };
+  assert.ok(setSetting(S, 'width', '300.4')); assert.equal(S.width, 256);        // kept in the number box's range
+  assert.ok(setSetting(S, 'rooms', 6.6)); assert.equal(S.rooms, 7);
+  assert.equal(setSetting(S, 'rooms', 'many'), false); assert.equal(S.rooms, 7);
+  assert.ok(setSetting(S, 'atrium', 8)); assert.equal(S.atrium, 3);             // no more than the floors
+  S.roundRoof = 'dome'; setSetting(S, 'style', 'tower'); assert.equal(S.roundRoof, 'spire');
+  setSetting(S, 'stairTowers', 2); assert.equal(S.stairTowers, '2');
+  setSetting(S, 'mirror', true); setSetting(S, 'symmetric', true); assert.deepEqual([S.mirror, S.symmetric], [false, true]);
+  setSetting(S, 'entrances', ['E', 'N']); assert.deepEqual(S.entrances, ['N', 'E']);
+  setSetting(S, 'seed', '-4'); assert.equal(S.seed, 1);
+  S.locks = []; toggleLocks(S, sectionLocks('plan'));
+  assert.ok(['style', 'width', 'castlePlan', 'towerRoof', 'entrances', 'seed'].every(k => S.locks.includes(k)));
+  toggleLocks(S, sectionLocks('plan')); assert.deepEqual(S.locks, []);
+  assert.deepEqual(sectionLocks('blocks'), ['preset']);
 });
