@@ -16,6 +16,8 @@
 //   PlannerCore.useTheme(settingsJson, name) -> JSON | null   a theme chosen; PlannerCore.setPart(settingsJson, key,
 //     refJson) -> JSON | null   a part's block chosen ({id, meta, glow}); PlannerCore.adapt(settingsJson) ->
 //     { settings: JSON, note }   Adapt to my tier
+//   PlannerCore.pick(settingsJson, optsJson) -> JSON   the block picker's list: {mode: name|colour, q, group, hex,
+//     on: {filter: bool}, limit} in; the rows with their stage and tags, the count line, the groups and filters out
 //   generate(...).materials: JSON { total, stacks, rows: [{label, id, meta, item, count, stacks, tierName, above, note...}] }
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
@@ -24,7 +26,7 @@ import { problems as checkProblems } from '../../docs/js/check.js';
 import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
-import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows } from '../../docs/js/parts.js';
+import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
 
 let CAT = null;
 const cat = () => { if (!CAT) throw new Error('PlannerCore.init(blocks.json) first'); return CAT; };
@@ -61,6 +63,10 @@ export function useTheme(settingsJson, name) {
 export function setPart(settingsJson, key, refJson) {
   const S = adoptSettings(parse(settingsJson), cat());
   return partOn(S, key, JSON.parse(refJson)) ? JSON.stringify(S) : null;
+}
+export function pick(settingsJson, optsJson) {
+  const S = adoptSettings(parse(settingsJson), cat());
+  return JSON.stringify(pickForm(S, cat(), parse(optsJson)));
 }
 export function adapt(settingsJson) {
   const S = adoptSettings(parse(settingsJson), cat());

@@ -2,9 +2,10 @@
 // for a plan, their groups, the themes with the stage each needs, and the changes the section makes (a theme, a
 // part's block). blocksForm(S, cat) gives all of it for a plan, ready to draw; materials(model) the blocks to gather.
 import { STYLES } from './layout.js';
-import { ROLES } from './build.js';
+import { ROLES, GRADIENT_PARTS } from './build.js';
+import { anyRoundRooms } from './settings.js';
 import { presets, presetTier, adaptToTier } from './themes.js';
-import { setProgress } from './colour.js';
+import { setProgress, canMake, nearest, FILTERS } from './colour.js';
 import { blockInfo, blockKey, progressIndex } from './pipeline.js';
 
 // the eight parts a theme's strip shows
@@ -65,6 +66,34 @@ export const howTo = p => p.shape != null ? `${p.label.replace(/^.*\((.*)\)$/, '
 export const sawTier = cat => cat.byKey.get(blockKey('ArchitectureCraft:sawbench', 0))?.tier ?? 2;
 // the tier a material row needs: its block's, and the Sawbench's for a shape or a glowing block
 export const needTier = (cat, p) => Math.max(p.tier ?? 0, p.shape != null || p.glow ? sawTier(cat) : 0);
+// whether a gradient's part shows for the current settings
+export function gradientShown(S, p) {
+  const round = anyRoundRooms(S);
+  if (p.key === 'towerWall') return round;
+  if (p.key === 'dome') return round && S.roundRoof === 'dome';
+  if (p.key === 'spire') return round && S.roundRoof === 'spire';
+  return true;
+}
+// the blocks of the current choice (the parts' blocks, the gradients' steps, the rooms' colours) the player can't
+// make yet: [{where, row}], empty when no progress is set. Adapt to my tier shows when there are any.
+export function aboveTier(S, cat) {
+  const p = progressIndex(S, cat);
+  if (p < 0) return [];
+  const info = r => blockInfo(cat, r), out = [];
+  for (const r of ROLES) {
+    if (!roleShown(S, r)) continue;
+    const i = info(S.palette[r.key]);
+    if (i && i.tier > p) out.push({ where: r.label, row: i });
+  }
+  for (const g of GRADIENT_PARTS) {
+    const gr = S.gradients[g.key];
+    if (!gr || !gradientShown(S, g)) continue;
+    for (const st of gr.steps || []) { const i = info(st); if (i && i.tier > p) out.push({ where: `${g.label} gradient`, row: i }); }
+  }
+  for (const [room, ov] of Object.entries(S.roomOverrides || {}))
+    for (const k of ['accent', 'bar']) { const i = ov[k] && info(ov[k]); if (i && i.tier > p) out.push({ where: room, row: i }); }
+  return out;
+}
 // Adapt to my tier: every block past the player's progress swapped for one they can make, and the theme marked as
 // adapted; gives the swaps ({from, to}: catalogue rows, to null when nothing stands in) and the note the page shows
 export function adaptTheme(S, cat) {
@@ -119,7 +148,56 @@ export function blocksForm(S, cat) {
     strip: THEME_STRIP.map(k => shown(cat, S.palette[k], prog)),
     themes: Object.keys(all).map(name => ({ name, tier: tierOf(name), tierName: cat.tiers[tierOf(name)] || '?',
       above: prog >= 0 && tierOf(name) > prog, chosen: name === S.preset, strip: THEME_STRIP.map(k => shown(cat, all[name][k], prog)) })),
+    adapt: (above => above.length ? { blocks: new Set(above.map(a => `${a.row.id}:${a.row.meta}`)).size,
+      labels: [...new Set(above.map(a => `${a.row.label} (${cat.tiers[a.row.tier] || '?'})`))] } : null)(aboveTier(S, cat)),
     groups: partGroups(S).map(([label, rs]) => ({ label, parts: rs.map(r => ({ key: r.key, label: r.label, hint: r.hint,
       block: shown(cat, S.palette[r.key], prog), none: r.spire ? 'Each room\'s accent colour' : '—' })) })),
+  };
+}
+
+// ---------------------------------------------------------------- the block picker
+// the filters the picker starts with in its colour search (the page keeps the player's choice while it is open)
+export const finderFilters = () => ({ ...Object.fromEntries(FILTERS.map(f => [f.key, false])), known: true, tier: true });
+// how close a colour match is, in words a player can use
+export const closeness = d => d < 0.02 ? 'same colour' : d < 0.045 ? 'very close' : d < 0.08 ? 'close' : d < 0.14 ? 'near' : 'far';
+// a block's tags in the picker: [text, kind], kind m (match), t (stage), l (light) or ''
+export function blockTags(cat, r, d) {
+  const tn = i => cat.tiers[i] || '?', out = [];
+  if (d != null) out.push([closeness(d), 'm']);
+  out.push(canMake(r) ? [tn(r.tier), 't'] : [`needs ${tn(r.tier)}`, 't above']);
+  if (r.light) out.push([`light ${r.light}`, 'l']);
+  if (r.flags & 1) out.push(['glass', '']);
+  if (r.flags & 8) out.push(['looks lit, no light', '']);
+  if (r.flags & 4) out.push(['not a full block', '']);
+  if (r.flags & 2) out.push(['colour approx.', '']);
+  if (r.flags & 16) out.push(['tile entity', '']);
+  if (r.flags & 32) out.push(['sides differ', '']);
+  return out;
+}
+// the picker's list: blocks whose name, mod or id has every word looked for, or the nearest to a colour that pass
+// the filters; group -1 for every group. Gives the rows shown ({row, d}), how many in all, and the count line.
+export function pickList(S, cat, { mode = 'name', q = '', group = -1, hex = '15808f', on = finderFilters(), limit = 200 } = {}) {
+  setProgress(progressIndex(S, cat));
+  let res, count;
+  if (mode === 'colour') {
+    const rows = group < 0 ? cat.rows : cat.rows.filter(r => r.group === group);
+    res = nearest(hex, rows, limit + 1, on);
+    count = `nearest to #${hex}`;
+  } else {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    res = cat.rows.filter(r => (group < 0 || r.group === group) && words.every(w => r.q.includes(w))).map(row => ({ row }));
+    count = `${res.length.toLocaleString()} blocks`;
+  }
+  return { shown: res.slice(0, limit), total: res.length, count };
+}
+// the picker's list for the mod, ready to draw: the groups, the filters, and each row's stage and tags
+export function pickForm(S, cat, opts = {}) {
+  const { shown, total, count } = pickList(S, cat, opts), tn = i => cat.tiers[i] || '?';
+  return {
+    count, total, more: Math.max(0, total - (opts.limit ?? 200)), groups: cat.groups, on: opts.on || finderFilters(),
+    filters: FILTERS.filter(f => f.key !== 'tier' || progressIndex(S, cat) >= 0).map(f => ({ key: f.key, label: f.label, hint: f.hint })),
+    rows: shown.map(({ row: r, d }) => ({ id: r.id, meta: r.meta, label: r.label, color: r.color, light: r.light | 0, glass: !!(r.flags & 1),
+      tier: r.tier, can: canMake(r), title: `${tn(r.tier)}${r.via ? `: ${r.via}` : ''}${canMake(r) ? '' : ` (past your progress, ${S.progress})`}`,
+      tags: blockTags(cat, r, d) })),
   };
 }

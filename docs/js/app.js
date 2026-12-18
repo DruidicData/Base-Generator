@@ -14,7 +14,7 @@ import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
-import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
+import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
 import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -49,25 +49,8 @@ const sawTier = () => sawOf(CAT);
 const needTier = p => needOf(CAT, p);
 // the latest tier among a theme's blocks (themes.js)
 const presetTier = name => tierOfPreset(CAT, name);
-// the blocks of the current choice (the parts' blocks and the gradients' steps) the player can't make yet
-function aboveTier() {
-  const p = progIdx();
-  if (p < 0) return [];
-  const out = [];
-  for (const r of ROLES) {
-    if (!roleShown(r)) continue;
-    const i = info(S.palette[r.key]);
-    if (i && i.tier > p) out.push({ where: r.label, row: i });
-  }
-  for (const g of GRADIENT_PARTS) {
-    const gr = S.gradients[g.key];
-    if (!gr || !partShown(g)) continue;
-    for (const st of gr.steps || []) { const i = info(st); if (i && i.tier > p) out.push({ where: `${g.label} gradient`, row: i }); }
-  }
-  for (const [room, ov] of Object.entries(S.roomOverrides || {}))
-    for (const k of ['accent', 'bar']) { const i = ov[k] && info(ov[k]); if (i && i.tier > p) out.push({ where: room, row: i }); }
-  return out;
-}
+// the blocks of the current choice the player can't make yet (parts.js)
+const aboveTier = () => aboveOf(S, CAT);
 // Adapt to my tier (themes.js), on the current settings
 
 // ---------------------------------------------------------------- presets
@@ -683,7 +666,7 @@ function renderRooms() {
 // Find a block by name, or by colour: the blocks nearest a colour (the current block's to start with, so
 // it lists similar blocks), with filters for the kind of block. The filters are the gradient maker's too.
 let pick = null;
-const FINDER_FILTERS = () => ({ ...Object.fromEntries(FILTERS.map(f => [f.key, false])), known: true, tier: true });
+const FINDER_FILTERS = finderFilters;
 let finderOn = FINDER_FILTERS();
 function openPicker(title, current, onPick, opts = {}) {
   const dlg = $('picker');
@@ -739,23 +722,12 @@ function setHex(h) {
   if ($('pkHex').value.replace('#', '').toLowerCase() !== h) $('pkHex').value = h;
   return true;
 }
-// how close a colour match is, in words a player can use
-const closeness = d => d < 0.02 ? 'same colour' : d < 0.045 ? 'very close' : d < 0.08 ? 'close' : d < 0.14 ? 'near' : 'far';
 function listPicker() {
   const list = $('pkList');
   list.textContent = '';
-  let res;
-  if (pick.mode === 'colour') {
-    const rows = pick.group < 0 ? CAT.rows : CAT.rows.filter(r => r.group === pick.group);
-    res = nearest(pick.hex, rows, pick.limit + 1, pick.on);
-    $('pkCount').textContent = `nearest to #${pick.hex}`;
-  } else {
-    const q = $('pkQ').value.trim().toLowerCase();
-    const words = q.split(/\s+/).filter(Boolean);
-    res = CAT.rows.filter(r => (pick.group < 0 || r.group === pick.group) && words.every(w => r.q.includes(w))).map(row => ({ row }));
-    $('pkCount').textContent = `${res.length.toLocaleString()} blocks`;
-  }
-  for (const { row: r, d } of res.slice(0, pick.limit)) {
+  const { shown, total, count } = pickList(S, CAT, { mode: pick.mode, q: $('pkQ').value, group: pick.group, hex: pick.hex, on: pick.on, limit: pick.limit });
+  $('pkCount').textContent = count;
+  for (const { row: r, d } of shown) {
     const b = document.createElement('button');
     b.className = 'pi' + (canMake(r) ? '' : ' above'); b.type = 'button'; b.setAttribute('role', 'option');
     b.title = `${tierName(r.tier)}${r.via ? `: ${r.via}` : ''}${canMake(r) ? '' : ` (past your progress, ${S.progress})`}`;
@@ -769,23 +741,15 @@ function listPicker() {
     t.querySelector('small').textContent = `${r.id}:${r.meta}`;
     const tags = document.createElement('span');
     const tg = (txt, cls = '') => { const e = document.createElement('span'); e.className = 'tag ' + cls; e.textContent = txt; tags.append(e); };
-    if (d != null) tg(closeness(d), 'm');
-    tg(canMake(r) ? tierName(r.tier) : `needs ${tierName(r.tier)}`, canMake(r) ? 't' : 't above');
-    if (r.light) tg(`light ${r.light}`, 'l');
-    if (r.flags & 1) tg('glass');
-    if (r.flags & 8) tg('looks lit, no light');
-    if (r.flags & 4) tg('not a full block');
-    if (r.flags & 2) tg('colour approx.');
-    if (r.flags & 16) tg('tile entity');
-    if (r.flags & 32) tg('sides differ');
+    for (const [txt, cls] of blockTags(CAT, r, d)) tg(txt, cls);
     b.append(sw, t, tags);
     b.addEventListener('click', () => choose({ id: r.id, meta: r.meta, glow: $('pkGlow').checked && !r.light && !(r.flags & 1) }));
     list.append(b);
   }
-  if (res.length > pick.limit) {
+  if (total > pick.limit) {
     const m = document.createElement('button');
     m.className = 'more'; m.type = 'button';
-    m.textContent = pick.mode === 'colour' ? 'Show more' : `Show more (${(res.length - pick.limit).toLocaleString()} left)`;
+    m.textContent = pick.mode === 'colour' ? 'Show more' : `Show more (${(total - pick.limit).toLocaleString()} left)`;
     m.addEventListener('click', () => { pick.limit += 400; listPicker(); });
     list.append(m);
   }
@@ -816,13 +780,7 @@ function bindPicker() {
 // (stops, steps, direction, blend, filters, pinned steps) and the steps worked out from them, so the build
 // stays the same for a share link whatever the catalogue does later.
 const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
-function partShown(p) {
-  const round = anyRoundRooms(S);
-  if (p.key === 'towerWall') return round;
-  if (p.key === 'dome') return round && S.roundRoof === 'dome';
-  if (p.key === 'spire') return round && S.roundRoof === 'spire';
-  return true;
-}
+const partShown = p => gradientShown(S, p);
 // the gradients as the build takes them: full block info for every step
 const buildGradients = () => gradientsOf(S, CAT);
 // a small swatch of a gradient: its steps stacked, the last on top (as most gradients run upward)

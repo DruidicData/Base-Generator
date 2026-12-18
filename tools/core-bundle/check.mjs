@@ -54,5 +54,7 @@ say(parted.palette.wall.id === 'minecraft:stone' && parted.preset === null && Co
 const ad = Core.adapt(Core.adopt('{"progress":' + JSON.stringify(JSON.parse(Core.form('{}')).panels.flatMap(p => p.groups.flatMap(g => g.items)).find(i => i.key === 'progress').options[1][0]) + '}'));
 const mats = JSON.parse(Core.generate(ad.settings).materials);
 say(/Undo goes back\.$/.test(ad.note) && mats.rows.length > 0 && mats.rows.every(r => !r.above || r.shape != null || r.glow), 'adapt swaps blocks past the progress; materials list the build');
+const pk = JSON.parse(Core.pick('{}', '{"q":"black concrete","limit":5}')), pc = JSON.parse(Core.pick('{}', '{"mode":"colour","hex":"ff0000","limit":3}'));
+say(pk.rows.length > 0 && pk.rows.every(r => /black/i.test(r.label + r.id)) && pc.rows.length === 3 && pc.rows[0].tags[0][1] === 'm', 'pick finds blocks by name and by colour');
 console.log(`${bad ? `${bad} differ` : 'all the same'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(bad ? 1 : 0);
