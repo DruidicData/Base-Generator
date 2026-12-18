@@ -1,4 +1,4 @@
-import { STYLES } from './layout.js';
+import { STYLES, oddSize } from './layout.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
@@ -13,6 +13,7 @@ import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset, adaptToTier as adaptS } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
+import { initShell, setBadge, showRoom } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -84,8 +85,10 @@ function adopt(obj) { S = adoptSettings(obj, CAT); }
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+// a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
+const roundShape = sh => ['round', 'mixed', 'hub'].includes(sh);
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror'];
+const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // the Lighting switches that place lights: "No light sources" turns them all off
 const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
 const HINTS = {
@@ -186,15 +189,19 @@ function syncControls() {
   $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
   const district = !!STYLES[S.style]?.district;
   $('entrF').hidden = district;                     // every building has its own front door
-  $('roomsLbl').textContent = district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)';
-  $('corridorLbl').textContent = district ? 'Road width (asphalt is one wider)' : 'Corridor width';
+  setLabel($('roomsLbl'), district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)');
+  setLabel($('corridorLbl'), district ? 'Road width (asphalt is one wider)' : 'Corridor width');
   $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
   $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
   $('basementF').hidden = $('basementHint').hidden = $('groundFillL').hidden = !S.basement;
   $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
   $('hangTurretsF').hidden = S.style !== 'tower' || S.floors < 2;
   $('castleF').hidden = S.style !== 'castle';
-  $('drawbridgeL').hidden = $('moatHint').hidden = !S.moat;
+  $('grandEntranceF').hidden = !!STYLES[S.style]?.district && S.style !== 'castle';
+  $('perimeterWallF').hidden = S.style === 'castle';
+  $('bentApproachF').hidden = S.style === 'castle' || !!STYLES[S.style]?.district || !S.perimeterWall;
+  $('drawbridgeL').hidden = $('moatWaterL').hidden = !S.moat;
+  $('moatHint').hidden = !S.moat || !!S.moatWater;
   $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
   // a castle's wall-walks are reached from the towers on the same level: no service floors or overhangs
   if (S.style === 'castle') $('overhangF').hidden = $('atriumF').hidden = true;
@@ -208,7 +215,7 @@ function syncControls() {
   $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2 || S.style === 'castle';
   $('atrium').max = $('atriumR').max = S.floors;
   $('shapesF').hidden = !S.shapes;
-  const anyRound = S.roomShape !== 'rect' || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
+  const anyRound = roundShape(S.roomShape) || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && roundShape(f.roomShape));
   $('roundRoofF').hidden = $('roundHint').hidden = !anyRound;
   renderFloorPlans();
   [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
@@ -219,15 +226,21 @@ function syncControls() {
 
 // short summary of each section's settings, shown in its header so closed sections still say what they hold
 function summarize() {
+  // odd room sizes: the footprint is made odd (a block more, or less at the largest), so say what it is
+  const ow = oddSize(S.width | 0), ol = oddSize(S.length | 0);
+  $('oddHint').hidden = !S.oddRooms;
+  $('oddHint').textContent = ow !== (S.width | 0) || ol !== (S.length | 0)
+    ? `Footprint ${ow} × ${ol}: an odd footprint, so rooms centred on it come out odd too. Walls move a block where a room needs it; a wall that can't move stays a block thicker.`
+    : 'Walls move a block where a room needs it; a wall that can\'t move stays a block thicker.';
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${S.width}×${S.length}, ${S.rooms} ${{ round: 'round ', mixed: '', hub: '' }[S.roomShape] ?? ''}rooms`,
+    sumLayout: `${style}, ${S.oddRooms ? `${oddSize(S.width | 0)}×${oddSize(S.length | 0)}` : `${S.width}×${S.length}`}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
-    sumDetails: [`${S.windows === 'none' ? 'no' : S.windows} windows`, ...on('parapet', 'parapet'), ...on('machicolations', 'machicolations'), ...on('bartizans', 'bartizans'), ...on('talus', 'talus')].join(', '),
+    sumDetails: [`${S.windows === 'none' ? 'no' : S.windows} windows`, ...on('parapet', 'parapet'), ...on('machicolations', 'machicolations'), ...on('bartizans', 'bartizans'), ...on('talus', 'talus'), ...(S.grandEntrance && (!STYLES[S.style]?.district || S.style === 'castle') ? ['grand entrance'] : []), ...on('water', 'water'), ...(S.perimeterWall && S.style !== 'castle' ? [S.bentApproach && !STYLES[S.style]?.district ? 'perimeter wall, bent approach' : 'perimeter wall'] : [])].join(', '),
     sumLight: S.noLights ? 'no light sources' : `every ${S.lightSpacing}${S.autoLight ? ', no dark spots' : ''}`,
     sumRooms: S.perRoom ? 'own colours' : 'one accent',
     sumPlace: S.origin.join(' ') + (S.facing & 3 ? ` · turned ${['', '90° clockwise', '180°', '90° anticlockwise'][S.facing & 3]}` : ''),
@@ -250,6 +263,11 @@ function lockHost(k) {
   const el = $(k);
   return el.type === 'checkbox' ? el.closest('label') : el.closest('.fld').querySelector(':scope>span');
 }
+// change a label's words but keep the buttons inside it (its padlock and info button)
+function setLabel(el, text) {
+  const t = [...el.childNodes].find(n => n.nodeType === 3);
+  if (t) t.data = text; else el.prepend(text);
+}
 function addLocks() {
   for (const k of LOCKABLE) {
     const host = lockHost(k);
@@ -260,16 +278,16 @@ function addLocks() {
     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks([k]); });
     host.classList.add('haslk'); host.append(b);
   }
-  // a padlock in each section header locks or unlocks every setting in it
-  document.querySelectorAll('.ctl details').forEach(d => {
-    const keys = [...d.querySelectorAll('.sec .lk')].map(b => b.dataset.lock);
+  // a padlock in each panel's header locks or unlocks every setting in it, and in the windows it opens
+  document.querySelectorAll('.ctl .pnl[data-pnl]').forEach(d => {
+    const keys = [...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock);
     if (!keys.length) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk sect'; b.dataset.keys = keys.join(' ');
-    b.setAttribute('aria-label', `Lock every setting in ${d.querySelector('summary span').textContent.replace(/^\d+ · /, '')} when randomizing`);
+    b.setAttribute('aria-label', `Lock every setting in ${d.querySelector('.ph h2').textContent} when randomizing`);
     b.title = 'Lock or unlock this whole section';
     b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks(keys); });
-    d.querySelector('summary').append(b);
+    d.querySelector('.ph').append(b);
   });
   $('bUnlock').addEventListener('click', () => { S.locks = []; syncLocks(); saveLocal(); });
 }
@@ -348,7 +366,7 @@ function bindControls() {
     S[k] = $(k).checked;
     // Mirror one axis or Mirror both axes: one or the other
     if (S[k] && (k === 'symmetric' || k === 'mirror')) { const o = k === 'symmetric' ? 'mirror' : 'symmetric'; S[o] = false; $(o).checked = false; }
-    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'drawbridge', 'bartizans'].includes(k)) syncControls(); changed(); });
+    if (['basement', 'service', 'shapes', 'portcullis', 'moat', 'moatWater', 'drawbridge', 'bartizans', 'perimeterWall'].includes(k)) syncControls(); changed(); });
   document.querySelectorAll('[data-dir]').forEach(c => c.addEventListener('change', () => {
     S.entrances = [...document.querySelectorAll('[data-dir]')].filter(x => x.checked).map(x => x.dataset.dir); changed();
   }));
@@ -380,12 +398,25 @@ function bindControls() {
   for (const name of Object.keys(presets())) {
     const b = document.createElement('button');
     b.className = 'chip'; b.type = 'button'; b.dataset.name = name;
-    b.innerHTML = '<span></span> <small class="tier"></small>';
+    b.innerHTML = '<span></span> <small class="tier"></small><span class="tstrip"></span>';
     b.firstChild.textContent = name;
+    for (const k of THEME_STRIP) b.lastChild.append(swatch(presets()[name][k]));
     b.setAttribute('aria-pressed', String(S.preset === name));
     b.addEventListener('click', () => { S.preset = name; S.paletteFrom = null; S.palette = presets()[name]; markPreset(); renderRoles(); changed(); });
     pr.append(b);
   }
+  // the cutaway: click a block to choose its part; it can be hidden for a shorter panel
+  const cv = $('cutCv');
+  const cellAt = e => { const r = cv.getBoundingClientRect(), rows = cv._rows || []; const y = Math.floor((e.clientY - r.top) / r.height * rows.length), c = Math.floor((e.clientX - r.left) / r.width * (rows[0] || []).length); const k = rows[y]?.[c]; return k && k !== 'soil' ? k : null; };
+  cv.addEventListener('click', e => { const k = cellAt(e); if (k) pickPart(k); });
+  cv.addEventListener('dblclick', e => { const k = cellAt(e); if (k) changeBlock(ROLE[k]); });
+  cv.addEventListener('mousemove', e => { const k = cellAt(e); cv.title = k ? ROLE[k].label : ''; cv.style.cursor = k ? 'pointer' : 'default'; });
+  const cutShown = on => {
+    $('cutBox').hidden = !on; $('bCut').textContent = on ? 'Hide picture' : 'Show picture';
+    $('bCut').setAttribute('aria-expanded', String(on)); localStorage.setItem('gtnh-cut', on ? '1' : '0');
+  };
+  cutShown(localStorage.getItem('gtnh-cut') !== '0');
+  $('bCut').addEventListener('click', () => { cutShown($('cutBox').hidden); renderRoles(); });
   // My progress
   const sel = $('progress');
   sel.add(new Option('Not set: every block', ''));
@@ -406,10 +437,15 @@ function bindControls() {
 // the preset buttons: which is chosen, and the tier each needs (marked when it's past the player's)
 function markPreset() {
   const p = progIdx();
+  const name = S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'Custom blocks');
+  $('themeName').textContent = name;
+  $('themeTier').textContent = S.preset ? tierName(presetTier(S.preset)) : '';
+  if (S.preset) $('themeTier').dataset.tier = presetTier(S.preset); else delete $('themeTier').dataset.tier;
+  $('themeStrip').replaceChildren(...THEME_STRIP.map(k => swatch(S.palette[k])));
   $('presets').querySelectorAll('.chip').forEach(c => {
     c.setAttribute('aria-pressed', String(c.dataset.name === S.preset));
     const t = presetTier(c.dataset.name);
-    c.querySelector('.tier').textContent = tierName(t);
+    c.querySelector('.tier').textContent = tierName(t); c.dataset.tier = t;
     c.classList.toggle('above', p >= 0 && t > p);
     c.title = p >= 0 && t > p ? `Needs ${tierName(t)}: some of its blocks are past your progress (${S.progress})` : `Every block can be made by ${tierName(t)}`;
   });
@@ -418,6 +454,7 @@ function markPreset() {
 function syncProgress() {
   setProgress(progIdx());
   $('progress').value = S.progress || '';
+  $('tierLine').textContent = S.progress ? `progress: ${S.progress}` : '';
   markPreset();
   syncAdapt();
 }
@@ -473,33 +510,191 @@ function roleShown(r) {
   if (r.stairs && !S.basement && S.floors < 2) return false;
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
-  if (r.ground && !STYLES[S.style]?.district) return false;
+  if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
   if (r.spire && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire')) return false;
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
   return true;
 }
-function renderRoles() {
-  const box = $('roles');
-  box.textContent = '';
-  for (const r of ROLES) {
-    if (!roleShown(r)) continue;
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'sbtn'; b.title = r.hint;
-    const i = info(S.palette[r.key]);
-    const t = document.createElement('span');
-    t.innerHTML = `<b></b><small></small>`;
-    t.querySelector('b').textContent = r.label;
-    t.querySelector('small').textContent = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—';
-    if (i && !canMake(i)) { b.classList.add('above'); t.querySelector('small').textContent += ` · needs ${tierName(i.tier)}`; b.title = `${r.hint}. Needs ${tierName(i.tier)} (${i.via}); your progress is ${S.progress}.`; }
-    b.append(swatch(S.palette[r.key]), t);
-    b.addEventListener('click', () => openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
-      S.palette[r.key] = ref; S.preset = null;
-      markPreset();
-      renderRoles(); changed();
-    }));
-    box.append(b);
+// the Blocks panel's parts: a cutaway of the build, the chosen part, and every part in groups
+const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
+const PART_GROUPS = [
+  ['Walls', ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame']],
+  ['Floors and ceilings', ['floor', 'aisle', 'ceiling', 'spire']],
+  ['Lights and glass', ['light', 'bar', 'trim', 'window', 'glass']],
+  ['Stairs and basement', ['stairs', 'rail', 'subFloor', 'subWall']],
+  ['Slopes and supports', ['slope', 'support', 'supportCap']],
+  ['Outdoors', ['road', 'roadLine', 'sidewalk', 'yard', 'green', 'path', 'plaza', 'lampPost', 'streetLight']],
+  ['Castle', ['portcullis', 'bridgeDeck', 'bridgeFrame', 'chain']],
+];
+const ROLE = Object.fromEntries(ROLES.map(r => [r.key, r]));
+let selPart = localStorage.getItem('gtnh-part') || 'wall';
+const partOpen = new Set();                    // groups the user opened besides the chosen part's
+const gradsOf = k => GRADIENT_PARTS.filter(p => p.role === k && partShown(p));
+// the cutaway: rows of part keys from the roof down ('' is air, 'soil' the ground under a plain base)
+function cutCells() {
+  const W = 20, rows = [];
+  const on = k => ROLE[k] && roleShown(ROLE[k]);
+  const or = (k, d) => on(k) ? k : d;
+  const row = f => { const r = []; for (let c = 0; c < W; c++) r.push(f(c)); rows.push(r); };
+  const edge = c => c < 2 || c > W - 3;
+  row(c => S.parapet ? (edge(c) || c % 3 === 0 ? 'base' : '') : '');
+  row(c => S.ceilingLights && c % 6 === 3 && !edge(c) ? 'light' : 'ceiling');
+  const stairs = on('stairs') && S.floors > 1;
+  const storey = (top, door) => {
+    const H = 7;
+    for (let y = 0; y < H; y++) row(c => {
+      if (edge(c)) return 'pillar';
+      if (y === 0 && (c === 2 || c === W - 3) && on('slope') && S.chamfer) return 'slope';
+      if (y === 0 && on('trim') && S.trim && c > 2 && c < W - 3 && c % 4 === 1) return 'trim';
+      if (y === 1 && S.bands) return 'accent';
+      if (y === H - 1) return 'skirting';
+      if (door && c >= 7 && c <= 10 && y >= 2) return c === 7 || c === 10 || y === 2 ? 'frame' : '';
+      if (door && stairs && y >= 1) { const st = 12 + (H - 1 - y); if (c === st) return 'stairs'; if (c === st - 1 && y > 1 && on('rail')) return 'rail'; }
+      if (!door && S.windows !== 'none' && (c === 5 || c === 14) && y >= 2 && y <= H - 3) return 'window';
+      if (!door && S.wallBars && (c === 9 || c === 10) && y >= 2) return 'bar';
+      return 'wall';
+    });
+  };
+  const floor = lights => row(c => edge(c) ? 'pillar' : c >= 8 && c <= 11 ? 'aisle' : lights && S.floorLights && c % 5 === 2 ? 'light' : 'floor');
+  if (S.floors > 1) { storey(rows.length, false); floor(true); }
+  storey(rows.length, true); floor(false);
+  if (on('subFloor')) {
+    for (let y = 0; y < 3; y++) row(c => edge(c) ? 'subWall' : '');
+    row(c => edge(c) ? 'subWall' : 'subFloor');
   }
-  renderGrads();
+  row(c => on('green') ? (c >= 7 && c <= 10 ? or('path', 'green') : c > 14 ? or('sidewalk', 'green') : 'green') : 'soil');
+  return rows;
+}
+function drawCut() {
+  const cv = $('cutCv'), rows = cutCells(), W = rows[0].length, px = 20;
+  cv.width = W * px; cv.height = rows.length * px;
+  const x = cv.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = '#0c0e12'; x.fillRect(0, 0, cv.width, cv.height);
+  const { img, cols } = atlasInfo();
+  const order = [], at = {};
+  rows.forEach((r, y) => r.forEach((k, c) => {
+    if (!k) return;
+    if (k === 'soil') { x.fillStyle = y === rows.length - 1 ? '#5b7f35' : '#6b4f33'; x.fillRect(c * px, y * px, px, px); return; }
+    if (!order.includes(k)) { order.push(k); }
+    (at[k] = at[k] || []).push([y, c]);
+    const b = info(S.palette[k]) || (k === 'spire' ? info(S.palette.accent) : null);
+    x.fillStyle = '#' + (b ? b.color : '555555'); x.fillRect(c * px, y * px, px, px);
+    if (img && b && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, y * px, px, px);
+  }));
+  // the chosen part: every one of its blocks outlined
+  x.strokeStyle = '#f2c200'; x.lineWidth = 2;
+  for (const [y, c] of at[selPart] || []) x.strokeRect(c * px + 1, y * px + 1, px - 2, px - 2);
+  cv._rows = rows;
+  // a numbered pin on a typical block of each part
+  const pins = $('cutPins'); pins.textContent = '';
+  const nums = {};
+  const placed = [];
+  order.forEach((k, i) => {
+    nums[k] = i + 1;
+    // the block of the part farthest from the pins already placed, nearer the part's middle on a tie
+    const cells = at[k], mid = cells[Math.floor(cells.length / 2)];
+    let best = mid, score = -1e9;
+    for (const [y, c] of cells) {
+      const d = placed.length ? Math.min(...placed.map(([py, pc]) => Math.hypot(py - y, pc - c))) : 9;
+      const sc = Math.min(d, 3) * 10 - Math.hypot(y - mid[0], c - mid[1]) * .1;
+      if (sc > score) { score = sc; best = [y, c]; }
+    }
+    placed.push(best);
+    const [y, c] = best;
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = i + 1; b.title = ROLE[k].label;
+    b.setAttribute('aria-label', `${ROLE[k].label} (${i + 1})`); b.setAttribute('aria-pressed', String(k === selPart));
+    b.style.left = `${(c + .5) / W * 100}%`; b.style.top = `${(y + .5) / rows.length * 100}%`;
+    b.addEventListener('click', () => pickPart(k));
+    pins.append(b);
+  });
+  return nums;
+}
+function pickPart(k, open = true) {
+  selPart = k; localStorage.setItem('gtnh-part', k);
+  renderRoles();
+  if (open) $('roles').querySelector(`.ptile[data-part="${k}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+function changeBlock(r) {
+  openPicker(`Block for: ${r.label}`, S.palette[r.key], ref => {
+    S.palette[r.key] = ref; S.preset = null;
+    markPreset();
+    renderRoles(); changed();
+  });
+}
+// a part's block, its name and whether the player can make it yet
+function partText(r) {
+  const i = info(S.palette[r.key]);
+  let t = i ? i.label : r.spire ? 'Each room\'s accent colour' : '—', above = false;
+  if (i && !canMake(i)) { above = true; t += ` · needs ${tierName(i.tier)}`; }
+  return { i, t, above };
+}
+function renderRoles() {
+  const shown = ROLES.filter(roleShown);
+  if (!shown.some(r => r.key === selPart)) selPart = shown[0].key;
+  const nums = $('cutBox').hidden ? {} : drawCut();
+  // the chosen part
+  const r = ROLE[selPart], { t, above } = partText(r);
+  const box = $('psel'); box.textContent = '';
+  const b = document.createElement('b');
+  if (nums[r.key]) { const n = document.createElement('span'); n.className = 'pnum'; n.textContent = nums[r.key]; b.append(n); }
+  b.append(r.label);
+  const sm = document.createElement('small'); sm.textContent = t; sm.title = r.hint;
+  const acts = document.createElement('div'); acts.className = 'presets';
+  const ch = document.createElement('button'); ch.type = 'button'; ch.className = 'chip'; ch.id = 'bPart'; ch.textContent = 'Change block…';
+  ch.title = above ? `${r.hint}. Needs ${tierName(info(S.palette[r.key]).tier)}; your progress is ${S.progress}.` : r.hint;
+  ch.addEventListener('click', () => changeBlock(r));
+  acts.append(ch);
+  box.append(swatch(S.palette[r.key]), b, sm, acts);
+  const gs = gradsOf(r.key);
+  if (gs.length) {
+    const g = document.createElement('div'); g.className = 'pgr';
+    for (const p of gs) g.append(gradButton(p));
+    box.append(g);
+  }
+  // every part, in groups
+  const list = $('roles'); list.textContent = '';
+  const grouped = new Set(PART_GROUPS.flatMap(([, ks]) => ks));
+  const groups = [...PART_GROUPS, ['Other', ROLES.map(x => x.key).filter(k => !grouped.has(k))]];
+  for (const [name, keys] of groups) {
+    const rs = keys.map(k => ROLE[k]).filter(x => x && roleShown(x));
+    if (!rs.length) continue;
+    const cat = document.createElement('div');
+    const open = rs.some(x => x.key === selPart) || partOpen.has(name);
+    cat.className = 'pcat' + (open ? '' : ' shut');
+    const hd = document.createElement('button');
+    hd.type = 'button'; hd.className = 'pcath'; hd.setAttribute('aria-expanded', String(open));
+    hd.innerHTML = '<span></span> <span class="n"></span><span class="tstrip"></span>';
+    hd.firstChild.textContent = name; hd.children[1].textContent = rs.length;
+    hd.lastChild.append(...rs.map(x => swatch(S.palette[x.key])));
+    hd.addEventListener('click', () => {
+      const now = cat.classList.toggle('shut');
+      hd.setAttribute('aria-expanded', String(!now));
+      now ? partOpen.delete(name) : partOpen.add(name);
+    });
+    const tiles = document.createElement('div'); tiles.className = 'ptiles';
+    for (const x of rs) {
+      const { t, above } = partText(x);
+      const tb = document.createElement('button');
+      const hasG = gradsOf(x.key);
+      tb.type = 'button'; tb.className = 'sbtn ptile' + (above ? ' above' : '') + (hasG.length ? ' hasg' : '');
+      tb.dataset.part = x.key; tb.setAttribute('aria-pressed', String(x.key === selPart));
+      tb.title = `${x.hint}${hasG.length ? '. Can take a gradient' : ''}. Double-click to change its block.`;
+      const sw = document.createElement('span'); sw.className = 'swb'; sw.append(swatch(S.palette[x.key]));
+      if (nums[x.key]) { const n = document.createElement('i'); n.textContent = nums[x.key]; sw.append(n); }
+      const tx = document.createElement('span');
+      tx.innerHTML = '<b></b><small></small>';
+      tx.firstChild.textContent = x.label.replace(' (default)', ''); tx.lastChild.textContent = t;
+      tb.append(sw, tx);
+      if (hasG.length) { const g = document.createElement('span'); g.className = 'gb' + (hasG.some(p => S.gradients[p.key]) ? ' on' : ''); tb.append(g); }
+      tb.addEventListener('click', () => { if (selPart !== x.key) pickPart(x.key, false); });
+      tb.addEventListener('dblclick', () => changeBlock(x));
+      tiles.append(tb);
+    }
+    cat.append(hd, tiles);
+    list.append(cat);
+  }
   syncAdapt();
 }
 
@@ -526,7 +721,7 @@ function renderRooms() {
     for (const s of lay.spaces) {
       if (s.kind === 'corridor' || !s.area) continue;
       const row = document.createElement('div');
-      row.className = 'room';
+      row.className = 'room'; row.dataset.name = s.name; row.dataset.floor = f;
       const name = document.createElement('input');
       name.value = s.name; name.setAttribute('aria-label', 'Room name');
       const orig = s.origName || s.name;
@@ -704,7 +899,7 @@ function bindPicker() {
 // (stops, steps, direction, blend, filters, pinned steps) and the steps worked out from them, so the build
 // stays the same for a share link whatever the catalogue does later.
 const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
-const anyRoundRooms = () => S.roomShape !== 'rect' || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.roomShape !== 'rect');
+const anyRoundRooms = () => roundShape(S.roomShape) || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && roundShape(f.roomShape));
 function partShown(p) {
   const round = anyRoundRooms();
   if (p.key === 'towerWall') return round;
@@ -721,24 +916,19 @@ function gradSwatch(steps) {
   for (const r of [...steps].reverse()) d.append(swatch(r));
   return d;
 }
-function renderGrads() {
-  const box = $('grads');
-  if (!box) return;
-  box.textContent = '';
-  for (const p of GRADIENT_PARTS) {
-    if (!partShown(p)) continue;
-    const g = S.gradients[p.key];
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint;
-    const t = document.createElement('span');
-    t.innerHTML = '<b></b><small></small>';
-    t.querySelector('b').textContent = p.label;
-    const plain = info(S.palette[p.role]);
-    t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : `No gradient · ${plain ? plain.label : p.role === 'spire' ? 'each room\'s accent colour' : ''}`;
-    b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
-    b.addEventListener('click', () => openGradient(p));
-    box.append(b);
-  }
+function renderGrads() { renderRoles(); }
+// a gradient's button under the chosen part: its steps, or the plain block and an offer to add one
+function gradButton(p) {
+  const g = S.gradients[p.key];
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint; b.dataset.grad = p.key;
+  const t = document.createElement('span');
+  t.innerHTML = '<b></b><small></small>';
+  t.querySelector('b').textContent = g ? `${p.label} gradient` : `Add gradient: ${p.label.toLowerCase()}…`;
+  t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : 'Blend from this block to another';
+  b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
+  b.addEventListener('click', () => openGradient(p));
+  return b;
 }
 
 // how busy each texture is, from the atlas (cached per tile)
@@ -1156,10 +1346,15 @@ function drawView() {
   if (view.tab === 'free') { drawFree(); return; }
   if (view.tab === '3d') {
     $('iso').hidden = false; $('plan').hidden = true;
-    const vb = $('view').getBoundingClientRect();
-    const fit = Math.max(1, Math.floor(Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
-    if (!view.scale) view.fit = fit;
-    drawIso($('iso'), shown(), { rot: view.rot, cut: view.cut, scale: view.scale || fit, ground: '#24474a', groundY: MODEL.floorY });
+    // Until the player zooms, the whole build fills the view: drawn at the next whole zoom up (blocks need
+    // whole pixels) and shown shrunk to the exact fit. Once they zoom, their zoom stays through new plans.
+    const vb = $('view').getBoundingClientRect(), cv = $('iso');
+    view.fit = Math.min(16, Math.max(0.25, Math.min((vb.width - 24) / (MODEL.W + MODEL.L), (vb.height - 24) / ((MODEL.W + MODEL.L) / 2 + MODEL.H))));
+    const a = view.scale || Math.max(1, Math.ceil(view.fit - 0.05));
+    drawIso(cv, shown(), { rot: view.rot, cut: view.cut, scale: a, ground: '#24474a', groundY: MODEL.floorY });
+    const k = view.scale ? 1 : view.fit / a;
+    cv.style.width = `${cv.width * k}px`; cv.style.height = `${cv.height * k}px`;
+    $('zFit').disabled = !view.scale;
     $('cutV').textContent = view.cut >= MODEL.H ? 'full' : `layer ${view.cut}`;
   } else {
     $('iso').hidden = true; $('plan').hidden = false;
@@ -1197,7 +1392,7 @@ function layerName(y) {
 function renderResults() {
   const m = MODEL, st = STATS;
   $('cornerNote').hidden = !m.floorY;
-  $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : 'moat'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
+  $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
   const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
@@ -1205,7 +1400,8 @@ function renderResults() {
   const ch = chunkSpan(placed(), S.origin[0], S.origin[2]), [pw, pl] = turnedSize(m.W, m.L, S.facing & 3);
   $('figs').innerHTML = fig(`${pw} × ${pl} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(ch.total, ch.total === 1 ? 'chunk' : 'chunks', ch.total < ch.x * ch.z ? `${ch.x * ch.z - ch.total} of the ${ch.x * ch.z} chunks it spans hold none of its blocks` : 'Minecraft chunks (16 × 16) the build sits in, at its placement') +
-    fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less');
+    fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less', '', st.dark ? 'bad' : '');
+  setBadge('light', st.dark ? (st.dark > 99 ? '99+' : String(st.dark)) : '');
   const w = [];
   LAYS.forEach((l, k) => {
     if (k && l === LAYS[k - 1]) return;
@@ -1216,8 +1412,8 @@ function renderResults() {
   if (m.warnings && m.warnings.length) w.push(...m.warnings);
   const asked = S.rooms, got = rooms;
   if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
-  if (m.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
-  if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
+  if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
+  if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
   const p = progIdx();
   if (p >= 0) {
     const late = materials(m).filter(([r]) => needTier(r) > p);
@@ -1232,6 +1428,7 @@ function renderResults() {
   $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
   $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
   const rows = materials(m);
+  $('sumMats').textContent = `${total.toLocaleString()} blocks of ${rows.length} kinds, ${Math.ceil(rows.reduce((a, [, n]) => a + n / 64, 0)).toLocaleString()} stacks`;
   const tb = $('mats');
   tb.textContent = '';
   for (const [p, n] of rows) {
@@ -1264,8 +1461,15 @@ function bindView() {
   $('freeHome').addEventListener('click', () => FREE && FREE.reset());
   $('rotL').addEventListener('click', () => { view.rot = (view.rot + 3) % 4; drawView(); });
   $('rotR').addEventListener('click', () => { view.rot = (view.rot + 1) % 4; drawView(); });
-  $('zIn').addEventListener('click', () => { view.scale = Math.min(16, (view.scale || view.fit) + 1); drawView(); });
-  $('zOut').addEventListener('click', () => { view.scale = Math.max(1, (view.scale || view.fit) - 1); drawView(); });
+  // zoom by whole steps from what's shown, keeping the middle of the view in the middle
+  const zoomTo = sc => {
+    const v = $('view'), cx = (v.scrollLeft + v.clientWidth / 2) / Math.max(1, v.scrollWidth), cy = (v.scrollTop + v.clientHeight / 2) / Math.max(1, v.scrollHeight);
+    view.scale = sc; drawView();
+    v.scrollLeft = cx * v.scrollWidth - v.clientWidth / 2; v.scrollTop = cy * v.scrollHeight - v.clientHeight / 2;
+  };
+  $('zIn').addEventListener('click', () => zoomTo(Math.min(16, view.scale ? view.scale + 1 : Math.floor(view.fit) + 1)));
+  $('zOut').addEventListener('click', () => { if (view.scale ? view.scale > 1 : view.fit > 1) zoomTo(Math.max(1, view.scale ? view.scale - 1 : Math.ceil(view.fit) - 1)); });
+  $('zFit').addEventListener('click', () => { view.scale = 0; drawView(); });
   for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawView(); });
   const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawView(); };
   $('lv').addEventListener('input', () => setLv(+$('lv').value));
@@ -1318,6 +1522,15 @@ function bindView() {
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
   plan.addEventListener('pointerleave', () => $('read').textContent = '');
+  plan.title = 'Double-click a room to edit its name and colours';
+  plan.addEventListener('dblclick', e => {
+    if (!MODEL) return;
+    const r = plan.getBoundingClientRect(), sc = Math.min(r.width / plan.width, r.height / plan.height), cell = plan.width / MODEL.W;
+    const x = Math.floor((e.clientX - r.left - (r.width - plan.width * sc) / 2) / sc / cell), z = Math.floor((e.clientY - r.top - (r.height - plan.height * sc) / 2) / sc / cell);
+    if (x < 0 || z < 0 || x >= MODEL.W || z >= MODEL.L) return;
+    const sy = storeyAt(view.level), s = sy.lay.sid[x + z * MODEL.W];
+    if (s >= 0 && sy.lay.spaces[s].kind !== 'corridor') showRoom(sy.lay.spaces[s].name, sy.k);
+  });
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawView, 150); });
   document.addEventListener('keydown', e => {
@@ -1354,7 +1567,6 @@ function bindExport() {
     catch (e) { alert(e.message); }
   };
   $('bSchem').addEventListener('click', schem);
-  $('bSchem2').addEventListener('click', schem);
   $('bCmds').addEventListener('click', () => download(fileBase() + '_setblock.txt', setblockCommands(placed(), S.origin[0], worldY(0), S.origin[2]).join('\n') + '\n', 'text/plain'));
   $('bCsv').addEventListener('click', () => {
     const rows = [['Block', 'Id', 'Meta', 'Count', 'Stacks', 'Tier', 'Note']];
@@ -1379,74 +1591,6 @@ function bindExport() {
   });
 }
 
-// ---------------------------------------------------------------- phone layout
-// Under 980px wide the view is pinned at the top (CSS) and the settings scroll under it. A strip of
-// chips under the view jumps to each section, only one section is open at a time, and a button sets
-// how much of the screen the view takes. Desktop is untouched: the strip is hidden there.
-function bindMobile() {
-  const mq = matchMedia('(max-width: 980px)');
-  const nav = $('mnav'), stage = $('stage'), root = document.documentElement;
-  const SIZES = [['m', 'View: medium'], ['l', 'View: large'], ['s', 'View: small']];
-  let size = 0;
-  try { size = Math.max(0, SIZES.findIndex(z => z[0] === localStorage.getItem('gtnh-vsize'))); } catch (e) { /* ignore */ }
-  const vsz = document.createElement('button');
-  vsz.type = 'button'; vsz.className = 'chip vsz';
-  const setSize = () => {
-    root.dataset.vsize = SIZES[size][0];
-    vsz.textContent = `View ${SIZES[size][0].toUpperCase()}`;
-    vsz.setAttribute('aria-label', `${SIZES[size][1]}. Tap to change.`); vsz.title = SIZES[size][1];
-  };
-  setSize();
-  vsz.addEventListener('click', () => { size = (size + 1) % SIZES.length; setSize(); try { localStorage.setItem('gtnh-vsize', SIZES[size][0]); } catch (e) { /* ignore */ } });
-  nav.append(vsz);
-
-  const secs = [{ el: document.querySelector('.rbar'), name: 'Randomize' },
-    ...[...document.querySelectorAll('.ctl details')].map(d => ({ el: d, name: d.dataset.short || d.querySelector('summary span').textContent })),
-    { el: document.querySelector('.res'), name: 'Results' }];
-  const top = el => el.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
-  const show = el => requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  for (const sec of secs) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = sec.name; sec.chip = b;
-    b.addEventListener('click', () => {
-      if (sec.el.tagName === 'DETAILS') { closeOthers(sec.el); sec.el.open = true; }
-      show(sec.el);
-    });
-    nav.append(b);
-  }
-  // one section open at a time on a phone; the one just opened is brought up under the view
-  let quiet = false;
-  function closeOthers(keep) { quiet = true; secs.forEach(s => { if (s.el !== keep && s.el.tagName === 'DETAILS') s.el.open = false; }); quiet = false; }
-  secs.forEach(s => s.el.tagName === 'DETAILS' && s.el.addEventListener('toggle', () => {
-    if (quiet || !mq.matches || !s.el.open) return;
-    closeOthers(s.el);
-    show(s.el);
-  }));
-  // a warning sign on Results when the build has warnings
-  const res = secs[secs.length - 1];
-  const badge = () => { res.chip.innerHTML = 'Results' + ($('warn').textContent.trim() ? ' <span class="bad">⚠</span>' : ''); };
-  new MutationObserver(badge).observe($('warn'), { childList: true, characterData: true, subtree: true }); badge();
-  // the chip of the section in view is lit
-  let cur = null;
-  const mark = () => {
-    if (!mq.matches) return;
-    let at = secs[0];
-    for (const s of secs) if (top(s.el) <= 8) at = s;
-    if (at === cur) return;
-    cur?.chip.removeAttribute('aria-current'); at.chip.setAttribute('aria-current', 'true'); cur = at;
-    const c = at.chip;
-    nav.scrollTo({ left: c.offsetLeft - (nav.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
-  };
-  addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
-  // keep the scroll offset for sections in step with the pinned view's height, and redraw when the view resizes
-  let rz = 0;
-  new ResizeObserver(() => { root.style.setProperty('--stage-h', `${stage.offsetHeight}px`); mark(); }).observe(stage);
-  new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(drawView, 120); }).observe($('view'));
-  // on a phone, start with only the first section open
-  if (mq.matches) closeOthers(secs[1].el);
-  mark();
-}
-
 // ---------------------------------------------------------------- start
 (async function start() {
   await loadCatalog();
@@ -1455,10 +1599,10 @@ function bindMobile() {
   if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); bindMobile();
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);
   run();
-  if (await loadAtlas('textures.png')) { drawView(); paintWaiting(); }      // the textures arrive after the first, plain-colour draw
+  if (await loadAtlas('textures.png')) { drawView(); paintWaiting(); if (!$('cutBox').hidden) drawCut(); }      // the textures arrive after the first, plain-colour draw
 })();

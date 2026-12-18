@@ -167,7 +167,7 @@ Each phase gets tests and ratchet figures:
 2. Wide outer walls can hold rooms, but rooms must not be squished: narrow walls get a passage.
 3. A new Castle theme is fine, but every theme must work with the castle layouts.
 4. Any order, but every new option starts **off**, so older plans don't change. Randomize may switch them on.
-5. No water: the moat is a dry ditch, with a note that you fill it yourself.
+5. Water only where it is held in: the moat is filled (an option) only because its banks hold it, and pools, canals and courtyard pools keep 2 from the plot's edge; a dry moat carries a note that you fill it yourself.
 
 ### Status
 - **Phase 1 done (1.4.0)**: the Castle layout style with Keep and bailey and Quadrangle plans; round, square or mixed corner and gate towers; curtain ranges (rooms) on wide walls, a wall passage on narrow ones; a wall-walk with doors from the towers; battlements (a Battlements setting, also for other styles); the Castle theme; Randomize builds a castle now and then.
@@ -175,8 +175,8 @@ Each phase gets tests and ratchet figures:
 - **Phase 3 done (1.6.0)**: eight-sided towers, tower roofs (pointed on every tower, or battlements on every tower), flanking towers, machicolations, bartizans, talus, arrow and cross slits (in any style). All off by default; Randomize switches them on for some castles.
 - **Phase 4 done (1.7.0)**: Concentric (outer ring, outer ward, inner ring with an aligned gate, keep or ranges inside) and Two wards (cross wall with waist towers and a Middle Gate, a great hall in the working ward, the keep in the far ward; the cross wall runs across the plot's long side). Picked only when asked for, or by Randomize on plots big or long enough; a plot too small falls back to a keep and bailey with a note.
 - Phase 5 (shared features, one release each, every one off by default):
-  - Done: crenellated parapets (1.4.0, the Battlements setting), cross and arrow slits (1.6.0), projecting stair towers (1.8.0), **machicolations, bartizans and a talus on every building (1.9.0)**.
-  - Next, in this order: polygonal (eight-sided) rooms and lamps in parapets; a grand entrance, a perimeter wall with a gate and a bent approach; then water (pools, canals, fountains) and footbridges.
+  - Done: crenellated parapets (1.4.0, the Battlements setting), cross and arrow slits (1.6.0), projecting stair towers (1.8.0), machicolations, bartizans and a talus on every building (1.9.0), **eight-sided rooms and lamps in parapets (1.10.0), **a grand entrance, a perimeter wall with a gate and a bent approach (1.11.0), **water (pools, fountains, canals with footbridges, courtyard pools) and a filled moat (1.12.0)**.
+  - Phase 5 is complete. Canals run through lawns rather than along city streets, where every crossing would need a bridge.
 
 ## Sources
 

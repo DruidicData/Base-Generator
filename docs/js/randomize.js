@@ -76,6 +76,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const hs = Math.imul((out.seed | 0) ^ 0x3c6ef372, 2654435761) >>> 0;
   out.stairTowers = has('stairTowers') ? fixed.stairTowers : out.floors > 1 && ['cross', 'ring', 'spine', 'grid'].includes(out.style) && hs % 100 < 25 ? ['1', '2', '4'][(hs >>> 8) % 3] : '0';
   if (out.stairTowers !== '0' && !has('overhang')) out.overhang = 0;
+  // eight-sided rooms and lamps in the parapet (phase 5), from their own hash: about one base in eight
+  // gets eight-sided rooms in place of its room shape (a mix where it was a mix), about one in three lamps
+  const ho = Math.imul((out.seed | 0) ^ 0x27d4eb2f, 2654435761) >>> 0;
+  if (!has('roomShape') && !tower && ho % 100 < 12) out.roomShape = out.roomShape === 'mixed' || out.roomShape === 'hub' ? 'octmixed' : 'octagon';
+  out.parapetLamps = has('parapetLamps') ? fixed.parapetLamps : (ho >>> 8) % 100 < 33;
   // about one base in thirteen (as often as any other style) is a castle, picked from the seed like massing.
   // A castle has no service floors, overhang, atrium or massing, and picks its own plan and towers.
   const hc = Math.imul((out.seed | 0) ^ 0x2545f491, 2654435761) >>> 0;
@@ -103,6 +108,22 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // machicolations and bartizans about one base in eight each, a talus about one in six
   const hx = Math.imul((out.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
   if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', (hx >>> 8) % 100 < 12], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
+  // a grand entrance, a perimeter wall and a bent approach (phase 5), from their own hash: about one
+  // building or castle in six gets a grand entrance, one base in ten a wall, and half of the walled buildings
+  // a bent approach. No wall on castles (they have their own); no grand entrance or bent approach on other
+  // districts.
+  const he = Math.imul((out.seed | 0) ^ 0x165667b1, 2654435761) >>> 0, dist = !!STYLES[out.style]?.district;
+  if (!has('grandEntrance')) out.grandEntrance = (castle || !dist) && he % 100 < 16;
+  if (!has('perimeterWall')) out.perimeterWall = !castle && (he >>> 8) % 100 < 10;
+  // (phase 5e) two moats in three are filled with water; water features on about one base in four that has
+  // open ground or a courtyard (districts, a walled yard, a courtyard centre). Their own hash.
+  const hw = Math.imul((out.seed | 0) ^ 0x7feb352d, 2654435761) >>> 0;
+  if (!has('moatWater')) out.moatWater = !!out.moat && hw % 3 < 2;
+  if (!has('water')) out.water = (!!STYLES[out.style]?.district || !!out.perimeterWall || out.center === 'courtyard') && (hw >>> 8) % 100 < 25;
+  // odd room sizes, from its own hash: about one base in five
+  const hr = Math.imul((out.seed | 0) ^ 0x2c1b3c6d, 2654435761) >>> 0;
+  if (!has('oddRooms')) out.oddRooms = hr % 100 < 20;
+  if (!has('bentApproach')) out.bentApproach = !!out.perimeterWall && !dist && (he >>> 16) % 100 < 50;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';

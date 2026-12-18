@@ -157,7 +157,7 @@ pip install -r requirements.txt
 python tools/build_catalog.py /path/to/gtnh/mods /path/to/minecraft-1.7.10-client.jar
 ```
 
-This writes `docs/blocks.json` and `docs/textures.png`, and rewrites the texture credits below. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.
+This writes `docs/blocks.json` and `docs/textures.png`, and rewrites the texture credits below. The atlas holds each block's side texture; for the few ground blocks whose top looks nothing like their side (grass, mycelium, podzol, farmland, dirt path) `tools/top_tiles.py` adds the top as a texture of its own, listed in `blocks.json` under `tops`. `build_catalog.py` runs it; to redo only that step: `python tools/top_tiles.py /path/to/minecraft-1.7.10-client.jar /path/to/gtnh/mods/etfuturum-*.jar`. For a different pack version, also replace `data/gtnh-2.9.2-blocks.txt` with that server's block registry.
 
 Most of what the list knows comes from the game itself, read from a running client: the texture on each side of every block variant, its name as the game shows it, whether it's a full block, see-through or a tile entity, its tint and its light. That dump is kept in `data/gtnh-2.9.2-game/`, so the step above doesn't need the game. To make a new one, for a new pack version:
 

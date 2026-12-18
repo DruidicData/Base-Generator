@@ -8,6 +8,7 @@
 import { floorLays, floorPlan } from './plans.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES } from './layout.js';
+import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
@@ -24,6 +25,8 @@ export function catalogFrom(d) {
     tier: b[8] ?? 0, via: (d.vias || [])[b[9]] || '', q: `${b[2]} ${b[0]} ${b[0]}:${b[1]}`.toLowerCase() }));
   cat.byKey = new Map();
   for (const r of cat.rows) cat.byKey.set(blockKey(r.id, r.meta), r);
+  // the few blocks whose top looks unlike their side (grass, mycelium...) have a top texture of their own
+  for (const [id, meta, t] of d.tops || []) { const r = cat.byKey.get(blockKey(id, meta)); if (r) r.top = t; }
   setOtherGroup(d.groups.indexOf('Other'));
   return cat;
 }
@@ -152,6 +155,10 @@ export function compute(S, cat, light = true) {
     bump[f] += 1;
   }
   const model = best.model, lay = best.plan.lays[0];
+  if (S.oddRooms) {
+    const even = [...new Set(best.plan.lays)].reduce((n, l) => n + evenRooms(l).length, 0);
+    if (even) model.warnings.push(`${even} room${even > 1 ? 's are' : ' is'} still an even number of blocks across: no wall next to ${even > 1 ? 'them' : 'it'} could move. Try another seed, or a slightly different footprint.`);
+  }
   if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
   else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');

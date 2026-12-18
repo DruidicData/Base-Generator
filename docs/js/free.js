@@ -54,6 +54,7 @@ export function buildMesh(model, opt = {}) {
   const shaped = pal.map(p => !!p && p.shape != null);
   const bright = pal.map(p => !!p && !!(p.glow || p.light > 0 || (p.flags & 8)));
   const tile = pal.map(p => opt.tex && p && p.tile >= 0 ? p.tile : -1);
+  const tileTop = pal.map((p, v) => tile[v] >= 0 && p.top >= 0 ? p.top : tile[v]);   // a block's top texture (grass), else its side's
   const rgb = pal.map(p => p ? hexRGB(p.color || '8a8f94') : null);
   const faces = pal.map(p => p && p.shape != null ? shapeFaces(p, 0) : null);
   // the tile's corner and size in atlas units, inset a little so neighbouring tiles never bleed in
@@ -93,7 +94,8 @@ export function buildMesh(model, opt = {}) {
         const n = fc.n;
         const k = Math.max(0.45, Math.min(1.05, 0.62 + 0.38 * n[1] + 0.1 * n[0] - 0.06 * n[2]));
         const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
-        const uv = tile[v] >= 0 ? fc.pts.map(q => tuv(tile[v], ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
+        const ft = ax === 1 && n[1] > 0 ? tileTop[v] : tile[v];
+        const uv = ft >= 0 ? fc.pts.map(q => tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
         // a shape's light: its own cell (light passes through shapes) or the cell its face looks towards
         const d = [0, 0, 0]; d[ax] = Math.sign(n[ax]) || 1;
         const lv = LV ? Math.max(LV[x + W * (z + L * y)], lightAt(x, y, z, d[0], d[1], d[2])) : 15;
@@ -105,7 +107,8 @@ export function buildMesh(model, opt = {}) {
     for (const f of CUBE) {
       const nb = at(x + f.d[0], y + f.d[1], z + f.d[2]);
       if (!open(nb) || nb === v) continue;
-      const uv = tile[v] >= 0 ? ST.map(([s, t]) => tuv(tile[v], s, t)) : null;
+      const ft = f.d[1] > 0 ? tileTop[v] : tile[v];
+      const uv = ft >= 0 ? ST.map(([s, t]) => tuv(ft, s, t)) : null;
       out.poly(f.c.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, f.k, LV ? lightAt(x, y, z, f.d[0], f.d[1], f.d[2]) : 15));
     }
   }

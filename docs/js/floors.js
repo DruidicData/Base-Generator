@@ -295,7 +295,7 @@ export function designAt(key, ax, opts) {
     }
     case 'pads': {
       // opts.pad: the pad side; opts.shrink: a smaller one where it does not fit; opts.r: a round room's
-      // radius, inside which every pad and its border must lie. No pad fits: an accent border instead.
+      // radius, inside which every pad and its border must lie; opts.cut: an eight-sided room's corner cut. No pad fits: an accent border instead.
       const bx = opts.bias ? opts.bias[0] : 0, bz = opts.bias ? opts.bias[1] : 0;
       const p = padFits(ax.n, ax.m, opts.pad || 7, opts.shrink, bx, bz);
       if (!p) return ring1 ? 'accent' : 'floor';
@@ -303,6 +303,9 @@ export function designAt(key, ax, opts) {
       if (!ca.kind || !cb.kind) return 'floor';
       // a round room: only pads whose far corner, from the middle, keeps a walkway inside the wall
       if (opts.r && Math.hypot(ca.far + 1, cb.far + 1) > opts.r - WALK) return 'floor';
+      // an eight-sided room (opts.cut: how far each corner is cut): only pads whose border and the walkway
+      // round it stay clear of the cut corners (one cell spare for the odd layout's shift)
+      if (opts.cut && (ax.A - ca.far - EDGE) + (ax.B - cb.far - EDGE) < opts.cut + 1) return 'floor';
       return ca.kind === 'pad' && cb.kind === 'pad' ? 'aisle' : 'accent';
     }
     default:

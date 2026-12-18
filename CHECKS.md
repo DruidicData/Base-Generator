@@ -35,6 +35,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - The ground floor has at least two rooms.
 - **Mirror both axes:** every floor mirrors exactly, left to right and front to back.
 - **Mirror one axis:** every floor mirrors exactly at least one way.
+- **Odd room sizes:** every room is an odd number of blocks across, both ways (a warning names how many are not).
 
 ### Getting between floors
 <!-- check: No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs. -->
@@ -256,6 +257,15 @@ Run them with `npm test` (Node 20 or newer).
 - It picks only styles that can mirror, and an odd light spacing so the light grid is centred.
 - It finds a usable mirrored base within its 15 tries.
 
+### Odd room sizes
+*Every style, 3 random bases each; Cross, Ring, Spine and Grid mirrored on one axis or both, with round rooms or an atrium, 2 or 3 floors.*
+<!-- test: odd room sizes: the footprint is made odd (a block bigger, or smaller at the largest); off, nothing changes -->
+<!-- test: odd room sizes: every room of every style comes out an odd number of blocks across, both ways, and every room is still reachable -->
+<!-- test: odd room sizes, ${label} (${symName(style, w, l, rooms, floors, extra)}): every room odd, every floor still mirrors and works -->
+- **Footprint:** an even width or length is made odd, a block bigger (a block smaller at the largest size). With the setting off, the plan is exactly as before.
+- **Every room odd:** on every floor of every style, each room's floor is an odd number of blocks across, both ways, and every room can still be reached.
+- **Mirrored plans:** every room comes out odd, every floor still mirrors exactly, and each passes every [mirrored-plan check](#mirrored-plans).
+
 ### Basement
 *Every style, heights 2, 4 and 8.*
 <!-- test: ${style} with a ${basementH}-high basement: stairs down, lit, main floor unchanged -->
@@ -302,6 +312,39 @@ Run them with `npm test` (Node 20 or newer).
 - Machicolations add a ring of corbels and parapet outside the walls, above the ground. Bartizans add 30 blocks or more on each of 4 corners or more (not counted on a city district). The talus lies on the ground against the outer walls, none in front of a doorway.
 - Mirrored both ways, every floor is still mirrored.
 - Off by default: a plan builds the same as with all three off, with no padding. Randomize switches each on for about 5% to 30% of the bases that are not castles, and keeps a locked choice.
+
+### Grand entrance, perimeter wall and bent approach
+<!-- test: grand entrance (${style}, ${w}x${l}, ${floors} floors${parts}): a pylon 3 × 3 either side of an outside doorway, 3 above the wall, with a lamp, a lintel across the front, the doorway clear, all reached and lit -->
+<!-- test: perimeter wall (${style}, ${w}x${l}, ${floors} floors${parts}): a wall on the plot's edge with posts and one gate, a paved yard or streets inside, a walk from the gate to the door, all reached and lit -->
+<!-- test: grand entrance on a castle (${plan}, ${w}x${l}${parts}): pylons at the main doors only (keep, great hall, gates), none in the moat, the way in clear, all reached and lit -->
+<!-- test: grand entrance, perimeter wall and bent approach start off (old plans build as before), no wall on castles, and Randomize gives them to some bases -->
+*Cross, ring, spine, campus grid, pavilion, wizard tower, city, village, warehouse and suburb; 1 to 3 floors; also mirrored, with an overhang and with the bent approach.*
+- Grand entrance: each outside doorway that has room gets two solid pylons 3 × 3 beside it, 3 blocks above the wall top, a lamp on each, and a lintel; the doorway itself stays clear. The base passes the in-app checks.
+- Perimeter wall: every edge cell of the plot is wall or gate, there is exactly one gate, it is open from the ground up, posts carry lamps, the ground inside is paved (a yard, or the district's streets), a walk leads from the gate to a door, and the base passes the in-app checks (every room reached, no dark spots).
+- Grand entrance on a castle (keep and bailey, quadrangle, concentric and two wards; with a gatehouse, barbican, moat and drawbridge): pylons stand at 1 to 4 doorways, each the keep's, the great hall's or a gate's, none in the moat; the way in stays clear and the castle passes the in-app checks with no slope seams.
+- Off by default: with the three off, a plan builds the same as before. No wall on castles; no grand entrance on other districts. Randomize gives each to some bases and keeps a locked choice.
+
+### Water and a filled moat
+<!-- test: water (${style}, ${w}x${l}, ${floors} floors${parts}): pools, fountains and canals with footbridges, 2 deep and flush with the ground, held in on every side and 2 or more from the plot's edge, all reached and lit -->
+<!-- test: castle moat filled with water: 2 deep in the ditch, its top block open, held in by the banks, under the drawbridge, and no note to fill it -->
+<!-- test: water and a filled moat start off (old plans build as before), and Randomize gives water to some bases with open ground and fills two moats in three -->
+*Town, suburb, warehouse, a walled spine, a ring with a courtyard centre, a walled cross mirrored both ways, and a keep and bailey castle.*
+- Each base gets the feature it should (canals, pools, a fountain or a courtyard pool) and passes the in-app checks with no slope seams.
+- Every water block has water or a block on each side and below it, lies 2 or more from the plot's edge, and is in the 2 layers up to the ground; the schematic goes 2 or more below the ground.
+- On a plan mirrored both ways the water is mirrored. A footbridge's deck stands over the water.
+- The moat: water 2 deep over the whole bed, the ditch's top block left open, every water block held in (1 or more from the edge, behind the bank), and no note to fill it. Without the option the moat has no water.
+- Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives water to about a quarter of the bases with open ground or a courtyard and to none without, fills about two moats in three and none without a moat, and keeps a locked choice.
+
+### Eight-sided rooms and lamps in parapets
+<!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
+<!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->
+<!-- test: eight-sided rooms and lamps in parapets start off (old plans build as before), and Randomize gives about one base in eight eight-sided rooms and one in three lamps -->
+*Cross, ring, spine, campus grid, pavilion and city district; 1 to 3 floors; every room eight-sided or a mix; also mirrored both ways and one way.*
+- The base passes the in-app checks and has no slope seams.
+- Rooms 7 or more across lose their corners: the four corner cells of the room's box are not its floor, the middle of each side is. With every room eight-sided, most such rooms are. No room is circular, so none gets a dome.
+- Mirrored both ways or one way, every floor is still mirrored.
+- Lamps in parapets, on a spine, a campus grid with stepped massing, a cross with battlements and a warehouse with machicolations: a ring of lamps is added along the parapet (with battlements, closer than every third merlon), and the roofs have no more dark spots on any of them and fewer in all. None without a parapet, none with No light sources.
+- Off by default: a plan builds the same as with rectangular rooms and no lamps. Randomize gives eight-sided rooms to about 5% to 20% of bases (never wizard towers) and lamps to about 20% to 45%, and keeps a locked choice.
 
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
@@ -429,9 +472,11 @@ Run them with `npm test` (Node 20 or newer).
 **Auto-lighting**
 <!-- test: auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot -->
 <!-- test: auto-lighting outdoors starts from a grid: open ground gets lights on a diagonal grid counted from the plot's nearest edges, so a mirrored plan gets mirrored ones -->
+<!-- test: auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan -->
 - Large bases (a 144×144 ring of 3 floors, a 136×144 warehouse, a 144×144 castle) end with no dark spot, though at least one needs more than 400 lights (the old limit).
 - Outdoors, open ground first gets lights on a diagonal grid 12 apart, counted from the plot's nearest edges, so the grid is the same seen from either side (a mirrored plan gets mirrored lights). Most outdoor auto-lights on a big castle sit on the grid.
 - A dark spot on a stair step (which can't take a light) is lit from the nearest floor block within 3 that can.
+- Roofs and terraces (*a spine with no parapet, a stepped campus grid of 3 floors, a cross with battlements and parapet lamps, a castle, a grid mirrored both ways and a spine mirrored one way; no ceiling lights*): each has dark roof before auto-lighting, and after it every roof spot (the top of a full block over the building, not glass, a slope or the top of a parapet, merlon or bartizan) is at light 8 or more, and dark roof spots fall to under 5% in all. Each roof light is the roof block itself, glowbrushed; some sit on the 12-apart grid; the tops of parapets and merlons are left as they were. On a mirrored plan every roof light has its mirror image where the roof there is the same. The bases pass the in-app checks, and light is worked out for the two layers of air above the top block.
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.
 - With "Light poles in districts" off, there are no poles. The paving where each pole would have stood is glowbrushed instead, and nothing outside is dark.
@@ -518,11 +563,13 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: randomizer picks a room shape per floor, kept when the room shape is locked; each floor is built with its own -->
 <!-- test: usability check catches bad bases: too many rooms for the footprint, and a build above the world -->
 <!-- test: "Allow slope seams": the randomizer can tell the slope seam warning from every other problem -->
+<!-- test: randomizer: about one base in five gets odd room sizes, picked from the seed so every other pick stays the same; a locked setting is kept -->
 - Every pick stays in range, and a usable base is found within 15 tries.
 - Locked settings are kept, and the other picks fit around them.
 - Each floor gets its own room shape unless the room shape is locked.
 - The usability check rejects bad bases, such as too many rooms for the footprint, or a build above the height limit.
 - "Allow slope seams" lets only slope seams through, never any other problem.
+- About one base in five gets Odd room sizes. It's picked from the seed, so every other pick is the same as without it, and a locked setting is kept.
 
 ### Chunk count
 <!-- test: chunk count: footprint span and chunks holding blocks, at any placement -->
@@ -556,13 +603,14 @@ Run them with `npm test` (Node 20 or newer).
 ### Ratchet
 *60 random bases from the randomizer and 30 more with overhangs, the same every run; and every theme at each stage for Adapt to my tier.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Seven figures may not get worse than the baseline in `tests/ratchet.json`:
+- Eight figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
   - lights auto-lighting has to add;
   - overhanging cells far from a pillar;
   - pillars left as plain cut columns;
+  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
@@ -572,6 +620,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: schematic works in Schematica and WorldEdit: both block mappings, shape tile entities as ArchitectureCraft saves them, paste offset -->
 <!-- test: block catalogue is well formed -->
 <!-- test: block catalogue from the game: real textures for nearly every block, and the game's own flags on known blocks -->
+<!-- test: top textures: grass and the other ground blocks show their own top texture on upward faces, their side texture elsewhere -->
 <!-- test: the page loads the current scripts (run npm run stamp after changing one) -->
 <!-- test: CHECKS.md describes every automated test, and lists none that are gone -->
 <!-- test: CHECKS.md describes every check the planner makes in the app, and lists none that are gone -->
@@ -580,6 +629,7 @@ Run them with `npm test` (Node 20 or newer).
 - It works in both Schematica and WorldEdit, with shapes saved the way ArchitectureCraft saves them and the right paste offset.
 - The block catalogue is well formed.
 - The catalogue holds the game's data: over 12,000 entries, under 3% with a guessed colour, every texture in the atlas. Known blocks carry the game's flags: stone is a plain full block, glass is see-through but full, stairs aren't full, grass is full with differing sides, a chest is a tile entity, lavastone is solid.
+- Grass, mycelium, podzol, farmland and dirt paths each have a top texture of their own in the atlas, and the free view draws it on a block's top face only, the side texture on the other five.
 - The page loads the current scripts (this catches a forgotten `npm run stamp`).
 - This file is complete: every test and in-app check is described here, and nothing listed is gone from the code.
 - The version number is the same in package.json, at the foot of the planner page and in the newest numbered release of CHANGELOG.md, and it has the MAJOR.MINOR.PATCH form.
@@ -590,8 +640,8 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 <!-- test: shared core: no browser APIs in the modules the mod runs -->
 <!-- test: share codes: written and read back, read from a whole link, and the same as raw DEFLATE made elsewhere -->
 <!-- test: schematic strings: UTF-8 exactly as TextEncoder writes it -->
-- Building a plan outside the page gives the same .schematic file, byte for byte, as pressing the download button in the page, for 40 random plans (with themes, castles, cross buildings, all four facings, with and without a progress tier). The page's files are fingerprinted in `tools/parity/page-schematics.jsonl`; `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` checks them again in a real browser.
+- Building a plan outside the page gives the same .schematic file, byte for byte, as pressing the download button in the page (recorded from 1.14.1), for 40 random plans (with themes, castles, cross buildings, all four facings, with and without a progress tier). The page's files are fingerprinted in `tools/parity/page-schematics.jsonl`; `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` checks them again in a real browser.
 - The scripts the mod runs use no browser features (the page, storage, the network, the browser's text and compression tools).
 - A share code reads back to the same settings, also from a whole link, and a code made by another DEFLATE (as the mod's Java will make) reads the same. Text that isn't a code is turned down.
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
-- Outside `npm test`, `node tools/parity/web-schematics.mjs --randomize` presses the page's Randomize button with a seeded random generator in a real browser, and checks the base it keeps is the one the shared code picks from the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
+- Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.

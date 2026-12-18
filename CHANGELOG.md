@@ -11,6 +11,50 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.14.1 — 2026-12-17
+- Randomize turns on Odd room sizes for about one base in five (picked from the base's seed, so its other picks are as before). Lock the setting to keep it on or off.
+- Fix: on a mirrored plan, a wall shared by two rooms now belongs to the same room as its mirror image (the larger room), so gradients and per-room wall colours mirror too. Plans that aren't mirrored are unchanged.
+
+## 1.14.0 — 2026-12-17
+- **Odd room sizes** (Plan, under Shape; off until ticked): every room's floor comes out an odd number of blocks across, both ways, so it has a middle row and column. No other setting changes: an even footprint is made odd (a block bigger), and walls move a block where a room needs it, with corridors keeping their width. Where a wall can't move, the room gives up a block and the wall stays put, a block thicker. Works with every layout style, upper floors and mirrored plans.
+
+## 1.13.1 — 2026-12-17
+- Fix: the Randomize message shows in the top left corner of the 3D view, inside it, so it no longer covers the buttons above the view.
+
+## 1.13.0 — 2026-12-17
+- **The 3D view fits and centres the build.** Until you zoom, each new plan (from Randomize or a size change) fills the view and sits in its middle, instead of snapping to a whole zoom step that could leave much of the view empty. Once you use − or +, your zoom stays through new plans; the new ⤢ button goes back to fitting.
+- **Blocks panel rebuilt around a picture of the build.** A cutaway of your base, drawn in its own blocks, sits above the parts: click a wall, floor, pillar or light in it (or its numbered pin) to choose that part, then **Change block…**, or double-click to go straight to the picker. Parts are sorted into groups (Walls, Floors and ceilings, Lights and glass, Stairs and basement, Slopes and supports, Outdoors, Castle) that fold away and still show their colours. Gradients are added from the part they belong to. The theme shows as one card with its colours; **Change theme…** opens a window of every theme with a strip of its blocks. **Hide picture** folds the cutaway away.
+- **New layout and GregTech factory look.** The long sidebar is replaced by an icon rail (Plan, Floors, Blocks, Details, Lighting, Rooms, Materials, About) that opens one section at a time, with groups you can fold. A finder at the top of the panel jumps to any setting. Castle options and per-floor plans open in movable windows, and placement and downloads moved into an Export dialog. Randomize options sit in a menu beside the Randomize button. On phones the rail is a bar along the bottom and each section opens as a sheet. The look is dark slate with steel frames, hazard stripes and a pixel font for headings (light mode is a grey machine GUI). Every setting from the old sidebar is still there; plans, share links and project files are unchanged.
+- **Fixes and phone polish for the new layout.** Room names in the Rooms list have room again (the name box was squeezed to a few letters, in the old layout too). The corridor and rooms labels keep their padlock when they switch to road width and buildings. The Plan summary says buildings for district styles. On phones every rail button fits, and padlocks, group headers, checkboxes and the menu button are bigger to tap. Long dropdown text ends in an ellipsis, and block rows in the Blocks panel are more compact. Windows move down out of the way of the Randomize message instead of hiding it.
+
+## 1.12.1 — 2026-12-17
+- Grass blocks (and mycelium, podzol, farmland and dirt paths) show their top texture on top in the layer, 3D and free views, not the side texture with its strip of dirt. Their sides are unchanged.
+
+## 1.12.0 — 2026-12-17
+- **Water** (Details, off until ticked): still water, 2 deep and flush with the ground, in a coping of the base block: a pool in each plaza and in a walled yard, with a fountain (a column with a lamp on top) in a large one; on a large lawn a canal with a footbridge across the middle, on a smaller one a pond; and a pool filling each open courtyard of the ground floor. Every water block is held in on each side and below, and none comes within 2 of the plot's edge, so nothing spills when the schematic is pasted. With water the schematic goes 2 blocks below the ground.
+- **Fill the moat with water** (Castle, with a moat): 2 deep, below the kerb, held in by the banks. The note to fill the moat yourself shows only when it is left dry.
+- Randomize gives water to about a quarter of the bases with open ground or a courtyard, and fills about two moats in three.
+- The castle plan's shared features are all done (CASTLE-PLAN.md).
+
+## 1.11.0 — 2026-12-17
+- **Grand entrance** (Details, off until ticked; not on districts): a pylon 3 × 3 either side of each outside doorway, 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front between them. Where an upper floor overhangs the doorway, it is left out there. On a castle only the main doors get them: the keep's or great hall's, the outermost gate and a concentric castle's inner gate, never in the moat.
+- **Perimeter wall** (Details, off until ticked; not on castles): a wall 4 high along the plot's edge, with taller posts at the corners and every 8 blocks (each with a lamp), and one gate with taller gate posts and a lintel over it when it is 9 or less wide. On a single building the plot grows to make room, the open ground inside becomes a paved yard, and a walk runs from the gate to the entrance. On a district the gate is where a road (or else a path) meets the plot's edge, and street lamps in the gate are taken away.
+- **Bent approach** (with the perimeter wall, on single buildings): the gate is moved along the wall away from the entrance, so the walk turns before it reaches the door.
+- Randomize gives about one building or castle in six a grand entrance, one base in ten a perimeter wall, and half of those walls a bent approach.
+
+## 1.10.1 — 2026-12-17
+- Fix: auto-lighting now lights roofs and terraces too (the open tops of the building, the roofs of lower parts, tower tops and wall-walks), where mobs could spawn before. Like the floors, a roof gets glowbrushed blocks on a diagonal grid 12 apart first, then its darkest spots are filled in; on a mirrored plan each roof light is mirrored. Glass, slopes and the tops of parapets, merlons and bartizans are left alone. Existing plans with auto-lighting on get these roof lights.
+- Fix: light is now worked out for the air just above the top of the building, so the highest roof is checked and lit, and light can pass over a parapet.
+- The ratchet's dark-roof figure now counts the highest roofs too (they were left out before, about two thirds of all roof). Over its 90 bases, dark roof spots go from 54,370 to 317 (the tops of parapets and merlons); auto-lighting adds about 2,700 more lights for them.
+
+## 1.10.0 — 2026-12-17
+- **Eight-sided rooms** (two new choices under Room shape: Eight-sided, and a mix of eight-sided and rectangular): each room 7 or more across has its corners cut off at 45°. Older plans keep their room shape.
+- **Lamps in roof parapets** (a new switch under Lighting, off by default): a lamp in the parapet, or in the merlons with battlements, every light spacing, so roofs and terraces are lit from their edge.
+- Randomize gives about one base in eight eight-sided rooms and one in three lamps in its parapets.
+- Fix: where the top of an outside wall steps down beside a lower one, its 45° cut no longer ends open to the air; that piece is a plain block. This removes 5 of the 16 slope seams on the ratchet's random bases, and changes those plans where it was wrong.
+- Fix: machine pads in an eight-sided room (a castle's eight-sided towers too) keep clear of its cut corners, with the walkway round them.
+- The ratchet has a new figure: dark spots on roofs and terraces, where mobs can spawn (auto-lighting doesn't light roofs).
+
 ## 1.9.0 — 2026-12-17
 - **Machicolations, bartizans and talus on every building** (each off by default, so older plans build as before). The three castle details moved from the Castle group to Details, and now work on any style. Machicolations make the parapet jut out on corbels all round the roof. Bartizans put a turret on each square outside corner of the roof. The talus puts a sloped foot along the outer walls. A building that comes right up to the plot's edge gets 1 or 2 blocks of open ground added round it to make room. Castles build as before.
 - Randomize gives about one building in eight machicolations, one in eight bartizans and one in six a talus.
