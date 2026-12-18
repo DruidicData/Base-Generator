@@ -19,6 +19,14 @@
 //   PlannerCore.pick(settingsJson, optsJson) -> JSON   the block picker's list: {mode: name|colour, q, group, hex,
 //     on: {filter: bool}, limit} in; the rows with their stage and tags, the count line, the groups and filters out
 //   generate(...).materials: JSON { total, stacks, rows: [{label, id, meta, item, count, stacks, tierName, above, note...}] }
+//   generate(...).notes: [text] the notes under the results; .rooms: JSON the Rooms section (docs/js/rooms.js
+//     roomsForm); .light: JSON { note, bars: [[height, percent, low]] } (docs/js/results.js)
+//   PlannerCore.room(settingsJson, opJson) -> JSON | null   a change in the Rooms section (rename, block, floor,
+//     recolor, reset)
+//   PlannerCore.gradient(settingsJson, gdJson, opJson) -> JSON { gd, view }   the gradient maker: {open: part} starts,
+//     then each change sends gd back; applyGradient(settingsJson, gdJson), removeGradient(settingsJson, key) -> JSON
+//   PlannerCore.palette(settingsJson, pgJson, opJson) -> JSON { pg, view }   the palette generator, the same way;
+//     applyPalette(settingsJson, pgJson) -> JSON
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
 import { DEFAULT, presets, adoptSettings } from '../../docs/js/themes.js';
@@ -27,6 +35,13 @@ import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
+import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, recolorTurns } from '../../docs/js/rooms.js';
+import { resultNotes, lightLevels } from '../../docs/js/results.js';
+import * as G from '../../docs/js/gradients.js';
+import { GRADIENT_PARTS, GRADIENT_DIRS } from '../../docs/js/build.js';
+import { FILTERS, SCHEMES, setProgress } from '../../docs/js/colour.js';
+import { blockInfo, progressIndex } from '../../docs/js/pipeline.js';
+import TILE_CONTRAST from './gen/contrast.js';
 
 let CAT = null;
 const cat = () => { if (!CAT) throw new Error('PlannerCore.init(blocks.json) first'); return CAT; };
@@ -55,7 +70,20 @@ export function lock(settingsJson, keysJson) {
 }
 export const form = settingsJson => JSON.stringify(formOf(adoptSettings(parse(settingsJson), cat()), cat().tiers));
 
-export const blocks = settingsJson => JSON.stringify(blocksForm(adoptSettings(parse(settingsJson), cat()), cat()));
+// how busy a block's texture is (the page reads it from its texture atlas; the same numbers, from build.mjs)
+const busy = r => (r && r.tile >= 0 ? TILE_CONTRAST[r.tile] || 0 : 0);
+// a block as the mod draws it
+const shown = r => { const i = r && blockInfo(cat(), r); return i ? { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color } : null; };
+
+export function blocks(settingsJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), f = blocksForm(S, cat());
+  // each part's gradients, as the page offers them under the part
+  for (const g of f.groups) for (const p of g.parts) p.gradients = G.gradientsOf(S, p.key).map(gp => {
+    const line = G.gradientLine(S, gp), gr = S.gradients[gp.key];
+    return { key: gp.key, ...line, steps: gr ? gr.steps.map(shown) : [] };
+  });
+  return JSON.stringify(f);
+}
 export function useTheme(settingsJson, name) {
   const S = adoptSettings(parse(settingsJson), cat());
   return themeOn(S, name, cat()) ? JSON.stringify(S) : null;
@@ -74,6 +102,113 @@ export function adapt(settingsJson) {
   return { settings: JSON.stringify(S), note };
 }
 
+// the Rooms section's changes: {do: rename|block|floor|recolor|reset, f, name, orig, value, which, ref, rot}
+export function room(settingsJson, opJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
+  if (op.do === 'rename') renameRoom(S, op.f | 0, op.name, op.orig, op.value);
+  else if (op.do === 'block' && (op.which === 'accent' || op.which === 'bar') && op.ref?.id) setRoomBlock(S, op.f | 0, op.name, op.which, op.ref);
+  else if (op.do === 'floor') setRoomFloor(S, op.f | 0, op.name, op.value || '');
+  else if (op.do === 'recolor') recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns));
+  else if (op.do === 'reset') resetRooms(S);
+  else return null;
+  return JSON.stringify(S);
+}
+
+// the filters a gradient or palette offers (the page leaves out "I can make it" when no progress is set)
+const filtersFor = (S, extra = []) => [...FILTERS, ...extra].filter(f => f.key !== 'tier' || progressIndex(S, cat()) >= 0).map(f => ({ key: f.key, label: f.label, hint: f.hint }));
+
+// The gradient maker: the mod keeps what is being edited (gd) and sends it back with each change, as the page
+// keeps it while its window is open. op: {open: part} to start, or one of {n}, {stop: i, ref}, {remove: i},
+// {middle: true}, {pin: k, ref}, {filter: key, on}, {dir}, {blend}. Gives {gd, view}: the view ready to draw.
+export function gradient(settingsJson, gdJson, opJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
+  setProgress(progressIndex(S, cat()));
+  let gd;
+  if (op.open) {
+    const part = GRADIENT_PARTS.find(p => p.key === op.open);
+    if (!part) return null;
+    gd = G.openGradient(S, cat(), part);
+  } else {
+    const g = parse(gdJson);
+    gd = { ...g, part: GRADIENT_PARTS.find(p => p.key === g.part) };
+    if (!gd.part) return null;
+    G.resolveGradient(cat(), gd, busy);                     // the steps as they were, for a middle block
+    if (op.n != null) G.setGradientSteps(gd, op.n);
+    else if (op.stop != null && op.ref?.id) G.setGradientStop(gd, op.stop | 0, op.ref);
+    else if (op.remove != null) G.removeGradientStop(gd, op.remove | 0);
+    else if (op.middle) G.addGradientMiddle(gd);
+    else if (op.pin != null && op.ref?.id) G.pinGradientStep(gd, op.pin | 0, op.ref);
+    else if (op.filter) G.setGradientFilter(gd, op.filter, op.on);
+    else if (op.dir && gd.part.dirs.includes(op.dir)) gd.dir = op.dir;
+    else if (op.blend && G.BLENDS[op.blend]) gd.blend = op.blend;
+  }
+  G.resolveGradient(cat(), gd, busy);
+  const { part, steps, ...keep } = gd;
+  const last = gd.stops.length - 1;
+  return JSON.stringify({
+    gd: { ...keep, part: part.key },
+    view: {
+      title: `Gradient for: ${part.label}`, hint: part.hint + '.', had: gd.had, n: gd.n, dir: gd.dir, blend: gd.blend, flat: !!part.flat,
+      dirs: part.dirs.map(d => [d, GRADIENT_DIRS[d]]), blends: Object.entries(G.BLENDS),
+      stops: gd.stops.map((r, i) => ({ block: shown(r), role: i === 0 ? 'Start' : i === last ? 'End' : 'Middle' })), canAdd: gd.stops.length < 4,
+      steps: steps.map((r, k) => ({ ...shown(r), pinned: !!gd.pins[k] })),
+      filters: filtersFor(S, [G.FAMILY]), on: gd.on, preview: G.gradientPreview(gd, S.seed),
+    },
+  });
+}
+export function applyGradient(settingsJson, gdJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), g = parse(gdJson);
+  const gd = { ...g, part: GRADIENT_PARTS.find(p => p.key === g.part) };
+  if (!gd.part) return null;
+  G.resolveGradient(cat(), gd, busy);
+  G.applyGradient(S, gd);
+  return JSON.stringify(S);
+}
+export function removeGradient(settingsJson, key) {
+  const S = adoptSettings(parse(settingsJson), cat());
+  G.removeGradient(S, key);
+  return JSON.stringify(S);
+}
+
+// The palette generator, kept the same way: op {open: true}, or one of {hex}, {scheme}, {contrast}, {shuffle},
+// {from: ref} (start from a block), {pin: part, ref}, {part} (tick or untick), {gradient: key}, {filter, on}.
+const pgIn = (S, j) => { const p = parse(j); return { ...p, skip: new Set(p.skip || []), grads: new Set(p.grads || []),
+  pins: Object.fromEntries(Object.entries(p.pins || {}).map(([k, r]) => [k, blockInfo(cat(), r)]).filter(([, r]) => r)) }; };
+const pgOut = pg => ({ hex: pg.hex, scheme: pg.scheme, contrast: pg.contrast, on: pg.on, seed: pg.seed, skip: [...pg.skip], grads: [...pg.grads],
+  pins: Object.fromEntries(Object.entries(pg.pins).map(([k, r]) => [k, { id: r.id, meta: r.meta | 0 }])) });
+export function palette(settingsJson, pgJson, opJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
+  setProgress(progressIndex(S, cat()));
+  const pg = op.open ? G.openPalette(S, cat()) : pgIn(S, pgJson);
+  if (op.hex != null) G.setPaletteHex(pg, op.hex);
+  else if (op.scheme) G.setPaletteScheme(pg, op.scheme);
+  else if (op.contrast && ['low', 'medium', 'high'].includes(op.contrast)) G.setPaletteContrast(pg, op.contrast);
+  else if (op.shuffle) G.shufflePalette(pg);
+  else if (op.from?.id) G.paletteFromBlock(cat(), pg, op.from);
+  else if (op.pin && op.ref?.id) G.pinPalettePart(cat(), pg, op.pin, op.ref);
+  else if (op.part) G.togglePalettePart(pg, op.part);
+  else if (op.gradient) G.togglePaletteGradient(pg, op.gradient);
+  else if (op.filter) G.setPaletteFilter(pg, op.filter, op.on);
+  G.resolvePalette(cat(), pg, busy);
+  const rows = G.paletteRows(S, cat(), pg), pv = G.palettePreview(S, cat(), pg);
+  return JSON.stringify({
+    pg: pgOut(pg),
+    view: {
+      hex: pg.hex, scheme: pg.scheme, contrast: pg.contrast, on: pg.on, apply: G.paletteApplyLabel(S),
+      schemes: Object.entries(SCHEMES).map(([k, o]) => ({ key: k, label: o.label, hint: o.hint })), filters: filtersFor(S),
+      parts: rows.parts.map(r => ({ ...r, block: shown(r.block) })), grads: rows.grads.map(g => ({ ...g, steps: g.steps.map(shown) })),
+      preview: { cells: pv.cells.map(row => row.map(b => (b ? b.color : null))), door: pv.door },
+    },
+  });
+}
+export function applyPalette(settingsJson, pgJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), pg = pgIn(S, pgJson);
+  setProgress(progressIndex(S, cat()));
+  G.resolvePalette(cat(), pg, busy);
+  G.applyPalette(S, pg);
+  return JSON.stringify(S);
+}
+
 // what the page's Randomize button does, from the current settings (locks kept)
 export function randomize(settingsJson, seed) {
   const g = randomBase(adoptSettings(parse(settingsJson), cat()), cat(), lcg(seed));
@@ -89,6 +224,7 @@ export function generate(settingsJson) {
   return {
     nbt, width: model.W, height: model.H, length: model.L, floorY: model.floorY | 0, facing: S.facing & 3,
     warnings: [...(r.model.warnings || [])], materials: JSON.stringify(materialRows(r.model, S, cat())),
+    notes: resultNotes(S, cat(), r), rooms: JSON.stringify(roomsForm(S, cat(), r.plan)), light: JSON.stringify(lightLevels(r.stats)),
     problems: checkProblems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }),
   };
 }

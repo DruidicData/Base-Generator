@@ -1,0 +1,46 @@
+// What the page says about a built base, for the page and the in-game mod (MOD-PLAN.md phase 5): the notes under
+// the figures (rooms that don't connect, blocks past the player's progress, dark spots...) and the light levels.
+// r is what pipeline.js compute() gives (plan, model, stats).
+import { blockInfo, progressIndex } from './pipeline.js';
+import { materials, needTier, sawTier } from './parts.js';
+
+// the rooms of a floor's plan (corridors and empty spaces left out)
+export const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
+
+// the notes under the figures, in the page's order
+export function resultNotes(S, cat, r) {
+  const m = r.model, st = r.stats, LAYS = r.plan.lays, tn = i => cat.tiers[i] || '?';
+  const w = [];
+  LAYS.forEach((l, k) => {
+    if (k && l === LAYS[k - 1]) return;
+    const on = LAYS.length > 1 ? ` on floor ${k + 1}` : '';
+    if (l.unreachable.length) w.push(`Not connected${on}: ${l.unreachable.join(', ')}. Try another variation or fewer rooms.`);
+    for (const x of l.warnings) w.push(x + on);
+  });
+  if (m.warnings && m.warnings.length) w.push(...m.warnings);
+  const asked = S.rooms, got = roomsOf(LAYS[0]);
+  if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
+  if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
+  if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
+  const p = progressIndex(S, cat);
+  if (p >= 0) {
+    const late = materials(m).filter(([b]) => needTier(cat, b) > p);
+    // the blocks themselves (a block's shapes and glowing version count once)
+    const blocks = [...new Map(late.filter(([b]) => (b.tier ?? 0) > p).map(([b]) => [`${b.id}:${b.meta}`, blockInfo(cat, { id: b.id, meta: b.meta })])).values()];
+    if (blocks.length) w.push(`${blocks.length} block${blocks.length > 1 ? 's' : ''} in this build ${blocks.length > 1 ? 'are' : 'is'} past your progress (${S.progress}): ${blocks.slice(0, 6).map(b => `${b.label} (${tn(b.tier)})`).join(', ')}${blocks.length > 6 ? ` and ${blocks.length - 6} more` : ''}. Adapt to my tier, in Blocks, swaps them for ones you can make.`);
+    if (late.some(([b]) => (b.tier ?? 0) <= p)) w.push(`Sloped shapes and glowing blocks${m.autoLights ? ' (the extra floor lights too)' : ''} are cut on the Architect's Sawbench, which needs ${tn(sawTier(cat))}. Until then, turn off Angled edges, untick Glowing on your blocks and use lights you can make.`);
+  }
+  if (st.dark && S.noLights) w.push(`No light sources: ${st.dark} floor spots are at light 7 or less, so mobs can spawn there. Turn on "Dark spots" in the Layers view to see them.`);
+  else if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
+  return w;
+}
+
+// the light levels: a line of figures, and for each height above the floor the share of indoor air at light 8 or
+// more ([height, percent, low]: low under 90)
+export function lightLevels(st) {
+  return {
+    note: `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`,
+    bars: st.byHeight.map(([y, p]) => [y, p, p < 90]),
+    min: st.min, dark: st.dark,
+  };
+}

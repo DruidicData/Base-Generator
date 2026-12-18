@@ -676,3 +676,14 @@ The page's Blocks section (which parts show, their groups, the themes, Adapt to 
 - Adapt to my tier, for every theme at the second stage, swaps blocks only for ones the player can make and names the theme it came from; the themes past the player's stage are marked.
 - The materials list adds up to every block in the build, most first.
 - The block picker lists the blocks with every word looked for (in a group when one is chosen), or the nearest to a colour first; every row shows the stage it needs, and "I can make it" is offered once a progress is set.
+
+### Gradients, palettes, rooms and notes as data
+The page's gradient maker, palette generator, Rooms section and the notes and light levels under the results are in `docs/js/gradients.js`, `rooms.js` and `results.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
+<!-- test: the gradient maker starts from the part's block, keeps steps picked by hand and applies what it shows -->
+<!-- test: the palette generator gives a block to every ticked part and applies only those -->
+<!-- test: the Rooms section lists every room, and renames and recolours keep to their room -->
+<!-- test: the result notes name rooms that don't fit and blocks past the progress; light levels cover every height -->
+- For every part that takes a gradient, a new gradient starts from the part's block with 6 steps, keeps between 2 and 16 steps, takes a middle block, keeps a step picked by hand, and once applied opens again the same; its preview uses only its steps; Remove takes it away.
+- On random bases, the palette generator gives a block to every ticked part, leaves an unticked part's block alone when applied, refuses a colour that isn't one, and draws its preview.
+- On random bases, the Rooms list has every room of the first floor; a renamed room keeps its colour and floor design, an empty name goes back to the first one, and Reassign colours and Reset work.
+- A base asked for more rooms than fit says so; a base at the first stage is told which blocks it can't make yet; the light levels have a bar for every height, marked low under 90%.

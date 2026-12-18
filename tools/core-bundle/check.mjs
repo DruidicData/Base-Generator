@@ -10,6 +10,13 @@ import { parityPlans, catalogJson, pageSettings, lcg } from '../parity/plans.mjs
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
 import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
+import * as G from '../../docs/js/gradients.js';
+import { GRADIENT_PARTS } from '../../docs/js/build.js';
+import { setProgress } from '../../docs/js/colour.js';
+import { progressIndex } from '../../docs/js/pipeline.js';
+import { roomsForm, recolorRooms } from '../../docs/js/rooms.js';
+import { resultNotes, lightLevels } from '../../docs/js/results.js';
+import TILES from './gen/contrast.js';
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -56,5 +63,63 @@ const mats = JSON.parse(Core.generate(ad.settings).materials);
 say(/Undo goes back\.$/.test(ad.note) && mats.rows.length > 0 && mats.rows.every(r => !r.above || r.shape != null || r.glow), 'adapt swaps blocks past the progress; materials list the build');
 const pk = JSON.parse(Core.pick('{}', '{"q":"black concrete","limit":5}')), pc = JSON.parse(Core.pick('{}', '{"mode":"colour","hex":"ff0000","limit":3}'));
 say(pk.rows.length > 0 && pk.rows.every(r => /black/i.test(r.label + r.id)) && pc.rows.length === 3 && pc.rows[0].tags[0][1] === 'm', 'pick finds blocks by name and by colour');
+
+// the gradient maker, the palette generator, the rooms and the results notes over random plans: the core against
+// the page's shared code, step by step
+const key = r => (r ? `${r.id}:${r.meta | 0}` : '-');
+const busy = r => (r && r.tile >= 0 ? TILES[r.tile] || 0 : 0);
+parityPlans(8).forEach((S0, i) => {
+  const S = adopt(S0), sj = JSON.stringify(S);
+  setProgress(progressIndex(S, cat));
+  const part = GRADIENT_PARTS[i % GRADIENT_PARTS.length];
+  const ops = [{ open: part.key }, { n: 9 }, { blend: 'dither' }, { middle: true }, { filter: 'build', on: true }, { pin: 2, ref: { id: 'minecraft:stone', meta: 0 } }, { remove: 1 }];
+  let gd = null, want = null, same = true, view;
+  for (const op of ops) {
+    const out = JSON.parse(Core.gradient(sj, JSON.stringify(gd), JSON.stringify(op)));
+    gd = out.gd; view = out.view;
+    setProgress(progressIndex(S, cat));
+    if (op.open) want = G.openGradient(S, cat, part);
+    else if (op.n) G.setGradientSteps(want, op.n);
+    else if (op.blend) want.blend = op.blend;
+    else if (op.middle) G.addGradientMiddle(want);
+    else if (op.filter) G.setGradientFilter(want, op.filter, op.on);
+    else if (op.pin != null) G.pinGradientStep(want, op.pin, op.ref);
+    else if (op.remove != null) G.removeGradientStop(want, op.remove);
+    G.resolveGradient(cat, want, busy);
+    same = same && view.steps.map(key).join() === want.steps.map(key).join() && JSON.stringify(view.preview) === JSON.stringify(G.gradientPreview(want, S.seed));
+  }
+  const applied = JSON.parse(Core.applyGradient(sj, JSON.stringify(gd)));
+  const S2 = adopt(S0); G.applyGradient(S2, want);
+  say(same && JSON.stringify(applied.gradients) === JSON.stringify(S2.gradients), `gradient ${i} for ${part.key}: ${view.steps.length} steps`);
+
+  const pops = [{ open: true }, { scheme: JSON.parse(Core.palette(sj, null, '{"open":true}')).view.schemes[i % 3].key }, { contrast: 'high' }, { shuffle: true }, { hex: 'c03030' }, { part: 'floor' }, { gradient: 'wall' }, { filter: 'same', on: false }, { from: { id: 'minecraft:planks', meta: 1 } }];
+  let pg = null, pw = null, pv; same = true;
+  for (const op of pops) {
+    const out = JSON.parse(Core.palette(sj, JSON.stringify(pg), JSON.stringify(op)));
+    pg = out.pg; pv = out.view;
+    setProgress(progressIndex(S, cat));
+    if (op.open) pw = G.openPalette(S, cat);
+    else if (op.scheme) G.setPaletteScheme(pw, op.scheme);
+    else if (op.contrast) G.setPaletteContrast(pw, op.contrast);
+    else if (op.shuffle) G.shufflePalette(pw);
+    else if (op.hex) G.setPaletteHex(pw, op.hex);
+    else if (op.part) G.togglePalettePart(pw, op.part);
+    else if (op.gradient) G.togglePaletteGradient(pw, op.gradient);
+    else if (op.filter) G.setPaletteFilter(pw, op.filter, op.on);
+    else if (op.from) G.paletteFromBlock(cat, pw, op.from);
+    G.resolvePalette(cat, pw, busy);
+    const rows = G.paletteRows(S, cat, pw);
+    same = same && pv.parts.map(r => key(r.block) + r.on).join() === rows.parts.map(r => key(r.block) + r.on).join()
+      && pv.grads.map(g => g.steps.map(key).join('/')).join() === rows.grads.map(g => g.steps.map(key).join('/')).join();
+  }
+  const pa = JSON.parse(Core.applyPalette(sj, JSON.stringify(pg)));
+  const S3 = adopt(S0); setProgress(progressIndex(S3, cat)); G.applyPalette(S3, pw);
+  say(same && JSON.stringify(pa.palette) === JSON.stringify(S3.palette) && JSON.stringify(pa.gradients) === JSON.stringify(S3.gradients), `palette ${i}: ${pv.parts.filter(p => p.on).length} parts`);
+
+  const g = Core.generate(sj), r = compute(S, cat);
+  const re = JSON.parse(Core.room(sj, '{"do":"recolor","rot":2}')), S4 = adopt(S0); recolorRooms(S4, 3);
+  say(JSON.stringify(g.notes) === JSON.stringify(resultNotes(S, cat, r)) && g.rooms === JSON.stringify(roomsForm(S, cat, r.plan)) && g.light === JSON.stringify(lightLevels(r.stats))
+    && re.accentShift === S4.accentShift, `plan ${i}: notes, rooms and light levels`);
+});
 console.log(`${bad ? `${bad} differ` : 'all the same'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 process.exit(bad ? 1 : 0);

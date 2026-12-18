@@ -1,10 +1,9 @@
 import { STYLES, oddSize } from './layout.js';
-import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { stairTowersOn } from './stairtowers.js';
 import { chunkSpan, isSeamWarning } from './check.js';
-import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS, gradientStep } from './build.js';
-import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup, setProgress, progress, canMake } from './colour.js';
+import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS } from './build.js';
+import { FILTERS, labHex, dist, tileContrast, sameBlock, SCHEMES, setOtherGroup, setProgress, progress, canMake } from './colour.js';
 import { drawLayer, drawIso, loadAtlas, useTextures, atlasInfo } from './render.js';
 import { buildMesh, createFreeView } from './free.js';
 import { machineList, placeGhosts, withGhosts } from './ghosts.js';
@@ -12,10 +11,13 @@ import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
-import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
+import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS } from './rooms.js';
+import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
+import { resultNotes, lightLevels, roomsOf } from './results.js';
+import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -316,9 +318,9 @@ function bindControls() {
   $('facing').addEventListener('change', () => { S.facing = (+$('facing').value | 0) & 3; syncControls(); changed(false); drawView(); renderResults(); });
   $('bRecolor').addEventListener('click', () => {
     const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
-    S.accentShift = rot; S.roomOverrides = {}; changed();
+    recolorRooms(S, rot); changed();
   });
-  $('bResetRooms').addEventListener('click', () => { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; changed(); });
+  $('bResetRooms').addEventListener('click', () => { resetRooms(S); changed(); });
   // presets, each with the tier its blocks need
   const pr = $('presets');
   for (const name of Object.keys(presets())) {
@@ -599,7 +601,6 @@ function renderRoles() {
 }
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
-const rk = roomKey;
 let FLOORACC = [];
 
 // plans, names and accents for every floor (pipeline.js). bump[f] picks another variation of floor f's plan.
@@ -608,58 +609,39 @@ const makeFloors = bump => floorsOf(S, CAT, bump);
 function renderRooms() {
   const box = $('roomList');
   box.textContent = '';
-  LAYS.forEach((lay, f) => {
-    if (f && lay === LAYS[f - 1]) return;                  // repeats the floor below
-    if (LAYS.length > 1) {
+  for (const g of roomRows(S, { lays: LAYS, accs: FLOORACC })) {
+    if (g.label) {
       const h = document.createElement('div');
       h.className = 'flr';
-      let last = f; while (last + 1 < LAYS.length && LAYS[last + 1] === lay) last++;
-      h.textContent = last > f ? `Floors ${f + 1}–${last + 1}` : `Floor ${f + 1}`;
+      h.textContent = g.label;
       box.append(h);
     }
-    const acc = FLOORACC[f] || [];
-    for (const s of lay.spaces) {
-      if (s.kind === 'corridor' || !s.area) continue;
+    for (const rm of g.rooms) {
+      const f = rm.f, s = { name: rm.name };
       const row = document.createElement('div');
       row.className = 'room'; row.dataset.name = s.name; row.dataset.floor = f;
       const name = document.createElement('input');
       name.value = s.name; name.setAttribute('aria-label', 'Room name');
-      const orig = s.origName || s.name;
-      name.addEventListener('change', () => {
-        const v = name.value.trim() || orig;
-        if (v === orig) delete S.roomNames[rk(f, orig)]; else S.roomNames[rk(f, orig)] = v;
-        const ov = S.roomOverrides[rk(f, s.name)]; if (ov) { delete S.roomOverrides[rk(f, s.name)]; S.roomOverrides[rk(f, v)] = ov; }
-        changed();
-      });
+      name.addEventListener('change', () => { renameRoom(S, f, s.name, rm.orig, name.value); changed(); });
       const sm = document.createElement('small');
-      const b = s.box;
-      sm.textContent = `${b.x1 - b.x0 + 1} × ${b.z1 - b.z0 + 1} inside${s.kind === 'hub' ? ' · core' : ''}`;
-      const a = acc[s.id] || {};
+      sm.textContent = rm.size;
       const mk = (which, current, title) => {
         const btn = document.createElement('button');
         btn.className = 'swb'; btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', `${title} for ${s.name}`);
-        btn.append(swatch(current || S.palette[which]));
-        btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current || S.palette[which], ref => {
-          S.roomOverrides[rk(f, s.name)] = { ...(S.roomOverrides[rk(f, s.name)] || {}), [which]: ref }; changed();
-        }));
+        btn.append(swatch(current));
+        btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current, ref => { setRoomBlock(S, f, s.name, which, ref); changed(); }));
         return btn;
       };
       // the room's own floor design, or the building's
       const fd = document.createElement('select');
       fd.className = 'fdsel'; fd.title = 'Floor design'; fd.setAttribute('aria-label', `Floor design for ${s.name}`);
-      fd.append(new Option('Floor: as building', ''));
-      for (const d of FLOOR_DESIGNS) if (d.key !== 'mixed') fd.append(new Option(d.label, d.key));
-      fd.value = (S.roomOverrides[rk(f, s.name)] || {}).floor || '';
-      fd.addEventListener('change', () => {
-        const ov = { ...(S.roomOverrides[rk(f, s.name)] || {}) };
-        if (fd.value) ov.floor = fd.value; else delete ov.floor;
-        if (Object.keys(ov).length) S.roomOverrides[rk(f, s.name)] = ov; else delete S.roomOverrides[rk(f, s.name)];
-        changed();
-      });
-      row.append(name, mk('accent', a.accent, 'Accent'), mk('bar', a.bar, 'Light bars'), fd, sm);
+      for (const [v, l] of ROOM_FLOORS) fd.append(new Option(l, v));
+      fd.value = rm.floor;
+      fd.addEventListener('change', () => { setRoomFloor(S, f, s.name, fd.value); changed(); });
+      row.append(name, mk('accent', rm.accent, 'Accent'), mk('bar', rm.bar, 'Light bars'), fd, sm);
       box.append(row);
     }
-  });
+  }
 }
 
 // ---------------------------------------------------------------- picker
@@ -779,7 +761,6 @@ function bindPicker() {
 // tower roofs) through blocks between two or more chosen ones. S.gradients[part] keeps what was chosen
 // (stops, steps, direction, blend, filters, pinned steps) and the steps worked out from them, so the build
 // stays the same for a share link whatever the catalogue does later.
-const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
 const partShown = p => gradientShown(S, p);
 // the gradients as the build takes them: full block info for every step
 const buildGradients = () => gradientsOf(S, CAT);
@@ -798,8 +779,9 @@ function gradButton(p) {
   b.type = 'button'; b.className = 'sbtn' + (g ? ' on' : ''); b.title = p.hint; b.dataset.grad = p.key;
   const t = document.createElement('span');
   t.innerHTML = '<b></b><small></small>';
-  t.querySelector('b').textContent = g ? `${p.label} gradient` : `Add gradient: ${p.label.toLowerCase()}…`;
-  t.querySelector('small').textContent = g ? `${g.steps.length} steps · ${GRADIENT_DIRS[g.dir] || ''} · ${BLENDS[g.blend] || 'Bands'}` : 'Blend from this block to another';
+  const line = gradientLine(S, p);
+  t.querySelector('b').textContent = line.title;
+  t.querySelector('small').textContent = line.sub;
   b.append(g ? gradSwatch(g.steps) : swatch(S.palette[p.role] || null), t);
   b.addEventListener('click', () => openGradient(p));
   return b;
@@ -821,13 +803,9 @@ function contrastOf(r) {
 
 // the gradient being edited
 let gd = null;
-const FAMILY = { key: 'family', label: 'Same families only', hint: 'Only other variants of the chosen blocks: concrete stays concrete, planks stay planks' };
 function openGradient(part) {
   const g = S.gradients[part.key];
-  const plain = S.palette[part.role] || B('etfuturum:concrete', 0);
-  gd = g ? { part, stops: g.stops.map(x => ({ ...x })), n: g.steps.length, dir: g.dir, blend: g.blend || 'bands', on: { ...defaultFilters(), ...(g.on || {}) }, pins: { ...(g.pins || {}) }, had: true }
-    : { part, stops: [{ id: plain.id, meta: plain.meta | 0 }, suggestEnd(plain)], n: 6, dir: part.dirs[0], blend: 'bands', on: defaultFilters(), pins: {}, had: false };
-  gd.on.family = g ? !!g.on?.family : false;
+  gd = openGradientOf(S, CAT, part);
   $('gdTitle').textContent = `Gradient for: ${part.label}`;
   $('gdHint').textContent = part.hint + '.';
   const sel = $('gdDir');
@@ -840,20 +818,9 @@ function openGradient(part) {
   resolveGradient();
   $('gradDlg').showModal();
 }
-// a second block to start from: the plain block's colour made much lighter or darker, as the nearest real
-// block of the same kind (a full, plain block)
-function suggestEnd(ref) {
-  const r = info(ref);
-  const lab = hexLab(r ? r.color : '888888');
-  const want = [lab[0] > 0.6 ? lab[0] - 0.35 : lab[0] + 0.35, lab[1], lab[2]];
-  const near = nearest(want, CAT.rows, 1, defaultFilters());
-  return near.length ? { id: near[0].row.id, meta: near[0].row.meta } : { id: 'etfuturum:concrete', meta: 15 };
-}
+const busyOf = () => atlasInfo().img ? contrastOf : null;
 function resolveGradient() {
-  const stops = gd.stops.map(info);
-  const steps = gradient(stops, gd.n, CAT.rows, { on: gd.on, family: !!gd.on.family, contrast: atlasInfo().img ? contrastOf : null });
-  for (const [k, ref] of Object.entries(gd.pins)) if (+k < steps.length) steps[+k] = info(ref);
-  gd.steps = steps;
+  resolveGradientOf(CAT, gd, busyOf());
   renderGradient();
 }
 function renderGradient() {
@@ -871,14 +838,14 @@ function renderGradient() {
     t.querySelector('b').textContent = r ? r.label : '—';
     t.querySelector('small').textContent = i === 0 ? 'Start' : i === gd.stops.length - 1 ? 'End' : 'Middle';
     b.append(swatch(ref), t);
-    b.addEventListener('click', () => openPicker(`${gd.part.label}: ${i === 0 ? 'start' : i === gd.stops.length - 1 ? 'end' : 'middle'} block`, ref, nr => { gd.stops[i] = { id: nr.id, meta: nr.meta | 0 }; gd.pins = {}; resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
+    b.addEventListener('click', () => openPicker(`${gd.part.label}: ${i === 0 ? 'start' : i === gd.stops.length - 1 ? 'end' : 'middle'} block`, ref, nr => { setGradientStop(gd, i, nr); resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
     const wrap = document.createElement('span');
     wrap.className = 'stopw';
     wrap.append(b);
     if (gd.stops.length > 2) {
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Remove this block'; x.setAttribute('aria-label', `Remove ${r ? r.label : 'block'}`);
-      x.addEventListener('click', () => { gd.stops.splice(i, 1); gd.pins = {}; resolveGradient(); });
+      x.addEventListener('click', () => { removeGradientStop(gd, i); resolveGradient(); });
       wrap.append(x);
     }
     st.append(wrap);
@@ -888,11 +855,8 @@ function renderGradient() {
     add.type = 'button'; add.className = 'chip'; add.textContent = '+ Middle block';
     add.title = 'Blend through another block on the way';
     add.addEventListener('click', () => {
-      // the step nearest the middle, as the new middle block
-      const mid = gd.steps[Math.floor(gd.steps.length / 2)];
-      gd.stops.splice(gd.stops.length - 1, 0, { id: mid.id, meta: mid.meta | 0 });
-      gd.n = Math.max(gd.n, gd.stops.length + 1); $('gdN').value = $('gdNn').value = gd.n;
-      gd.pins = {}; resolveGradient();
+      addGradientMiddle(gd); $('gdN').value = $('gdNn').value = gd.n;
+      resolveGradient();
     });
     st.append(add);
   }
@@ -906,7 +870,7 @@ function renderGradient() {
     const n = document.createElement('small');
     n.textContent = k + 1;
     b.append(swatch(r), n);
-    b.addEventListener('click', () => openPicker(`${gd.part.label}: step ${k + 1}`, r, nr => { gd.pins[k] = { id: nr.id, meta: nr.meta | 0 }; resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
+    b.addEventListener('click', () => openPicker(`${gd.part.label}: step ${k + 1}`, r, nr => { pinGradientStep(gd, k, nr); resolveGradient(); }, { mode: 'colour', on: { ...gd.on } }));
     sp.append(b);
   });
   $('gdBlend').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === gd.blend)));
@@ -919,27 +883,17 @@ function drawGradientPreview() {
   x.imageSmoothingEnabled = false;
   x.fillStyle = '#0f1d1f'; x.fillRect(0, 0, cv.width, cv.height);
   const { img, cols } = atlasInfo();
-  const n = gd.steps.length, flat = !!gd.part.flat, dir = gd.dir;
+  const { cells, bars } = gradientPreview(gd, S.seed, C, R);
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    const y = R - 1 - r;                                   // rows from the bottom up
-    let t;
-    if (dir === 'across') t = c / (C - 1);
-    else if (dir === 'along') t = r / (R - 1);
-    else if (dir === 'out') t = Math.min(1, Math.hypot(c - (C - 1) / 2, (r - (R - 1) / 2) * (flat ? 1 : 1)) / Math.hypot((C - 1) / 2, (R - 1) / 2));
-    else if (dir === 'floor') t = Math.min(2, Math.floor(y / (R / 3))) / 2;
-    else if (dir === 'storey') t = (y % (R / 2)) / (R / 2 - 1);
-    else t = y / (R - 1);
-    const k = gradientStep(Math.min(1, t), n, gd.blend, c, y, flat ? r : 0, flat, S.seed | 0);
-    const b = gd.steps[k];
+    const b = gd.steps[cells[r][c]];
     x.fillStyle = '#' + (b ? b.color : '888888');
     x.fillRect(c * px, r * px, px, px);
     if (img && b && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, r * px, px, px);
   }
-  if (dir === 'storey' && !flat) { x.fillStyle = 'rgba(15,29,31,.85)'; x.fillRect(0, cv.height / 2 - 1, cv.width, 2); }
-  if (dir === 'floor' && !flat) for (const f of [1, 2]) { x.fillStyle = 'rgba(15,29,31,.85)'; x.fillRect(0, cv.height - f * cv.height / 3 - 1, cv.width, 2); }
+  for (const f of bars) { x.fillStyle = 'rgba(15,29,31,.85)'; x.fillRect(0, cv.height * f - 1, cv.width, 2); }
 }
 function bindGradients() {
-  const setN = v => { gd.n = Math.max(2, Math.min(16, v | 0 || 2)); $('gdN').value = $('gdNn').value = gd.n; resolveGradient(); };
+  const setN = v => { setGradientSteps(gd, v); $('gdN').value = $('gdNn').value = gd.n; resolveGradient(); };
   $('gdN').addEventListener('input', () => setN($('gdN').value));
   $('gdNn').addEventListener('change', () => setN($('gdNn').value));
   $('gdDir').addEventListener('change', () => { gd.dir = $('gdDir').value; drawGradientPreview(); });
@@ -948,12 +902,11 @@ function bindGradients() {
   $('gdClose').addEventListener('click', close);
   $('gdCancel').addEventListener('click', close);
   $('gdApply').addEventListener('click', () => {
-    const ref = r => ({ id: r.id, meta: r.meta | 0 });
-    S.gradients = { ...S.gradients, [gd.part.key]: { stops: gd.stops.map(ref), steps: gd.steps.map(ref), dir: gd.dir, blend: gd.blend, on: { ...gd.on }, pins: { ...gd.pins } } };
+    applyGradient(S, gd);
     close(); renderGrads(); changed();
   });
   $('gdRemove').addEventListener('click', () => {
-    const g = { ...S.gradients }; delete g[gd.part.key]; S.gradients = g;
+    removeGradient(S, gd.part.key);
     close(); renderGrads(); changed();
   });
 }
@@ -964,71 +917,50 @@ function bindGradients() {
 // Parts that take gradients can get one from their new block toward the accent. S.paletteGen keeps the
 // last choices, so reopening the generator carries on where it was left.
 let pg = null;
-const roleOf = k => ROLES.find(r => r.key === k);
-const themeName = () => S.preset || S.paletteFrom || null;
 function openPalette() {
-  const last = S.paletteGen || {};
-  const wall = info(S.palette.wall);
-  pg = {
-    hex: last.hex || (wall ? wall.color : 'e4eaeb'), scheme: last.scheme || 'shades', contrast: last.contrast || 'medium',
-    on: { ...defaultFilters(), same: true, build: true, ...(last.on || {}) }, seed: 0, pins: {},
-    skip: new Set(last.skip || []), grads: new Set(last.grads || []),
-  };
-  for (const [k, ref] of Object.entries(last.pins || {})) { const r = info(ref); if (r) pg.pins[k] = r; }
+  pg = openPaletteOf(S, CAT);
   filterChips($('pgFilters'), pg.on, () => resolvePalette());
   setPgHex(pg.hex, false);
-  $('pgApply').textContent = themeName() ? `Apply to ${themeName()}` : 'Apply to the blocks';
+  $('pgApply').textContent = paletteApplyLabel(S);
   resolvePalette();
   $('palDlg').showModal();
 }
 function setPgHex(h, re = true) {
-  h = String(h).replace('#', '').toLowerCase();
-  if (!/^[0-9a-f]{6}$/.test(h)) return false;
-  const same = h === pg.hex;
-  pg.hex = h; $('pgHex').value = h; $('pgColour').value = '#' + h;
-  if (re && !same) { pg.pins = {}; pg.seed = 0; resolvePalette(); }
+  const was = pg.hex, pins = pg.pins, seed = pg.seed;
+  if (!setPaletteHex(pg, h)) return false;
+  $('pgHex').value = pg.hex; $('pgColour').value = '#' + pg.hex;
+  if (!re) { pg.pins = pins; pg.seed = seed; }                 // only the colour shown changes
+  else if (pg.hex !== was) resolvePalette();
   return true;
 }
 function resolvePalette() {
-  const busy = atlasInfo().img ? contrastOf : null;
-  pg.res = makePalette(pg.hex, CAT.rows, { scheme: pg.scheme, contrast: pg.contrast, on: pg.on, seed: pg.seed, pins: pg.pins, busy });
-  // each gradient: from the part's new block toward the accent
-  pg.gsteps = {};
-  for (const p of GRADIENT_PARTS) {
-    const start = pg.res[p.role];
-    if (!start) continue;
-    const end = gradientEnd(start, pg.res.accent, CAT.rows, { on: pg.on, contrast: pg.contrast });
-    if (end) pg.gsteps[p.key] = gradient([start, end], 6, CAT.rows, { on: pg.on, contrast: busy });
-  }
+  resolvePaletteOf(CAT, pg, busyOf());
   renderPalette();
 }
 function renderPalette() {
   $('pgScheme').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === pg.scheme)));
   $('pgContrast').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === pg.contrast)));
+  const rows = paletteRows(S, CAT, pg);
   // the parts
   const box = $('pgRoles');
   box.textContent = '';
-  for (const pr of PALETTE_ROLES) {
-    const role = roleOf(pr.key);
-    if (!role || !roleShown(role)) continue;
-    const r = pg.res[pr.key], on = !pg.skip.has(pr.key) && !!r;
+  for (const pr of rows.parts) {
+    const r = pg.res[pr.key], on = pr.on;
     const row = document.createElement('div');
     row.className = 'prow' + (on ? '' : ' off');
     const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.checked = on; cb.disabled = !r; cb.setAttribute('aria-label', `Give ${role.label} the new block`);
-    cb.addEventListener('change', () => { cb.checked ? pg.skip.delete(pr.key) : pg.skip.add(pr.key); renderPalette(); });
+    cb.type = 'checkbox'; cb.checked = on; cb.disabled = !pr.can; cb.setAttribute('aria-label', `Give ${pr.label} the new block`);
+    cb.addEventListener('change', () => { togglePalettePart(pg, pr.key); renderPalette(); });
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = on ? 'Choose another block' : 'Keeps the theme\'s block';
     const t = document.createElement('span');
     t.innerHTML = '<b></b><small></small>';
-    t.querySelector('b').textContent = role.label;
-    const shown = on ? r : info(S.palette[pr.key]);
-    t.querySelector('small').textContent = shown ? shown.label : (pr.key === 'spire' ? 'Each room\'s accent colour' : 'No close block');
-    if (on && pg.pins[pr.key]) { const i = document.createElement('i'); i.textContent = ' · picked'; t.querySelector('small').append(i); }
+    t.querySelector('b').textContent = pr.label;
+    t.querySelector('small').textContent = pr.text;
+    if (pr.picked) { const i = document.createElement('i'); i.textContent = ' · picked'; t.querySelector('small').append(i); }
     b.append(swatch(on ? r : S.palette[pr.key] || null), t);
-    b.addEventListener('click', () => openPicker(`Palette: ${role.label}`, r || S.palette[pr.key], nr => {
-      const ri = info(nr); if (!ri) return;
-      pg.pins[pr.key] = ri; pg.skip.delete(pr.key); resolvePalette();
+    b.addEventListener('click', () => openPicker(`Palette: ${pr.label}`, r || S.palette[pr.key], nr => {
+      pinPalettePart(CAT, pg, pr.key, nr); resolvePalette();
     }, { mode: 'colour', on: { ...pg.on } }));
     row.append(cb, b);
     box.append(row);
@@ -1036,23 +968,21 @@ function renderPalette() {
   // the gradients
   const gb = $('pgGrads');
   gb.textContent = '';
-  for (const p of GRADIENT_PARTS) {
-    if (!partShown(p) || pg.skip.has(p.role) || !pg.gsteps[p.key]) continue;
-    const on = pg.grads.has(p.key);
+  for (const p of rows.grads) {
+    const on = p.on;
     const row = document.createElement('div');
     row.className = 'prow' + (on ? '' : ' off');
     const cb = document.createElement('input');
     cb.type = 'checkbox'; cb.checked = on; cb.setAttribute('aria-label', `Gradient for ${p.label}`);
-    const flip = () => { pg.grads.has(p.key) ? pg.grads.delete(p.key) : pg.grads.add(p.key); renderPalette(); };
+    const flip = () => { togglePaletteGradient(pg, p.key); renderPalette(); };
     cb.addEventListener('change', flip);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sbtn'; b.title = p.hint;
     const t = document.createElement('span');
     t.innerHTML = '<b></b><small></small>';
     t.querySelector('b').textContent = p.label;
-    const st = pg.gsteps[p.key];
-    t.querySelector('small').textContent = on ? `${st[0].label} → ${st[st.length - 1].label}` : 'No gradient';
-    b.append(gradSwatch(st), t);
+    t.querySelector('small').textContent = p.text;
+    b.append(gradSwatch(p.steps), t);
     b.addEventListener('click', flip);
     row.append(cb, b);
     gb.append(row);
@@ -1068,34 +998,16 @@ function drawPalettePreview() {
   x.imageSmoothingEnabled = false;
   x.fillStyle = '#0f1d1f'; x.fillRect(0, 0, cv.width, cv.height);
   const { img, cols } = atlasInfo();
-  const blockOf = k => !pg.skip.has(k) && pg.res[k] ? pg.res[k] : info(S.palette[k]);
-  const grad = (part, t, c, y) => {
-    const st = pg.gsteps[part];
-    if (!pg.grads.has(part) || !st || pg.skip.has(GRADIENT_PARTS.find(p => p.key === part).role)) return null;
-    return st[gradientStep(t, st.length, 'bands', c, y, 0, false, S.seed | 0)];
-  };
-  const H = 7;                                                   // storey height in the sketch
+  const { cells, door } = palettePreview(S, CAT, pg, C, R);
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-    const y = R - 1 - r;                                         // rows from the bottom up
-    let b = null;
-    if (y < 3) b = c % 10 >= 4 && c % 10 < 6 ? blockOf('aisle') : grad('floor', Math.abs(c - C / 2) / (C / 2), c, y) || blockOf('floor');
-    else {
-      const w = y - 3, s = Math.floor(w / H), k = w % H;          // storey and height in it
-      if (s > 1) b = w === 2 * H ? blockOf('base') : y === R - 1 ? blockOf('ceiling') : null;
-      else if (c < 2 || c > C - 3 || (c >= 18 && c <= 21 && s === 1)) b = blockOf('pillar');
-      else if (s === 0 && c >= 17 && c <= 22 && k <= 4) b = c === 17 || c === 22 || k === 4 ? blockOf('frame') : null;
-      else if (k === 0) b = blockOf('base');
-      else if (k === 1) b = blockOf('skirting');
-      else if (k === 4) b = blockOf('accent');
-      else b = grad('wall', (k - 1) / (H - 2), c, y) || blockOf('wall');
-    }
+    const b = cells[r][c];
     if (!b) continue;
     x.fillStyle = '#' + b.color;
     x.fillRect(c * px, r * px, px, px);
     if (img && b.tile >= 0) x.drawImage(img, (b.tile % cols) * 16, Math.floor(b.tile / cols) * 16, 16, 16, c * px, r * px, px, px);
   }
   // the doorway, dark
-  x.fillStyle = 'rgba(8,14,15,.9)'; x.fillRect(18 * px, (R - 7) * px, 4 * px, 4 * px);
+  x.fillStyle = 'rgba(8,14,15,.9)'; x.fillRect(door[0] * px, door[1] * px, door[2] * px, door[3] * px);
 }
 function bindPalette() {
   $('bPalette').addEventListener('click', openPalette);
@@ -1103,44 +1015,25 @@ function bindPalette() {
   $('pgHex').addEventListener('change', () => { if (!setPgHex($('pgHex').value)) $('pgHex').value = pg.hex; });
   $('pgFromWall').addEventListener('click', () => { const w = info(S.palette.wall); if (w) setPgHex(w.color); });
   $('pgPick').addEventListener('click', () => openPicker('Start the palette from a block', S.palette.wall, nr => {
-    const r = info(nr); if (!r) return;
-    setPgHex(r.color, false); pg.pins = { wall: r }; pg.seed = 0; pg.skip.delete('wall'); resolvePalette();
+    if (!info(nr)) return;
+    paletteFromBlock(CAT, pg, nr); setPgHex(pg.hex, false); resolvePalette();
   }));
   // the scheme buttons, made once (rebuilding them while a click is under way would lose the click)
   for (const [v, o] of Object.entries(SCHEMES)) {
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = v; b.textContent = o.label; b.title = o.hint;
-    b.addEventListener('click', () => { pg.scheme = v; pg.pins = {}; pg.seed = 0; resolvePalette(); });
+    b.addEventListener('click', () => { setPaletteScheme(pg, v); resolvePalette(); });
     $('pgScheme').append(b);
   }
-  $('pgContrast').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { pg.contrast = b.dataset.v; pg.seed = 0; resolvePalette(); }));
-  $('pgShuffle').addEventListener('click', () => { pg.seed = (pg.seed + 1) % 9973 || 1; resolvePalette(); });
+  $('pgContrast').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { setPaletteContrast(pg, b.dataset.v); resolvePalette(); }));
+  $('pgShuffle').addEventListener('click', () => { shufflePalette(pg); resolvePalette(); });
   const close = () => $('palDlg').close();
   $('pgClose').addEventListener('click', close);
   $('pgCancel').addEventListener('click', close);
   $('pgApply').addEventListener('click', () => {
     undoStack.push(JSON.parse(JSON.stringify(S))); if (undoStack.length > 20) undoStack.shift();
     $('bUndo').disabled = false;
-    const ref = r => ({ id: r.id, meta: r.meta | 0 });
-    const pal = { ...S.palette }, grads = { ...S.gradients };
-    const set = new Set();
-    for (const pr of PALETTE_ROLES) {
-      const r = pg.res[pr.key];
-      if (!r || pg.skip.has(pr.key)) continue;
-      if (pr.key === 'spire' && !roleShown(roleOf('spire'))) continue;   // unset spires follow each room's accent
-      pal[pr.key] = { ...ref(r), glow: false }; set.add(pr.key);
-    }
-    // gradients on the recoloured parts: the ticked ones made, the others dropped (they were the old blocks)
-    for (const p of GRADIENT_PARTS) {
-      if (!set.has(p.role)) continue;
-      const st = pg.gsteps[p.key];
-      if (pg.grads.has(p.key) && st && partShown(p)) grads[p.key] = { stops: [ref(st[0]), ref(st[st.length - 1])], steps: st.map(ref), dir: p.dirs[0], blend: 'bands', on: { ...pg.on }, pins: {} };
-      else delete grads[p.key];
-    }
-    S.paletteFrom = themeName();
-    S.palette = pal; S.gradients = grads; S.preset = null;
-    S.paletteGen = { hex: pg.hex, scheme: pg.scheme, contrast: pg.contrast, on: { ...pg.on }, skip: [...pg.skip], grads: [...pg.grads],
-      pins: Object.fromEntries(Object.entries(pg.pins).map(([k, r]) => [k, ref(r)])) };
+    applyPalette(S, pg);
     markPreset();
     close(); renderRoles(); changed();
   });
@@ -1268,39 +1161,18 @@ function renderResults() {
   $('cornerNote').hidden = !m.floorY;
   $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
-  const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
-  const rooms = roomsOf(LAY), allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
+  const allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
   const fig = (n, l, tip, cls) => `<div${cls ? ` class="${cls}"` : ''}${tip ? ` title="${tip}"` : ''}><span class="fig-n">${n}</span><small>${l}</small></div>`;
   const ch = chunkSpan(placed(), S.origin[0], S.origin[2]), [pw, pl] = turnedSize(m.W, m.L, S.facing & 3);
   $('figs').innerHTML = fig(`${pw} × ${pl} <span class="fig-sub">(${ch.x} × ${ch.z})</span>`, 'footprint (in chunks)', `${ch.x} × ${ch.z} chunks along X and Z at its placement`, 'fig-wide') + fig(m.H, 'layers tall') + (m.storeys.length > 1 ? fig(m.storeys.length, 'floors') : '') + fig(allRooms, 'rooms') + fig(total.toLocaleString(), 'blocks') +
     fig(ch.total, ch.total === 1 ? 'chunk' : 'chunks', ch.total < ch.x * ch.z ? `${ch.x * ch.z - ch.total} of the ${ch.x * ch.z} chunks it spans hold none of its blocks` : 'Minecraft chunks (16 × 16) the build sits in, at its placement') +
     fig(st.min, 'darkest floor light') + fig(st.dark.toLocaleString(), 'floor spots at light 7 or less', '', st.dark ? 'bad' : '');
   setBadge('light', st.dark ? (st.dark > 99 ? '99+' : String(st.dark)) : '');
-  const w = [];
-  LAYS.forEach((l, k) => {
-    if (k && l === LAYS[k - 1]) return;
-    const on = LAYS.length > 1 ? ` on floor ${k + 1}` : '';
-    if (l.unreachable.length) w.push(`Not connected${on}: ${l.unreachable.join(', ')}. Try another variation or fewer rooms.`);
-    for (const x of l.warnings) w.push(x + on);
-  });
-  if (m.warnings && m.warnings.length) w.push(...m.warnings);
-  const asked = S.rooms, got = rooms;
-  if (got < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
-  if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
-  if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
-  const p = progIdx();
-  if (p >= 0) {
-    const late = materials(m).filter(([r]) => needTier(r) > p);
-    // the blocks themselves (a block's shapes and glowing version count once)
-    const blocks = [...new Map(late.filter(([r]) => (r.tier ?? 0) > p).map(([r]) => [`${r.id}:${r.meta}`, info({ id: r.id, meta: r.meta })])).values()];
-    if (blocks.length) w.push(`${blocks.length} block${blocks.length > 1 ? 's' : ''} in this build ${blocks.length > 1 ? 'are' : 'is'} past your progress (${S.progress}): ${blocks.slice(0, 6).map(r => `${r.label} (${tierName(r.tier)})`).join(', ')}${blocks.length > 6 ? ` and ${blocks.length - 6} more` : ''}. Adapt to my tier, in Blocks, swaps them for ones you can make.`);
-    if (late.some(([r]) => (r.tier ?? 0) <= p)) w.push(`Sloped shapes and glowing blocks${m.autoLights ? ' (the extra floor lights too)' : ''} are cut on the Architect's Sawbench, which needs ${tierName(sawTier())}. Until then, turn off Angled edges, untick Glowing on your blocks and use lights you can make.`);
-  }
-  if (st.dark && S.noLights) w.push(`No light sources: ${st.dark} floor spots are at light 7 or less, so mobs can spawn there. Turn on "Dark spots" in the Layers view to see them.`);
-  else if (st.dark) w.push(`${st.dark} floor spots are dark enough for mobs to spawn. Turn on "Dark spots" in the Layers view to see them.`);
+  const w = resultNotes(S, CAT, { plan: { lays: LAYS }, model: m, stats: st });
   $('warn').innerHTML = w.map(t => `<div>${t.replace(/</g, '&lt;')}</div>`).join('');
-  $('lightNote').textContent = `Floor light: lowest ${st.min}, average ${st.mean.toFixed(1)}${st.sub ? ` (basement lowest ${st.sub.min})` : ''}. Mobs spawn at light 7 or less. Bars show the share of indoor air at light 8 or more, by height above the floor.`;
-  $('bars').innerHTML = st.byHeight.map(([y, p]) => `<div><span>+${y}</span><i class="${p < 90 ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
+  const lv = lightLevels(st);
+  $('lightNote').textContent = lv.note;
+  $('bars').innerHTML = lv.bars.map(([y, p, lo]) => `<div><span>+${y}</span><i class="${lo ? 'lo' : ''}" style="width:${p}%"></i><span>${p}%</span></div>`).join('');
   const rows = materials(m);
   $('sumMats').textContent = `${total.toLocaleString()} blocks of ${rows.length} kinds, ${Math.ceil(rows.reduce((a, [, n]) => a + n / 64, 0)).toLocaleString()} stacks`;
   const tb = $('mats');
