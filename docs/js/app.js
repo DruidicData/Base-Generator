@@ -1,7 +1,7 @@
 import { STYLES, oddSize } from './layout.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
-import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
+import { stairTowersOn } from './stairtowers.js';
 import { chunkSpan, isSeamWarning } from './check.js';
 import { build, computeLight, lightStats, fixDarkSpots, ROLES, GRADIENT_PARTS, GRADIENT_DIRS, gradientStep } from './build.js';
 import { FILTERS, defaultFilters, nearest, gradient, hexLab, labHex, dist, tileContrast, sameBlock, SCHEMES, PALETTE_ROLES, makePalette, gradientEnd, setOtherGroup, setProgress, progress, canMake } from './colour.js';
@@ -14,6 +14,7 @@ import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset, adaptToTier as adaptS } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ, B } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
+import { formState, oddHintText, anyRoundRooms, LIGHT_SWITCHES } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -85,26 +86,8 @@ function adopt(obj) { S = adoptSettings(obj, CAT); }
 
 // ---------------------------------------------------------------- controls
 const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-// a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
-const roundShape = sh => ['round', 'mixed', 'hub'].includes(sh);
 const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
 const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
-// the Lighting switches that place lights: "No light sources" turns them all off
-const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
-const HINTS = {
-  cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
-  ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
-  spine: 'One long corridor down the middle with rooms on both sides and a main hall across the centre.',
-  grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
-  pavilion: 'Separate room blocks with open ground between them, joined by hallways. The core sits in the middle; Shuffle changes which blocks the hallways join. Longer hallways leave fewer, smaller blocks in the same footprint.',
-  warehouse: 'Rows of long warehouses, each with an office and a wide loading door onto a concrete yard, facing service roads; a cross road links the roads at one end. Every building has its own door and stairs, and light poles line the roads.',
-  industrial: 'A wide main road with plots on both sides: factory halls (control room, assembly, storage) behind gravel yards, storage yards behind them, and spur roads between plots.',
-  city: 'A street grid with sidewalks. Each block holds one to four buildings with alleys between them, or a parking lot, a park or a paved plaza. Light poles line every curb.',
-  village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
-  town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
-  suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
-  castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
-};
 // districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
 // number of rooms sets roughly how many buildings
 
@@ -178,47 +161,19 @@ function syncControls() {
   for (const k of CHKS) $(k).checked = !!S[k];
   $('allowSeams').checked = !!S.allowSeams;
   $('noLights').checked = !!S.noLights;
-  // with no light sources, the switches for placing lights do nothing
-  for (const k of LIGHT_SWITCHES) { $(k).disabled = !!S.noLights; $(k).closest('label').classList.toggle('off', !!S.noLights); }
+  const fs = formState(S);   // which controls show, and what they say (settings.js)
+  for (const k of LIGHT_SWITCHES) { $(k).disabled = fs.off[k]; $(k).closest('label').classList.toggle('off', fs.off[k]); }
   document.querySelectorAll('[data-dir]').forEach(c => c.checked = S.entrances.includes(c.dataset.dir));
   $('seed').value = S.seed;
   syncProgress();
   [$('ox').value, $('oy').value, $('oz').value] = S.origin;
   $('facing').value = String(S.facing | 0);
-  $('styleHint').textContent = HINTS[S.style] || '';
-  $('centerF').hidden = !(S.style === 'ring' || S.style === 'spine');
-  const district = !!STYLES[S.style]?.district;
-  $('entrF').hidden = district;                     // every building has its own front door
-  setLabel($('roomsLbl'), district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)');
-  setLabel($('corridorLbl'), district ? 'Road width (asphalt is one wider)' : 'Corridor width');
-  $('floatBridgesF').hidden = S.style !== 'pavilion' || S.floors < 2;
-  $('skybridgeF').hidden = $('hallF').hidden = !(S.style === 'pavilion' || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && f.style === 'pavilion'));
-  $('basementF').hidden = $('basementHint').hidden = $('groundFillL').hidden = !S.basement;
-  $('pavF').hidden = $('hallF').hidden && $('floatBridgesF').hidden;
-  $('hangTurretsF').hidden = S.style !== 'tower' || S.floors < 2;
-  $('castleF').hidden = S.style !== 'castle';
-  $('grandEntranceF').hidden = !!STYLES[S.style]?.district && S.style !== 'castle';
-  $('perimeterWallF').hidden = S.style === 'castle';
-  $('bentApproachF').hidden = S.style === 'castle' || !!STYLES[S.style]?.district || !S.perimeterWall;
-  $('drawbridgeL').hidden = $('moatWaterL').hidden = !S.moat;
-  $('moatHint').hidden = !S.moat || !!S.moatWater;
-  $('storeyHF').hidden = $('floorsHint').hidden = $('atriumF').hidden = $('overhangF').hidden = $('heightsHint').hidden = S.floors < 2;
-  // a castle's wall-walks are reached from the towers on the same level: no service floors or overhangs
-  if (S.style === 'castle') $('overhangF').hidden = $('atriumF').hidden = true;
-  $('upperF').hidden = S.floors < 2;
-  $('pillarSpacingF').hidden = S.floors < 2 || !S.overhang;
-  $('massingF').hidden = $('massingHint').hidden = S.floors < 2 || !!STYLES[S.style]?.district || !!STYLES[S.style]?.repeat;
-  $('stairTowersF').hidden = $('stairTowersHint').hidden = S.floors < 2 || !STAIR_TOWER_STYLES.includes(S.style);
-  if (stairTowersOn(S)) $('overhangF').hidden = $('pillarSpacingF').hidden = true;
-  $('padSizeF').hidden = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
-  $('serviceC').hidden = S.floors < 2 || S.style === 'castle';
-  $('serviceF').hidden = $('serviceHint').hidden = !S.service || S.floors < 2 || S.style === 'castle';
-  $('atrium').max = $('atriumR').max = S.floors;
-  $('shapesF').hidden = !S.shapes;
-  const anyRound = roundShape(S.roomShape) || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && roundShape(f.roomShape));
-  $('roundRoofF').hidden = $('roundHint').hidden = !anyRound;
+  $('styleHint').textContent = fs.texts.styleHint;
+  for (const [id, hide] of Object.entries(fs.hidden)) $(id).hidden = hide;
+  for (const [id, text] of Object.entries(fs.labels)) setLabel($(id), text);
+  $('atrium').max = $('atriumR').max = fs.max.atrium;
   renderFloorPlans();
-  [...$('center').options].forEach(o => o.hidden = (S.style === 'ring' && o.value === 'none') || (S.style === 'spine' && o.value === 'courtyard'));
+  [...$('center').options].forEach(o => o.hidden = fs.hideOptions.center.includes(o.value));
   renderRoles();
   summarize();
   syncLocks();
@@ -226,12 +181,8 @@ function syncControls() {
 
 // short summary of each section's settings, shown in its header so closed sections still say what they hold
 function summarize() {
-  // odd room sizes: the footprint is made odd (a block more, or less at the largest), so say what it is
-  const ow = oddSize(S.width | 0), ol = oddSize(S.length | 0);
   $('oddHint').hidden = !S.oddRooms;
-  $('oddHint').textContent = ow !== (S.width | 0) || ol !== (S.length | 0)
-    ? `Footprint ${ow} × ${ol}: an odd footprint, so rooms centred on it come out odd too. Walls move a block where a room needs it; a wall that can't move stays a block thicker.`
-    : 'Walls move a block where a room needs it; a wall that can\'t move stays a block thicker.';
+  $('oddHint').textContent = oddHintText(S);
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
@@ -899,9 +850,8 @@ function bindPicker() {
 // (stops, steps, direction, blend, filters, pinned steps) and the steps worked out from them, so the build
 // stays the same for a share link whatever the catalogue does later.
 const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
-const anyRoundRooms = () => roundShape(S.roomShape) || !!STYLES[S.style]?.round || Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(k + 1)).some(f => f.own && roundShape(f.roomShape));
 function partShown(p) {
-  const round = anyRoundRooms();
+  const round = anyRoundRooms(S);
   if (p.key === 'towerWall') return round;
   if (p.key === 'dome') return round && S.roundRoof === 'dome';
   if (p.key === 'spire') return round && S.roundRoof === 'spire';

@@ -1,0 +1,301 @@
+// The settings as data: every control of the settings panels, its windows and the Randomize menu, with its label,
+// range, choices and help, in the order the page shows them; and formState(S), the rules for which controls show
+// and what some of them say for a plan. The page's form and the in-game mod's screens both come from this file
+// (MOD-PLAN.md §2.2). tests/settings.test.mjs checks it against index.html and against the settings S holds.
+//   item types: select (options [value, label]; none: filled in by the page), range (slider: the slider's
+//   [min, max]; min/max: the number box's), check, hint (a note; for: the control it explains; fold: folds away),
+//   more (a button opening a window), custom (a control the page draws itself). id: the element the rules show
+//   or hide; labelId: a label the rules change; in: a wrapper the rules show or hide; help: the tooltip.
+import { STYLES, oddSize } from './layout.js';
+import { floorPlan } from './plans.js';
+import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
+
+// a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
+export const roundShape = sh => ['round', 'mixed', 'hub'].includes(sh);
+// the Lighting switches that place lights: "No light sources" turns them all off
+export const LIGHT_SWITCHES = ['floorLights', 'ceilingLights', 'courtLights', 'domeGlow', 'streetLamps', 'autoLight'];
+// the note under Style, for each style
+export const STYLE_HINTS = {
+  cross: 'A core room with up to four arms, corner labs between them, and enclosed courtyards. 9 rooms gives the classic plan; more rooms split the arms.',
+  ring: 'A core inside a ring corridor, with rooms around the outside edge. Set Centre to "Open courtyard" for a cloister.',
+  spine: 'One long corridor down the middle with rooms on both sides and a main hall across the centre.',
+  grid: 'The footprint split into blocks of rooms with corridors between them, like a campus. Use Shuffle for different splits.',
+  pavilion: 'Separate room blocks with open ground between them, joined by hallways. The core sits in the middle; Shuffle changes which blocks the hallways join. Longer hallways leave fewer, smaller blocks in the same footprint.',
+  warehouse: 'Rows of long warehouses, each with an office and a wide loading door onto a concrete yard, facing service roads; a cross road links the roads at one end. Every building has its own door and stairs, and light poles line the roads.',
+  industrial: 'A wide main road with plots on both sides: factory halls (control room, assembly, storage) behind gravel yards, storage yards behind them, and spur roads between plots.',
+  city: 'A street grid with sidewalks. Each block holds one to four buildings with alleys between them, or a parking lot, a park or a paved plaza. Light poles line every curb.',
+  village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
+  town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
+  suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
+  castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
+};
+
+export const PANELS = [
+  { key: "plan", label: "Plan", groups: [
+    { label: "Shape", items: [
+      { type: "select", key: "style", label: "Style" },
+      { type: "hint", id: "styleHint", for: "style", fold: true },
+      { type: "range", key: "width", label: "Footprint width (X)", slider: [32, 192], min: 24, max: 256 },
+      { type: "range", key: "length", label: "Footprint length (Z)", slider: [32, 192], min: 24, max: 256 },
+      { type: "range", key: "rooms", label: "Number of rooms (including the core or main hall)", labelId: "roomsLbl", slider: [1, 30], min: 1, max: 40 },
+      { type: "select", key: "roomShape", label: "Room shape", options: [["rect", "Rectangular"], ["round", "Circular"], ["mixed", "Mix of circular and rectangular"], ["hub", "Circular core only"], ["octagon", "Eight-sided"], ["octmixed", "Mix of eight-sided and rectangular"]] },
+      { type: "check", key: "oddRooms", label: "Odd room sizes", help: "Every room's floor comes out an odd number of blocks across, both ways, so it has a middle row and column (for a multiblock's controller, a doorway or a floor design's centre). Walls move a block where they need to; your other settings stay as they are." },
+      { type: "hint", id: "oddHint", hidden: true },
+    ] },
+    { label: "Castle", id: "castleF", ctx: true, items: [
+      { type: "select", key: "castlePlan", label: "Castle plan", options: [["random", "Picked from the seed"], ["keep", "Keep and bailey"], ["quad", "Quadrangle (ranges round a courtyard)"], ["concentric", "Concentric (two rings of walls)"], ["wards", "Two wards (a cross wall)"]] },
+      { type: "select", key: "castleTowers", label: "Castle towers", options: [["random", "Picked from the seed"], ["round", "Round"], ["square", "Square"], ["mixed", "Round corners, square gate towers"], ["octagon", "Eight-sided"]] },
+      { type: "check", key: "portcullis", label: "Gatehouse: arched gate, portcullis and murder holes", help: "The gate's doorways get a stepped arch; the outer one a portcullis of bars, half raised; and with a floor above the gate passage, murder holes (bars) in its ceiling" },
+      { type: "check", key: "moat", label: "Moat round the castle", help: "A ditch 3 deep all round the castle, inside the plot's edge. The schematic goes 3 blocks below the ground, with earth under the rest of the plot." },
+      { type: "check", key: "moatWater", id: "moatWaterL", label: "Fill the moat with water", help: "Fill the moat with water, 2 deep, one block below the kerb. It is held in on every side by its banks, so nothing spills when the schematic is pasted." },
+      { type: "more", label: "All castle options", win: "castleWin", sub: "Tower roofs, flanking towers, barbican, drawbridge" },
+    ] },
+    { label: "Pavilions", id: "pavF", ctx: true, items: [
+      { type: "range", key: "hall", id: "hallF", label: "Hallway length between pavilions", slider: [1, 24], min: 1, max: 40 },
+      { type: "check", key: "skybridge", id: "skybridgeF", label: "Glass skybridges: hallways with glass walls and roof" },
+      { type: "check", key: "floatBridges", id: "floatBridgesF", label: "Floating bridges: hallways on upper floors only; each pavilion gets its own door and stairs" },
+    ] },
+    { label: "Round rooms and turrets", id: "roundG", ctx: true, items: [
+      { type: "select", key: "roundRoof", id: "roundRoofF", label: "Roof of circular rooms", options: [["dome", "Dome, with a glass oculus"], ["spire", "Wizard tower spire"], ["flat", "Flat"]] },
+      { type: "hint", id: "roundHint", for: "roundRoof", fold: true, text: "A circular room is the largest circle that fits its space; longer rooms get straight sides and round ends. In a mix, about half the rooms and the core are circular. Domes go on circular rooms with nothing built above them; the others keep a flat roof. Floors above the ground can set their own room shape under Floors; over circular rooms, rooms stay the shape the walls below leave them." },
+      { type: "check", key: "hangTurrets", id: "hangTurretsF", label: "Hanging turrets on upper floors", help: "On the top floor, or the top two floors, a smaller round turret juts out from the main tower, held up by a pointed corbel instead of pillars" },
+    ] },
+    { label: "Paths and doors", items: [
+      { type: "select", key: "center", id: "centerF", label: "Centre", options: [["hub", "Core room"], ["courtyard", "Open courtyard"], ["none", "No central hall"]] },
+      { type: "range", key: "corridor", label: "Corridor width", labelId: "corridorLbl", slider: [2, 8], min: 2, max: 9 },
+      { type: "range", key: "door", label: "Doorway width (rooms and core)", slider: [1, 8], min: 1, max: 9, help: "Doorways into rooms and the core. Where two corridors meet they stay open at full width." },
+      { type: "custom", key: "entrances", id: "entrF", label: "Outside entrances" },
+    ] },
+    { label: "Variation", items: [
+      { type: "custom", key: "seed" },
+    ] },
+  ] },
+  { key: "floors", label: "Floors", groups: [
+    { label: "Floors", items: [
+      { type: "range", key: "floors", label: "Floors", slider: [1, 8], min: 1, max: 8 },
+    ] },
+    { label: "Below and between", id: "serviceG", items: [
+      { type: "check", key: "basement", label: "Service basement under the building" },
+      { type: "range", key: "basementH", id: "basementF", label: "Basement height (clear blocks)", slider: [2, 12], min: 2, max: 16 },
+      { type: "check", key: "groundFill", id: "groundFillL", label: "Fill around the basement with earth", help: "Dirt below the ground and grass at it, outside the building, so a pasted schematic meets the terrain instead of leaving a pit" },
+      { type: "hint", id: "basementHint", for: "basement", fold: true, text: "An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling." },
+      { type: "check", key: "service", id: "serviceC", label: "Service floor between floors for cables and pipes" },
+      { type: "range", key: "serviceH", id: "serviceF", label: "Service floor height (clear blocks)", slider: [2, 6], min: 2, max: 6 },
+      { type: "hint", id: "serviceHint", for: "service", fold: true, text: "A crawl space between each floor and the next, wherever both are built: walled round its edge, lit on the light grid, a ladder up into it from the floor below, and the stairs pass through it." },
+    ] },
+    { label: "Ceiling heights", items: [
+      { type: "hint", id: "heightsHint", text: "With several floors these set the top floor; the floors below use the lower-floor height." },
+      { type: "range", key: "roomH", label: "Room ceiling height (clear blocks)", slider: [3, 30], min: 3, max: 40 },
+      { type: "range", key: "hubH", label: "Core / main hall height", slider: [3, 30], min: 3, max: 40 },
+      { type: "range", key: "corrH", label: "Corridor height", slider: [3, 30], min: 3, max: 40 },
+      { type: "range", key: "doorH", label: "Doorway height", slider: [2, 12], min: 2, max: 20 },
+    ] },
+    { label: "Upper floors", id: "upperF", items: [
+      { type: "range", key: "storeyH", id: "storeyHF", label: "Height of each lower floor (clear blocks)", slider: [3, 16], min: 3, max: 24 },
+      { type: "range", key: "atrium", id: "atriumF", label: "Atrium through floors (1 = none)", slider: [1, 8], min: 1, max: 8 },
+      { type: "range", key: "overhang", id: "overhangF", label: "Upper floors may overhang by (blocks)", slider: [0, 6], min: 0, max: 6 },
+      { type: "select", key: "massing", id: "massingF", label: "Massing", options: [["none", "None (every floor covers the plan below)"], ["stepped", "Stepped terraces (floors step down from the core to the edges)"], ["hero", "Hero tower (a tall core over a low podium)"], ["skyline", "Skyline (big rooms rise high, small rooms stay low)"]], help: "How the building's height is shared out. The core (or the largest room) rises all the floors; the rest rise fewer, so the base reads as several volumes, with roof terraces where a part is lower than its neighbour." },
+      { type: "select", key: "stairTowers", id: "stairTowersF", label: "Stair towers", options: [["0", "None (stairs inside the building)"], ["1", "One"], ["2", "Two"], ["4", "Four"]], help: "Stair towers stand out from the outer walls, each with a spiral stair, instead of stairs in the rooms." },
+      { type: "hint", id: "stairTowersHint", for: "stairTowers", fold: true, text: "Stair towers (7 × 7 inside) stand out 8 blocks from straight stretches of outer wall, with a spiral stair and a doorway into the building on each floor, so the rooms keep their floor for machines. They rise as high as the wall behind them, and stand outside the footprint, so the schematic is up to 16 wider and longer. With them, floors don't overhang. Cross, ring, spine and campus grid, 2 floors or more." },
+      { type: "hint", id: "massingHint", for: "massing", fold: true, text: "Massing shapes the building's height: the core or largest room rises all the floors and steps back near the top, and the rest rise fewer, joined to the core so every floor stays one building. It works with 2 floors or more, on single-building styles (not districts or wizard towers)." },
+      { type: "range", key: "pillarSpacing", id: "pillarSpacingF", label: "Pillar spacing under overhangs (blocks)", slider: [4, 16], min: 4, max: 16 },
+      { type: "more", label: "Per-floor plans", win: "floorsWin", sub: "Give each floor above the ground its own layout and rooms" },
+    ] },
+  ] },
+  { key: "blocks", label: "Blocks", groups: [
+    { label: "Progress and theme", items: [
+      { type: "select", key: "progress", label: "My progress", help: "The stage you've reached in the game. Blocks you can't make yet are greyed out and marked, the colour tools leave them out, and Randomize picks themes you can build." },
+      { type: "hint", for: "progress", fold: true, text: "Set the stage you've reached, and the planner marks the blocks you can't make yet. Each theme shows the stage its blocks need." },
+      { type: "custom", key: "theme" },
+      { type: "hint", id: "adaptNote", hidden: true },
+    ] },
+    { label: "Parts", items: [
+      { type: "custom", key: "parts" },
+      { type: "hint", text: "Pick a part, then Change block… to choose another (or double-click the part) from the pack's 12,000+ blocks, by name or by colour. Tick Glowing in the picker to make any full block a light source with the Architect's Glowbrush." },
+      { type: "hint", text: "Walls, floors and ceilings can blend from one block to another: pick one and use Add gradient…." },
+    ] },
+  ] },
+  { key: "details", label: "Details", groups: [
+    { label: "Floors and walls", items: [
+      { type: "select", key: "floorStyle", label: "Room floors", options: [["aisle", "Centre aisle with accent lines"], ["border", "Accent border"], ["tiles", "Framed tiles (lights at the crossings)"], ["checker", "Large checkerboard with border"], ["chess", "Fine checkerboard"], ["bosses", "Framed lights"], ["lattice", "Crossing straps"], ["brackets", "Corner brackets"], ["plaid", "Plaid"], ["dots", "Dotted"], ["stripes", "Stripes"], ["chevron", "Chevrons"], ["bond", "Brick bond"], ["spiral", "Square spiral"], ["star", "Compass star"], ["rosette", "Rosette"], ["banded", "Checker band border"], ["cross", "Cross inlay"], ["medallion", "Woven medallion"], ["rings", "Concentric squares"], ["diamond", "Concentric diamonds"], ["weave", "Basket weave"], ["pads", "Machine pads (squares sized for multiblocks)"], ["plain", "Plain"], ["mixed", "Mixed: a design per room"]] },
+      { type: "select", key: "padSize", id: "padSizeF", label: "Machine pad size", options: [["auto", "Auto: suits My progress, smaller where a room is small"], ["3", "3 × 3 (Coke Oven, EBF, Vacuum Freezer)"], ["5", "5 × 5 (Pyrolyse Oven, Industrial Centrifuge)"], ["7", "7 × 7 (Chemical Plant, Molecular Transformer)"], ["9", "9 × 9 (Mega Chemical Reactor, Elemental Duplicator)"], ["11", "11 × 11 (Coolant Tower, Drone Centre)"], ["15", "15 × 15 (Fusion Reactor, Solar Tower)"]], help: "Pads for GregTech multiblocks, each framed by a one-block border for hatches, cables and pipes, with walkways at least 3 wide between them and round the walls. Lights go only in the walkways." },
+      { type: "select", key: "corridorEdges", label: "Corridor floor edges", options: [["light", "Light blocks"], ["accent", "Accent colour"], ["none", "Same as floor"]] },
+      { type: "select", key: "windows", label: "Exterior windows", options: [["slots", "Slots"], ["tall", "Tall"], ["arrow", "Arrow slits"], ["cross", "Cross slits"], ["none", "None"]] },
+      { type: "select", key: "courtyard", label: "Courtyards", options: [["glass", "Glass roof (enclosed)"], ["open", "Open (no roof)"]] },
+      { type: "check", key: "courtWindows", label: "Windows facing courtyards" },
+      { type: "check", key: "bands", label: "Accent bands near floor and ceiling" },
+    ] },
+    { label: "Roof and defences", items: [
+      { type: "check", key: "parapet", label: "Roof parapet" },
+      { type: "select", key: "crenels", label: "Battlements", options: [["auto", "On castles only"], ["plain", "None"], ["1-1", "1 merlon, 1 gap"], ["2-1", "2 merlons, 1 gap"], ["3-2", "3 merlons, 2 gaps"]], help: "Merlons (raised blocks) along the parapet, with gaps (crenels) between them; every third merlon holds a lamp. Battlements replace the 45° cut on the roof edge." },
+      { type: "check", key: "machicolations", label: "Machicolations (overhanging parapet)", help: "The parapet stands one block out from the wall on a row of corbels, so the roof's edge juts out. On a castle, on its towers and gatehouse; on other buildings, all round the outside of the roof, in place of the 45° roof edge cut." },
+      { type: "check", key: "bartizans", label: "Bartizans (corner turrets)", help: "A small turret with a pointed cap, hung on a corbel. On a castle, on each outside corner of a square tower's top; on other buildings, on each square outside corner of the roof." },
+      { type: "check", key: "talus", label: "Talus (sloped foot of the outer walls)", help: "A sloped foot one block high along the outside of the outer walls, leaving doorways clear. Not round courtyards or a castle's bailey." },
+      { type: "check", key: "grandEntrance", id: "grandEntranceF", label: "Grand entrance (pylons either side of each outside door)", help: "At each doorway in the outside walls, a tall pylon either side, joined by a lintel across the front, with a lamp in each pylon. On a castle, only at the main doors: the keep or great hall, and the gates. Not on other districts." },
+      { type: "check", key: "perimeterWall", id: "perimeterWallF", label: "Perimeter wall with a gate", help: "A wall 4 high round the plot's edge, with a lit post every 8 blocks and one gate. Round a building it stands 10 out, with a paved yard inside and a walk from the gate to the main door; round a district the streets run out to it and the gate is where a road meets the edge. The plot grows to make room. Not on castles." },
+      { type: "check", key: "bentApproach", id: "bentApproachF", label: "Bent approach (the gate is off to one side)", help: "The gate is set off to one side of the main door, and the walk runs along inside the wall before it turns to the door, so the way in is not a straight line." },
+      { type: "check", key: "water", id: "waterF", label: "Water: pools, fountains, canals and footbridges", help: "Still water, 2 deep and flush with the ground, held in on every side and never near the plot's edge: a pool in each plaza (and in a walled yard), with a fountain in a large one; a canal with a footbridge across it on a large lawn, a pond on a smaller one; and a pool filling each courtyard of the ground floor. The schematic goes 2 blocks below the ground." },
+    ] },
+    { label: "Slopes (ArchitectureCraft)", items: [
+      { type: "check", key: "shapes", label: "Use ArchitectureCraft slopes" },
+      { type: "check", key: "chamfer", in: "shapesF", label: "Chamfered ceilings along every wall" },
+      { type: "check", key: "trim", in: "shapesF", label: "Neon trim strip under the chamfers" },
+      { type: "check", key: "bevel", in: "shapesF", label: "Angled room corners" },
+      { type: "check", key: "roofSlope", in: "shapesF", label: "Cut outside edges: sloped roof edges and angled outside corners" },
+      { type: "hint", for: "shapes", fold: true, text: "Slopes and corner pieces are ArchitectureCraft shapes cut from the Slopes block. The schematic stores the shape and its direction for each block. WorldEdit's //paste keeps them. Stock Schematica's survival printer doesn't, so use a Schematica build that prints ArchitectureCraft shapes, place shaped blocks by hand, or use the commands export." },
+    ] },
+  ] },
+  { key: "light", label: "Lighting", groups: [
+    { label: "Light sources", items: [
+      { type: "check", key: "noLights", label: "No light sources at all", help: "Places no block that gives light: no light blocks, nothing glowbrushed or glowing, no light poles and no auto-lighting, even where the theme uses them. Light blocks the theme would place become the plain block around them; glowing bars and trim stay as plain blocks. Mobs can spawn in the dark spots." },
+      { type: "check", key: "floorLights", label: "Light blocks in the floor grid" },
+      { type: "check", key: "ceilingLights", label: "Light blocks in the ceiling grid" },
+      { type: "check", key: "wallBars", label: "Vertical light bars on walls" },
+      { type: "check", key: "courtLights", label: "Lights in courtyard roofs" },
+      { type: "check", key: "parapetLamps", label: "Lamps in roof parapets", help: "A lamp in the roof parapet (or battlements) every light spacing, so the roof and terraces are lit from their edge and no lamp stands where you walk. Needs a roof parapet, battlements or machicolations; where the roof's edge is cut at 45° there is no parapet to hold them." },
+      { type: "check", key: "domeGlow", label: "Glowpainted lights in domes" },
+      { type: "check", key: "streetLamps", label: "Light poles in districts (off: lights hidden in the paving)" },
+      { type: "check", key: "autoLight", label: "Add floor lights at any dark spots", help: "Glowbrushes a block wherever mobs could spawn: on every floor, outdoor ground, and the roofs and terraces (the tops of parapets and merlons, glass and slopes aside). Outdoor ground and roofs get a grid of lights first, then the darkest spots are filled in." },
+    ] },
+    { label: "Grid", items: [
+      { type: "range", key: "lightSpacing", label: "Light and bar spacing", slider: [3, 9], min: 2, max: 12 },
+    ] },
+    { label: "Light levels", items: [
+      { type: "hint", id: "lightNote" },
+      { type: "custom", key: "lightLevels" },
+    ] },
+  ] },
+  { key: "rooms", label: "Rooms", groups: [
+    { label: "Rooms", items: [
+      { type: "check", key: "perRoom", label: "Each room gets its own accent colour" },
+      { type: "custom", key: "roomList" },
+      { type: "hint", text: "Left swatch: wall bands and floor lines. Right swatch: wall light bars." },
+    ] },
+  ] },
+  { key: "materials", label: "Materials", groups: [
+    { label: "Blocks to gather", items: [
+      { type: "custom", key: "materials" },
+      { type: "hint", text: "Glowing blocks are ArchitectureCraft \"Square (Glow)\" shapes: cut the block into a Square on the Architect's Sawbench, then use the Architect's Glowbrush on it. Slopes are cut on the Sawbench too. The schematic stores each one's shape, material and direction. WorldEdit pastes them as they are. Stock Schematica's survival printer matches items without that data, so it may place the wrong shape, colour or direction: use a Schematica build that prints shapes, place them by hand, or use the setblock commands." },
+    ] },
+  ] },
+  { key: "about", label: "About", groups: [
+  ] },
+];
+
+export const WINDOWS = {
+  themeWin: { label: "Themes", items: [
+    { type: "hint", text: "Each theme sets the block for every part. The tag shows the stage its blocks need; the strip shows its walls, base, pillars, accent, floors, aisles, ceilings and lights." },
+  ] },
+  castleWin: { label: "Castle options", items: [
+    { type: "hint", text: "The castle's plan, towers, gatehouse and moat are under Plan; the rest are here." },
+    { type: "select", key: "towerRoof", label: "Tower roofs", options: [["auto", "Auto (round towers follow the circular rooms' roof)"], ["spire", "Pointed on every tower"], ["battlements", "Battlements on every tower"]], help: "Pointed: a tall pointed roof on every tower, square and eight-sided ones too. Battlements: every tower has a flat top behind battlements. Auto: round towers follow the roof of circular rooms, the others have battlements." },
+    { type: "check", key: "flankTowers", label: "Flanking towers along long walls", help: "On a long wall, one tower (two on a very long one) set into it, standing out from its face as far as the corner towers" },
+    { type: "check", key: "barbican", label: "Barbican in front of the gate", help: "A walled passage, one floor high, in front of the gate: the way in goes through it, and its roof is reached from the gatehouse" },
+    { type: "check", key: "drawbridge", id: "drawbridgeL", label: "Drawbridge over the moat", help: "A lowered drawbridge of boards on beams across the moat, with chains up to the gate's wall. Without it, an earth causeway crosses the moat." },
+    { type: "hint", id: "moatHint", text: "Without \"Fill the moat with water\" the moat is dug dry: fill it with water yourself once the castle is built (a water bucket along the bed, or source blocks every other block). Its bed is lit so nothing spawns in it before then." },
+  ] },
+  floorsWin: { label: "Per-floor plans", items: [
+    { type: "hint", id: "floorsHint", text: "Each floor above the ground can have its own plan, fitted over the floor below. Rooms cut short by the edge grow into the space left, and rooms too small to use join a neighbour. Railed stairs join every floor to the next; outside doors are on the ground floor only. The atrium is an open octagonal well over the core, with a railed, glowing gallery on each floor it passes. Overhangs stand on pillars, spaced evenly along each outer wall, as near the pillar spacing as fits. A pillar gets a wider base and capital only where both fit wholly under the floor above; elsewhere it is a plain 1×1 column." },
+  ] },
+  randPop: { label: "Randomize", items: [
+    { type: "check", key: "mirror", id: "mirF", label: "Mirror one axis", help: "Mirror the plan on one axis: left to right on a plot wider than long, front to back on one longer than wide (on a square plot the seed picks; wizard towers always mirror left to right). Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those." },
+    { type: "check", key: "symmetric", id: "symF", label: "Mirror both axes", help: "Mirror the plan on both axes, so the left matches the right and the front the back. Works with Cross, Ring, Spine, Campus grid, Wizard towers and the Warehouse, Industrial, Cityscape and Town square districts; Randomize then picks only those." },
+    { type: "check", key: "allowSeams", id: "seamF", label: "Allow slope seams", help: "Randomize normally skips a base where sloped edges don't all line up (a slope stopping short in the air or meeting another at a different angle). Turn this on to keep such bases; the seams are still listed and can be shown in the Layers view." },
+  ] },
+};
+
+// the floors above the ground with a plan of their own
+const ownPlans = S => Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(S, k + 1)).filter(f => f.own);
+// circular rooms anywhere in the plan
+export const anyRoundRooms = S => roundShape(S.roomShape) || !!STYLES[S.style]?.round || ownPlans(S).some(f => roundShape(f.roomShape));
+
+// the note under Odd room sizes: the footprint is made odd (a block more, or less at the largest), so say what it is
+export function oddHintText(S) {
+  const ow = oddSize(S.width | 0), ol = oddSize(S.length | 0);
+  return ow !== (S.width | 0) || ol !== (S.length | 0)
+    ? `Footprint ${ow} × ${ol}: an odd footprint, so rooms centred on it come out odd too. Walls move a block where a room needs it; a wall that can't move stays a block thicker.`
+    : 'Walls move a block where a room needs it; a wall that can\'t move stays a block thicker.';
+}
+
+// for a plan: hidden (element id -> true or false), labels (labelId -> text), off (setting -> true: shown but
+// does nothing), max (setting -> its largest value), hideOptions (setting -> the values not offered), texts
+// (a note's id -> its text)
+export function formState(S) {
+  const district = !!STYLES[S.style]?.district, repeat = !!STYLES[S.style]?.repeat, castle = S.style === 'castle';
+  const multi = S.floors >= 2, h = {};
+  h.centerF = !(S.style === 'ring' || S.style === 'spine');
+  h.entrF = district;                     // every building has its own front door
+  h.floatBridgesF = S.style !== 'pavilion' || !multi;
+  h.skybridgeF = h.hallF = !(S.style === 'pavilion' || ownPlans(S).some(f => f.style === 'pavilion'));
+  h.basementF = h.basementHint = h.groundFillL = !S.basement;
+  h.pavF = h.hallF && h.floatBridgesF;
+  h.hangTurretsF = S.style !== 'tower' || !multi;
+  h.castleF = !castle;
+  h.grandEntranceF = district && !castle;
+  h.perimeterWallF = castle;
+  h.bentApproachF = castle || district || !S.perimeterWall;
+  h.drawbridgeL = h.moatWaterL = !S.moat;
+  h.moatHint = !S.moat || !!S.moatWater;
+  h.storeyHF = h.floorsHint = h.atriumF = h.overhangF = h.heightsHint = !multi;
+  // a castle's wall-walks are reached from the towers on the same level: no service floors or overhangs
+  if (castle) h.overhangF = h.atriumF = true;
+  h.upperF = !multi;
+  h.pillarSpacingF = !multi || !S.overhang;
+  h.massingF = h.massingHint = !multi || district || repeat;
+  h.stairTowersF = h.stairTowersHint = !multi || !STAIR_TOWER_STYLES.includes(S.style);
+  if (stairTowersOn(S)) h.overhangF = h.pillarSpacingF = true;
+  h.padSizeF = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
+  h.serviceC = !multi || castle;
+  h.serviceF = h.serviceHint = !S.service || !multi || castle;
+  h.shapesF = !S.shapes;
+  h.roundRoofF = h.roundHint = !anyRoundRooms(S);
+  h.oddHint = !S.oddRooms;
+  const labels = {
+    roomsLbl: district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)',
+    corridorLbl: district ? 'Road width (asphalt is one wider)' : 'Corridor width',
+  };
+  // with no light sources, the switches for placing lights do nothing
+  const off = Object.fromEntries(LIGHT_SWITCHES.map(k => [k, !!S.noLights]));
+  const hideOptions = { center: S.style === 'ring' ? ['none'] : S.style === 'spine' ? ['courtyard'] : [] };
+  return { hidden: h, labels, off, max: { atrium: S.floors }, hideOptions, texts: { styleHint: STYLE_HINTS[S.style] || '', oddHint: oddHintText(S) } };
+}
+
+// the controls for a plan, ready to draw from data (the in-game mod): PANELS and WINDOWS with the rules applied.
+// Each item gets hidden, its label, choices and largest value for this plan, off, and value (the setting's value); a
+// group is hidden when the rules hide it or nothing in it but notes shows. tiers: the catalogue's progress stages.
+export function form(S, tiers = []) {
+  const st = formState(S);
+  const choices = {
+    style: Object.entries(STYLES).map(([k, v]) => [k, v.label]),
+    progress: [['', 'Not set: every block'], ...tiers.map(t => [t, t])],
+  };
+  const item = i => {
+    const o = { ...i, hidden: i.id in st.hidden ? st.hidden[i.id] : i.in ? !!st.hidden[i.in] : !!i.hidden };
+    if (i.labelId && st.labels[i.labelId]) o.label = st.labels[i.labelId];
+    if (i.type === 'hint' && i.id in st.texts) o.text = st.texts[i.id];
+    if (i.type === 'select') {
+      const no = st.hideOptions[i.key] || [];
+      o.options = (i.options || choices[i.key] || []).filter(([v]) => !no.includes(v));
+      o.value = S[i.key] == null ? '' : String(S[i.key]);
+    }
+    if (i.type === 'range') {
+      if (i.key in st.max) { o.max = st.max[i.key]; o.slider = [i.slider[0], st.max[i.key]]; }
+      o.value = S[i.key];
+    }
+    if (i.type === 'check') { o.value = !!S[i.key]; o.off = !!st.off[i.key]; }
+    return o;
+  };
+  const items = its => its.map(item);
+  const shows = its => its.some(i => !i.hidden && i.type !== 'hint' && i.type !== 'more');
+  return {
+    panels: PANELS.map(p => ({ ...p, groups: p.groups.map(g => { const its = items(g.items); return { ...g, hidden: !!st.hidden[g.id] || !shows(its), items: its }; }) })),
+    windows: Object.fromEntries(Object.entries(WINDOWS).map(([k, w]) => [k, { ...w, items: items(w.items) }])),
+  };
+}
+
+// settings the plan holds that no control above sets, and where they are set instead
+export const ELSEWHERE = {
+  floorPlans: 'the Per-floor plans window', preset: 'Blocks: the theme', palette: 'Blocks: the parts and the block picker',
+  gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms',
+  locks: 'the padlocks', origin: 'Placement and export', facing: 'Placement and export',
+};

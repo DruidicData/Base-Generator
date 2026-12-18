@@ -7,12 +7,15 @@
 //   PlannerCore.randomize(settingsJson, seed) -> { settings: JSON | null, tried, problems }
 //   PlannerCore.generate(settingsJson)    -> { nbt, width, height, length, floorY, facing, warnings, problems }
 //     floorY: the layer of the main floor (the layers below it are the basement); facing: the quarter turns applied
+//   PlannerCore.form(settingsJson)        -> JSON        the settings controls for this plan, ready to draw: labels,
+//     ranges, choices, help, which show, and their values (docs/js/settings.js form())
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
 import { DEFAULT, presets, adoptSettings } from '../../docs/js/themes.js';
 import { problems as checkProblems } from '../../docs/js/check.js';
 import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
+import { form as formOf } from '../../docs/js/settings.js';
 
 let CAT = null;
 const cat = () => { if (!CAT) throw new Error('PlannerCore.init(blocks.json) first'); return CAT; };
@@ -30,6 +33,7 @@ export function init(blocksJsonText) { CAT = catalogFrom(JSON.parse(blocksJsonTe
 export const themes = () => Object.keys(presets(cat()));
 export const defaults = () => JSON.stringify(adoptSettings(DEFAULT(), cat()));
 export const adopt = settingsJson => JSON.stringify(adoptSettings(parse(settingsJson), cat()));
+export const form = settingsJson => JSON.stringify(formOf(adoptSettings(parse(settingsJson), cat()), cat().tiers));
 
 // what the page's Randomize button does, from the current settings (locks kept)
 export function randomize(settingsJson, seed) {

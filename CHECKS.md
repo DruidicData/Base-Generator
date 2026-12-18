@@ -645,3 +645,15 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 - A share code reads back to the same settings, also from a whole link, and a code made by another DEFLATE (as the mod's Java will make) reads the same. Text that isn't a code is turned down.
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
 - Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
+
+### Settings as data
+The page's settings controls are also written down as data in `docs/js/settings.js`, so the in-game mod can draw the same controls (see MOD-PLAN.md §2.2). The page takes its rules for which controls show from the same file.
+<!-- test: settings.js describes the settings panels exactly as index.html has them -->
+<!-- test: settings.js describes the settings windows and the Randomize switches exactly as index.html has them -->
+<!-- test: every setting a plan holds has a control in settings.js, or a place it is set -->
+<!-- test: every element formState shows or hides, or relabels, is in index.html -->
+<!-- test: form gives each control for a plan with the rules applied and the plan's values -->
+- Every control in the page's settings panels (its label, range, choices, help text and notes, in order and in its section) is described the same way in settings.js. So is every control in the Castle options, Per-floor plans and Themes windows, and the switches in the Randomize menu. If one changes without the other, the test fails.
+- Every setting a plan holds has a control in settings.js, or is listed with the place it is set instead (the theme, the per-floor plans, the rooms, the padlocks, placement). No control is for a setting the plan doesn't hold.
+- Every control and label that the show-and-hide rules in settings.js refer to exists in the page.
+- For every style, with one floor and with three, the controls settings.js gives the mod (`form`) carry the plan's values, show and hide as the page's rules say, offer every style and progress stage, and relabel Rooms for districts.
