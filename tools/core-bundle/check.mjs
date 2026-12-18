@@ -92,7 +92,7 @@ parityPlans(8).forEach((S0, i) => {
   const S2 = adopt(S0); G.applyGradient(S2, want);
   say(same && JSON.stringify(applied.gradients) === JSON.stringify(S2.gradients), `gradient ${i} for ${part.key}: ${view.steps.length} steps`);
 
-  const pops = [{ open: true }, { scheme: JSON.parse(Core.palette(sj, null, '{"open":true}')).view.schemes[i % 3].key }, { contrast: 'high' }, { shuffle: true }, { hex: 'c03030' }, { part: 'floor' }, { gradient: 'wall' }, { filter: 'same', on: false }, { from: { id: 'minecraft:planks', meta: 1 } }];
+  const pops = [{ open: true }, { scheme: JSON.parse(Core.palette(sj, null, '{"open":true}')).view.schemes[i % 3].key }, { contrast: 'strong' }, { shuffle: true }, { hex: 'c03030' }, { part: 'floor' }, { gradient: 'wall' }, { filter: 'same', on: false }, { from: { id: 'minecraft:planks', meta: 1 } }];
   let pg = null, pw = null, pv; same = true;
   for (const op of pops) {
     const out = JSON.parse(Core.palette(sj, JSON.stringify(pg), JSON.stringify(op)));

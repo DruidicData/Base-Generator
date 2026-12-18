@@ -182,7 +182,7 @@ export function palette(settingsJson, pgJson, opJson) {
   const pg = op.open ? G.openPalette(S, cat()) : pgIn(S, pgJson);
   if (op.hex != null) G.setPaletteHex(pg, op.hex);
   else if (op.scheme) G.setPaletteScheme(pg, op.scheme);
-  else if (op.contrast && ['low', 'medium', 'high'].includes(op.contrast)) G.setPaletteContrast(pg, op.contrast);
+  else if (op.contrast && ['soft', 'medium', 'strong'].includes(op.contrast)) G.setPaletteContrast(pg, op.contrast);
   else if (op.shuffle) G.shufflePalette(pg);
   else if (op.from?.id) G.paletteFromBlock(cat(), pg, op.from);
   else if (op.pin && op.ref?.id) G.pinPalettePart(cat(), pg, op.pin, op.ref);
