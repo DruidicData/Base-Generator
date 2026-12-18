@@ -1,0 +1,12 @@
+{"k":0,"start":{},"seed":5000,"found":true,"tried":4,"sha256":"f214b1be399cba677d90333854afc7065dc1c247dc735512308129608f401387","errors":[]}
+{"k":1,"start":{"progress":"LuV"},"seed":5001,"found":true,"tried":1,"sha256":"f2c7997c3b56dc58f983987e110604db8743710e53b4237560255f36ad09071e","errors":[]}
+{"k":2,"start":{"progress":"MV"},"seed":5002,"found":true,"tried":1,"sha256":"2da621239700b6032ff7f7501380114fe2412f113310b41485eb3f8236528c62","errors":[]}
+{"k":3,"start":{},"seed":5003,"found":true,"tried":1,"sha256":"b8d69a8b6c67669c6a2f79ff14aa7399162452c86a2995382e69b82769a6f814","errors":[]}
+{"k":4,"start":{"progress":"IV"},"seed":5004,"found":true,"tried":1,"sha256":"6de5c629ea0333621e66a5e6895afc1fbc18bcc65b14100eafc4881c0f2c4757","errors":[]}
+{"k":5,"start":{"progress":"LV"},"seed":5005,"found":true,"tried":2,"sha256":"323b57dee816497c121c512c691ca3140ce7e1b5ed6b3c98c69a8ccea66012ab","errors":[]}
+{"k":6,"start":{},"seed":5006,"found":true,"tried":1,"sha256":"c38ac86342f2040da54c6d1e50aa4b812f6cff3d9665e354bd08a4d07e088c92","errors":[]}
+{"k":7,"start":{"progress":"EV"},"seed":5007,"found":true,"tried":1,"sha256":"77217765626630314e1d981dcd413ce997b65b886f6184fe88bcaa70b4d484f5","errors":[]}
+{"k":8,"start":{"progress":"Steam"},"seed":5008,"found":true,"tried":5,"sha256":"f64e5aaad8ca05ec77a0baf15473439d830f9fcd3d6ea07bac19ab1bd9d07b2b","errors":[]}
+{"k":9,"start":{},"seed":5009,"found":true,"tried":1,"sha256":"552910031d35affb68fac55555b3d2a03a700270db3e3a52693c33136a91372f","errors":[]}
+{"k":10,"start":{"progress":"HV"},"seed":5010,"found":true,"tried":2,"sha256":"3afb176db876b0664e4b8ae5be1dd761a9069f5b06db1a2c04d53f1249987311","errors":[]}
+{"k":11,"start":{"progress":"Stone Age"},"seed":5011,"found":true,"tried":1,"sha256":"846c022105a6671ebc5054a30557f4b91191968e4c146b2e4356a6310c434cf8","errors":[]}
