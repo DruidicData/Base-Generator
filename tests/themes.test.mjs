@@ -27,3 +27,15 @@ test('themes: every block of every theme is in the pack catalogue, and every sol
     assert.ok(presets[name], name);
   for (const name of ['Stone and quartz', 'Reactor']) assert.ok(!presets[name], `${name} was replaced`);
 });
+
+test('themes: PLAN_KEYS names every setting the planner stores in a plan', async () => {
+  const { PLAN_KEYS } = await import('../docs/js/themes.js');
+  const known = new Set(PLAN_KEYS());
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('docs/js/', root);
+  const set = new Set();
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.js')))
+    for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/\bS\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) set.add(m[1]);
+  const missing = [...set].filter(k => !known.has(k));
+  assert.deepEqual(missing, [], `settings the planner stores but PLAN_KEYS lacks: ${missing.join(', ')}`);
+});

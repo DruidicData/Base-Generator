@@ -234,6 +234,10 @@ export const DEFAULT = () => ({
   origin: [0, 64, 0], facing: 0, gradients: {}, progress: null,
 });
 
+// every setting a plan of this planner can hold: the defaults, and those the page adds as it is used (the
+// palette generator's). A plan with others was made with a newer planner (the in-game mod says so).
+export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'paletteGen', 'accentShift'];
+
 // a saved plan, share link or project completed as the page completes it: the defaults under it, its theme's
 // blocks under its palette (roles added since it was saved)
 export function adoptSettings(obj, cat) {

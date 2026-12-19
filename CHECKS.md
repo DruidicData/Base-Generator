@@ -498,6 +498,9 @@ Run them with `npm test` (Node 20 or newer).
 - No theme uses a mossy block.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical ones (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are there. Stone and quartz, and Reactor, are gone.
 
+<!-- test: themes: PLAN_KEYS names every setting the planner stores in a plan -->
+- The list of every setting a plan can hold names each one the planner's code stores in a plan. The in-game mod uses that list to tell a plan made with a newer planner.
+
 ### Block tiers
 <!-- test: block tiers: every block has a tier from Stone Age to UHV+ and a valid note -->
 - Every block in the list has a progression tier, Stone Age to UHV+, and its note (how it's made) is one in the list.

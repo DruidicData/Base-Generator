@@ -27,9 +27,10 @@
 //     then each change sends gd back; applyGradient(settingsJson, gdJson), removeGradient(settingsJson, key) -> JSON
 //   PlannerCore.palette(settingsJson, pgJson, opJson) -> JSON { pg, view }   the palette generator, the same way;
 //     applyPalette(settingsJson, pgJson) -> JSON
+//   PlannerCore.keys() -> JSON [names]   every setting a plan can hold (others: a plan from a newer planner)
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
-import { DEFAULT, presets, adoptSettings } from '../../docs/js/themes.js';
+import { DEFAULT, presets, adoptSettings, PLAN_KEYS } from '../../docs/js/themes.js';
 import { problems as checkProblems } from '../../docs/js/check.js';
 import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
@@ -58,6 +59,8 @@ export const version = __PLANNER_VERSION__;
 export function init(blocksJsonText) { CAT = catalogFrom(JSON.parse(blocksJsonText)); return CAT.rows.length; }
 export const themes = () => Object.keys(presets(cat()));
 export const defaults = () => JSON.stringify(adoptSettings(DEFAULT(), cat()));
+// every setting a plan of this planner can hold (a plan with others is from a newer planner)
+export const keys = () => JSON.stringify(PLAN_KEYS());
 export const adopt = settingsJson => JSON.stringify(adoptSettings(parse(settingsJson), cat()));
 export function set(settingsJson, key, valueJson) {
   const S = parse(settingsJson);
