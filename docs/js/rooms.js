@@ -30,11 +30,13 @@ export function roomRows(S, plan) {
         const ww = want.w > 0 ? (want.w % 2 ? want.w : want.w + 1) : w, ll = want.l > 0 ? (want.l % 2 ? want.l : want.l + 1) : l;
         notes.push(`Odd room sizes: built ${ww} × ${ll}`);
       }
-      const e = want && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
+      const tw = (lay.sizeTwins || []).find(t => t.name === (s.origName || s.name));
+      if (tw) notes.push(`Mirror image of ${tw.of}: same size`);
+      const e = (want || tw) && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
       if (e) notes.push(`Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
       rooms.push({ f, name: s.name, orig: s.origName || s.name, size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
         accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
-        w, l, want, sizable: !s.tower, note: notes.length ? notes.join(' · ') : null });
+        w, l, want, sizable: !s.tower && !s.stairTower, note: notes.length ? notes.join(' · ') : null });
     }
     out.push({ label, rooms });
   });

@@ -12,7 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
-- **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size, and where they can't give enough the plot grows to fit (up to 300 blocks; not yet on mirrored plans, upper floors with their own plans or districts).
+- **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size, and where they can't give enough the plot grows to fit (up to 300 blocks), on mirrored plans too. A room's mirror images share its size. On an upper floor, the ground floor grows under a sized room that needs it. Not yet for districts.
 - **Odd room sizes**: a wall moved to make a room odd no longer takes away a room's doorway or cuts a corridor in two, which could leave a room unreachable.
 
 ## 1.16.0 — 2026-12-20

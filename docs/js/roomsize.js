@@ -117,11 +117,19 @@ export function sizeRooms(g, want) {
 // g: { W, L, type, sid, spaces, sym, ground } as for sizeRooms, before walls are drawn (cells are floor or
 // not); want as for sizeRooms. Returns null when nothing could grow, else { W, L, type, sid, ground, gw, gl }:
 // the new grids (the spaces' rects are moved in place) and how much wider and longer the floor got.
-export function stretchRooms(g, want, max = 300) {
+// extra: [{ ax, lo, hi, k }] lines to put in first, k blocks somewhere from lo to hi along ax (for a sized
+// room on the floor above, which stands on this one)
+export function stretchRooms(g, want, max = 300, extra = []) {
   let { W, L, type, sid, ground } = g;
   const { spaces } = g, sym = g.sym || [];
   const W0 = W, L0 = L;
   const sized = new Set([...want].filter(([id, w]) => spaces[id] && (w.w > 0 || w.l > 0)).map(([id]) => id));
+  for (const e of extra) {
+    const n = e.ax === 'x' ? W : L, lo = Math.max(1, e.lo), hi = Math.min(n - 2, e.hi);
+    if (hi < lo || !(e.k > 0)) continue;
+    const line = pick(e.ax, -1, e.ax === 'x' ? { x0: lo, x1: hi } : { z0: lo, z1: hi }, e.k);
+    if (line) insert(e.ax, line);
+  }
   for (let pass = 0; pass < 4 * sized.size; pass++) {
     const box = boxesOf(W, L, type, sid);
     let did = false;
@@ -130,8 +138,8 @@ export function stretchRooms(g, want, max = 300) {
       for (const [id, w] of want) {
         const b = box.get(id);
         if (!b || !(w[key] > b[key])) continue;
-        const k = w[key] - b[key], line = pick(ax, id, b);
-        if (line && insert(ax, line, k)) { did = true; break; }
+        const line = pick(ax, id, b, w[key] - b[key]);
+        if (line && insert(ax, line)) { did = true; break; }
       }
       if (did) break;
     }
@@ -139,42 +147,55 @@ export function stretchRooms(g, want, max = 300) {
   }
   return W === W0 && L === L0 ? null : { W, L, type, sid, ground, gw: W - W0, gl: L - L0 };
 
-  // the best line through room id along ax ('x': a column), or null: { at, mid } (mid: the room spans the
-  // mirror line, so the copies go in on it)
-  function pick(ax, id, b) {
+  // the best line through room id along ax ('x': a column) for k more blocks, or null: { at, mid, k } (mid:
+  // the copies go in on the mirror line; k: how many go in, on each side of it if not mid)
+  function pick(ax, id, b, k) {
     const n = ax === 'x' ? W : L, m = ax === 'x' ? L : W, mir = sym.includes(ax);
     const lo = ax === 'x' ? b.x0 : b.z0, hi = ax === 'x' ? b.x1 : b.z1;
     const cell = (c, t) => ax === 'x' ? c + t * W : t + c * W;
-    // a room on the mirror line: the line goes through the middle (both middle columns are alike)
+    // a room on the mirror line (both middle columns are alike): an even number of blocks goes in on both
+    // sides of the line, inside the room; the odd one left (or all, where no other line will do) on the line
+    // itself. Only as a last resort for that one block, a corridor along the mirror line gets a block wider.
     const ctr = (n - 1) >> 1;
-    if (mir && lo <= ctr && hi >= n - 1 - ctr) return ok(ctr) ? { at: ctr, mid: true, cost: 0 } : null;
-    let best = null;
-    for (let c = lo; c <= hi; c++) {
-      if (mir && (c === ctr || c === n - 1 - ctr)) continue;
-      const cost = ok(c);
-      if (cost === false) continue;
-      const v = cost * 1000 + Math.abs(c - (lo + hi) / 2);
-      if (!best || v < best.cost) best = { at: c, mid: false, cost: v };
+    if (mir && lo <= ctr && hi >= n - 1 - ctr) {
+      if (k >= 2) { const two = best(lo, ctr - 1); if (two) return { ...two, k: k >> 1 }; }
+      if (ok(ctr) !== false) return { at: ctr, mid: true, k };
+      return k % 2 && ok(ctr, true) !== false ? { at: ctr, mid: true, k: 1 } : null;
     }
-    return best;
+    const one = best(lo, hi);
+    return one && { ...one, k };
 
-    // false when line c can't be copied; else how many other sized rooms it crosses
-    function ok(c) {
+    // the line from c0 to c1 crossing fewest other sized rooms, nearest the room's middle
+    function best(c0, c1) {
+      let top = null;
+      for (let c = c0; c <= c1; c++) {
+        if (mir && (c === ctr || c === n - 1 - ctr)) continue;
+        const cost = ok(c);
+        if (cost === false) continue;
+        const v = cost * 1000 + Math.abs(c - (lo + hi) / 2);
+        if (!top || v < top.cost) top = { at: c, mid: false, cost: v };
+      }
+      return top;
+    }
+
+    // false when line c can't be copied; else how many other sized rooms it crosses. wide: a corridor along
+    // the line may get wider
+    function ok(c, wide = false) {
       if (c < 1 || c > n - 2) return false;
       const other = new Set();
       for (let t = 0; t < m; t++) {
         const i = cell(c, t), f = type[i] === FLOOR;
         if (type[i] === VOID) return false;
         if (!f) {
-          // a wall between two spaces (floor within 3 on both sides) would get thicker
-          let a = false, z = false;
-          for (let d = 1; d <= 3; d++) { if (c - d >= 0 && type[cell(c - d, t)] === FLOOR) a = true; if (c + d < n && type[cell(c + d, t)] === FLOOR) z = true; }
-          if (a && z) return false;
+          // a wall running along the line between two spaces (floor either side, one or two blocks apart)
+          // would get thicker
+          const F = d => c + d >= 0 && c + d < n && type[cell(c + d, t)] === FLOOR;
+          if ((F(-1) && F(1)) || (F(-1) && F(2)) || (F(-2) && F(1))) return false;
           continue;
         }
         const s = spaces[sid[i]];
         if (!s) continue;
-        if (s.kind === 'corridor') {
+        if (s.kind === 'corridor' && !wide) {
           // the corridor's width across the line and its length along it, here
           let along = 1, across = 1;
           for (let d = 1; d < n && c + d < n && sid[cell(c + d, t)] === s.id && type[cell(c + d, t)] === FLOOR; d++) across++;
@@ -189,14 +210,17 @@ export function stretchRooms(g, want, max = 300) {
     }
   }
 
-  // copies of line.at go in: k beside it, and on a mirrored plan k beside its mirror image too
-  function insert(ax, line, k) {
+  // copies of line.at go in: line.k beside it, and on a mirrored plan as many beside its mirror image too
+  function insert(ax, line) {
+    const k = line.k;
     const n = ax === 'x' ? W : L, mir = sym.includes(ax) && !line.mid;
     if (n + (mir ? 2 * k : k) > max) return false;
-    // the far side first, so the near side's place is unchanged: copies after line.at; on the mirror's side,
-    // before its image, so the two sides stay mirrored
-    if (mir) put(ax, n - 1 - line.at, k, false);
-    put(ax, line.at, k, true);
+    // copies after line.at; on the mirror's side, before its image, so the two sides stay mirrored. The one
+    // further along goes in first, so the other's place is unchanged.
+    const at = line.at, im = n - 1 - at;
+    if (!mir) put(ax, at, k, true);
+    else if (im > at) { put(ax, im, k, false); put(ax, at, k, true); }
+    else { put(ax, at, k, true); put(ax, im, k, false); }
     return true;
   }
   // k copies of line c along ax, after it (or before it)

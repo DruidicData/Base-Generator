@@ -42,13 +42,59 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
 export function floorLays(S, bump = []) {
-  const lays = [];
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
   // (not with stair towers, which stand where an overhang would reach)
   const pad = S.floors > 1 && !STYLES[S.style]?.castle && !stairTowersOn(S) ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
+  // room sizes: an upper floor stands on the floor below, so where one of its sized rooms comes out short,
+  // the ground floor is stretched along a line under it and the floors laid out again (a few times, while
+  // that brings the sizes nearer)
+  let r = stack(S, bump, pad, null);
+  for (let it = 0; it < 3 && S.floors > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.district; it++) {
+    const add = upperLines(r.lays, pad);
+    if (!add.length) break;
+    const lines = [...(r.lines || []), ...add], next = stack(S, bump, pad, lines);
+    if (sizeMiss(S, next.lays) >= sizeMiss(S, r.lays)) break;
+    r = next; r.lines = lines;
+  }
+  const { lays, well, rise, atriumCut } = r;
+  // projecting stair towers (off unless set): the grid grows round the plan to make room for them
+  const st = detailMargin(S, addStairTowers(S, lays, rise));
+  return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+}
+
+// how far the sized rooms of all floors are from their sizes (a sized room the plan no longer has counts
+// as far off)
+function sizeMiss(S, lays) {
+  let n = 0;
+  lays.forEach((l, k) => {
+    if (k && l === lays[k - 1]) return;
+    for (const e of l.sizeShort || []) n += (e.want.w ? Math.abs(e.want.w - e.w) : 0) + (e.want.l ? Math.abs(e.want.l - e.l) : 0);
+    for (const name of Object.keys(roomSizes(S, k) || {})) if (!l.spaces.some(q => q.area > 0 && ((q.origName || q.name) === name || q.name === name))) n += 1000;
+  });
+  return n;
+}
+// lines (in the ground floor's grid, before padding) to stretch it along for the short rooms of the floors above
+function upperLines(lays, pad) {
+  const out = [];
+  lays.forEach((l, k) => {
+    if (!k || l === lays[k - 1]) return;
+    for (const e of l.sizeShort || []) {
+      const s = l.spaces.find(q => (q.origName || q.name) === e.name || q.name === e.name);
+      if (!s || !s.box) continue;
+      if (e.want.w > e.w) out.push({ ax: 'x', lo: s.box.x0 - pad, hi: s.box.x1 - pad, k: e.want.w - e.w });
+      if (e.want.l > e.l) out.push({ ax: 'z', lo: s.box.z0 - pad, hi: s.box.z1 - pad, k: e.want.l - e.l });
+    }
+  });
+  return out;
+}
+
+// the floors' plans, bottom up (floorLays); lines: the ground floor's stretch lines for sized rooms above
+function stack(S, bump, pad, lines) {
+  const lays = [];
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
-  const withHalls = float ? padLay(generate({ ...S, roomSizes: roomSizes(S, 0) }), pad) : null;
+  const grow = lines && lines.length ? { growLines: lines } : {};
+  const withHalls = float ? padLay(generate({ ...S, roomSizes: roomSizes(S, 0), ...grow }), pad) : null;
   let rise = null;                                 // massing: the floors that stand on each cell of the ground plan
   let atrium = S.atrium | 0, atriumCut = false;
   for (let k = 0; k < S.floors; k++) {
@@ -62,7 +108,7 @@ export function floorLays(S, bump = []) {
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
     let l;
-    if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0) }), pad);
+    if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), ...grow }), pad);
     else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
@@ -77,9 +123,7 @@ export function floorLays(S, bump = []) {
     l.floor = k;
     lays.push(l);
   }
-  // projecting stair towers (off unless set): the grid grows round the plan to make room for them
-  const st = detailMargin(S, addStairTowers(S, lays, rise));
-  return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+  return { lays, well, rise, atriumCut };
 }
 
 // Machicolations, bartizans, a talus and a grand entrance's pylons (phase 5) stand outside the walls: on a

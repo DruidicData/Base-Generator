@@ -146,3 +146,66 @@ test('room sizes: the plot never grows past 300 blocks; a room that can\'t fit i
   }
 });
 
+test('room sizes: on a mirrored plan the plot grows on both sides, the room gets its size and the plan still mirrors', () => {
+  let exact = 0, all = 0;
+  for (const mode of [{ symmetric: true }, { mirror: true }]) for (const { S, rand } of bases(2026122, 10, mode)) {
+    if (!STYLES[S.style].sym) continue;
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r), want = { w: w0 + 6 + Math.floor(rand() * 10), l: l0 + 6 + Math.floor(rand() * 10) };
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: want } } }).lays[0];
+    const name = `${S.style} (seed ${S.seed}) ${r.name} ${w0} × ${l0} to ${want.w} × ${want.l}`;
+    for (const a of symAxes(S)) assert.ok(isMirrored(ly, a), `${name}: still mirrors on ${a}`);
+    assert.ok(ly.W <= 300 && ly.L <= 300, name);
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    const got = size(ly.spaces.find(s => s.name === r.name));
+    if (got[0] === fit(S, want.w) && got[1] === fit(S, want.l)) exact++;
+    all++;
+  }
+  assert.ok(exact >= all * 0.85, `${exact} of ${all} exact`);
+});
+
+test('room sizes: on a mirrored plan a room\'s mirror images take its size, and the first room\'s size wins', () => {
+  let seen = 0;
+  for (const { S } of bases(911, 12, { symmetric: true })) {
+    if (!STYLES[S.style].sym) continue;
+    const before = floorLays(S).lays[0];
+    const r = rooms(before).find(s => s.kind !== 'hub');
+    if (!r) continue;
+    const [w0, l0] = size(r);
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: w0 + 2, l: l0 + 2 } } } }).lays[0];
+    for (const t of ly.sizeTwins || []) {
+      assert.equal(t.of, r.name);
+      const a = size(ly.spaces.find(s => s.name === r.name)), b = size(ly.spaces.find(s => s.name === t.name));
+      assert.deepEqual(b, a, `${S.style} (seed ${S.seed}): ${t.name} the same size as ${r.name}`);
+      seen++;
+    }
+  }
+  assert.ok(seen > 0, 'some mirror images');
+});
+
+test('room sizes: a sized room on an upper floor gets its size more often: the ground floor grows under it', () => {
+  let exact = 0, all = 0;
+  for (const { S, rand } of bases(4242, 16, { floors: 3, symmetric: false, mirror: false })) {
+    const lays = floorLays(S).lays, f = 1 + Math.floor(rand() * 2), lay = lays[f];
+    if (lay === lays[f - 1]) continue;   // repeats the floor below
+    const list = rooms(lay), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r), want = { w: w0 + 3 + Math.floor(rand() * 6), l: l0 + 3 + Math.floor(rand() * 6) };
+    const ly = floorLays({ ...S, roomOverrides: { [`F${f + 1}|${r.name}`]: { size: want } } }).lays[f];
+    const s = ly.spaces.find(q => q.name === r.name), got = size(s);
+    const short = (ly.sizeShort || []).find(q => q.name === r.name);
+    if (got[0] === fit(S, want.w) && got[1] === fit(S, want.l)) exact++;
+    else if (s) assert.ok(short, `${S.style} (seed ${S.seed}) floor ${f + 1} ${r.name}: listed short`);
+    all++;
+  }
+  // (about 2 in 10 before the ground floor could grow under them; about 7 in 10 now)
+  assert.ok(all > 0 && exact >= all * 0.5, `${exact} of ${all} exact`);
+});
+
+test('room sizes: stair towers keep their size (no size boxes)', () => {
+  for (const { S } of bases(77, 30, { floors: 3, stairTowers: '1' })) {
+    S.palette = S.palette || { accent: null, bar: null };
+    const lays = floorLays(S).lays;
+    for (const g of roomRows(S, { lays, accs: [] })) for (const rm of g.rooms) if (/^Stair Tower/.test(rm.name)) { assert.equal(rm.sizable, false); return; }
+  }
+});
+

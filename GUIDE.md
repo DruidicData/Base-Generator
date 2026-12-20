@@ -186,7 +186,9 @@ In the Rooms list, each room has two boxes for its size inside the walls, **widt
 - While you type a size, the room is outlined in the plan view.
 - With Odd room sizes on, an even size is built a block larger, and the room says so.
 - Where the rooms round it can't give enough, the plot grows: the plan is stretched along a line through the room, so the rooms and corridors that line crosses get longer and every other room keeps its size. The Plan summary shows the footprint it grew to. The plot never grows past 300 blocks; a room that still can't fit says what it got.
-- For now only a single building's ground floor grows. On a mirrored plan, an upper floor with its own plan or in a district, a room that's boxed in can come out short, and its row says so. Castle towers keep their fixed sizes.
+- On a mirrored plan the plot grows on both sides of the mirror line. A room's mirror images take its size, and their rows say so; if you size two mirror images differently, the first room's size wins.
+- On an upper floor, a room that needs more room than the floor below gives makes the ground floor grow under it; most then get their size, and a row says when one couldn't.
+- Districts don't grow yet. Castle towers and stair towers keep their fixed sizes.
 
 ### Roofs of round rooms
 | Roof | Description |

@@ -1215,6 +1215,8 @@ export function generate(cfg, mask = null, atrium = null) {
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.odd = !!cfg.oddRooms;
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
+  o.grow = cfg.growLines || null;    // lines to stretch the ground floor along for sized rooms above (plans.js)
+  if (o.grow && !o.sizes) o.sizes = {};
   // two or more flights stacked in one building take separate walls: then it is that deep as well
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
@@ -1409,7 +1411,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (o.sym) symmetrize();
   // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
   // rectangle of its cells as its outline, where it is one
-  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null;
+  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null, sizeTwins = null;
   // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
   // size is made a block larger
   if (o.sizes) {
@@ -1420,15 +1422,32 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0;
       want.set(s.id, { w: fit(w.w), l: fit(w.l) });
     });
-    if (want.size) {
+    // a mirrored plan: a room's mirror images take its size (the first room's, where two were given one)
+    if (o.sym && want.size) {
+      const flips = o.sym.length > 1 ? [[1, 0], [0, 1], [1, 1]] : o.sym[0] === 'x' ? [[1, 0]] : [[0, 1]];
+      const follow = new Map();
+      for (const id of [...want.keys()].sort((a, b) => a - b)) {
+        if (follow.has(id)) continue;
+        let i = 0; while (i < N && !(type[i] === FLOOR && sid[i] === id)) i++;
+        if (i >= N) continue;
+        const x = i % W, z = (i / W) | 0;
+        for (const [fx, fz] of flips) {
+          const j = at(fx ? W - 1 - x : x, fz ? L - 1 - z : z), t = sid[j];
+          if (type[j] !== FLOOR || t < 0 || t === id || follow.has(t) || plan.spaces[t].kind === 'corridor') continue;
+          follow.set(t, id); want.set(t, { ...want.get(id) });
+        }
+      }
+      if (follow.size) sizeTwins = [...follow].map(([t, id]) => ({ name: names[t], of: names[id] }));
+    }
+    if (want.size || o.grow) {
       let r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
       // where walls can't give a room enough, the footprint grows: the plan is stretched through the room
       // (roomsize.js stretchRooms), then walls move again. Only a single building's ground floor grows:
       // upper floors stand on the floor below.
-      if (r.short.length && !mask && !atrium && !plan.district && !o.castle && !o.sym) {   // (mirrored plans: phase 4)
+      if ((r.short.length || o.grow) && !mask && !atrium && !plan.district && !o.castle) {
         const changed = r.changed;
-        for (let round = 0; round < 3 && r.short.length; round++) {
-          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want);
+        for (let round = 0; round < 3 && (r.short.length || (!round && o.grow)); round++) {
+          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want, 300, round ? [] : o.grow || []);
           if (!st) break;
           ({ W, L, type, sid } = st); N = W * L;
           plan.W = W; plan.L = L; plan.ground = st.ground;
@@ -1659,7 +1678,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}),
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 

@@ -277,6 +277,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: the Rooms list shows each room's size, the size set for it, and a note where odd room sizes makes it a block larger -->
 <!-- test: room sizes: where walls can't give a room enough, the plot grows and the room gets its size; every room is still reachable and usable -->
 <!-- test: room sizes: the plot never grows past 300 blocks; a room that can't fit is listed short -->
+<!-- test: room sizes: on a mirrored plan the plot grows on both sides, the room gets its size and the plan still mirrors -->
+<!-- test: room sizes: on a mirrored plan a room's mirror images take its size, and the first room's size wins -->
+<!-- test: room sizes: a sized room on an upper floor gets its size more often: the ground floor grows under it -->
+<!-- test: room sizes: stair towers keep their size (no size boxes) -->
 - **Finding sizes:** a size is read for the right floor, and a renamed room's size is found under its first name. Colours alone are not a size.
 - **No change when it fits:** a size a room already has leaves the plan exactly as it was.
 - **Sizes are met:** the room gets its size (7 in 10 at least), or is listed as short at the size it actually got. Every room can still be reached, and every room that was usable still is.
@@ -286,6 +290,9 @@ Run them with `npm test` (Node 20 or newer).
 - **Showing it:** each room's row has its size as laid out and the size set for it, and says so when Odd room sizes builds a set size a block larger.
 - **Growing the plot:** a room given a size much larger than it was gets exactly that size; where the walls round it can't give enough, the plot grows by what it says. Every room can still be reached and stays usable.
 - **The 300-block limit:** the plot never grows past 300 blocks; a room that can't fit is listed short.
+- **Mirrored plans:** the plot grows on both sides of the mirror line, the plan still mirrors and every room can still be reached; a sized room gets its size (85 in 100 at least). A room's mirror images take its size, the first room's where two were given one.
+- **Upper floors:** where a sized room on an upper floor comes out short, the ground floor grows under it and the floors are laid out again; such a room gets its size (half at least, about 7 in 10 on random bases, against 2 in 10 before) or is listed short.
+- **Stair towers** keep their size: their row has no size boxes.
 
 ### Basement
 *Every style, heights 2, 4 and 8.*
