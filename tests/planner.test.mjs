@@ -2026,7 +2026,7 @@ for (const [style, w, l, floors, extra] of [['spine', 80, 64, 2], ['cross', 72, 
   });
 }
 
-test('machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches them on for some others than castles', () => {
+test('machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches machicolations and talus on for some others than castles, bartizans never', () => {
   const S = detailOf({ style: 'spine', width: 80, length: 64, floors: 2 });
   const a = candidate(S).m, b = candidate({ ...S, machicolations: false, bartizans: false, talus: false }).m;
   assert.equal(a.W, 80, 'no padding');
@@ -2041,7 +2041,8 @@ test('machicolations, bartizans and talus start off on every building (old plans
     const locked = randomSettings(seeded(7800 + i), ['White lab'], { machicolations: false, bartizans: true });
     assert.ok(!locked.machicolations && locked.bartizans, 'a locked choice is kept');
   }
-  for (const k of Object.keys(on)) assert.ok(on[k] > n * 0.05 && on[k] < n * 0.3, `${k} on ${on[k]} of ${n}`);
+  for (const k of ['machicolations', 'talus']) assert.ok(on[k] > n * 0.05 && on[k] < n * 0.3, `${k} on ${on[k]} of ${n}`);
+  assert.equal(on.bartizans, 0, 'no bartizans on a random base that is not a castle');
 });
 
 // Eight-sided rooms and lamps in parapets (phase 5)

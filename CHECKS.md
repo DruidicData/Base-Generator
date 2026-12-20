@@ -360,13 +360,13 @@ Run them with `npm test` (Node 20 or newer).
 
 ### Machicolations, bartizans and talus on other buildings
 <!-- test: machicolations, bartizans and talus on a ${style} (${w}x${l}, ${floors} floors${parts}): the parapet juts out on corbels, square corners get turrets, the walls a sloped foot, and the plot grows to fit them -->
-<!-- test: machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches them on for some others than castles -->
+<!-- test: machicolations, bartizans and talus start off on every building (old plans build as before), and Randomize switches machicolations and talus on for some others than castles, bartizans never -->
 *Spine, cross, warehouse, pavilion, city district, ring and campus grid; 1 to 3 floors; also with an overhang, mirrored both ways, with stair towers and with battlements.*
 - With all three on, the base passes the in-app checks and has no slope seams.
 - The plan is the same, moved in by the padding (0 to 2 cells each side), and the building has at least 2 cells of open ground round it.
 - Machicolations add a ring of corbels and parapet outside the walls, above the ground. Bartizans add 30 blocks or more on each of 4 corners or more (not counted on a city district). The talus lies on the ground against the outer walls, none in front of a doorway.
 - Mirrored both ways, every floor is still mirrored.
-- Off by default: a plan builds the same as with all three off, with no padding. Randomize switches each on for about 5% to 30% of the bases that are not castles, and keeps a locked choice.
+- Off by default: a plan builds the same as with all three off, with no padding. Randomize switches machicolations and the talus on for about 5% to 30% of the bases that are not castles, never bartizans (they stay a castle pick, or a choice made by hand), and keeps a locked choice.
 
 ### Grand entrance, perimeter wall and bent approach
 <!-- test: grand entrance (${style}, ${w}x${l}, ${floors} floors${parts}): a pylon 3 × 3 either side of an outside doorway, 3 above the wall, with a lamp, a lintel across the front, the doorway clear, all reached and lit -->

@@ -105,10 +105,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   gatePick('machicolations', (hd >>> 7) % 100 < 40);
   gatePick('bartizans', (hd >>> 14) % 100 < 40);
   gatePick('talus', (hd >>> 21) % 100 < 50);
-  // the same three on any other building (phase 5), from their own hash so other picks stay as they were:
-  // machicolations and bartizans about one base in eight each, a talus about one in six
+  // machicolations and a talus on any other building (phase 5), from their own hash so other picks stay as they
+  // were: machicolations about one base in eight, a talus about one in six. Bartizans only on castles: on other
+  // buildings they mostly look out of place (they can still be switched on by hand)
   const hx = Math.imul((out.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
-  if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', (hx >>> 8) % 100 < 12], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
+  if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', false], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
   // a grand entrance, a perimeter wall and a bent approach (phase 5), from their own hash: about one
   // building or castle in six gets a grand entrance, one base in ten a wall, and half of the walled buildings
   // a bent approach. No wall on castles (they have their own); no grand entrance or bent approach on other

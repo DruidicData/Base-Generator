@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+- **Randomize** no longer puts bartizans on bases that aren't castles, where they mostly looked out of place. Castles still get them, and you can still tick Bartizans by hand on any building.
+
 ## 1.18.0 — 2026-12-20
 - **Pyramid** layout style: each floor stands in from the one below. A **true pyramid** has smooth 45° faces (stepped with "Pyramid faces: stepped", or with ArchitectureCraft shapes off) rising from the ground floor's walls to a glowing capstone, with a lit, walkable space under the faces round each floor. A **step pyramid** has open terraces round each floor; **Terrace depth** sets how far each floor steps in. Pick the plan, or leave it on Random to pick it from the seed.
 - **Pyramid chambers**: a core in the middle, a corridor round it, passages out to the middle of each side and chambers (or halls and galleries) in the four quarters. **Floor plan** gives every floor these chambers or another room style (Spine, Campus grid, Cross). Each floor above the ground has doorways out onto the space under the faces or the terrace below.
