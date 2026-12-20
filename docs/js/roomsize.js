@@ -9,7 +9,7 @@
 // blocks a sized room gains come from its neighbours, and a neighbour with a size of its own only gives them
 // up where that brings the sizes nearer overall. Where the plan can't give enough, the room is left as near
 // its size as it gets (growing the footprint for the rest is a later phase).
-import { FLOOR, VOID, WALL } from './layout.js';
+import { FLOOR, VOID, WALL, MAX_PLOT } from './layout.js';
 import { wallModel } from './oddrooms.js';
 
 // g: { W, L, type, sid, spaces, mask, sym, ground, links } as for oddRooms; want: Map of space id → { w, l }
@@ -120,7 +120,7 @@ export function sizeRooms(g, want) {
 // extra: [{ ax, lo, hi, k }] lines to put in first, k blocks somewhere from lo to hi along ax (for a sized
 // room on the floor above, which stands on this one), or [{ ax, ids, k }] somewhere across rooms ids (a district
 // building given a size), wherever they are by then
-export function stretchRooms(g, want, max = 300, extra = []) {
+export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
   let { W, L, type, sid, ground } = g;
   const { spaces } = g, sym = g.sym || [];
   const W0 = W, L0 = L;

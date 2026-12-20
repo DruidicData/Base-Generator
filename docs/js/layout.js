@@ -1205,8 +1205,14 @@ export const STYLES = {
 // mask (optional): cells the floor may use. Upper floors pass the cells above the floor below (and any
 // overhang), so rooms are clipped to it; clipped rooms grow into the space left over and rooms too small
 // to use are merged into a neighbour. atrium (optional): {void, ring, base} an open well with a gallery.
+// the largest plot, either way: the Width and Length boxes stop at 256, room sizes may grow the plot up to this
+// (a heavy 3-floor district at 400 builds in about 13 s in the browser, and past it the auto-lights run out)
+export const MAX_PLOT = 400;
+// Randomize never makes a plot larger than it could before MAX_PLOT was raised from 300 (pipeline.js randomBase)
+export const RANDOM_PLOT = 300;
+
 export function generate(cfg, mask = null, atrium = null) {
-  let W = clamp(cfg.width | 0, 24, 300), L = clamp(cfg.length | 0, 24, 300);
+  let W = clamp(cfg.width | 0, 24, MAX_PLOT), L = clamp(cfg.length | 0, 24, MAX_PLOT);
   // odd room sizes: an odd footprint (one block larger, or smaller at the largest), so rooms centred on it
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   if (cfg.oddRooms) { W = oddSize(W); L = oddSize(L); }
@@ -1233,7 +1239,7 @@ export function generate(cfg, mask = null, atrium = null) {
 }
 
 // the odd size nearest n: one more, or one less past the largest footprint
-export const oddSize = n => n % 2 ? n : n < 300 ? n + 1 : n - 1;
+export const oddSize = n => n % 2 ? n : n < MAX_PLOT ? n + 1 : n - 1;
 
 // Symmetry: cfg.symmetric (Mirror both axes) mirrors the plan on both axes; cfg.mirror (Mirror one axis)
 // on one only: left to right ('x') on a plot wider than long, front to back ('z') on one longer than wide,
@@ -1573,7 +1579,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       if ((r.short.length || o.grow || bLines.length) && !mask && !atrium && !o.castle) {
         const changed = r.changed;
         for (let round = 0; round < 3 && (r.short.length || (!round && (o.grow || bLines.length))); round++) {
-          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want, 300, round ? [] : [...(o.grow || []), ...bLines]);
+          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want, MAX_PLOT, round ? [] : [...(o.grow || []), ...bLines]);
           if (!st) break;
           ({ W, L, type, sid } = st); N = W * L;
           plan.W = W; plan.L = L; plan.ground = st.ground;
@@ -1584,10 +1590,10 @@ function rasterize(plan, o, mask = null, atrium = null) {
         }
         r.changed = changed;
       }
-      // still short and the plot is at its limit the way the room is short (300 blocks: no line more fits, two on
+      // still short and the plot is at its limit the way the room is short (MAX_PLOT blocks: no line more fits, two on
       // a mirrored side): a room in the way (one with no size of its own, next to the short room) may go, its
       // floor joining another neighbour, where that brings the sizes nearer; the player is told (sizeRemoved)
-      const full = (n, ax) => n + (o.sym && o.sym.includes(ax) ? 2 : 1) > 300;
+      const full = (n, ax) => n + (o.sym && o.sym.includes(ax) ? 2 : 1) > MAX_PLOT;
       const atMax = sh => (sh.want.w > sh.w && full(W, 'x')) || (sh.want.l > sh.l && full(L, 'z'));
       if (r.short.some(atMax) && !o.castle) {
         const miss = sh => sh.reduce((n, q) => n + (q.want.w ? Math.abs(q.want.w - q.w) : 0) + (q.want.l ? Math.abs(q.want.l - q.l) : 0), 0);
@@ -1929,7 +1935,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
+  // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
+  return { W, L, plot: [W, L], type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 

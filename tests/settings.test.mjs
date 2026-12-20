@@ -49,7 +49,8 @@ function fromPage() {
     panels.push({ key: p[1], label: p[2], groups });
   }
   const windows = {};
-  for (const w of html.matchAll(/<div class="win" id="(\w+)"[^>]*data-pnl="(\w+)"[^>]*>\s*<div class="wh"><h2[^>]*>([^<]*)<\/h2>.*?<div class="wb">(.*?)\n  <\/div>\n<\/div>/gs))
+  // \r?\n: the page's line endings are CRLF
+  for (const w of html.matchAll(/<div class="win" id="(\w+)"[^>]*data-pnl="(\w+)"[^>]*>\s*<div class="wh"><h2[^>]*>([^<]*)<\/h2>.*?<div class="wb">(.*?)\r?\n  <\/div>\r?\n<\/div>/gs))
     windows[w[1]] = { label: text(w[3]), panel: w[2], items: items(w[4]) };
   windows.randPop = { label: 'Randomize', items: items(html.match(/<div class="rsw">(.*?)\n    <\/div>/s)[1]) };
   return { panels, windows };

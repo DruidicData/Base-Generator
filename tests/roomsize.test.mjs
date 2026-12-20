@@ -5,9 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { floorLays, roomSizes, buildingSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { STYLES, usable, symAxes, FLOOR, GROUND } from '../docs/js/layout.js';
+import { STYLES, usable, symAxes, FLOOR, GROUND, MAX_PLOT, generate } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
 import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize } from '../docs/js/rooms.js';
+import { setSetting } from '../docs/js/settings.js';
 import { stretchRooms } from '../docs/js/roomsize.js';
 
 const lcg = seed => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; };
@@ -97,7 +98,7 @@ test('room sizes: the Rooms list sets and clears a room\'s size; Fit a machine l
   setRoomSize(S, 0, 'Lab', '11', '');
   assert.deepEqual(S.roomOverrides.Lab, { floor: 'pads', size: { w: 11, l: 0 } }, 'a width alone, the floor design kept');
   setRoomSize(S, 1, 'Lab', 7.4, 900);
-  assert.deepEqual(S.roomOverrides['F2|Lab'], { size: { w: 7, l: 300 } }, 'kept by floor, whole blocks, at most 300');
+  assert.deepEqual(S.roomOverrides['F2|Lab'], { size: { w: 7, l: 400 } }, 'kept by floor, whole blocks, at most 400');
   setRoomSize(S, 0, 'Lab', '', 0);
   assert.deepEqual(S.roomOverrides.Lab, { floor: 'pads' }, 'both blank clears the size only');
   setRoomSize(S, 1, 'Lab', 0, 0);
@@ -138,13 +139,58 @@ test('room sizes: where walls can\'t give a room enough, the plot grows and the 
   assert.ok(grew > 0, 'some plans grew');
 });
 
-test('room sizes: the plot never grows past 300 blocks; a room that can\'t fit is listed short', () => {
-  for (const { S, rand } of bases(300, 4, { symmetric: false, mirror: false, width: 290, length: 290 })) {
+test('room sizes: the plot never grows past 400 blocks; a room that can\'t fit is listed short', () => {
+  for (const { S, rand } of bases(300, 4, { symmetric: false, mirror: false, width: 390, length: 390 })) {
     const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
-    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 299, l: 0 } } } }).lays[0];
-    assert.ok(ly.W <= 300 && ly.L <= 300, `${S.style} (seed ${S.seed}): ${ly.W} × ${ly.L}`);
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 399, l: 0 } } } }).lays[0];
+    assert.ok(ly.W <= MAX_PLOT && ly.L <= MAX_PLOT, `${S.style} (seed ${S.seed}): ${ly.W} × ${ly.L}`);
     assert.ok(ly.sizeShort.some(q => q.name === r.name), `${S.style} (seed ${S.seed}): listed short`);
   }
+});
+
+test('room sizes: a plot may grow to 400 blocks, though Width and Length stop at 256', () => {
+  const S = { ...randomSettings(lcg(99), ['White lab'], { floors: 1, style: 'cross', width: 256, length: 120, oddRooms: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false }) };
+  const r = rooms(floorLays(S).lays[0])[0];
+  const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 350, l: 0 } } } }).lays[0];
+  assert.ok(ly.W > 300 && ly.W <= MAX_PLOT, `cross (seed ${S.seed}): ${ly.W} × ${ly.L}`);
+  assert.ok(ly.L <= MAX_PLOT, `cross (seed ${S.seed}): ${ly.W} × ${ly.L}`);
+  const T = { ...S };
+  assert.ok(setSetting(T, 'width', '300'), 'the width is kept');
+  assert.equal(T.width, 256, 'the Width box stops at 256');
+});
+
+test('room sizes: Randomize never makes a plot over 300 blocks', async () => {
+  const { catalogFrom, randomBase } = await import('../docs/js/pipeline.js');
+  const { LOCKABLE } = await import('../docs/js/settings.js');
+  const { catalogJson } = await import('../tools/parity/plans.mjs');
+  const cat = catalogFrom(catalogJson());
+  const S0 = randomSettings(lcg(5), ['White lab'], { floors: 1, style: 'cross', width: 88, length: 88, oddRooms: false });
+  const name = rooms(floorLays(S0).lays[0])[0].name;
+  // the per-room settings locked: the size stays with every base Randomize makes, and may grow its plot
+  // everything that shapes the plan locked as well, so every try has that room and the size grows its plot past 300
+  const before = { ...S0, roomOverrides: { [name]: { size: { w: 320, l: 0 } } } };
+  before.locks = Object.keys(S0).filter(k => LOCKABLE.includes(k) && k !== 'preset').concat('perRoom');
+  const grown = floorLays(before).lays[0];
+  assert.ok(Math.max(...grown.plot) > 300 && Math.max(...grown.plot) <= MAX_PLOT, `the size grows the plot itself: ${grown.plot}`);
+  const r = randomBase(before, cat, lcg(11));
+  assert.equal(r.S, null, 'no base over 300 blocks');
+  assert.ok(r.last.includes('The room sizes set grow the plot past 300 blocks, the largest Randomize makes.'), JSON.stringify(r.last));
+  for (let i = 0; i < 10; i++) {
+    const p = randomBase({ ...S0 }, cat, lcg(100 + i));
+    assert.ok(p.S, 'a random base within its 15 tries');
+    for (const l of p.result.plan.lays) assert.ok(l.plot && Math.max(...l.plot) <= 300, `${p.S.style} (seed ${p.S.seed}): ${l.plot}`);
+  }
+});
+
+test('room sizes: each floor records the plot it was laid out at', () => {
+  const S = { ...randomSettings(lcg(7), ['White lab'], { floors: 1, style: 'cross', width: 88, length: 88, oddRooms: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false }) };
+  const g = generate({ ...S });
+  assert.deepEqual(g.plot, [g.W, g.L]);
+  const plain = floorLays(S).lays[0];
+  assert.deepEqual(plain.plot, [g.W, g.L], 'the floor as laid out');
+  const walled = floorLays({ ...S, perimeterWall: true }).lays[0];
+  assert.ok(walled.W > g.W, 'the wall stands outside the plot');
+  assert.deepEqual(walled.plot, [g.W, g.L], 'the padded floor still carries the plot it was laid out at');
 });
 
 test('room sizes: on a mirrored plan the plot grows on both sides, the room gets its size and the plan still mirrors', () => {
@@ -210,9 +256,9 @@ test('room sizes: stair towers keep their size (no size boxes)', () => {
   }
 });
 
-test('room sizes: at the 300-block limit a sized room may take a neighbour\'s place, and says so', () => {
+test('room sizes: at the 400-block limit a sized room may take a neighbour\'s place, and says so', () => {
   let seen = 0;
-  for (const { S, rand } of bases(1, 20, { symmetric: false, mirror: false, width: 290, length: 290 })) {
+  for (const { S, rand } of bases(1, 20, { symmetric: false, mirror: false, width: 390, length: 390 })) {
     S.palette = S.palette || { accent: null, bar: null };
     const before = floorLays(S).lays[0], list = rooms(before).filter(s => s.kind !== 'hub' && !s.stairTower);
     const r = list[Math.floor(rand() * list.length)], [w0, l0] = size(r), want = { w: w0 + 120, l: l0 + 120 };
@@ -229,7 +275,7 @@ test('room sizes: at the 300-block limit a sized room may take a neighbour\'s pl
     const got = size(ly.spaces.find(s => s.name === r.name));
     assert.ok(Math.abs(got[0] - want.w) + Math.abs(got[1] - want.l) < Math.abs(w0 - want.w) + Math.abs(l0 - want.l), `${name}: nearer its size`);
     const row = roomRows(T, { lays, accs: [] })[0].rooms.find(q => q.name === r.name);
-    assert.match(row.note || '', /Took the place of .*300-block limit/, name);
+    assert.match(row.note || '', /Took the place of .*400-block limit/, name);
   }
   assert.ok(seen > 0, 'some bases at the limit remove a room');
 });
@@ -250,7 +296,7 @@ test('room sizes: the page says which rooms were removed for a room size', async
   const lay = { unreachable: [], warnings: [], spaces: [room('Core'), room('East Room'), room('West Room')], sizeRemoved: [{ name: 'North Room', for: 'Core' }] };
   const notes = resultNotes({ rooms: 4 }, { tiers: [] }, { plan: { lays: [lay] }, model: { warnings: [] }, stats: {} });
   const n = notes.find(x => /removed/.test(x));
-  assert.ok(n && /^1 room removed/.test(n) && n.includes('North Room') && n.includes('Core') && n.includes('300-block limit'), n);
+  assert.ok(n && /^1 room removed/.test(n) && n.includes('North Room') && n.includes('Core') && n.includes('400-block limit'), n);
   assert.ok(!notes.some(x => /^Only \d+ of \d+ rooms fit/.test(x)), 'no "only ... rooms fit" note for the room the size took');
 });
 

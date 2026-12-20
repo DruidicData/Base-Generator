@@ -7,7 +7,7 @@
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
 import { floorLays, floorPlan, roomKey } from './plans.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
-import { STYLES } from './layout.js';
+import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
@@ -213,6 +213,8 @@ export function randomBase(before, cat, rand) {
       const r = compute(S, cat, false);
       const check = () => {
         last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights });
+        // room sizes kept from before may grow the plot: never past the size Randomize always kept to
+        if (r.plan.lays.some(l => l.plot && Math.max(...l.plot) > RANDOM_PLOT)) last.push(`The room sizes set grow the plot past ${RANDOM_PLOT} blocks, the largest Randomize makes.`);
         // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
         if (before.allowSeams) last = last.filter(w => !isSeamWarning(w));
       };

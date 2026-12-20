@@ -3015,7 +3015,7 @@ import { oddSize } from '../docs/js/layout.js';
 import { evenRooms } from '../docs/js/oddrooms.js';
 
 test('odd room sizes: the footprint is made odd (a block bigger, or smaller at the largest); off, nothing changes', () => {
-  assert.deepEqual([64, 65, 88, 299, 300].map(oddSize), [65, 65, 89, 299, 299]);
+  assert.deepEqual([64, 65, 88, 299, 300, 399, 400].map(oddSize), [65, 65, 89, 299, 301, 399, 399]);
   const on = generate({ ...base, width: 88, length: 64, oddRooms: true });
   assert.deepEqual([on.W, on.L], [89, 65]);
   const off = generate({ ...base, width: 88, length: 64 }), off2 = generate({ ...base, width: 88, length: 64, oddRooms: false });

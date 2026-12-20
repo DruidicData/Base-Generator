@@ -3,6 +3,7 @@
 // are kept by name; on a floor with its own plan the key carries the floor (pipeline.js roomKey).
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
+import { MAX_PLOT } from './layout.js';
 
 // the floor designs a room can have instead of the building's
 export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(d => d.key !== 'mixed').map(d => [d.key, d.label])];
@@ -45,7 +46,7 @@ export function roomRows(S, plan) {
       const e = (want || tw) && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
       if (e) notes.push(`Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
       const took = (lay.sizeRemoved || []).filter(x => x.for === (s.origName || s.name)).map(x => x.name);
-      if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its 300-block limit`);
+      if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its ${MAX_PLOT}-block limit`);
       let building = null;
       const br = s.bld && bldRooms.get(s.bld);
       if (br && br.length > 1 && !headed.has(s.bld)) {
@@ -93,7 +94,7 @@ export const FIT_MACHINES = [[3, 'Coke Oven, EBF'], [5, 'Pyrolyse Oven'], [7, 'C
 export const fitMachine = n => (n | 0) + 8;
 // a room's own size, width × length inside (0 or blank: that way as laid out); both blank clears it
 export function setRoomSize(S, f, name, w, l) {
-  const v = x => Math.max(0, Math.min(300, Math.round(+x) || 0));
+  const v = x => Math.max(0, Math.min(MAX_PLOT, Math.round(+x) || 0));
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   const W = v(w), L = v(l);
   if (W || L) ov.size = { w: W, l: L }; else delete ov.size;
@@ -101,7 +102,7 @@ export function setRoomSize(S, f, name, w, l) {
 }
 // a district building's own size, width × length inside wall to wall (kept on its front room; both blank clears it)
 export function setBuildingSize(S, f, name, w, l) {
-  const v = x => Math.max(0, Math.min(300, Math.round(+x) || 0));
+  const v = x => Math.max(0, Math.min(MAX_PLOT, Math.round(+x) || 0));
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   const W = v(w), L = v(l);
   if (W || L) ov.bsize = { w: W, l: L }; else delete ov.bsize;

@@ -1,4 +1,4 @@
-import { STYLES, oddSize } from './layout.js';
+import { STYLES, oddSize, MAX_PLOT } from './layout.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { stairTowersOn } from './stairtowers.js';
 import { chunkSpan, isSeamWarning } from './check.js';
@@ -658,7 +658,7 @@ function renderRooms() {
         sz.className = 'rsz';
         const num = (v, cur, label) => {
           const i = document.createElement('input');
-          i.type = 'number'; i.min = '3'; i.max = '300'; i.step = '1'; i.className = 'rszn';
+          i.type = 'number'; i.min = '3'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
           i.value = v || ''; i.placeholder = String(cur); i.setAttribute('aria-label', `${label} for ${s.name}`);
           return i;
         };
@@ -707,7 +707,7 @@ function buildingRow(f, b) {
   sz.className = 'rsz';
   const num = (v, cur, label) => {
     const i = document.createElement('input');
-    i.type = 'number'; i.min = '5'; i.max = '300'; i.step = '1'; i.className = 'rszn';
+    i.type = 'number'; i.min = '5'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
     i.value = v || ''; i.placeholder = String(cur); i.setAttribute('aria-label', `${label} for building ${b.name}`);
     return i;
   };

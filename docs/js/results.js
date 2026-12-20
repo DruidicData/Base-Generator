@@ -2,6 +2,7 @@
 // the figures (rooms that don't connect, blocks past the player's progress, dark spots...) and the light levels.
 // r is what pipeline.js compute() gives (plan, model, stats).
 import { blockInfo, progressIndex } from './pipeline.js';
+import { MAX_PLOT } from './layout.js';
 import { materials, needTier, sawTier } from './parts.js';
 
 // the rooms of a floor's plan (corridors and empty spaces left out)
@@ -17,7 +18,7 @@ export function resultNotes(S, cat, r) {
     if (l.unreachable.length) w.push(`Not connected${on}: ${l.unreachable.join(', ')}. Try another variation or fewer rooms.`);
     for (const x of l.warnings) w.push(x + on);
     const rm = l.sizeRemoved || [];
-    if (rm.length) w.push(`${rm.length} room${rm.length > 1 ? 's' : ''} removed${on} to make space for room sizes you set (${[...new Set(rm.map(x => x.for))].join(', ')}): ${rm.map(x => x.name).join(', ')}. The plot is already at its 300-block limit, so it can't grow instead. Make those sizes smaller to get the room${rm.length > 1 ? 's' : ''} back.`);
+    if (rm.length) w.push(`${rm.length} room${rm.length > 1 ? 's' : ''} removed${on} to make space for room sizes you set (${[...new Set(rm.map(x => x.for))].join(', ')}): ${rm.map(x => x.name).join(', ')}. The plot is already at its ${MAX_PLOT}-block limit, so it can't grow instead. Make those sizes smaller to get the room${rm.length > 1 ? 's' : ''} back.`);
   });
   if (m.warnings && m.warnings.length) w.push(...m.warnings);
   const asked = S.rooms, got = roomsOf(LAYS[0]);
