@@ -14,7 +14,7 @@ import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPr
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, FIT_MACHINES, fitMachine } from './rooms.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine } from './rooms.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -620,6 +620,7 @@ function renderRooms() {
   // the box being typed in keeps the focus through the redraw (a size typed, then Tab to the next box)
   const had = box.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
   box.textContent = '';
+  box.append(allRoomsRow());
   for (const g of roomRows(S, { lays: LAYS, accs: FLOORACC })) {
     if (g.label) {
       const h = document.createElement('div');
@@ -693,6 +694,42 @@ function renderRooms() {
     }
   }
   if (had) [...box.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === had)?.focus();
+}
+// the Rooms list's first row: one size for all rooms, a least size (smaller rooms grow to it, as far as the plot
+// allows; larger ones keep theirs; a room's own size comes first)
+function allRoomsRow() {
+  const row = document.createElement('div');
+  row.className = 'room bldg allr';
+  const h = document.createElement('b');
+  h.textContent = 'All rooms';
+  const sm = document.createElement('small');
+  sm.textContent = 'At least this size inside, on every floor. A room\'s own size comes first.';
+  const sz = document.createElement('div');
+  sz.className = 'rsz';
+  const a = S.allRoomSize || {};
+  const num = (v, label) => {
+    const i = document.createElement('input');
+    i.type = 'number'; i.min = '3'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
+    i.value = v || ''; i.placeholder = 'any'; i.setAttribute('aria-label', label);
+    return i;
+  };
+  const iw = num(a.w, 'Width inside for all rooms'), il = num(a.l, 'Length inside for all rooms');
+  const x = document.createElement('span'); x.textContent = '×';
+  const save = () => { setAllRoomSize(S, iw.value, il.value); changed(); };
+  for (const i of [iw, il]) i.addEventListener('change', save);
+  sz.append(iw, x, il);
+  if (S.allRoomSize) {
+    const rs = document.createElement('button');
+    rs.type = 'button'; rs.className = 'rszx'; rs.textContent = '↺'; rs.title = 'No size for all rooms';
+    rs.setAttribute('aria-label', 'No size for all rooms');
+    rs.addEventListener('click', () => { setAllRoomSize(S, 0, 0); changed(); });
+    sz.append(rs);
+  }
+  row.append(h, sm, sz);
+  // how many rooms fell short of it (the notes under the figures list them)
+  const short = [...new Set(LAYS)].reduce((n, l) => n + (l.sizeShort || []).filter(e => e.all).length, 0);
+  if (S.allRoomSize && short) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = `${short} room${short > 1 ? 's' : ''} couldn\'t reach it, so grew as far as ${short > 1 ? 'they' : 'it'} could: see the notes under the figures`; row.append(n); }
+  return row;
 }
 // a district building's row in the Rooms list: its inside size, wall to wall, and boxes to set it (kept on its
 // front room); typing in them outlines the building in the plan view

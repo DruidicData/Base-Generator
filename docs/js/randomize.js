@@ -10,7 +10,7 @@ import { STYLES } from './layout.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
-export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
+export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames', 'allRoomSize'], preset: ['palette'] };
 
 // opts.symmetric / opts.mirror: only styles whose plans can be mirrored (on both axes, or one), and a light grid that can be
 // centred (an odd spacing), so the lights and wall bars mirror too
@@ -65,7 +65,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     courtWindows: chance(0.7), courtLights: chance(0.7), domeGlow: chance(0.8), hangTurrets: chance(0.8), streetLamps: chance(0.7), parapet: chance(0.8),
     shapes: chance(0.85), chamfer: chance(0.8), trim: chance(0.8), bevel: chance(0.6), roofSlope: chance(0.8),
     preset: pick(presets), perRoom: chance(0.8), accentShift: int(0, 14),
-    roomOverrides: {}, roomNames: {},
+    roomOverrides: {}, roomNames: {}, allRoomSize: null,
   };
   // buildings of 3 floors or more often get a massing style. Picked from the base's seed, not the random
   // stream, so every other pick stays as it was before massing existed. A locked massing is kept.

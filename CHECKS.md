@@ -311,6 +311,11 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: a room left short at the plot limit gets a note under the figures -->
 <!-- test: room sizes: a room the plan can't make room for gets a note that doesn't blame the limit -->
 <!-- test: room sizes: a mirror image of a short room isn't listed twice -->
+- **All rooms:** one size for every room, a least size: smaller rooms grow to it as far as the plot allows, larger rooms keep their size, a room's own size comes first; rooms that can't reach it are counted and listed in the notes.
+<!-- test: room sizes: a size for all rooms brings every smaller room up to it, and larger rooms keep their size -->
+<!-- test: room sizes: a room's own size comes before the size for all rooms -->
+<!-- test: room sizes: rooms short of the size for all rooms get a note saying how many -->
+<!-- test: room sizes: Rooms list keeps one size for all rooms -->
 
 ### Basement
 *Every style, heights 2, 4 and 8.*

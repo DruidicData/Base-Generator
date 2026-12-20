@@ -1225,6 +1225,10 @@ export function generate(cfg, mask = null, atrium = null) {
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
   if (o.bsizes && !o.sizes) o.sizes = {};
+  // the size set for all rooms (Rooms list): every room without a size of its own, on every floor (not corridors,
+  // towers or stair towers)
+  o.all = cfg.allRoomSize && ((cfg.allRoomSize.w | 0) > 0 || (cfg.allRoomSize.l | 0) > 0) ? cfg.allRoomSize : null;
+  if (o.all && !o.sizes) o.sizes = {};
   o.grow = cfg.growLines || null;    // lines to stretch the ground floor along for sized rooms above (plans.js)
   if (o.grow && !o.sizes) o.sizes = {};
   // two or more flights stacked in one building take separate walls: then it is that deep as well
@@ -1428,12 +1432,24 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
   // size is made a block larger
   if (o.sizes) {
-    const names = uniqueNames(plan.spaces), want = new Map();
+    const names = uniqueNames(plan.spaces), want = new Map(), byAll = new Set();
+    // the size set for all rooms is a least size: a room smaller than it, either way, is brought up to it; a room
+    // already as large keeps its size that way (so the rooms round a growing one don't shrink below it)
+    let allFor = null;
+    if (o.all) {
+      const bx = new Map();
+      for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] >= 0) {
+        const x = i % W, z = (i / W) | 0, b = bx.get(sid[i]);
+        if (!b) bx.set(sid[i], { x0: x, x1: x, z0: z, z1: z }); else { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); }
+      }
+      allFor = s => { const b = bx.get(s.id); if (!b || s.tower || s.stairTower) return null; const w = b.x1 - b.x0 + 1, l = b.z1 - b.z0 + 1; return { w: Math.max(w, o.all.w | 0), l: Math.max(l, o.all.l | 0) }; };
+    }
     plan.spaces.forEach((s, k) => {
-      const w = s.kind !== 'corridor' && o.sizes[names[k]];
+      const own = s.kind !== 'corridor' && o.sizes[names[k]], w = own || (s.kind !== 'corridor' && allFor && allFor(s));
       if (!w) return;
       const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0;
       want.set(s.id, { w: fit(w.w), l: fit(w.l) });
+      if (!own) byAll.add(s.id);
     });
     // a district building given a size (inside, wall to wall). Its rooms stand side by side along its front and
     // run its whole depth. Its depth changes as one: the wall at its back (or front) moves onto open ground
@@ -1648,7 +1664,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       oddMoved = r.changed.size > 0;
       if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
       reoutline(r.changed);
-      sized = { want, names };
+      sized = { want, names, byAll };
     }
   }
   if (o.odd) {
@@ -1667,7 +1683,11 @@ function rasterize(plan, o, mask = null, atrium = null) {
     sizeShort = [];
     for (const [id, w] of sized.want) {
       const b = box.get(id), gw = b ? b.x1 - b.x0 + 1 : 0, gl = b ? b.z1 - b.z0 + 1 : 0;
-      if ((w.w && gw !== w.w) || (w.l && gl !== w.l)) sizeShort.push({ name: sized.names[id], w: gw, l: gl, want: w });
+      if (sized.byAll.has(id)) {
+        // a room sized by the size for all rooms is short only where it came out smaller than that size
+        const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0, aw = fit(o.all.w | 0), al = fit(o.all.l | 0);
+        if ((aw && gw < aw) || (al && gl < al)) sizeShort.push({ name: sized.names[id], w: gw, l: gl, want: { w: aw, l: al }, all: true });
+      } else if ((w.w && gw !== w.w) || (w.l && gl !== w.l)) sizeShort.push({ name: sized.names[id], w: gw, l: gl, want: w });
     }
   }
   // the rooms next to room id (across a one-block wall) that could go to make room for it: no size of their

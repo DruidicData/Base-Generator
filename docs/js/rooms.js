@@ -43,8 +43,8 @@ export function roomRows(S, plan) {
       }
       const tw = (lay.sizeTwins || []).find(t => t.name === (s.origName || s.name));
       if (tw) notes.push(`Mirror image of ${tw.of}: same size`);
-      const e = (want || tw) && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
-      if (e) notes.push(`Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
+      const e = (lay.sizeShort || []).find(e => e.name === (s.origName || s.name) && (want || tw || e.all));
+      if (e) notes.push(e.all ? `Came out ${e.w} × ${e.l}: short of the size for all rooms` : `Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
       const took = (lay.sizeRemoved || []).filter(x => x.for === (s.origName || s.name)).map(x => x.name);
       if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its ${MAX_PLOT}-block limit`);
       let building = null;
@@ -99,6 +99,13 @@ export function setRoomSize(S, f, name, w, l) {
   const W = v(w), L = v(l);
   if (W || L) ov.size = { w: W, l: L }; else delete ov.size;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
+}
+// the size for all rooms, width × length inside, on every floor: a least size (a room smaller than it is brought up
+// to it, as far as the plot allows; a larger room keeps its size). A room's own size comes first. Both blank clears it
+export function setAllRoomSize(S, w, l) {
+  const v = x => Math.max(0, Math.min(MAX_PLOT, Math.round(+x) || 0));
+  const W = v(w), L = v(l);
+  S.allRoomSize = W || L ? { w: W, l: L } : null;
 }
 // a district building's own size, width × length inside wall to wall (kept on its front room; both blank clears it)
 export function setBuildingSize(S, f, name, w, l) {

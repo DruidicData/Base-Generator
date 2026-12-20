@@ -7,7 +7,7 @@ import { floorLays, roomSizes, buildingSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { STYLES, usable, symAxes, FLOOR, GROUND, MAX_PLOT, generate } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
-import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize } from '../docs/js/rooms.js';
+import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize, setAllRoomSize } from '../docs/js/rooms.js';
 import { setSetting } from '../docs/js/settings.js';
 import { stretchRooms } from '../docs/js/roomsize.js';
 
@@ -469,4 +469,60 @@ test('the mod\'s Rooms changes set and clear a room\'s size', async () => {
   assert.ok(!JSON.parse(clear).roomOverrides.Core?.size, '0 and 0 clears it');
   const b = room(clear, JSON.stringify({ do: 'bsize', f: 0, name: 'Core', w: 30, l: 25 }));
   assert.deepEqual(JSON.parse(b).roomOverrides.Core.bsize, { w: 30, l: 25 }, 'a district building\'s size is set');
+  const all = room(b, JSON.stringify({ do: 'allsize', w: 30, l: 30 }));
+  assert.deepEqual(JSON.parse(all).allRoomSize, { w: 30, l: 30 }, 'the size for all rooms is set');
+  const off = room(all, JSON.stringify({ do: 'allsize', w: 0, l: 0 }));
+  assert.equal(JSON.parse(off).allRoomSize, null, '0 and 0 clears it');
+});
+
+test('room sizes: a size for all rooms brings every smaller room up to it, and larger rooms keep their size', () => {
+  for (const { S } of bases(31, 8, { oddRooms: false })) {
+    const before = floorLays(S).lays[0], old = new Map(rooms(before).map(r => [r.name, size(r)]));
+    const ly = floorLays({ ...S, allRoomSize: { w: 24, l: 24 } }).lays[0];
+    const short = new Map((ly.sizeShort || []).map(e => [e.name, e]));
+    const name = `${S.style} (seed ${S.seed})`;
+    assert.deepEqual(ly.unreachable, [], `${name}: every room still reachable`);
+    for (const r of rooms(before)) {
+      if (r.tower || r.stairTower) continue;
+      const got = size(ly.spaces.find(s => s.name === r.name)), sh = short.get(r.name), [w0, l0] = old.get(r.name);
+      if (got[0] < 24 || got[1] < 24) assert.ok(sh && sh.all === true, `${name} ${r.name}: ${got[0]} × ${got[1]}, not listed short for all rooms`);
+      if (w0 > 24) assert.ok(got[0] >= w0, `${name} ${r.name}: was ${w0} wide, now ${got[0]}`);
+      if (l0 > 24) assert.ok(got[1] >= l0, `${name} ${r.name}: was ${l0} long, now ${got[1]}`);
+    }
+  }
+});
+
+test('room sizes: a room\'s own size comes before the size for all rooms', () => {
+  for (const { S } of bases(77, 4, { oddRooms: false })) {
+    const r = rooms(floorLays(S).lays[0])[0];
+    const ly = floorLays({ ...S, allRoomSize: { w: 24, l: 24 }, roomOverrides: { [r.name]: { size: { w: 14, l: 14 } } } }).lays[0];
+    const got = size(ly.spaces.find(s => s.name === r.name)), sh = (ly.sizeShort || []).find(e => e.name === r.name);
+    const name = `${S.style} (seed ${S.seed}) ${r.name}`;
+    if (got[0] !== 14 || got[1] !== 14) assert.ok(sh && !sh.all, `${name}: ${got[0]} × ${got[1]}, not its own size and not listed without all`);
+  }
+});
+
+test('room sizes: rooms short of the size for all rooms get a note saying how many', async () => {
+  const { resultNotes } = await import('../docs/js/results.js');
+  const { compute, catalogFrom } = await import('../docs/js/pipeline.js');
+  const { pageSettings, catalogJson } = await import('../tools/parity/plans.mjs');
+  const json = catalogJson(), cat = catalogFrom(json), { adopt } = pageSettings(json);
+  const S = adopt({ style: 'cross', width: 120, length: 100, rooms: 10, seed: 4242, floors: 1, allRoomSize: { w: 120, l: 120 } });
+  const notes = resultNotes(S, cat, compute(S, cat));
+  const n = notes.find(x => /couldn't reach the size set for all rooms/.test(x));
+  assert.ok(n && /^\d+ of \d+ rooms couldn't reach the size set for all rooms \(120 × 120\)/.test(n), n);
+  assert.ok(n.includes('400-block limit'), n);
+  // the same settings with a size every room already reaches: no such note
+  const T = adopt({ style: 'cross', width: 120, length: 100, rooms: 10, seed: 4242, floors: 1, allRoomSize: { w: 20, l: 20 } });
+  assert.ok(!resultNotes(T, cat, compute(T, cat)).some(x => /couldn't reach the size set for all rooms/.test(x)), 'a size every room reaches says nothing');
+});
+
+test('room sizes: Rooms list keeps one size for all rooms', () => {
+  const S = {};
+  setAllRoomSize(S, '30', 25.6);
+  assert.deepEqual(S.allRoomSize, { w: 30, l: 26 }, 'whole blocks');
+  setAllRoomSize(S, 900, 0);
+  assert.deepEqual(S.allRoomSize, { w: MAX_PLOT, l: 0 }, 'at most the plot limit');
+  setAllRoomSize(S, '', 0);
+  assert.equal(S.allRoomSize, null, 'both blank clears it');
 });

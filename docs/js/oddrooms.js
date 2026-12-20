@@ -264,9 +264,29 @@ export function wallModel(g, ax, fixed, changed) {
   // a move may not take a doorway away (two linked spaces that share a wall now still do after it) nor cut
   // a corridor in two (one part moved whole away from the rest of its run)
   const N = W * L, linked = touching(), keep = new Set((g.links || []).map(lk => key(lk.a, lk.b)).filter(k => linked.has(k))), parts = pieces();
+  // a box round each space's floor, grown (never shrunk) as moves add floor: the checks after a move look only
+  // there, not over the whole plot
+  const bb = new Map();
+  const grow = (s, i) => { const x = i % W, z = (i / W) | 0, b = bb.get(s); if (!b) bb.set(s, { x0: x, x1: x, z0: z, z1: z }); else { if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (z < b.z0) b.z0 = z; if (z > b.z1) b.z1 = z; } };
+  for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] >= 0) grow(sid[i], i);
+  const near = (s, m) => { const b = bb.get(s); return b ? { x0: Math.max(0, b.x0 - m), x1: Math.min(W - 1, b.x1 + m), z0: Math.max(0, b.z0 - m), z1: Math.min(L - 1, b.z1 + m) } : null; };
   const members = new Map();
   for (let i = 0; i < segs.length; i++) { const r = find(i); if (!members.has(r)) members.set(r, []); members.get(r).push(i); }
-  return { segs, find, sg, held, ext, members, tryMove, room };
+  // the spaces the last move that went through changed, and a space's floor outline now (null: no floor left)
+  let lastMoved = new Set();
+  const boxOf = s => {
+    const r = near(s, 1);
+    if (!r) return null;
+    let o = null;
+    for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) {
+      const i = x + z * W;
+      if (type[i] !== FLOOR || sid[i] !== s) continue;
+      if (!o) o = { x0: x, x1: x, z0: z, z1: z }; else { if (x < o.x0) o.x0 = x; if (x > o.x1) o.x1 = x; if (z < o.z0) o.z0 = z; if (z > o.z1) o.z1 = z; }
+    }
+    if (o) { o.w = o.x1 - o.x0 + 1; o.l = o.z1 - o.z0 + 1; }
+    return o;
+  };
+  return { segs, find, sg, held, ext, members, tryMove, room, moved: () => lastMoved, boxOf };
 
   function tryMove(list, d) {
     const add = [], del = [];
@@ -307,15 +327,24 @@ export function wallModel(g, ax, fixed, changed) {
       if (o >= 0 && o !== s) return undo();
     }
     for (const [s, was] of usableBefore) if (was && !isUsable(s)) return undo();
-    if (keep.size) { const t = touching(); for (const k of keep) if (!t.has(k)) return undo(); }
-    if (pieces() > parts) return undo();
+    // only the spaces that moved can lose a doorway, and only a corridor that moved can come apart
+    const moved = new Set([...add, ...del].map(c => c[2]));
+    if (keep.size) {
+      const t = new Set();
+      for (const s of moved) { const r = near(s, 2); if (r) touching(r, t); }
+      for (const k of keep) { const a = Math.floor(k / 65536), b = k % 65536; if ((moved.has(a) || moved.has(b)) && !t.has(k)) return undo(); }
+    }
+    if ([...moved].some(s => !room(s)) && pieces() > parts) return undo();
+    for (const [u, v, s] of add) grow(s, I(u, v));
+    lastMoved = moved;
     for (const [, , s] of [...add, ...del]) changed.add(s);
     return true;
   }
   // the pairs of spaces that share a straight wall (floor, one cell, floor): Set of key(a, b)
-  function touching() {
-    const t = new Set();
-    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+  // (r: only in that box, adding to t)
+  function touching(r = null, t = new Set()) {
+    const z0 = r ? Math.max(1, r.z0) : 1, z1 = r ? Math.min(L - 2, r.z1) : L - 2, x0 = r ? Math.max(1, r.x0) : 1, x1 = r ? Math.min(W - 2, r.x1) : W - 2;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const i = x + z * W;
       if (type[i] === FLOOR) continue;
       for (const [p, q] of [[i - 1, i + 1], [i - W, i + W]]) if (type[p] === FLOOR && type[q] === FLOOR && sid[p] >= 0 && sid[q] >= 0 && sid[p] !== sid[q]) t.add(key(sid[p], sid[q]));
@@ -350,7 +379,8 @@ export function wallModel(g, ax, fixed, changed) {
   }
   function isUsable(s) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1, area = 0;
-    for (let i = 0; i < W * L; i++) if (type[i] === FLOOR && sid[i] === s) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); area++; }
+    const r = near(s, 1) || { x0: 0, x1: W - 1, z0: 0, z1: L - 1 };
+    for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) { const i = x + z * W; if (type[i] === FLOOR && sid[i] === s) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); area++; } }
     return area > 0 && usable({ W, L, type, sid }, { id: s, area, box: { x0, z0, x1, z1 } });
   }
 }

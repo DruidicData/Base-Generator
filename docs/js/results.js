@@ -20,7 +20,15 @@ export function resultNotes(S, cat, r) {
     const rm = l.sizeRemoved || [];
     // sized rooms and buildings left smaller than set (a mirror image sharing a size counts once, as its original)
     const twin = new Set([...(l.sizeTwins || []), ...(l.bldTwins || [])].map(t => t.name));
-    const short = [...(l.sizeShort || []), ...(l.bldShort || []).map(e => ({ ...e, bld: true }))].filter(e => !twin.has(e.name));
+    const all = [...(l.sizeShort || [])].filter(e => e.all && !twin.has(e.name));
+    const short = [...(l.sizeShort || []).filter(e => !e.all), ...(l.bldShort || []).map(e => ({ ...e, bld: true }))].filter(e => !twin.has(e.name));
+    const atLimit = e => (e.want.w > e.w && l.plot && l.plot[0] >= MAX_PLOT - 1) || (e.want.l > e.l && l.plot && l.plot[1] >= MAX_PLOT - 1);
+    // the size set for all rooms: how many rooms didn't reach it, and what each got (each grew as far as it could)
+    if (all.length) {
+      const a = all[0].want, n = l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0 && !s.tower && !s.stairTower && !twin.has(s.origName || s.name)).length;
+      const at = all.some(atLimit), list = all.map(e => `${e.name} ${e.w} × ${e.l}`).join(', ');
+      w.push(`${all.length} of ${n} rooms${on} couldn't reach the size set for all rooms (${a.w || 'any'} × ${a.l || 'any'}), so each grew as far as it could: ${list}. ${at ? `The plot is at its ${MAX_PLOT}-block limit, so it can't grow further` : "This plan can't make more room"}. Set a smaller size for all rooms, ${at ? 'or use fewer rooms' : 'or try another style or variation'}.`);
+    }
     if (short.length) {
       const at = short.some(e => (e.want.w > e.w && l.plot && l.plot[0] >= MAX_PLOT - 1) || (e.want.l > e.l && l.plot && l.plot[1] >= MAX_PLOT - 1));
       const one = short.length === 1, list = short.map(e => `${e.name}${e.bld ? "'s building" : ''} ${e.w} × ${e.l} (set ${e.want.w || e.w} × ${e.want.l || e.l})`).join(', ');

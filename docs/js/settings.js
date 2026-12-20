@@ -347,6 +347,6 @@ const lockState = (keys, locks) => { const n = keys.filter(k => locks.includes(k
 // settings the plan holds that no control above sets, and where they are set instead
 export const ELSEWHERE = {
   floorPlans: 'the Per-floor plans window', preset: 'Blocks: the theme', palette: 'Blocks: the parts and the block picker',
-  gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms',
+  gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms', allRoomSize: 'Rooms: All rooms',
   locks: 'the padlocks', origin: 'Placement and export', facing: 'Placement and export',
 };

@@ -62,8 +62,8 @@ export function sizeRooms(g, want) {
     return b;
   }
   // how far the sized rooms are from their sizes, both ways; and the smallest room that got smaller
-  function score(before) {
-    const b = boxes();
+  // (b: the outlines, when already known)
+  function score(before, b = boxes()) {
     let err = 0;
     for (const [id, w] of sized) {
       const r = b.get(id);
@@ -95,7 +95,10 @@ export function sizeRooms(g, want) {
         seen.add(r);
         const was = new Set(changed);
         if (m.tryMove(m.members.get(r), d)) {
-          const s = score(now.b);
+          // only the spaces the move changed have new outlines
+          const b2 = new Map(now.b);
+          for (const q of m.moved()) { const o = m.boxOf(q); if (o) b2.set(q, o); else b2.delete(q); }
+          const s = score(now.b, b2);
           if (s.err < now.err && (!best || s.err < best.err || (s.err === best.err && s.least > best.least))) best = { r, d, err: s.err, least: s.least };
           type.set(keep[0]); sid.set(keep[1]);
         }
