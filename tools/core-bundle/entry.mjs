@@ -22,7 +22,7 @@
 //   generate(...).notes: [text] the notes under the results; .rooms: JSON the Rooms section (docs/js/rooms.js
 //     roomsForm); .light: JSON { note, bars: [[height, percent, low]] } (docs/js/results.js)
 //   PlannerCore.room(settingsJson, opJson) -> JSON | null   a change in the Rooms section (rename, block, floor,
-//     recolor, reset)
+//     size, bsize, recolor, reset)
 //   PlannerCore.gradient(settingsJson, gdJson, opJson) -> JSON { gd, view }   the gradient maker: {open: part} starts,
 //     then each change sends gd back; applyGradient(settingsJson, gdJson), removeGradient(settingsJson, key) -> JSON
 //   PlannerCore.palette(settingsJson, pgJson, opJson) -> JSON { pg, view }   the palette generator, the same way;
@@ -36,7 +36,7 @@ import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
-import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, recolorTurns } from '../../docs/js/rooms.js';
+import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, recolorTurns, setRoomSize, setBuildingSize } from '../../docs/js/rooms.js';
 import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
 import { GRADIENT_PARTS, GRADIENT_DIRS } from '../../docs/js/build.js';
@@ -105,12 +105,15 @@ export function adapt(settingsJson) {
   return { settings: JSON.stringify(S), note };
 }
 
-// the Rooms section's changes: {do: rename|block|floor|recolor|reset, f, name, orig, value, which, ref, rot}
+// the Rooms section's changes: {do: rename|block|floor|size|bsize|recolor|reset, f, name, orig, value, which, ref, rot, w, l}
+// (size: a room's width × length inside; bsize: a district building's, named by its first room; both 0 clears it)
 export function room(settingsJson, opJson) {
   const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
   if (op.do === 'rename') renameRoom(S, op.f | 0, op.name, op.orig, op.value);
   else if (op.do === 'block' && (op.which === 'accent' || op.which === 'bar') && op.ref?.id) setRoomBlock(S, op.f | 0, op.name, op.which, op.ref);
   else if (op.do === 'floor') setRoomFloor(S, op.f | 0, op.name, op.value || '');
+  else if (op.do === 'size') setRoomSize(S, op.f | 0, op.name, op.w, op.l);
+  else if (op.do === 'bsize') setBuildingSize(S, op.f | 0, op.name, op.w, op.l);
   else if (op.do === 'recolor') recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns));
   else if (op.do === 'reset') resetRooms(S);
   else return null;

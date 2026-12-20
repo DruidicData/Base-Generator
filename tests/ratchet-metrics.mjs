@@ -34,6 +34,7 @@ export const FIGURES = {
   darkRoof: { better: 'lower', what: 'spots on roofs and terraces (the top of a full block, open to the sky, over the building) at light 7 or less, where mobs can spawn' },
   adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
   sizeMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors with 2 rooms each given a size up to 4 blocks off' },
+  growMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow' },
 };
 
 // Adapt to my tier over every theme at each stage from Stone Age to EV: the blocks past the stage that get
@@ -153,6 +154,37 @@ export function sizeMisses(n = 40) {
   return miss;
 }
 
+// Room sizes that force the plot to grow: on 20 single-building and 10 district ground floors, one room each
+// is given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow; counts
+// the blocks the room is left off its size when the plot can't grow enough. Its own seeded set of bases, so
+// it leaves the other figures' bases as they are.
+export function growMisses() {
+  const rand = lcg(20261220);
+  let miss = 0;
+  const one = S => {
+    const rooms = floorLays(S).lays[0].spaces.filter(s => s.kind !== 'corridor' && s.area > 0 && s.box);
+    if (!rooms.length) return;
+    const s = rooms[Math.floor(rand() * rooms.length)];
+    const w0 = s.box.x1 - s.box.x0 + 1, l0 = s.box.z1 - s.box.z0 + 1;
+    const off = () => 20 + Math.floor(rand() * 41);
+    S.roomOverrides = { [s.name]: { size: { w: Math.max(4, w0 + off()), l: Math.max(4, l0 + off()) } } };
+    for (const q of floorLays(S).lays[0].sizeShort || []) miss += (q.want.w ? Math.abs(q.w - q.want.w) : 0) + (q.want.l ? Math.abs(q.l - q.want.l) : 0);
+  };
+  for (let b = 0; b < 20;) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1 });
+    if (STYLES[S.style].district || STYLES[S.style].castle) continue;
+    b++;
+    one(S);
+  }
+  for (let b = 0; b < 10;) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1 });
+    if (!(STYLES[S.style].district && !STYLES[S.style].castle)) continue;
+    b++;
+    one(S);
+  }
+  return miss;
+}
+
 // a small seeded generator, so the set of bases is the same on every machine
 function lcg(seed) {
   let s = seed >>> 0;
@@ -186,5 +218,6 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
   }
   out.adaptMisses = adaptMisses();
   out.sizeMisses = sizeMisses();
+  out.growMisses = growMisses();
   return { bases: built, figures: out };
 }

@@ -18,6 +18,14 @@ export function resultNotes(S, cat, r) {
     if (l.unreachable.length) w.push(`Not connected${on}: ${l.unreachable.join(', ')}. Try another variation or fewer rooms.`);
     for (const x of l.warnings) w.push(x + on);
     const rm = l.sizeRemoved || [];
+    // sized rooms and buildings left smaller than set (a mirror image sharing a size counts once, as its original)
+    const twin = new Set([...(l.sizeTwins || []), ...(l.bldTwins || [])].map(t => t.name));
+    const short = [...(l.sizeShort || []), ...(l.bldShort || []).map(e => ({ ...e, bld: true }))].filter(e => !twin.has(e.name));
+    if (short.length) {
+      const at = short.some(e => (e.want.w > e.w && l.plot && l.plot[0] >= MAX_PLOT - 1) || (e.want.l > e.l && l.plot && l.plot[1] >= MAX_PLOT - 1));
+      const one = short.length === 1, list = short.map(e => `${e.name}${e.bld ? "'s building" : ''} ${e.w} × ${e.l} (set ${e.want.w || e.w} × ${e.want.l || e.l})`).join(', ');
+      w.push(`${short.length} sized room${one ? '' : 's'} came out smaller than set${on}: ${list}. ${at ? `The plot is at its ${MAX_PLOT}-block limit, so it can't grow to fit ${one ? 'it' : 'them'}` : `This plan can't make room for ${one ? 'it' : 'them'}`}. Make the size${one ? '' : 's'} smaller, ${at ? 'or use fewer rooms' : 'or try another style or variation'}.`);
+    }
     if (rm.length) w.push(`${rm.length} room${rm.length > 1 ? 's' : ''} removed${on} to make space for room sizes you set (${[...new Set(rm.map(x => x.for))].join(', ')}): ${rm.map(x => x.name).join(', ')}. The plot is already at its ${MAX_PLOT}-block limit, so it can't grow instead. Make those sizes smaller to get the room${rm.length > 1 ? 's' : ''} back.`);
   });
   if (m.warnings && m.warnings.length) w.push(...m.warnings);

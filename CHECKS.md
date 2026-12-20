@@ -307,6 +307,10 @@ Run them with `npm test` (Node 20 or newer).
 - **Rooms removed for a size:** only when the plot can't grow enough (it would pass 400 blocks), a room next to a sized room may go to make space, where that brings the size nearer; every other room can still be reached, the sized room's row says which room it took the place of, and the page's notes say which rooms were removed. While the plot can still grow, no room is removed.
 - **Districts:** a sized room in a district gets its size (9 in 10 at least) and the district grows to fit; every room can still be reached. A stretch never runs along a road or path, so roads keep their width; parking lots and squares may stretch.
 - **District buildings:** a building of two rooms or more can be given a size, inside wall to wall. It comes out that size (85 in 100 at least, mirrored plans too, which still mirror) or is listed off its size; a smaller building takes length off its largest rooms, none under 5 blocks. Its row in the Rooms list comes before its rooms'.
+- **Rooms left short:** a sized room that comes out smaller than set is listed in the notes under the figures, saying whether the plot is at its 400-block limit; a mirror image is listed once.
+<!-- test: room sizes: a room left short at the plot limit gets a note under the figures -->
+<!-- test: room sizes: a room the plan can't make room for gets a note that doesn't blame the limit -->
+<!-- test: room sizes: a mirror image of a short room isn't listed twice -->
 
 ### Basement
 *Every style, heights 2, 4 and 8.*
@@ -658,9 +662,9 @@ Run them with `npm test` (Node 20 or newer).
   - four quarter turns give back the original build.
 
 ### Ratchet
-*60 random bases from the randomizer and 30 more with overhangs, the same every run; every theme at each stage for Adapt to my tier; and 40 more ground floors for room sizes.*
+*60 random bases from the randomizer and 30 more with overhangs, the same every run; every theme at each stage for Adapt to my tier; 40 more ground floors for room sizes; and 20 single-building and 10 district ground floors for sizes that make the plot grow.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Nine figures may not get worse than the baseline in `tests/ratchet.json`:
+- Ten figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
@@ -669,7 +673,8 @@ Run them with `npm test` (Node 20 or newer).
   - pillars left as plain cut columns;
   - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
-  - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off.
+  - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off;
+  - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
 
@@ -698,10 +703,12 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 <!-- test: shared core: no browser APIs in the modules the mod runs -->
 <!-- test: share codes: written and read back, read from a whole link, and the same as raw DEFLATE made elsewhere -->
 <!-- test: schematic strings: UTF-8 exactly as TextEncoder writes it -->
+<!-- test: the mod's Rooms changes set and clear a room's size -->
 - Building a plan outside the page gives the same .schematic file, byte for byte, as pressing the download button in the page (recorded from 1.14.1), for 40 random plans (with themes, castles, cross buildings, all four facings, with and without a progress tier). The page's files are fingerprinted in `tools/parity/page-schematics.jsonl`; `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` checks them again in a real browser.
 - The scripts the mod runs use no browser features (the page, storage, the network, the browser's text and compression tools).
 - A share code reads back to the same settings, also from a whole link, and a code made by another DEFLATE (as the mod's Java will make) reads the same. Text that isn't a code is turned down.
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
+- The mod's Rooms changes set and clear a room's size (`size`) and a district building's (`bsize`), through the same `room` call the page's Rooms list uses.
 - Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
 
 ### The in-game mod, on the page

@@ -401,3 +401,72 @@ test('room sizes: district buildings have a row with their size in the Rooms lis
   }
   assert.fail('no district with a building of 2+ rooms');
 });
+
+test('room sizes: a room left short at the plot limit gets a note under the figures', async () => {
+  const { resultNotes } = await import('../docs/js/results.js');
+  const { compute, catalogFrom } = await import('../docs/js/pipeline.js');
+  const { pageSettings, catalogJson } = await import('../tools/parity/plans.mjs');
+  const json = catalogJson(), cat = catalogFrom(json), { adopt } = pageSettings(json);
+  const S = adopt({ style: 'cross', width: 256, length: 120, rooms: 10, seed: 4242, floors: 1, roomOverrides: { Core: { size: { w: 330, l: 0 } } } });
+  const notes = resultNotes(S, cat, compute(S, cat));
+  const n = notes.find(x => x.includes('came out smaller than set'));
+  assert.ok(n && n.startsWith('1 sized room came out smaller than set: Core'), n);
+  assert.ok(n.includes('400-block limit'), n);
+  // the same settings, with a size the plot can grow to: no such note
+  const T = adopt({ style: 'cross', width: 120, length: 120, rooms: 10, seed: 4242, floors: 1, roomOverrides: { Core: { size: { w: 150, l: 0 } } } });
+  assert.ok(!resultNotes(T, cat, compute(T, cat)).some(x => x.includes('came out smaller than set')), 'a size that fits says nothing');
+});
+
+test('room sizes: a room the plan can\'t make room for gets a note that doesn\'t blame the limit', async () => {
+  const { resultNotes } = await import('../docs/js/results.js');
+  const rand = lcg(20261221);
+  const room = name => ({ kind: 'room', name, area: 100 });
+  // a castle never grows, so a room given a size it can't reach comes out short under the limit
+  let lay = null;
+  for (let i = 0; i < 40 && !lay; i++) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1, style: 'castle' });
+    const list = rooms(floorLays(S).lays[0]), r = list[Math.floor(rand() * list.length)];
+    if (!r) continue;
+    const [w0, l0] = size(r), want = { w: w0 + 20 + Math.floor(rand() * 41), l: l0 + 20 + Math.floor(rand() * 41) };
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: want } } }).lays[0];
+    if ((ly.sizeShort || []).some(q => q.name === r.name) && Math.max(...ly.plot) < 399) lay = ly;
+  }
+  if (!lay) {
+    // a plan under the limit that can't make room for the size, by hand
+    lay = { unreachable: [], warnings: [], spaces: [room('Core'), room('East Room'), room('West Room')], sizeShort: [{ name: 'Core', w: 90, l: 10, want: { w: 120, l: 14 } }], plot: [120, 120] };
+  }
+  const notes = resultNotes({ rooms: 4 }, { tiers: [] }, { plan: { lays: [lay] }, model: { warnings: [] }, stats: {} });
+  const n = notes.find(x => x.includes('came out smaller than set'));
+  assert.ok(n, 'a note about the room left short');
+  assert.ok(n.includes('This plan can\'t make room for'), n);
+  assert.ok(!n.includes('400-block limit'), n);
+});
+
+test('room sizes: a mirror image of a short room isn\'t listed twice', async () => {
+  const { resultNotes } = await import('../docs/js/results.js');
+  const room = name => ({ kind: 'room', name, area: 100 });
+  const lay = {
+    unreachable: [], warnings: [], spaces: [room('Core'), room('Lab'), room('Hall')],
+    sizeShort: [{ name: 'Core', w: 90, l: 10, want: { w: 120, l: 14 } }, { name: 'Lab', w: 90, l: 10, want: { w: 120, l: 14 } }],
+    sizeTwins: [{ name: 'Lab', of: 'Core' }], plot: [120, 120],
+  };
+  const notes = resultNotes({ rooms: 4 }, { tiers: [] }, { plan: { lays: [lay] }, model: { warnings: [] }, stats: {} });
+  const n = notes.find(x => x.includes('came out smaller than set'));
+  assert.ok(n && n.startsWith('1 sized room came out smaller than set: Core'), n);
+  assert.ok(!n.includes('Lab'), n);
+});
+
+test('the mod\'s Rooms changes set and clear a room\'s size', async () => {
+  // the bundle replaces __PLANNER_VERSION__ at build time (tools/core-bundle/build.mjs); here it stands in for it
+  globalThis.__PLANNER_VERSION__ = 'test';
+  const { init, room } = await import('../tools/core-bundle/entry.mjs');
+  const { catalogJson } = await import('../tools/parity/plans.mjs');
+  init(JSON.stringify(catalogJson()));
+  const S = JSON.stringify({ style: 'cross', seed: 1 });
+  const set = room(S, JSON.stringify({ do: 'size', f: 0, name: 'Core', w: 20, l: 15 }));
+  assert.deepEqual(JSON.parse(set).roomOverrides.Core.size, { w: 20, l: 15 }, 'the size is set');
+  const clear = room(set, JSON.stringify({ do: 'size', f: 0, name: 'Core', w: 0, l: 0 }));
+  assert.ok(!JSON.parse(clear).roomOverrides.Core?.size, '0 and 0 clears it');
+  const b = room(clear, JSON.stringify({ do: 'bsize', f: 0, name: 'Core', w: 30, l: 25 }));
+  assert.deepEqual(JSON.parse(b).roomOverrides.Core.bsize, { w: 30, l: 25 }, 'a district building\'s size is set');
+});

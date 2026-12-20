@@ -186,6 +186,7 @@ In the Rooms list, each room has two boxes for its size inside the walls, **widt
 - While you type a size, the room is outlined in the plan view.
 - With Odd room sizes on, an even size is built a block larger, and the room says so.
 - Where the rooms round it can't give enough, the plot grows: the plan is stretched along a line through the room, so the rooms and corridors that line crosses get longer and every other room keeps its size. The Plan summary shows the footprint it grew to. The plot never grows past 400 blocks, though the Width and Length boxes stop at 256; a room that still can't fit says what it got.
+- The notes under the figures list any sized room that came out smaller than set, and say whether the plot is at its limit.
 - If the plot is already at 400 blocks and a room still can't reach its size, a room next to it (one you haven't sized) may be removed to make space. The sized room's row and the notes under the figures say which room went, so you know why the room count went down; make the size smaller to get it back.
 - Randomize keeps to 300 blocks: a room size that would grow a plot past 300 makes it try another base, and it says so when none of its tries fits.
 - On a mirrored plan the plot grows on both sides of the mirror line. A room's mirror images take its size, and their rows say so; if you size two mirror images differently, the first room's size wins.
