@@ -37,7 +37,8 @@ export function resultNotes(S, cat, r) {
     if (rm.length) w.push(`${rm.length} room${rm.length > 1 ? 's' : ''} removed${on} to make space for room sizes you set (${[...new Set(rm.map(x => x.for))].join(', ')}): ${rm.map(x => x.name).join(', ')}. The plot is already at its ${MAX_PLOT}-block limit, so it can't grow instead. Make those sizes smaller to get the room${rm.length > 1 ? 's' : ''} back.`);
   });
   if (m.warnings && m.warnings.length) w.push(...m.warnings);
-  const asked = S.rooms, got = roomsOf(LAYS[0]);
+  // (a tomb's rooms are spread over its levels)
+  const asked = S.rooms, got = m.tomb ? LAYS.reduce((n, l) => n + roomsOf(l), 0) : roomsOf(LAYS[0]);
   if (got + (LAYS[0].sizeRemoved || []).length < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
   if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);

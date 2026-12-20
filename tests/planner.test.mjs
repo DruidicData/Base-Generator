@@ -3030,7 +3030,8 @@ test('odd room sizes: every room of every style comes out an odd number of block
   let s = 4242;
   const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
   let rooms = 0;
-  for (const style of Object.keys(STYLES)) for (let k = 0; k < 3; k++) {
+  // (not a tomb: its levels keep the plot, so they line up along its axis, and odd room sizes don't apply)
+  for (const style of Object.keys(STYLES).filter(k => !STYLES[k].tomb)) for (let k = 0; k < 3; k++) {
     const S = { ...randomSettings(rand, ['White lab'], { style }), oddRooms: true };
     const { lays } = floorLays(S);
     for (const ly of new Set(lays)) {

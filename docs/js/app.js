@@ -1307,7 +1307,7 @@ function layerName(y) {
 function renderResults() {
   const m = MODEL, st = STATS;
   $('cornerNote').hidden = !m.floorY;
-  $('cornerNote').textContent = m.floorY ? `With the ${S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
+  $('cornerNote').textContent = m.floorY ? `With the ${m.tomb ? 'tomb\'s levels below ground' : S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
   const fig = (n, l, tip, cls) => `<div${cls ? ` class="${cls}"` : ''}${tip ? ` title="${tip}"` : ''}><span class="fig-n">${n}</span><small>${l}</small></div>`;

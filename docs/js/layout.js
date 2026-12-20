@@ -1259,6 +1259,7 @@ export const STYLES = {
   suburb: { label: 'Suburb (houses with lawns along cul-de-sacs)', gen: genSuburb, district: true },
   castle: { label: 'Castle (curtain wall, towers and a gatehouse round a bailey)', gen: genCastle, district: true, castle: true },
   pyramid: { label: 'Pyramid (floors step in as they rise, under sloped or stepped faces)', gen: genPyramid, sym: true, pyramid: true },
+  tomb: { label: 'Tomb (a building on the surface over levels dug into the ground)', gen: genTomb, tomb: true },
 };
 
 // The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
@@ -1279,6 +1280,150 @@ export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
 export const pyramidPlanOf = cfg => ['true', 'step'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
   : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';
 
+// ---------------------------------------------------------------- tombs (tomb phase 3)
+// A tomb: a small building on the surface and levels dug into the ground below it (tombLays in plans.js stacks
+// them: the deepest level is floor 1, the surface building the top floor). Laid out along an axis, the plot's
+// longer side, with the way in at its south (or east) end. With descending corridors each level runs on from
+// the one above, further along the axis (the Valley of the Kings): a stair hall where the flight comes down from
+// the level above, a passage (side chambers along it, or rows of crypts), a pillared hall, and a stairwell down
+// to the next level; the deepest level ends in an antechamber and the burial chamber, with a way back up to the
+// surface beside it. With stair halls the levels are stacked under the building, each reached by a flight in
+// the stair hall under the one above. Returns the geometry both the plans and the builder use.
+export function tombGeom(cfg, W, L) {
+  const horiz = W > L, U = horiz ? W : L, V = horiz ? L : W;
+  const cw = clamp(cfg.corridor | 0 || 3, 3, 5);
+  const rise = Math.max(3, cfg.storeyH | 0 || 6) + 1;
+  const hall = cfg.tombDescent === 'hall';
+  const axis = ['straight', 'bent', 'cross'].includes(cfg.tombAxis) ? cfg.tombAxis : 'straight';
+  const fitw = w => (V - w) % 2 ? w + 1 : w;                 // the same odd or even as the plot, so it centres
+  // a stair hall: a flight 2 wide beside a wall, and room to pass it (stair halls: two flights, the one down and
+  // the one up, beside opposite walls)
+  const dW = fitw(Math.max(hall ? 9 : 5, cw));
+  const ov = rise + (hall ? 6 : 4);                          // its length: the flight, a step at its foot and a landing (stair halls: two flights)
+  const sd = ov + 4;                                         // the surface building's depth along the axis
+  const want = clamp(cfg.tombLevels | 0 || 2, 1, 4);
+  // descending corridors: each level ov + ph + 2 along the axis (stair hall, wall, passage and hall, wall), the
+  // stairwell down shared with the next level's stair hall; the passage and hall at least 3 + 1 + 9
+  const share = D => Math.floor((U - 1 - D * (ov + 2)) / D);
+  let D = want;
+  if (!hall) while (D > 1 && share(D) < 13) D--;
+  const ph = hall ? U - 2 - ov - 1 : share(D);
+  const ok = ph >= 13 && V >= 17;
+  const pl = clamp(Math.round(ph * (cfg.cryptHalls ? 0.5 : 0.3)), 4, ph - 9);
+  // (a bend that would leave the burial chamber under 9 across, beside the way back, is not made)
+  let jog = axis === 'bent' && !hall ? Math.max(cw + 3, Math.round(V * 0.18)) : 0;
+  if (V - 14 - 2 * jog < 9) jog = 0;
+  const levels = [];
+  for (let j = 1, hi = U - 2; j <= D; j++) {
+    const hallOff = jog && j % 2 ? jog : 0, landOff = jog && (j - 1) % 2 ? jog : 0;
+    const lv = { j, hi, landOff, hallOff };
+    lv.land = [hi - ov + 1, hi];
+    lv.pass = [hi - ov - pl, hi - ov - 1];
+    lv.hall = [j === D || hall ? 1 : hi - ov - ph, lv.pass[0] - 2];
+    lv.down = j < D && !hall ? [lv.hall[0] - 1 - ov, lv.hall[0] - 2] : null;
+    levels.push(lv);
+    hi = hall ? hi : lv.hall[0] - 2;
+  }
+  return { horiz, U, V, cw, dW, ov, sd, rise, hall, axis, D, ok, fitw, levels, jog,
+    entrance: ['mastaba', 'pylon', 'rock', 'pyramid'].includes(cfg.tombEntrance) ? cfg.tombEntrance : 'mastaba' };
+}
+
+function genTomb(W, L, n, o, rand) {
+  const g = o.tomb, p = new Plan(W, L), { U, V, cw, dW, sd, fitw } = g;
+  // (u, v): along the axis from the far end, and across it; the way in is at u = U - 1
+  const map = (u0, v0, u1, v1) => g.horiz ? R(u0, v0, u1, v1) : R(v0, u0, v1, u1);
+  const band = (w, off = 0) => { const v0 = Math.floor((V - w) / 2) + off; return [v0, v0 + w - 1]; };
+  const side = g.horiz ? 'E' : 'S';
+  const j = o.tombLevel | 0;
+  if (j === 0 || !g.ok) {
+    // the surface building: a chapel over the first stair hall, with the way in at its front
+    const sw = g.entrance === 'pyramid' ? fitw(clamp(sd, dW + 6, V - 2)) : fitw(clamp(Math.round(V * 0.5), dW + 6, V - 2));
+    const [v0, v1] = band(sw);
+    const chapel = p.add('hub', g.entrance === 'pyramid' ? 'Pyramid Chapel' : g.entrance === 'rock' ? 'Rock-cut Hall' : 'Chapel', [map(U - 1 - sd, v0, U - 2, v1)], { tombStairTop: true });
+    if (g.entrance === 'pylon') {
+      // two pylons flank the front, each a tall tower with a door into the chapel
+      const pw = clamp(Math.round(sw * 0.3), 5, 9), pd = clamp(Math.round(sd * 0.45), 5, 9);
+      if (v0 - 2 - pw >= 1) {
+        const a = p.add('room', g.horiz ? 'North Pylon' : 'West Pylon', [map(U - 1 - pd, v0 - 1 - pw, U - 2, v0 - 2)], { pylon: true });
+        const b = p.add('room', g.horiz ? 'South Pylon' : 'East Pylon', [map(U - 1 - pd, v1 + 2, U - 2, v1 + 1 + pw)], { pylon: true });
+        p.link(chapel, a, 1); p.link(chapel, b, 1);
+      }
+    }
+    p.entranceSides = [side];
+    return p;
+  }
+  const lv = g.levels[j - 1], deepest = j === g.D;
+  const [l0, l1] = band(dW, lv.landOff);
+  const land = p.add('room', 'Stair Hall', [map(lv.land[0], l0, lv.land[1], l1)], { tombStair: true });
+  // the passage: straight on from the stair hall, or (bent axis) stepping across to the hall's line halfway
+  const [p0, p1] = band(cw, lv.landOff), [q0, q1] = band(cw, lv.hallOff);
+  const pa = lv.pass[0], pb = lv.pass[1];
+  let passRects;
+  if (lv.landOff === lv.hallOff) passRects = [map(pa, p0, pb, p1)];
+  else {
+    const um = Math.round((pa + pb) / 2);
+    passRects = [map(um - cw + 1, p0, pb, p1), map(um - cw + 1, Math.min(p0, q0), um, Math.max(p1, q1)), map(pa, q0, um, q1)];
+  }
+  const crypts = !!o.tombCrypts, wellOn = !!o.tombWell && !g.hall && !deepest && lv.landOff === lv.hallOff && pb - pa + 1 >= 9;
+  const passName = deepest && !crypts && lv.landOff === lv.hallOff ? 'Antechamber' : crypts ? 'Crypt Gallery' : `Passage ${j}`;
+  // the deepest level's passage is a room, so the level has two at least
+  // (an antechamber 5 across at least, so it is a room you can use)
+  const ante = deepest && !crypts && lv.landOff === lv.hallOff;
+  let [s0, s1] = [p0, p1];          // the passage's sides, where side chambers open off it
+  if (ante) { [s0, s1] = band(fitw(Math.max(cw + 2, 5)), lv.hallOff); passRects = [map(pa, s0, pb, s1)]; }
+  const pass = p.add(ante ? 'room' : 'corridor', passName, passRects,
+    wellOn ? { well: (() => { const m = Math.round((pa + pb) / 2); return map(m - 1, p0, m + 1, p1); })() } : {});
+  p.link(land, pass, dw(o, cw));
+  // side chambers (or crypts) along a straight passage, both sides, as many as the room count allows
+  if (lv.landOff === lv.hallOff) {
+    const depth = crypts ? 5 : clamp(Math.floor((V - 2 - (s1 - s0 + 1)) / 2) - 2, 4, 10);
+    const len = crypts ? 4 : clamp(Math.round((pb - pa + 1) / 2), 6, 10);
+    const per = Math.floor((pb - pa + 2) / (len + 1));
+    const room = s0 - 2 - depth >= 1 && s1 + 1 + depth <= V - 2;
+    const want = crypts ? per * 2 : Math.max(0, Math.round(n / g.D) - 1);
+    let made = 0;
+    if (room) for (let i = 0; i < per && made < want; i++) {
+      const u1 = pb - i * (len + 1), u0 = u1 - len + 1;
+      if (u0 < pa) break;
+      for (const s of [-1, 1]) {
+        if (made >= want) break;
+        const r = s < 0 ? map(u0, s0 - 1 - depth, u1, s0 - 2) : map(u0, s1 + 2, u1, s1 + 1 + depth);
+        const nm = crypts ? `Crypt ${made + 1}` : `${s < 0 ? (g.horiz ? 'North' : 'West') : (g.horiz ? 'South' : 'East')} Chamber ${i + 1}`;
+        const c = p.add('room', j > 1 ? `${nm}, level ${j}` : nm, [r]);
+        p.link(pass, c, crypts ? 2 : dw(o, cw));
+        made++;
+      }
+    }
+  }
+  // the hall: pillared; the deepest is the burial chamber, cross-shaped on a cross plan, with the way back
+  // up to the surface beside it
+  const hw0 = fitw(clamp(Math.round(V * 0.6), dW + 4, V - 2 - 2 * g.jog));
+  const hw = deepest && !g.hall ? Math.min(hw0, fitw(V - 2 - 12 - 2 * g.jog)) : hw0;
+  const [h0, h1] = band(hw, lv.hallOff), [ha, hb] = lv.hall;
+  let hallRects = [map(ha, h0, hb, h1)];
+  if (deepest && g.axis === 'cross' && hb - ha >= 10 && hw >= 11) {
+    const aw = fitw(Math.max(5, Math.round(hw / 3) | 1)), [c0, c1] = band(aw, lv.hallOff), um = Math.round((ha + hb) / 2), ua = um - (aw >> 1);
+    hallRects = [map(ha, c0, hb, c1), map(ua, h0, ua + aw - 1, h1)];
+  }
+  const hallSp = p.add('hub', deepest ? 'Burial Chamber' : j > 1 ? `Pillared Hall, level ${j}` : 'Pillared Hall', hallRects, { pillared: true });
+  p.link(pass, hallSp, dw(o, cw));
+  if (lv.down) {
+    const [d0, d1] = band(dW, lv.hallOff);
+    const down = p.add('room', 'Stairwell', [map(lv.down[0], d0, lv.down[1], d1)]);
+    p.link(hallSp, down, dw(o, cw));
+  }
+  if (deepest && !g.hall) {
+    // a shaft 3 across beside the burial chamber, level with its middle, on the side away from a bend
+    const um = Math.round((ha + hb) / 2), s = lv.hallOff > 0 ? -1 : 1;
+    const r = s > 0 ? map(um - 1, h1 + 2, um + 1, h1 + 4) : map(um - 1, h0 - 4, um + 1, h0 - 2);
+    const wb = p.add('corridor', 'Way Back', [r], { wayBack: true });
+    p.link(hallSp, wb, 1);
+  }
+  p.entranceSides = [];
+  void rand;
+  return p;
+}
+
 // ---------------------------------------------------------------- rasterize
 
 // mask (optional): cells the floor may use. Upper floors pass the cells above the floor below (and any
@@ -1296,13 +1441,14 @@ export function generate(cfg, mask = null, atrium = null) {
   let W = clamp(cfg.width | 0, least, MAX_PLOT), L = clamp(cfg.length | 0, least, MAX_PLOT);
   // odd room sizes: an odd footprint (one block larger, or smaller at the largest), so rooms centred on it
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
-  if (cfg.oddRooms && !cfg.pyramidFloor) { W = oddSize(W); L = oddSize(L); }   // a pyramid floor keeps its square
+  // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
+  if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
   const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
-  o.odd = !!cfg.oddRooms;
+  o.odd = !!cfg.oddRooms && cfg.style !== 'tomb';
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
@@ -1323,6 +1469,7 @@ export function generate(cfg, mask = null, atrium = null) {
   o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
+  if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
 }

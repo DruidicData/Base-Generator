@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.20.0 — 2026-12-20
+- **Tomb** layout style: a building on the surface (a mastaba, a pylon gateway, a rock-cut front in a mound, or a pyramid) over 1 to 4 levels dug into the ground, with earth all round. Each level has a stair hall, a passage with side chambers (or rows of crypts with **Crypt halls**) and a pillared hall; the deepest ends in an antechamber and the burial chamber. **Going down** by **descending corridors** (each level further along the plot, with a way back up from the burial chamber) or **stair halls** (levels stacked under the building). **Plan shape**: straight, bent, or a cross-shaped burial chamber. **Well shafts** across the passages. Not in Randomize yet.
+
 ## 1.19.0 — 2026-12-20
 - **Pyramid extras** (all off until set): **A stair up the front** of a step pyramid; an **Entrance passage**; the **Grand Gallery**, a great stair through a true pyramid's floors; **Tomb details** (corbelled corridors, lit niches, false doors); a **Hidden chamber** under the core; **Shafts** and **Relieving chambers** in a true pyramid.
 - **Randomize** no longer puts bartizans on bases that aren't castles, where they mostly looked out of place. Castles still get them, and you can still tick Bartizans by hand on any building.

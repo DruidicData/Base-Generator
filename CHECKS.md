@@ -46,6 +46,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}. -->
 <!-- check: a floor is reached only by ladder -->
 <!-- check: No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it. -->
+<!-- check: The stair hall on level ${N - 1 - k} had no space for stairs, so a ladder leads up from it. -->
+<!-- check: Level ${N - 1 - k} of the tomb has no way up to the level above. -->
 <!-- check: The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger. -->
 <!-- check: The top floor has no doorway on its south side, so the pyramid has no stair up the front. -->
 <!-- check: The stair up the front covers the ground floor's only doorway: add another outside entrance (Plan, Outside entrances). -->
@@ -59,6 +61,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - No floor is reachable only by ladder.
 - In districts, every building has its own stairs to each of its floors.
 - Each service floor has a ladder up to it.
+- Each of a tomb's levels has a flight up from its stair hall (or a spiral, or else a ladder) to the level above, or to the building on the surface.
 - A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
 
 ### Lighting
@@ -270,7 +273,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: odd room sizes: every room of every style comes out an odd number of blocks across, both ways, and every room is still reachable -->
 <!-- test: odd room sizes, ${label} (${symName(style, w, l, rooms, floors, extra)}): every room odd, every floor still mirrors and works -->
 - **Footprint:** an even width or length is made odd, a block bigger (a block smaller at the largest size). With the setting off, the plan is exactly as before.
-- **Every room odd:** on every floor of every style, each room's floor is an odd number of blocks across, both ways, and every room can still be reached.
+- **Every room odd:** on every floor of every style (but tombs, where the setting does not apply), each room's floor is an odd number of blocks across, both ways, and every room can still be reached.
 - **Mirrored plans:** every room comes out odd, every floor still mirrors exactly, and each passes every [mirrored-plan check](#mirrored-plans).
 
 ### Room sizes
@@ -443,6 +446,19 @@ Run them with `npm test` (Node 20 or newer).
 - The Grand Gallery has a flight up the middle of every floor of a true pyramid but the top one.
 - With a hidden chamber, the ground floor is raised over open space dug under its middle.
 - Off by default. The settings change nothing on other layout styles. Outside stairs show only for a step pyramid, the entrance passage not when a stair already runs up the front, the Grand Gallery, shafts and relieving chambers only for a true pyramid, and the hidden chamber not with a basement.
+
+### Tombs
+<!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->
+<!-- test: tomb: as many levels as fit along the plot, stair halls any length, and a level 1 short plot still builds -->
+<!-- test: tomb settings show only for the Tomb style (tomb details for a pyramid too), start as before, and Randomize does not pick the style yet -->
+*Descending corridors under a mastaba; stair halls 4 levels deep with crypt halls; a bent axis 3 levels deep under a pylon gateway; a cross-shaped burial chamber with wells and crypts under a rock-cut front; a pyramid entrance with tomb details on a plot running along x; low levels with wide passages and shapes off.*
+- The base passes the in-app checks, with no slope seams. It has one level below ground for each level asked, as many as fit, and only the building on the surface has a way in.
+- Every level lies below the ground. Walking in at the door reaches every room on every level, down the stairs between them.
+- Where no level lies, the plot is earth up to grass at the surface, with nothing standing above it except the way back's hut (with a mastaba's sloped foot or a rock-cut front's mound, only the earth below is checked).
+- With descending corridors, each level runs on further along the plot than the one above, and the way back climbs from the burial chamber, inside its shaft, to a doorway on the surface. With stair halls, every level's stair hall lies under the one above.
+- Crypt halls give each level 4 crypts or more, all one size. A cross plan's burial chamber is a cross. Wells leave a pit under the walkway on each level but the deepest. A pylon gateway's two pylons stand more than 4 above the chapel. A rock-cut front has earth heaped against its sides and its front open. A pyramid entrance is built of slopes.
+- Levels: 4 on a long plot, 3 on an 80-long plot, 2 on a 60-long one; stair halls fit 4 on any plot; a 40-long plot still builds.
+- The Tomb settings show only for the Tomb style (Tomb details for pyramids too; wells only with descending corridors; no service floors). The defaults are 2 levels, descending corridors, a mastaba, a straight axis, no wells or crypts. Randomize never picks the Tomb style.
 
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->

@@ -97,6 +97,7 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 | **Wizard towers** | A round main tower, with slimmer turrets beside it (one per four rooms). See below. |
 | **Pavilions** | Separate room blocks joined by hallways. See below. |
 | **Pyramid** | Floors that step in as they rise, under sloped faces or round open terraces. See below. |
+| **Tomb** | A building on the surface over 1 to 4 levels dug into the ground, with earth all round. See below. |
 
 **Wizard towers**
 - Every room is circular, every floor repeats the ground floor, and spiral stairs join the floors.
@@ -109,6 +110,14 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 - **Floor plan**: **Pyramid chambers** (a core, a corridor round it, passages to each side and chambers in the four quarters) or another room style. A floor too small for its style becomes one chamber.
 - The space under a true pyramid's faces is walkable and lit, with a doorway out to it in the middle of each side of each floor. The floors stop before one would be too small for a flight of stairs.
 - No service floors, massing, overhangs or stair towers on a pyramid. The **Desert tomb** theme suits it.
+**Tomb**
+- Floor 1 is the deepest level and the top floor the building on the surface. Each level has a **stair hall** where the stairs come down, a **passage** with side chambers off it and a **pillared hall**; the deepest ends in an **antechamber** and the **burial chamber**. Earth fills round and over the levels, so the schematic meets the terrain; use the Cut slider or Layers to see inside. Floors, odd room sizes, the basement and service floors don't apply.
+- **Levels below ground**: 1 to 4. **Going down**: **descending corridors** run each level on from the one above, further along the plot's longer side, down a flight at the end of its hall, with a **way back** (a spiral stair in a shaft) from the burial chamber up to a hut on the surface; on a short plot fewer levels fit. **Stair halls** stack the levels under the building, joined by flights in one stair hall.
+- **Surface entrance**: a **mastaba** (a hall with a sloped foot), a **pylon gateway** (two tall pylons either side of the front), a **rock-cut front** (the hall set into a mound of earth, its front open) or a **pyramid** (the hall under a pyramid roof).
+- **Plan shape**: straight, **bent** (each level's passage steps aside and back), or a **cross-shaped** burial chamber.
+- **Well shafts**: a pit 4 deep across each passage but the deepest, with a walkway over it. **Crypt halls**: each passage a gallery of small identical crypts. **Tomb details** (also for pyramids): corbelled passages and false doors; tomb passages always have lit niches.
+
+**Pyramid extras**
 - **Outside stairs** (step pyramid): **A stair up the front** runs one straight stair up the middle of the south side, over each terrace, to the top floor, with a balustrade either side and lamps along it. It walls up any doorway it passes over.
 - **Entrance passage**: a short corbelled passage, three blocks deep, out from the ground floor's south doorway (or its first outside doorway), lit, with two plug blocks hung in its roof.
 - **Grand Gallery** (true pyramid): a flight up the middle of each floor's south passage, out through its ceiling into the space under the faces and through an opening in the next floor's south wall, like the great stair of the Great Pyramid. It needs a passage running in from the middle of each floor's south wall; a warning says how many flights it could not fit.

@@ -27,6 +27,7 @@ export const STYLE_HINTS = {
   village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
   town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
   suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
+  tomb: 'A small building on the surface over 1 to 4 levels dug into the ground: stair halls, passages with side chambers or crypts, pillared halls and, deepest, the burial chamber, with earth all round.',
   pyramid: 'A square building whose floors step in as they rise: a true pyramid under sloped faces with a capstone, or a step pyramid with terraces. Each floor has its own plan, the pyramid chambers or another room style.',
   castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
 };
@@ -59,11 +60,20 @@ export const PANELS = [
       { type: "select", key: "pyramidStairs", id: "pyramidStairsF", label: "Outside stairs", options: [["inside","Inside only"],["front","A stair up the front"]], help: "Inside only: the floors are joined by their stairs inside. A stair up the front: a broad stair up the middle of the south face, from the ground to the top floor's doorway, on solid fill with a balustrade either side. The plot grows to fit it; the doorways it passes over are walled up." },
       { type: "check", key: "pyramidEntrance", id: "pyramidEntranceC", label: "Entrance passage", help: "A passage 3 deep built out from the ground floor's south doorway, with a corbelled roof (each course stepping in, on upside-down stairs) and two plug blocks hung half-lowered in it. The plot grows to fit it. Not with a stair up the front." },
       { type: "check", key: "pyramidGallery", id: "pyramidGalleryC", label: "Grand Gallery", help: "A true pyramid's stair up the middle of its south side: in each floor a flight runs up the passage from the south doorway and out through the ceiling, coming up at the next floor's doorway, so one straight stair joins every floor." },
-      { type: "check", key: "tombDetails", id: "tombDetailsC", label: "Tomb details", help: "Corbelled passages (the top of each passage steps in on upside-down stairs), a lit niche in the passage walls every few blocks, and a false door (a framed panel) in the middle of each chamber's outside wall." },
       { type: "check", key: "hiddenChamber", id: "hiddenChamberC", label: "Hidden chamber", help: "A low room under the core of the ground floor, reached by a flight of stairs down from the core. Not with a basement." },
       { type: "check", key: "pyramidShafts", id: "pyramidShaftsC", label: "Shafts", help: "A true pyramid's shafts: from the middle of the top floor's north and south walls, a 1 × 1 channel lined in the face block runs out to the face, where it ends in a light." },
       { type: "check", key: "relievingChambers", id: "relievingChambersC", label: "Relieving chambers", help: "A true pyramid's relieving chambers: over the top floor's core, under the faces, three low gaps between beams of the pillar block, with a pent roof of slopes over them (a stepped one with slopes off). Closed in, seen with the Cut slider." },
       { type: "hint", id: "pyrHint", for: "pyramidPlan", fold: true, text: "Each floor above the ground is a smaller square in the middle of the one below, with its own plan and a doorway in the middle of each side out onto the roof below: a step pyramid's terrace, or a true pyramid's space under the faces (lit, for cables, pipes and machines). The floors stop before one would be under 9 across. The faces and capstone use the Tower roofs block (the Slopes block while that is unset) and the wall light bar block. Not in Randomize yet." },
+    ] },
+    { label: "Tomb", id: "tombF", ctx: true, items: [
+      { type: "range", key: "tombLevels", id: "tombLevelsF", label: "Levels below ground", slider: [1, 4], min: 1, max: 4 },
+      { type: "select", key: "tombDescent", id: "tombDescentF", label: "Going down", options: [["corridor","Descending corridors"],["hall","Stair halls"]], help: "Descending corridors: each level runs on from the one above, further along the plot, down a flight at the end of its hall (the Valley of the Kings), with a way back up from the burial chamber. Stair halls: the levels lie one under another, joined by flights in a stair hall under the building." },
+      { type: "select", key: "tombEntrance", id: "tombEntranceF", label: "Surface entrance", options: [["mastaba","Mastaba (a low hall with a sloped foot)"],["pylon","Pylon gateway (two tall towers at the front)"],["rock","Rock-cut front (set into a mound)"],["pyramid","Pyramid (a hall under a pyramid)"]], help: "The building on the surface, over the first stair hall: a mastaba, a hall between two tall pylons, a hall set into a mound of earth with only its front open, or a hall under a pyramid roof." },
+      { type: "select", key: "tombAxis", id: "tombAxisF", label: "Plan shape", options: [["straight","Straight"],["bent","Bent (steps aside at each level)"],["cross","Straight, with a cross-shaped burial chamber"]], help: "The line the levels follow. Bent: each level's passage steps across to one side and back (descending corridors only). Cross: the burial chamber is a cross, its arms out from the middle (Newgrange)." },
+      { type: "check", key: "tombWell", id: "tombWellC", label: "Well shafts", help: "A pit 4 deep across the passage of each level but the deepest, with a light at its foot and a walkway along the middle over it (descending corridors only)." },
+      { type: "check", key: "cryptHalls", id: "cryptHallsC", label: "Crypt halls", help: "Each level's passage is a long gallery with rows of small identical crypts either side, for single machines or storage." },
+      { type: "check", key: "tombDetails", id: "tombDetailsC", label: "Tomb details", help: "Corbelled passages (the top of each passage steps in on upside-down stairs), a lit niche in the passage walls every few blocks, and a false door (a framed panel) in the middle of each chamber's outside wall." },
+      { type: "hint", id: "tombHint", for: "tombLevels", fold: true, text: "Floor 1 is the deepest level and the top floor the building on the surface; Floors, odd room sizes, the basement and service floors don't apply. Each level is a stair hall, a passage (with side chambers or crypts) and a pillared hall; the deepest ends in an antechamber and the burial chamber. Descending corridors run along the plot's longer side: on a short plot, fewer levels fit. Earth fills round and over the levels, so the schematic meets the terrain: use the Cut slider or Layers to see inside. Not in Randomize yet." },
     ] },
     { label: "Pavilions", id: "pavF", ctx: true, items: [
       { type: "range", key: "hall", id: "hallF", label: "Hallway length between pavilions", slider: [1, 24], min: 1, max: 40 },
@@ -221,9 +231,9 @@ export const WINDOWS = {
 };
 
 // the settings of each kind, as the page lists them
-export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'pyramidStairs', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'pyramidEntrance', 'pyramidGallery', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'pyramidStairs', 'tombDescent', 'tombEntrance', 'tombAxis', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'pyramidEntrance', 'pyramidGallery', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'tombWell', 'cryptHalls', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
 export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
@@ -267,6 +277,11 @@ export function formState(S) {
   h.pyramidGalleryC = h.pyramidShaftsC = h.relievingChambersC = S.pyramidPlan === 'step';
   h.pyramidEntranceC = S.pyramidPlan === 'step' && S.pyramidStairs === 'front';
   h.hiddenChamberC = !!S.basement;
+  // a tomb (tomb phase 3): its own options; tomb details for a pyramid too. Its levels replace the floors.
+  const tomb = S.style === 'tomb';
+  h.tombF = !tomb && !pyramid;
+  h.tombLevelsF = h.tombDescentF = h.tombEntranceF = h.tombAxisF = h.cryptHallsC = h.tombHint = !tomb;
+  h.tombWellC = !tomb || S.tombDescent === 'hall';
   h.grandEntranceF = district && !castle;
   h.perimeterWallF = castle;
   h.bentApproachF = castle || district || !S.perimeterWall;
@@ -280,10 +295,11 @@ export function formState(S) {
   h.massingF = h.massingHint = !multi || district || repeat;
   h.stairTowersF = h.stairTowersHint = !multi || !STAIR_TOWER_STYLES.includes(S.style);
   if (stairTowersOn(S)) h.overhangF = h.pillarSpacingF = true;
-  if (pyramid) h.massingF = h.massingHint = h.overhangF = h.pillarSpacingF = h.stairTowersF = h.stairTowersHint = true;
+  if (pyramid || tomb) h.massingF = h.massingHint = h.overhangF = h.pillarSpacingF = h.stairTowersF = h.stairTowersHint = true;
+  if (tomb) { h.storeyHF = h.heightsHint = false; h.atriumF = h.upperF = h.floorsHint = true; }
   h.padSizeF = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
-  h.serviceC = !multi || castle || pyramid;
-  h.serviceF = h.serviceHint = !S.service || !multi || castle || pyramid;
+  h.serviceC = !multi || castle || pyramid || tomb;
+  h.serviceF = h.serviceHint = !S.service || !multi || castle || pyramid || tomb;
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;

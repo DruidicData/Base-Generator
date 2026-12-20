@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, frontStairProfile } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -47,6 +47,7 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
 export function floorLays(S, bump = []) {
+  if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = pyramidLays(S, bump);
     return { lays: detailMargin(S, { lays, rise: null }).lays, noWell: well === false, rise: null, atriumCut: false };
@@ -69,6 +70,17 @@ export function floorLays(S, bump = []) {
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
   const st = detailMargin(S, addStairTowers(S, lays, rise));
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+}
+
+// A tomb (tomb phase 3): its levels below ground, deepest first (floor 1), and the building on the surface as
+// the top floor, each laid out on the whole plot (layout.js genTomb). Returns the lays; lays.tomb: the geometry.
+function tombLays(S) {
+  const top = generate({ ...S, tombLevel: 0 });
+  const geo = tombGeom(S, top.W, top.L), lays = [];
+  if (geo.ok) for (let j = geo.D; j >= 1; j--) lays.push({ ...generate({ ...S, tombLevel: j }), floor: geo.D - j });
+  lays.push({ ...top, floor: lays.length });
+  lays.tomb = geo;
+  return lays;
 }
 
 // floor to floor, in layers: a lower floor's clear height, its ceiling and any service floor (as build.js lays them)

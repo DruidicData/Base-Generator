@@ -155,13 +155,13 @@ export function compute(S, cat, light = true) {
     bump[f] += 1;
   }
   const model = best.model, lay = best.plan.lays[0];
-  if (S.oddRooms) {
+  if (S.oddRooms && !STYLES[S.style]?.tomb) {
     const even = [...new Set(best.plan.lays)].reduce((n, l) => n + evenRooms(l).length, 0);
     if (even) model.warnings.push(`${even} room${even > 1 ? 's are' : ' is'} still an even number of blocks across: no wall next to ${even > 1 ? 'them' : 'it'} could move. Try another seed, or a slightly different footprint.`);
   }
   if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
-  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.tomb && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
   if (stairTowersOn(S) && !best.plan.lays.stairTowers) model.warnings.push('No stair tower fits: a tower needs a straight stretch of outer wall 9 long, clear of doorways, that the floor above keeps. The stairs are inside the building instead.');
   if (stairTowersOn(S) && (S.overhang | 0) > 0) model.warnings.push('With stair towers, the floors don\'t overhang: the towers stand where an overhang would reach.');
   if (lay.castleFell) model.warnings.push(lay.castleFell === 'concentric'
