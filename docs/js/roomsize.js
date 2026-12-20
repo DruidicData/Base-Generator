@@ -210,11 +210,12 @@ export function stretchRooms(g, want, max = 300, extra = []) {
     }
   }
 
-  // copies of line.at go in: line.k beside it, and on a mirrored plan as many beside its mirror image too
+  // copies of line.at go in: line.k beside it, and on a mirrored plan as many beside its mirror image too; as
+  // many as fit under max where all of them don't (the plot grows to its limit before a room is given up on)
   function insert(ax, line) {
-    const k = line.k;
     const n = ax === 'x' ? W : L, mir = sym.includes(ax) && !line.mid;
-    if (n + (mir ? 2 * k : k) > max) return false;
+    const k = Math.min(line.k, Math.floor((max - n) / (mir ? 2 : 1)));
+    if (k < 1) return false;
     // copies after line.at; on the mirror's side, before its image, so the two sides stay mirrored. The one
     // further along goes in first, so the other's place is unchanged.
     const at = line.at, im = n - 1 - at;

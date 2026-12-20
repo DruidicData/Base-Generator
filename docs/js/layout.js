@@ -1411,7 +1411,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (o.sym) symmetrize();
   // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
   // rectangle of its cells as its outline, where it is one
-  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null, sizeTwins = null;
+  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null, sizeTwins = null, sizeRemoved = null;
   // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
   // size is made a block larger
   if (o.sizes) {
@@ -1458,6 +1458,41 @@ function rasterize(plan, o, mask = null, atrium = null) {
         }
         r.changed = changed;
       }
+      // still short and the plot is at its limit the way the room is short (300 blocks: no line more fits, two on
+      // a mirrored side): a room in the way (one with no size of its own, next to the short room) may go, its
+      // floor joining another neighbour, where that brings the sizes nearer; the player is told (sizeRemoved)
+      const full = (n, ax) => n + (o.sym && o.sym.includes(ax) ? 2 : 1) > 300;
+      const atMax = sh => (sh.want.w > sh.w && full(W, 'x')) || (sh.want.l > sh.l && full(L, 'z'));
+      if (r.short.some(atMax) && !plan.district && !o.castle) {
+        const miss = sh => sh.reduce((n, q) => n + (q.want.w ? Math.abs(q.want.w - q.w) : 0) + (q.want.l ? Math.abs(q.want.l - q.l) : 0), 0);
+        const changed = r.changed;
+        for (let tries = 0; tries < 8 && r.short.some(atMax); tries++) {
+          let kept = false;
+          for (const sh of r.short.filter(atMax)) {
+            for (const x of blockers(sh.id, want)) {
+              const snap = [type.slice(), sid.slice(), plan.spaces.map(q => [q.area, q.rects]), plan.links.map(lk => ({ ...lk }))];
+              const gone = dropRoom(x, want);
+              if (gone) {
+                const r2 = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
+                if (miss(r2.short) < miss(r.short)) {
+                  for (const id of r2.changed) changed.add(id);
+                  for (const g of gone) changed.add(g.into);
+                  r = r2;
+                  (sizeRemoved = sizeRemoved || []).push(...gone.map(g => ({ name: names[g.id], for: names[sh.id] })));
+                  kept = true;
+                  break;
+                }
+              }
+              type.set(snap[0]); sid.set(snap[1]);
+              snap[2].forEach(([a, rc], k) => { plan.spaces[k].area = a; plan.spaces[k].rects = rc; });
+              plan.links.length = 0; plan.links.push(...snap[3]);
+            }
+            if (kept) break;
+          }
+          if (!kept) break;
+        }
+        r.changed = changed;
+      }
       oddMoved = r.changed.size > 0;
       if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
       reoutline(r.changed);
@@ -1482,6 +1517,76 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const b = box.get(id), gw = b ? b.x1 - b.x0 + 1 : 0, gl = b ? b.z1 - b.z0 + 1 : 0;
       if ((w.w && gw !== w.w) || (w.l && gl !== w.l)) sizeShort.push({ name: sized.names[id], w: gw, l: gl, want: w });
     }
+  }
+  // the rooms next to room id (across a one-block wall) that could go to make room for it: no size of their
+  // own, not a corridor or the core; smallest first
+  function blockers(id, want) {
+    const near = new Set();
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const i = at(x, z);
+      if (type[i] === FLOOR) continue;
+      for (const [a, b] of [[i - 1, i + 1], [i - W, i + W]]) {
+        if (type[a] !== FLOOR || type[b] !== FLOOR) continue;
+        const t = sid[a] === id ? sid[b] : sid[b] === id ? sid[a] : -1;
+        if (t >= 0 && t !== id) near.add(t);
+      }
+    }
+    return [...near].filter(t => { const q = plan.spaces[t]; return q.kind !== 'corridor' && q.kind !== 'hub' && q.area > 0 && !want.has(t); })
+      .sort((a, b) => plan.spaces[a].area - plan.spaces[b].area);
+  }
+  // room x goes: its floor (and the wall between) joins a neighbour with no size, a room before a corridor (where
+  // it becomes a bay); its doorways move to that neighbour. On a mirrored plan its mirror images go the same way.
+  // Returns [{ id, into }] or null when it has no such neighbour.
+  function dropRoom(x, want) {
+    const gaps = new Map();
+    for (let z = 1; z < L - 1; z++) for (let xx = 1; xx < W - 1; xx++) {
+      const i = at(xx, z);
+      if (type[i] === FLOOR) continue;
+      for (const [a, b] of [[i - 1, i + 1], [i - W, i + W]]) {
+        if (type[a] !== FLOOR || type[b] !== FLOOR) continue;
+        const t = sid[a] === x ? sid[b] : sid[b] === x ? sid[a] : -1;
+        if (t < 0 || t === x || want.has(t)) continue;
+        if (!gaps.has(t)) gaps.set(t, new Set());
+        gaps.get(t).add(i);
+      }
+    }
+    if (!gaps.size) return null;
+    const room = t => plan.spaces[t].kind !== 'corridor';
+    const [t] = [...gaps].sort((p, q) => room(q[0]) - room(p[0]) || q[1].size - p[1].size)[0];
+    // the pairs to merge: x into t, and on a mirrored plan each mirror image of x into the image of t
+    const pairs = [[x, t]];
+    if (o.sym) {
+      const flips = o.sym.length > 1 ? [[1, 0], [0, 1], [1, 1]] : o.sym[0] === 'x' ? [[1, 0]] : [[0, 1]];
+      const cellOf = id => { for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === id) return i; return -1; };
+      const cx = cellOf(x), ct = cellOf(t);
+      for (const [fx, fz] of flips) {
+        const m = i => at(fx ? W - 1 - i % W : i % W, fz ? L - 1 - ((i / W) | 0) : (i / W) | 0);
+        const x2 = sid[m(cx)], t2 = sid[m(ct)];
+        if (x2 >= 0 && t2 >= 0 && x2 !== x && x2 !== t2 && !want.has(x2) && !want.has(t2) && !pairs.some(p => p[0] === x2)) pairs.push([x2, t2]);
+      }
+    }
+    for (const [a, b] of pairs) {
+      for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === a) sid[i] = b;
+      // the wall between them goes too
+      for (let z = 1; z < L - 1; z++) for (let xx = 1; xx < W - 1; xx++) {
+        const i = at(xx, z);
+        if (type[i] === FLOOR) continue;
+        for (const [p, q] of [[i - 1, i + 1], [i - W, i + W]]) if (type[p] === FLOOR && type[q] === FLOOR && sid[p] === b && sid[q] === b) { type[i] = FLOOR; sid[i] = b; break; }
+      }
+      plan.spaces[b].area = 0; for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === b) plan.spaces[b].area++;
+      plan.spaces[a].area = 0; plan.spaces[a].rects = [];
+      // its doorways: to the room it joined now (none to itself, one per pair)
+      const seen = new Set(), keep = [];
+      for (const lk of plan.links) {
+        const l2 = { ...lk, a: lk.a === a ? b : lk.a, b: lk.b === a ? b : lk.b };
+        if (l2.a === l2.b) continue;
+        const k = Math.min(l2.a, l2.b) + ',' + Math.max(l2.a, l2.b);
+        if (seen.has(k)) continue;
+        seen.add(k); keep.push(l2);
+      }
+      plan.links.length = 0; plan.links.push(...keep);
+    }
+    return pairs.map(([a, b]) => ({ id: a, into: b }));
   }
   // a room moved keeps the rectangle of its cells as its outline, where it is one
   function reoutline(ids) {
@@ -1678,7 +1783,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}),
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 

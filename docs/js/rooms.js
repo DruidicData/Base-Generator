@@ -34,6 +34,8 @@ export function roomRows(S, plan) {
       if (tw) notes.push(`Mirror image of ${tw.of}: same size`);
       const e = (want || tw) && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
       if (e) notes.push(`Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
+      const took = (lay.sizeRemoved || []).filter(x => x.for === (s.origName || s.name)).map(x => x.name);
+      if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its 300-block limit`);
       rooms.push({ f, name: s.name, orig: s.origName || s.name, size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
         accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
         w, l, want, sizable: !s.tower && !s.stairTower, note: notes.length ? notes.join(' · ') : null });

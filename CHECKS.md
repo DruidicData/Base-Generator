@@ -281,6 +281,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: on a mirrored plan a room's mirror images take its size, and the first room's size wins -->
 <!-- test: room sizes: a sized room on an upper floor gets its size more often: the ground floor grows under it -->
 <!-- test: room sizes: stair towers keep their size (no size boxes) -->
+<!-- test: room sizes: at the 300-block limit a sized room may take a neighbour's place, and says so -->
+<!-- test: room sizes: while the plot can still grow, no room is removed -->
+<!-- test: room sizes: the page says which rooms were removed for a room size -->
 - **Finding sizes:** a size is read for the right floor, and a renamed room's size is found under its first name. Colours alone are not a size.
 - **No change when it fits:** a size a room already has leaves the plan exactly as it was.
 - **Sizes are met:** the room gets its size (7 in 10 at least), or is listed as short at the size it actually got. Every room can still be reached, and every room that was usable still is.
@@ -293,6 +296,7 @@ Run them with `npm test` (Node 20 or newer).
 - **Mirrored plans:** the plot grows on both sides of the mirror line, the plan still mirrors and every room can still be reached; a sized room gets its size (85 in 100 at least). A room's mirror images take its size, the first room's where two were given one.
 - **Upper floors:** where a sized room on an upper floor comes out short, the ground floor grows under it and the floors are laid out again; such a room gets its size (half at least, about 7 in 10 on random bases, against 2 in 10 before) or is listed short.
 - **Stair towers** keep their size: their row has no size boxes.
+- **Rooms removed for a size:** only when the plot can't grow enough (it would pass 300 blocks), a room next to a sized room may go to make space, where that brings the size nearer; every other room can still be reached, the sized room's row says which room it took the place of, and the page's notes say which rooms were removed. While the plot can still grow, no room is removed.
 
 ### Basement
 *Every style, heights 2, 4 and 8.*

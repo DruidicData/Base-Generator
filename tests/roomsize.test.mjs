@@ -209,3 +209,46 @@ test('room sizes: stair towers keep their size (no size boxes)', () => {
   }
 });
 
+test('room sizes: at the 300-block limit a sized room may take a neighbour\'s place, and says so', () => {
+  let seen = 0;
+  for (const { S, rand } of bases(1, 20, { symmetric: false, mirror: false, width: 290, length: 290 })) {
+    S.palette = S.palette || { accent: null, bar: null };
+    const before = floorLays(S).lays[0], list = rooms(before).filter(s => s.kind !== 'hub' && !s.stairTower);
+    const r = list[Math.floor(rand() * list.length)], [w0, l0] = size(r), want = { w: w0 + 120, l: l0 + 120 };
+    const T = { ...S, roomOverrides: { [r.name]: { size: want } } }, lays = floorLays(T).lays, ly = lays[0];
+    const rm = ly.sizeRemoved || [];
+    if (!rm.length) continue;
+    seen++;
+    const name = `${S.style} (seed ${S.seed}) ${r.name}`;
+    for (const x of rm) {
+      assert.equal(x.for, r.name, name);
+      assert.ok(!ly.spaces.some(s => s.name === x.name && s.area > 0), `${name}: ${x.name} gone`);
+    }
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    const got = size(ly.spaces.find(s => s.name === r.name));
+    assert.ok(Math.abs(got[0] - want.w) + Math.abs(got[1] - want.l) < Math.abs(w0 - want.w) + Math.abs(l0 - want.l), `${name}: nearer its size`);
+    const row = roomRows(T, { lays, accs: [] })[0].rooms.find(q => q.name === r.name);
+    assert.match(row.note || '', /Took the place of .*300-block limit/, name);
+  }
+  assert.ok(seen > 0, 'some bases at the limit remove a room');
+});
+
+test('room sizes: while the plot can still grow, no room is removed', () => {
+  for (const { S, rand } of bases(3, 20, { width: 120, length: 120 })) {
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r);
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: w0 + 20, l: l0 + 20 } } } }).lays[0];
+    assert.equal(ly.sizeRemoved, undefined, `${S.style} (seed ${S.seed})`);
+  }
+});
+
+
+test('room sizes: the page says which rooms were removed for a room size', async () => {
+  const { resultNotes } = await import('../docs/js/results.js');
+  const room = name => ({ kind: 'room', name, area: 100 });
+  const lay = { unreachable: [], warnings: [], spaces: [room('Core'), room('East Room'), room('West Room')], sizeRemoved: [{ name: 'North Room', for: 'Core' }] };
+  const notes = resultNotes({ rooms: 4 }, { tiers: [] }, { plan: { lays: [lay] }, model: { warnings: [] }, stats: {} });
+  const n = notes.find(x => /removed/.test(x));
+  assert.ok(n && /^1 room removed/.test(n) && n.includes('North Room') && n.includes('Core') && n.includes('300-block limit'), n);
+  assert.ok(!notes.some(x => /^Only \d+ of \d+ rooms fit/.test(x)), 'no "only ... rooms fit" note for the room the size took');
+});
