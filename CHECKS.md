@@ -284,6 +284,11 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: at the 300-block limit a sized room may take a neighbour's place, and says so -->
 <!-- test: room sizes: while the plot can still grow, no room is removed -->
 <!-- test: room sizes: the page says which rooms were removed for a room size -->
+<!-- test: room sizes: in a district a sized room gets its size, and the district grows to fit -->
+<!-- test: room sizes: a district building given a size comes out that size, and the plan still mirrors -->
+<!-- test: room sizes: a smaller district building takes length off its largest rooms, none under 5 blocks -->
+<!-- test: room sizes: a stretch line never runs along a road -->
+<!-- test: room sizes: district buildings have a row with their size in the Rooms list -->
 - **Finding sizes:** a size is read for the right floor, and a renamed room's size is found under its first name. Colours alone are not a size.
 - **No change when it fits:** a size a room already has leaves the plan exactly as it was.
 - **Sizes are met:** the room gets its size (7 in 10 at least), or is listed as short at the size it actually got. Every room can still be reached, and every room that was usable still is.
@@ -297,6 +302,8 @@ Run them with `npm test` (Node 20 or newer).
 - **Upper floors:** where a sized room on an upper floor comes out short, the ground floor grows under it and the floors are laid out again; such a room gets its size (half at least, about 7 in 10 on random bases, against 2 in 10 before) or is listed short.
 - **Stair towers** keep their size: their row has no size boxes.
 - **Rooms removed for a size:** only when the plot can't grow enough (it would pass 300 blocks), a room next to a sized room may go to make space, where that brings the size nearer; every other room can still be reached, the sized room's row says which room it took the place of, and the page's notes say which rooms were removed. While the plot can still grow, no room is removed.
+- **Districts:** a sized room in a district gets its size (9 in 10 at least) and the district grows to fit; every room can still be reached. A stretch never runs along a road or path, so roads keep their width; parking lots and squares may stretch.
+- **District buildings:** a building of two rooms or more can be given a size, inside wall to wall. It comes out that size (85 in 100 at least, mirrored plans too, which still mirror) or is listed off its size; a smaller building takes length off its largest rooms, none under 5 blocks. Its row in the Rooms list comes before its rooms'.
 
 ### Basement
 *Every style, heights 2, 4 and 8.*

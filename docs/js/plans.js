@@ -10,11 +10,11 @@ export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
 
 // the rooms of floor f given a size (Rooms list): { name as laid out: { w, l } }, or null for none. A size is
 // kept under the room's name as shown (roomOverrides), so a renamed room's size is found by its first name.
-export function roomSizes(S, f = 0) {
+export function roomSizes(S, f = 0, field = 'size') {
   const pre = f ? `F${f + 1}|` : '', mine = k => f ? k.startsWith(pre) : !/^F\d+\|/.test(k);
   let out = null;
   for (const [k, ov] of Object.entries(S.roomOverrides || {})) {
-    const z = ov && ov.size;
+    const z = ov && ov[field];
     if (!z || !mine(k) || !((z.w | 0) > 0 || (z.l | 0) > 0)) continue;
     const shown = k.slice(pre.length);
     const renamed = Object.entries(S.roomNames || {}).find(([o, n]) => mine(o) && n === shown);
@@ -22,6 +22,10 @@ export function roomSizes(S, f = 0) {
   }
   return out;
 }
+
+// a district's buildings given a size (Rooms list), by the name of the building's front room as laid out:
+// { name: { w, l } }, or null. Districts' floors repeat the ground floor, so only it has them.
+export const buildingSizes = S => STYLES[S.style]?.district && !STYLES[S.style]?.castle ? roomSizes(S, 0, 'bsize') : null;
 
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
@@ -94,7 +98,7 @@ function stack(S, bump, pad, lines) {
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
   const grow = lines && lines.length ? { growLines: lines } : {};
-  const withHalls = float ? padLay(generate({ ...S, roomSizes: roomSizes(S, 0), ...grow }), pad) : null;
+  const withHalls = float ? padLay(generate({ ...S, roomSizes: roomSizes(S, 0), buildingSizes: buildingSizes(S), ...grow }), pad) : null;
   let rise = null;                                 // massing: the floors that stand on each cell of the ground plan
   let atrium = S.atrium | 0, atriumCut = false;
   for (let k = 0; k < S.floors; k++) {
@@ -108,7 +112,7 @@ function stack(S, bump, pad, lines) {
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
     let l;
-    if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), ...grow }), pad);
+    if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), buildingSizes: buildingSizes(S), ...grow }), pad);
     else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;

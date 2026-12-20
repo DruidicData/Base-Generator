@@ -10,7 +10,9 @@ export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(
 // the rooms of a built plan (compute()'s plan: lays and accs), floor by floor; a floor repeating the one below
 // is left out and the label of the one it repeats says so. Each room: f (its floor), name, orig (its first name),
 // size, core, its accent and light-bar blocks (the room's own, or the theme's) and its floor design, its inside
-// size as numbers (w, l), the size set for it (want), whether it can be sized and a note on its size
+// size as numbers (w, l), the size set for it (want), whether it can be sized and a note on its size. In a
+// district, a building of two rooms or more has its own row before its rooms' (building: { name, orig, size, w, l,
+// want, note }, on its first room): its inside size, wall to wall, and the size set for it
 export function roomRows(S, plan) {
   const LAYS = plan.lays, out = [];
   LAYS.forEach((lay, f) => {
@@ -21,7 +23,15 @@ export function roomRows(S, plan) {
       label = last > f ? `Floors ${f + 1}–${last + 1}` : `Floor ${f + 1}`;
     }
     const acc = plan.accs[f] || [], rooms = [];
-    for (const s of lay.spaces) {
+    // a district's rooms building by building, each building's front room first
+    const bldRooms = new Map();
+    if (lay.district) for (const s of lay.spaces) if (s.bld && s.area && s.box && s.kind !== 'corridor' && !s.tower) {
+      if (!bldRooms.has(s.bld)) bldRooms.set(s.bld, []);
+      bldRooms.get(s.bld).push(s);
+    }
+    const order = lay.district ? [...lay.spaces].sort((a, b) => (a.bld && bldRooms.has(a.bld) ? lay.spaces.indexOf(bldRooms.get(a.bld)[0]) : lay.spaces.indexOf(a)) - (b.bld && bldRooms.has(b.bld) ? lay.spaces.indexOf(bldRooms.get(b.bld)[0]) : lay.spaces.indexOf(b)) || (!!b.door - !!a.door) || lay.spaces.indexOf(a) - lay.spaces.indexOf(b)) : lay.spaces;
+    const headed = new Set();
+    for (const s of order) {
       if (s.kind === 'corridor' || !s.area) continue;
       const b = s.box, a = acc[s.id] || {}, ov = S.roomOverrides[rk(f, s.name)] || {};
       const sz = ov.size || {}, W = sz.w | 0, L = sz.l | 0, want = (W || L) ? { w: W, l: L } : null;
@@ -36,7 +46,23 @@ export function roomRows(S, plan) {
       if (e) notes.push(`Came out ${e.w} × ${e.l}: the plot can't grow to fit it here`);
       const took = (lay.sizeRemoved || []).filter(x => x.for === (s.origName || s.name)).map(x => x.name);
       if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its 300-block limit`);
-      rooms.push({ f, name: s.name, orig: s.origName || s.name, size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
+      let building = null;
+      const br = s.bld && bldRooms.get(s.bld);
+      if (br && br.length > 1 && !headed.has(s.bld)) {
+        headed.add(s.bld);
+        const main = br.find(q => q.door) || br[0], bov = S.roomOverrides[rk(f, main.name)] || {}, bz = bov.bsize || {};
+        const bW = bz.w | 0, bL = bz.l | 0, bwant = (bW || bL) ? { w: bW, l: bL } : null;
+        const w = Math.max(...br.map(q => q.box.x1)) - Math.min(...br.map(q => q.box.x0)) + 1;
+        const l = Math.max(...br.map(q => q.box.z1)) - Math.min(...br.map(q => q.box.z0)) + 1, bn = [];
+        const orig = main.origName || main.name;
+        if (bwant && S.oddRooms && ((bW > 0 && !(bW % 2)) || (bL > 0 && !(bL % 2)))) bn.push(`Odd room sizes: built ${bW > 0 ? (bW % 2 ? bW : bW + 1) : w} × ${bL > 0 ? (bL % 2 ? bL : bL + 1) : l}`);
+        const btw = (lay.bldTwins || []).find(t => t.name === orig);
+        if (btw) bn.push(`Mirror image of ${btw.of}'s building: same size`);
+        const bs = (bwant || btw) && (lay.bldShort || []).find(e => e.name === orig);
+        if (bs) bn.push(`Came out ${bs.w} × ${bs.l}: there isn't room for it here`);
+        building = { name: main.name, orig, size: `${w} × ${l} inside · ${br.length} rooms`, w, l, want: bwant, note: bn.length ? bn.join(' · ') : null };
+      }
+      rooms.push({ f, name: s.name, orig: s.origName || s.name, ...(building ? { building } : {}), size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
         accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
         w, l, want, sizable: !s.tower && !s.stairTower, note: notes.length ? notes.join(' · ') : null });
     }
@@ -71,6 +97,14 @@ export function setRoomSize(S, f, name, w, l) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   const W = v(w), L = v(l);
   if (W || L) ov.size = { w: W, l: L }; else delete ov.size;
+  if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
+}
+// a district building's own size, width × length inside wall to wall (kept on its front room; both blank clears it)
+export function setBuildingSize(S, f, name, w, l) {
+  const v = x => Math.max(0, Math.min(300, Math.round(+x) || 0));
+  const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
+  const W = v(w), L = v(l);
+  if (W || L) ov.bsize = { w: W, l: L }; else delete ov.bsize;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
 // Reassign colours: the rooms' accents start further along the colour list (rot from 1 to its length)

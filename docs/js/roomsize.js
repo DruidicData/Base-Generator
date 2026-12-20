@@ -118,17 +118,30 @@ export function sizeRooms(g, want) {
 // not); want as for sizeRooms. Returns null when nothing could grow, else { W, L, type, sid, ground, gw, gl }:
 // the new grids (the spaces' rects are moved in place) and how much wider and longer the floor got.
 // extra: [{ ax, lo, hi, k }] lines to put in first, k blocks somewhere from lo to hi along ax (for a sized
-// room on the floor above, which stands on this one)
+// room on the floor above, which stands on this one), or [{ ax, ids, k }] somewhere across rooms ids (a district
+// building given a size), wherever they are by then
 export function stretchRooms(g, want, max = 300, extra = []) {
   let { W, L, type, sid, ground } = g;
   const { spaces } = g, sym = g.sym || [];
   const W0 = W, L0 = L;
   const sized = new Set([...want].filter(([id, w]) => spaces[id] && (w.w > 0 || w.l > 0)).map(([id]) => id));
-  for (const e of extra) {
-    const n = e.ax === 'x' ? W : L, lo = Math.max(1, e.lo), hi = Math.min(n - 2, e.hi);
+  // lines put in move the ranges of the extra lines still to come
+  const todo = extra.map(e => ({ ...e }));
+  let shift = null;
+  for (let q = 0; q < todo.length; q++) {
+    const e = todo[q];
+    let elo = e.lo, ehi = e.hi;
+    if (e.ids) {
+      const box = boxesOf(W, L, type, sid), bs = e.ids.map(id => box.get(id)).filter(Boolean);
+      if (!bs.length) continue;
+      elo = Math.min(...bs.map(b => e.ax === 'x' ? b.x0 : b.z0)); ehi = Math.max(...bs.map(b => e.ax === 'x' ? b.x1 : b.z1));
+    }
+    const n = e.ax === 'x' ? W : L, lo = Math.max(1, elo), hi = Math.min(n - 2, ehi);
     if (hi < lo || !(e.k > 0)) continue;
     const line = pick(e.ax, -1, e.ax === 'x' ? { x0: lo, x1: hi } : { z0: lo, z1: hi }, e.k);
+    shift = (ax, p, k) => { for (const f of todo.slice(q + 1)) if (f.ax === ax && !f.ids) { if (p <= f.lo) { f.lo += k; f.hi += k; } else if (p <= f.hi) f.hi += k; } };
     if (line) insert(e.ax, line);
+    shift = null;
   }
   for (let pass = 0; pass < 4 * sized.size; pass++) {
     const box = boxesOf(W, L, type, sid);
@@ -191,6 +204,18 @@ export function stretchRooms(g, want, max = 300, extra = []) {
           // would get thicker
           const F = d => c + d >= 0 && c + d < n && type[cell(c + d, t)] === FLOOR;
           if ((F(-1) && F(1)) || (F(-1) && F(2)) || (F(-2) && F(1))) return false;
+          // a district's road or path running along the line would get wider (a strip of paving no wider than a
+          // road with its sidewalks, longer than it is wide; a parking lot or a square may grow)
+          const pv = ground && PAVED[ground[i]];
+          if (pv) {
+            const P = (cc, tt) => type[cell(cc, tt)] !== FLOOR && PAVED[ground[cell(cc, tt)]] === pv;
+            let along = 1, across = 1;
+            for (let d = 1; c + d < n && P(c + d, t); d++) across++;
+            for (let d = 1; d <= c && P(c - d, t); d++) across++;
+            for (let d = 1; t + d < m && P(c, t + d); d++) along++;
+            for (let d = 1; d <= t && P(c, t - d); d++) along++;
+            if (across <= along && across <= ROAD_MAX) return false;
+          }
           continue;
         }
         const s = spaces[sid[i]];
@@ -227,6 +252,7 @@ export function stretchRooms(g, want, max = 300, extra = []) {
   // k copies of line c along ax, after it (or before it)
   function put(ax, c, k, after) {
     const p = after ? c + 1 : c;   // where the copies start in the new grid
+    if (shift) shift(ax, p, k);
     const nW = ax === 'x' ? W + k : W, nL = ax === 'x' ? L : L + k;
     const src = (x, z) => {
       if (ax === 'x') return (x < p ? x : x < p + k ? c : x - k) + z * W;
@@ -245,6 +271,13 @@ export function stretchRooms(g, want, max = 300, extra = []) {
     }
   }
 }
+
+// a district's paving, by kind (GROUND in layout.js): a road with its sidewalks and markings (1, 2, 3), a path
+// (6), a paved square (7), a moat (8)
+const PAVED = [0, 1, 1, 1, 0, 0, 2, 3, 4];
+// the widest road with its sidewalks (layout.js: an industrial zone's main road, 13 blocks across with them),
+// and a block or two to spare
+const ROAD_MAX = 15;
 
 // the outline of every room on a grid: Map id → { x0, x1, z0, z1, w, l }
 function boxesOf(W, L, type, sid) {

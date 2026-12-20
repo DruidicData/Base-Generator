@@ -14,7 +14,7 @@ import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPr
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, FIT_MACHINES, fitMachine } from './rooms.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, FIT_MACHINES, fitMachine } from './rooms.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -59,7 +59,8 @@ const aboveTier = () => aboveOf(S, CAT);
 let S = DEFAULT();
 let LAY = null, LAYS = [], MODEL = null, STATS = null;
 const view = { tab: '3d', rot: 0, cut: 99, scale: 0, level: 1, light: false, freeLight: localStorage.getItem('gtnh-freelight') === '1', labels: true, seams: false, tex: localStorage.getItem('gtnh-tex') !== '0', chunks: localStorage.getItem('gtnh-chunks') === '1', ghosts: localStorage.getItem('gtnh-ghosts') === '1',
-  focus: null };   // focus: the room whose size is being typed, { f, name } (outlined in the plan view)
+  focus: null };   // focus: the room whose size is being typed, { f, name } (outlined in the plan view); building:
+                   // true for a district building's size (all its rooms)
 
 // ---------------------------------------------------------------- persistence
 // gzip, for the .schematic download (schematic.js gives the bytes before gzip)
@@ -627,6 +628,7 @@ function renderRooms() {
       box.append(h);
     }
     for (const rm of g.rooms) {
+      if (rm.building) box.append(buildingRow(rm.f, rm.building));
       const f = rm.f, s = { name: rm.name };
       const row = document.createElement('div');
       row.className = 'room'; row.dataset.name = s.name; row.dataset.floor = f;
@@ -691,6 +693,43 @@ function renderRooms() {
     }
   }
   if (had) [...box.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === had)?.focus();
+}
+// a district building's row in the Rooms list: its inside size, wall to wall, and boxes to set it (kept on its
+// front room); typing in them outlines the building in the plan view
+function buildingRow(f, b) {
+  const row = document.createElement('div');
+  row.className = 'room bldg'; row.dataset.building = b.name; row.dataset.floor = f;
+  const h = document.createElement('b');
+  h.textContent = `Building: ${b.name}`;
+  const sm = document.createElement('small');
+  sm.textContent = b.size;
+  const sz = document.createElement('div');
+  sz.className = 'rsz';
+  const num = (v, cur, label) => {
+    const i = document.createElement('input');
+    i.type = 'number'; i.min = '5'; i.max = '300'; i.step = '1'; i.className = 'rszn';
+    i.value = v || ''; i.placeholder = String(cur); i.setAttribute('aria-label', `${label} for building ${b.name}`);
+    return i;
+  };
+  const iw = num(b.want?.w, b.w, 'Building width inside'), il = num(b.want?.l, b.l, 'Building length inside');
+  const x = document.createElement('span'); x.textContent = '×';
+  const save = () => { setBuildingSize(S, f, b.name, iw.value, il.value); changed(); };
+  for (const i of [iw, il]) {
+    i.addEventListener('change', save);
+    i.addEventListener('focus', () => { view.focus = { f, name: b.name, building: true }; drawView(); });
+    i.addEventListener('blur', () => { view.focus = null; drawView(); });
+  }
+  sz.append(iw, x, il);
+  if (b.want) {
+    const rs = document.createElement('button');
+    rs.type = 'button'; rs.className = 'rszx'; rs.textContent = '↺'; rs.title = 'Size as laid out';
+    rs.setAttribute('aria-label', `Size as laid out for building ${b.name}`);
+    rs.addEventListener('click', () => { setBuildingSize(S, f, b.name, 0, 0); changed(); });
+    sz.append(rs);
+  }
+  row.append(h, sm, sz);
+  if (b.note) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = b.note; row.append(n); }
+  return row;
 }
 
 // ---------------------------------------------------------------- picker
@@ -1193,7 +1232,11 @@ function focusBox() {
   const lay = storeyAt(view.level).lay;
   if (LAYS[view.focus.f] !== lay && k !== view.focus.f) return null;
   const s = lay.spaces.find(q => q.kind !== 'corridor' && q.name === view.focus.name);
-  return s && s.box ? s.box : null;
+  if (!s || !s.box) return null;
+  if (!view.focus.building || !s.bld) return s.box;
+  // a building: the outline round all its rooms
+  const bs = lay.spaces.filter(q => q.bld === s.bld && q.area && q.box && q.kind !== 'corridor');
+  return { x0: Math.min(...bs.map(q => q.box.x0)), x1: Math.max(...bs.map(q => q.box.x1)), z0: Math.min(...bs.map(q => q.box.z0)), z1: Math.max(...bs.map(q => q.box.z1)) };
 }
 // model layer → world Y. The Placement Y is the main floor, so a basement sits below it.
 const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;

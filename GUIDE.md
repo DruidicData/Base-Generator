@@ -189,7 +189,8 @@ In the Rooms list, each room has two boxes for its size inside the walls, **widt
 - If the plot is already at 300 blocks and a room still can't reach its size, a room next to it (one you haven't sized) may be removed to make space. The sized room's row and the notes under the figures say which room went, so you know why the room count went down; make the size smaller to get it back.
 - On a mirrored plan the plot grows on both sides of the mirror line. A room's mirror images take its size, and their rows say so; if you size two mirror images differently, the first room's size wins.
 - On an upper floor, a room that needs more room than the floor below gives makes the ground floor grow under it; most then get their size, and a row says when one couldn't.
-- Districts don't grow yet. Castle towers and stair towers keep their fixed sizes.
+- In a district, each building of two rooms or more has its own row above its rooms: give it a width × length inside, wall to wall. It gets deeper or shallower as one, moving its back wall onto lawn or yard (or the district grows), and its largest room takes up a change in length. Rooms in a district can be sized too, and the district grows to fit; roads keep their width.
+- Castle towers and stair towers keep their fixed sizes.
 
 ### Roofs of round rooms
 | Roof | Description |

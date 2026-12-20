@@ -3,11 +3,12 @@
 // come in a later phase).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { floorLays, roomSizes } from '../docs/js/plans.js';
+import { floorLays, roomSizes, buildingSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { STYLES, usable, symAxes } from '../docs/js/layout.js';
+import { STYLES, usable, symAxes, FLOOR, GROUND } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
-import { roomRows, setRoomSize, fitMachine, FIT_MACHINES } from '../docs/js/rooms.js';
+import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize } from '../docs/js/rooms.js';
+import { stretchRooms } from '../docs/js/roomsize.js';
 
 const lcg = seed => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; };
 const size = s => s.box ? [s.box.x1 - s.box.x0 + 1, s.box.z1 - s.box.z0 + 1] : [0, 0];
@@ -251,4 +252,106 @@ test('room sizes: the page says which rooms were removed for a room size', async
   const n = notes.find(x => /removed/.test(x));
   assert.ok(n && /^1 room removed/.test(n) && n.includes('North Room') && n.includes('Core') && n.includes('300-block limit'), n);
   assert.ok(!notes.some(x => /^Only \d+ of \d+ rooms fit/.test(x)), 'no "only ... rooms fit" note for the room the size took');
+});
+
+// random district ground floors (not castles)
+function districts(seed, n, fixed = {}) {
+  const rand = lcg(seed), out = [];
+  while (out.length < n) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1, ...fixed });
+    if (STYLES[S.style].district && !STYLES[S.style].castle) out.push({ S, rand });
+  }
+  return out;
+}
+// a building's inside size, wall to wall: [w, l, rooms]
+const bldSize = (ly, bld) => {
+  const rs = ly.spaces.filter(s => s.bld === bld && s.area > 0 && s.box && s.kind !== 'corridor');
+  return [Math.max(...rs.map(s => s.box.x1)) - Math.min(...rs.map(s => s.box.x0)) + 1, Math.max(...rs.map(s => s.box.z1)) - Math.min(...rs.map(s => s.box.z0)) + 1, rs.length];
+};
+const multiRoom = ly => [...new Set(ly.spaces.filter(s => s.bld && s.door && s.area > 0).map(s => s.bld))].filter(b => ly.spaces.filter(s => s.bld === b && s.area > 0).length > 1);
+
+test('room sizes: in a district a sized room gets its size, and the district grows to fit', () => {
+  let exact = 0, all = 0, grew = 0;
+  for (const { S, rand } of districts(51, 30, { symmetric: false, mirror: false })) {
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r), want = { w: w0 + Math.floor(rand() * 12), l: l0 + Math.floor(rand() * 12) };
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: want } } }).lays[0];
+    const name = `${S.style} (seed ${S.seed}) ${r.name}`;
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    const got = size(ly.spaces.find(s => s.name === r.name));
+    if (got[0] === fit(S, want.w) && got[1] === fit(S, want.l)) exact++;
+    if (ly.grew) grew++;
+    all++;
+  }
+  assert.ok(exact >= all * 0.9, `${exact} of ${all} exact`);
+  assert.ok(grew > 0, 'some districts grew');
+});
+
+test('room sizes: a district building given a size comes out that size, and the plan still mirrors', () => {
+  let exact = 0, all = 0;
+  for (const mode of [{ symmetric: false, mirror: false }, { symmetric: true }]) for (const { S, rand } of districts(52, 25, mode)) {
+    const before = floorLays(S).lays[0], multi = multiRoom(before);
+    if (!multi.length) continue;
+    const b = multi[Math.floor(rand() * multi.length)], main = before.spaces.find(s => s.bld === b && s.door);
+    const [w0, l0] = bldSize(before, b), want = { w: w0 + Math.floor(rand() * 12), l: l0 + Math.floor(rand() * 12) };
+    const ly = floorLays({ ...S, roomOverrides: { [main.name]: { bsize: want } } }).lays[0];
+    const name = `${S.style} (seed ${S.seed}) ${main.name}`;
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    if (STYLES[S.style].sym) for (const a of symAxes(S) || []) assert.ok(isMirrored(ly, a), `${name}: still mirrors on ${a}`);
+    const m2 = ly.spaces.find(s => s.name === main.name), [w, l] = bldSize(ly, m2.bld);
+    if (w === fit(S, want.w) && l === fit(S, want.l)) exact++;
+    else assert.ok((ly.bldShort || []).some(e => e.name === main.name), `${name}: listed off its size`);
+    all++;
+  }
+  assert.ok(all > 10 && exact >= all * 0.85, `${exact} of ${all} exact`);
+});
+
+test('room sizes: a smaller district building takes length off its largest rooms, none under 5 blocks', () => {
+  let exact = 0, all = 0;
+  for (const { S, rand } of districts(53, 25, { symmetric: false, mirror: false })) {
+    const before = floorLays(S).lays[0], multi = multiRoom(before);
+    if (!multi.length) continue;
+    const b = multi[Math.floor(rand() * multi.length)], main = before.spaces.find(s => s.bld === b && s.door);
+    const [w0, l0] = bldSize(before, b), want = { w: w0 - Math.floor(rand() * 4), l: l0 - Math.floor(rand() * 4) };
+    const ly = floorLays({ ...S, roomOverrides: { [main.name]: { bsize: want } } }).lays[0];
+    const m2 = ly.spaces.find(s => s.name === main.name), [w, l] = bldSize(ly, m2.bld);
+    for (const s of ly.spaces.filter(q => q.bld === m2.bld && q.area > 0 && q.box)) assert.ok(Math.min(...size(s)) >= 4, `${S.style} (seed ${S.seed}) ${s.name}: ${size(s)}`);
+    if (w === fit(S, want.w) && l === fit(S, want.l)) exact++;
+    all++;
+  }
+  assert.ok(all > 10 && exact >= all * 0.7, `${exact} of ${all} exact`);
+});
+
+test('room sizes: a stretch line never runs along a road', () => {
+  // a 40 × 30 plot: a road (sidewalks and asphalt) along x across rows 12 to 18, and a room above it
+  const W = 40, L = 30, type = new Uint8Array(W * L), sid = new Int16Array(W * L).fill(-1), ground = new Uint8Array(W * L);
+  for (let z = 12; z <= 18; z++) for (let x = 0; x < W; x++) ground[x + z * W] = z === 12 || z === 18 ? GROUND.WALK : GROUND.ROAD;
+  for (let z = 3; z <= 9; z++) for (let x = 10; x <= 20; x++) { type[x + z * W] = FLOOR; sid[x + z * W] = 0; }
+  const spaces = [{ id: 0, kind: 'room', name: 'Room', area: 77, rects: [{ x0: 10, z0: 3, x1: 20, z1: 9 }] }];
+  const st = stretchRooms({ W, L, type, sid, spaces, sym: [], ground }, new Map([[0, { w: 0, l: 12 }]]));
+  assert.ok(st, 'the plot grew');
+  const roadRows = [];
+  for (let z = 0; z < st.L; z++) if (st.ground[5 + z * st.W] === GROUND.ROAD) roadRows.push(z);
+  assert.equal(roadRows.length, 5, `the road is still 5 blocks of asphalt across: rows ${roadRows}`);
+});
+
+test('room sizes: district buildings have a row with their size in the Rooms list', () => {
+  assert.equal(buildingSizes({ style: 'cross', roomOverrides: { Core: { bsize: { w: 9, l: 9 } } }, roomNames: {} }), null, 'not a district');
+  for (const { S } of districts(54, 10)) {
+    S.palette = S.palette || { accent: null, bar: null };
+    const lays = floorLays(S).lays, multi = multiRoom(lays[0]);
+    if (!multi.length) continue;
+    const g = roomRows(S, { lays, accs: [] })[0];
+    const heads = g.rooms.filter(r => r.building);
+    assert.equal(heads.length, multi.length, `${S.style} (seed ${S.seed}): one building row for each building of 2+ rooms`);
+    const b = heads[0].building;
+    assert.ok(b.w > 0 && b.l > 0 && /inside/.test(b.size), JSON.stringify(b));
+    setBuildingSize(S, 0, b.name, b.w + 4, b.l + 2);
+    assert.deepEqual(S.roomOverrides[b.name].bsize, { w: b.w + 4, l: b.l + 2 });
+    assert.deepEqual(buildingSizes(S)[b.name], { w: b.w + 4, l: b.l + 2 });
+    setBuildingSize(S, 0, b.name, '', '');
+    assert.ok(!S.roomOverrides[b.name] || !S.roomOverrides[b.name].bsize, 'both blank clears it');
+    return;
+  }
+  assert.fail('no district with a building of 2+ rooms');
 });

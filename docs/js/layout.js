@@ -455,6 +455,8 @@ function genTowers(W, L, n, o, rand) {
 
 export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7, MOAT: 8 };   // MOAT: a dry ditch, dug by the builder
 const G = GROUND;
+// paving: no wall stands on it
+const KEEP_GROUND = new Set([G.ROAD, G.LINE, G.WALK, G.PATH, G.PLAZA, G.MOAT]);
 
 function district(W, L) {
   const p = new Plan(W, L);
@@ -1215,6 +1217,8 @@ export function generate(cfg, mask = null, atrium = null) {
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.odd = !!cfg.oddRooms;
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
+  o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
+  if (o.bsizes && !o.sizes) o.sizes = {};
   o.grow = cfg.growLines || null;    // lines to stretch the ground floor along for sized rooms above (plans.js)
   if (o.grow && !o.sizes) o.sizes = {};
   // two or more flights stacked in one building take separate walls: then it is that deep as well
@@ -1412,6 +1416,9 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
   // rectangle of its cells as its outline, where it is one
   let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null, sizeTwins = null, sizeRemoved = null;
+  // district buildings given a size: strips to put in across them, rooms moved, what was asked of each
+  const bLines = [], bMoved = new Set(), bSized = [];
+  let bBlds = null, bMain = null, bldShort = null, bldTwins = null;
   // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
   // size is made a block larger
   if (o.sizes) {
@@ -1422,6 +1429,124 @@ function rasterize(plan, o, mask = null, atrium = null) {
       const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0;
       want.set(s.id, { w: fit(w.w), l: fit(w.l) });
     });
+    // a district building given a size (inside, wall to wall). Its rooms stand side by side along its front and
+    // run its whole depth. Its depth changes as one: the wall at its back (or front) moves onto open ground
+    // (lawn or yard, clear of paving and other buildings), and what that can't give comes from strips put in
+    // across the whole building (bLines, for stretchRooms). Its length: the largest room with no size of its
+    // own that way takes the difference, the others keep theirs. On a mirrored plan a building's mirror
+    // images take its size.
+    if (o.bsizes && plan.district) {
+      const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0;
+      const boxOf = () => {
+        const box = new Map();
+        for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] >= 0) {
+          const x = i % W, z = (i / W) | 0, b = box.get(sid[i]);
+          if (!b) box.set(sid[i], { x0: x, x1: x, z0: z, z1: z }); else { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); }
+        }
+        return box;
+      };
+      let box = boxOf();
+      const blds = new Map();
+      for (const s of plan.spaces) if (s.bld && s.area > 0 && s.kind !== 'corridor' && !s.tower && box.has(s.id)) {
+        if (!blds.has(s.bld)) blds.set(s.bld, []);
+        blds.get(s.bld).push(s);
+      }
+      const mainOf = rooms => rooms.find(s => s.door) || rooms[0];
+      // the size of each building: its own, else its mirror image's (the first building's, where two were given one)
+      const bw = new Map(), follows = new Map();
+      for (const [b, rooms] of blds) if (rooms.length > 1 && o.bsizes[names[mainOf(rooms).id]]) bw.set(b, o.bsizes[names[mainOf(rooms).id]]);
+      if (o.sym) {
+        const flips = o.sym.length > 1 ? [[1, 0], [0, 1], [1, 1]] : o.sym[0] === 'x' ? [[1, 0]] : [[0, 1]];
+        for (const [b, z] of [...bw].sort((p, q) => p[0] - q[0])) {
+          const m = box.get(mainOf(blds.get(b)).id), cx = (m.x0 + m.x1) >> 1, cz = (m.z0 + m.z1) >> 1;
+          for (const [fx, fz] of flips) {
+            const j = at(fx ? W - 1 - cx : cx, fz ? L - 1 - cz : cz), t = type[j] === FLOOR && sid[j] >= 0 ? plan.spaces[sid[j]].bld : 0;
+            if (t && t !== b && blds.has(t) && !bw.has(t)) { bw.set(t, z); follows.set(t, b); }
+          }
+        }
+      }
+      const paved = i => plan.ground && KEEP_GROUND.has(plan.ground[i]);
+      const bbOf = rooms => ({ x0: Math.min(...rooms.map(s => box.get(s.id).x0)), x1: Math.max(...rooms.map(s => box.get(s.id).x1)),
+        z0: Math.min(...rooms.map(s => box.get(s.id).z0)), z1: Math.max(...rooms.map(s => box.get(s.id).z1)) });
+      for (const [b, z] of bw) {
+        const rooms = blds.get(b), bb = bbOf(rooms), ids = new Set(rooms.map(s => s.id));
+        for (const [ax, key, a0, a1] of [['x', 'w', 'x0', 'x1'], ['z', 'l', 'z0', 'z1']]) {
+          const target = fit(z[key]);
+          if (!target) continue;
+          const span = rooms.every(s => box.get(s.id)[a0] === bb[a0] && box.get(s.id)[a1] === bb[a1]);
+          if (span) {
+            // the depth: a line of cells at a time added at the back, else the front (or taken off)
+            let d = target - (bb[a1] - bb[a0] + 1);
+            const [u0, u1] = ax === 'x' ? [bb.z0, bb.z1] : [bb.x0, bb.x1];
+            const cellAt = (v, u) => ax === 'x' ? at(v, u) : at(u, v);
+            const front = mainOf(rooms).door?.[0], backFirst = ax === 'x' ? (front === 'W' ? [1, -1] : [-1, 1]) : (front === 'N' ? [1, -1] : [-1, 1]);
+            const n = ax === 'x' ? W : L;
+            const free = (v, u) => { if (v < 1 || v > n - 2) return false; const i = cellAt(v, u); return type[i] !== FLOOR && !paved(i); };
+            const clear = (v, u) => { if (v < 0 || v > n - 1) return true; const i = cellAt(v, u); return !(type[i] === FLOOR && !ids.has(sid[i])); };
+            const U = ax === 'x' ? L : W;
+            const open = (vv, u) => vv >= 1 && vv <= n - 2 && u >= 1 && u <= U - 2 && type[cellAt(vv, u)] !== FLOOR && !paved(cellAt(vv, u));
+            // a line of cells can go on at side (1: the high side, -1: the low): the new cells open ground; the
+            // wall beyond them and at their ends too, off paving; and a cell past that wall clear of other buildings
+            const canPush = side => {
+              const v = (side > 0 ? bb[a1] : bb[a0]) + side;
+              for (let u = u0; u <= u1; u++) if (!open(v, u)) return false;
+              for (let u = u0 - 1; u <= u1 + 1; u++) if (!open(v + side, u) || !clear(v + 2 * side, u)) return false;
+              for (const [u, uu] of [[u0 - 1, u0 - 2], [u1 + 1, u1 + 2]]) if (!open(v, u) || (uu >= 0 && uu < U && !clear(v, uu))) return false;
+              return true;
+            };
+            const push = side => {
+              const edge = side > 0 ? bb[a1] : bb[a0], v = edge + side;
+              for (let u = u0; u <= u1; u++) { const e = cellAt(edge, u); if (type[e] !== FLOOR) continue; const i = cellAt(v, u); type[i] = FLOOR; sid[i] = sid[e]; plan.spaces[sid[e]].area++; bMoved.add(sid[e]); }
+              if (side > 0) bb[a1]++; else bb[a0]--;
+            };
+            const pull = side => {
+              const edge = side > 0 ? bb[a1] : bb[a0];
+              for (let u = u0; u <= u1; u++) { const i = cellAt(edge, u); if (type[i] === FLOOR) { plan.spaces[sid[i]].area--; bMoved.add(sid[i]); type[i] = OUT; sid[i] = -1; } }
+              if (side > 0) bb[a1]--; else bb[a0]++;
+            };
+            const depth = () => bb[a1] - bb[a0] + 1;
+            // a building on the mirror line changes on both sides alike (an odd block left goes in on the line)
+            const ctr = (n - 1) >> 1, onLine = o.sym && o.sym.includes(ax) && bb[a0] <= ctr && bb[a1] >= n - 1 - ctr;
+            if (onLine) {
+              while (d >= 2 && canPush(1) && canPush(-1)) { push(1); push(-1); d -= 2; }
+              while (d <= -2 && depth() - 2 >= 5) { pull(1); pull(-1); d += 2; }
+            } else {
+              for (const side of backFirst) while (d > 0 && canPush(side)) { push(side); d--; }
+              // smaller: the wall at its back comes in, the rooms no less than 5 blocks deep
+              while (d < 0 && depth() > 5) { pull(backFirst[0]); d++; }
+            }
+            // (a mirror image grows with the building it follows: the strips go in on both sides)
+            if (d > 0 && !follows.has(b)) bLines.push({ ax, ids: rooms.map(s => s.id), k: d });
+            bSized.push({ b, ax, key, target });
+            continue;
+          }
+          const len = s => box.get(s.id)[a1] - box.get(s.id)[a0] + 1, own = s => want.get(s.id)?.[key] > 0;
+          const set = (s, v) => want.set(s.id, { w: 0, l: 0, ...want.get(s.id), [key]: v });
+          const free = rooms.filter(s => !own(s)).sort((p, q) => len(q) - len(p) || p.id - q.id);
+          bSized.push({ b, ax, key, target });
+          if (!free.length) continue;
+          // the length between the walls, less the rooms with sizes of their own, shared by the rest: the
+          // largest takes what it gains; what it loses comes off the largest first, none under 5 blocks (with odd
+          // room sizes, the odd lengths they will be given)
+          const lens = new Map(free.map(s => [s, fit(len(s))]));
+          let delta = target - (rooms.length - 1);
+          for (const s of rooms) delta -= own(s) ? want.get(s.id)[key] : lens.get(s);
+          if (delta > 0) lens.set(free[0], lens.get(free[0]) + delta);
+          for (let guard = 0; delta < 0 && guard < 50; guard++) {
+            const s = [...lens.keys()].filter(q => lens.get(q) > 5).sort((p, q) => lens.get(q) - lens.get(p))[0];
+            if (!s) break;
+            let take = Math.min(-delta, lens.get(s) - 5);
+            if (o.odd) take -= take % 2;
+            if (take <= 0) break;
+            lens.set(s, lens.get(s) - take); delta += take;
+          }
+          for (const [s, v] of lens) set(s, v);
+        }
+        box = boxOf();
+      }
+      bBlds = blds; bMain = mainOf;
+      if (follows.size) bldTwins = [...follows].map(([t, b]) => ({ name: names[mainOf(blds.get(t)).id], of: names[mainOf(blds.get(b)).id] }));
+    }
     // a mirrored plan: a room's mirror images take its size (the first room's, where two were given one)
     if (o.sym && want.size) {
       const flips = o.sym.length > 1 ? [[1, 0], [0, 1], [1, 1]] : o.sym[0] === 'x' ? [[1, 0]] : [[0, 1]];
@@ -1439,15 +1564,16 @@ function rasterize(plan, o, mask = null, atrium = null) {
       }
       if (follow.size) sizeTwins = [...follow].map(([t, id]) => ({ name: names[t], of: names[id] }));
     }
-    if (want.size || o.grow) {
+    if (want.size || o.grow || bLines.length || bMoved.size) {
       let r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
       // where walls can't give a room enough, the footprint grows: the plan is stretched through the room
-      // (roomsize.js stretchRooms), then walls move again. Only a single building's ground floor grows:
-      // upper floors stand on the floor below.
-      if ((r.short.length || o.grow) && !mask && !atrium && !plan.district && !o.castle) {
+      // (roomsize.js stretchRooms), then walls move again; a district's sized buildings get their strips first.
+      // Only a ground floor grows: upper floors stand on the floor below.
+      for (const id of bMoved) r.changed.add(id);
+      if ((r.short.length || o.grow || bLines.length) && !mask && !atrium && !o.castle) {
         const changed = r.changed;
-        for (let round = 0; round < 3 && (r.short.length || (!round && o.grow)); round++) {
-          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want, 300, round ? [] : o.grow || []);
+        for (let round = 0; round < 3 && (r.short.length || (!round && (o.grow || bLines.length))); round++) {
+          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want, 300, round ? [] : [...(o.grow || []), ...bLines]);
           if (!st) break;
           ({ W, L, type, sid } = st); N = W * L;
           plan.W = W; plan.L = L; plan.ground = st.ground;
@@ -1463,7 +1589,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       // floor joining another neighbour, where that brings the sizes nearer; the player is told (sizeRemoved)
       const full = (n, ax) => n + (o.sym && o.sym.includes(ax) ? 2 : 1) > 300;
       const atMax = sh => (sh.want.w > sh.w && full(W, 'x')) || (sh.want.l > sh.l && full(L, 'z'));
-      if (r.short.some(atMax) && !plan.district && !o.castle) {
+      if (r.short.some(atMax) && !o.castle) {
         const miss = sh => sh.reduce((n, q) => n + (q.want.w ? Math.abs(q.want.w - q.w) : 0) + (q.want.l ? Math.abs(q.want.l - q.l) : 0), 0);
         const changed = r.changed;
         for (let tries = 0; tries < 8 && r.short.some(atMax); tries++) {
@@ -1492,6 +1618,26 @@ function rasterize(plan, o, mask = null, atrium = null) {
           if (!kept) break;
         }
         r.changed = changed;
+      }
+      // the buildings given a size: how they came out (bldShort: those off their size)
+      if (bSized.length) {
+        const box = new Map();
+        for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] >= 0) {
+          const x = i % W, z = (i / W) | 0, b = box.get(sid[i]);
+          if (!b) box.set(sid[i], { x0: x, x1: x, z0: z, z1: z }); else { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); }
+        }
+        const out = new Map();
+        for (const { b, key, target } of bSized) {
+          const rooms = bBlds.get(b).filter(s => box.has(s.id));
+          if (!rooms.length) continue;
+          const w = Math.max(...rooms.map(s => box.get(s.id).x1)) - Math.min(...rooms.map(s => box.get(s.id).x0)) + 1;
+          const l = Math.max(...rooms.map(s => box.get(s.id).z1)) - Math.min(...rooms.map(s => box.get(s.id).z0)) + 1;
+          const e = out.get(b) || { name: names[bMain(bBlds.get(b)).id], w, l, want: { w: 0, l: 0 } };
+          e.want[key] = target;
+          out.set(b, e);
+        }
+        const off = [...out.values()].filter(e => (e.want.w && e.want.w !== e.w) || (e.want.l && e.want.l !== e.l));
+        if (off.length) bldShort = off;
       }
       oddMoved = r.changed.size > 0;
       if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
@@ -1783,7 +1929,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}),
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 
