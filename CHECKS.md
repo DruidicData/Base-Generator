@@ -649,6 +649,12 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
 - Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
 
+### The in-game mod, on the page
+<!-- test: mod link: About, the footer and the Export dialog link to the in-game mod -->
+<!-- test: mod link: the one-time window links to the mod, and once closed is not shown again -->
+- The page tells players they can use the planner fully in game: About, the footer and the Export dialog link to the GTNH Base Planner mod and its download.
+- On the first visit a window says the same, with the same links. Once it is closed (its Close button, Esc, or a click outside it) the browser remembers, and it is not shown again.
+
 ### Settings as data
 The page's settings controls are also written down as data in `docs/js/settings.js`, so the in-game mod can draw the same controls (see MOD-PLAN.md §2.2). The page takes its rules for which controls show from the same file.
 <!-- test: settings.js describes the settings panels exactly as index.html has them -->

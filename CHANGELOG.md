@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.15.0 — 2026-12-20
+- **Use the planner in game.** The planner now links to the GTNH Base Planner mod, which runs this whole planner inside GT New Horizons, places the base in your world and hands it to Schematica or WorldEdit: in About, at the foot of the page and in the Export dialog. On your first visit a window tells you about it; once you close it, it doesn't come back.
+
 ## 1.14.1 — 2026-12-17
 - Randomize turns on Odd room sizes for about one base in five (picked from the base's seed, so its other picks are as before). Lock the setting to keep it on or off.
 - Fix: on a mirrored plan, a wall shared by two rooms now belongs to the same room as its mirror image (the larger room), so gradients and per-room wall colours mirror too. Plans that aren't mirrored are unchanged.

@@ -1,7 +1,8 @@
 // The page's shell around the settings: the icon rail and its one open panel, the setting finder, the info
 // buttons that open a setting's longer explanation, collapsible groups, the non-modal windows (castle options,
-// per-floor plans), the export dialog, the Randomize menu and its toast, and on phones the bottom bar with
-// panels opening as a sheet over the view. It moves and shows controls; app.js still owns what they do.
+// per-floor plans), the export dialog, the one-time window about the in-game mod, the Randomize menu and its
+// toast, and on phones the bottom bar with panels opening as a sheet over the view. It moves and shows controls;
+// app.js still owns what they do.
 
 const $ = id => document.getElementById(id);
 const PHONE = '(max-width: 980px)';
@@ -10,6 +11,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } },
 };
 
+export const MOD_SEEN = 'gtnh-mod-seen';
 let current = 'plan';
 const phone = () => matchMedia(PHONE).matches;
 const panels = () => [...document.querySelectorAll('.pnl[data-pnl]')];
@@ -240,8 +242,13 @@ export function initShell({ onResize } = {}) {
     const c = e.target.closest('.win [data-close]'); if (c) { c.closest('.win').hidden = true; return; }
     if (e.target.closest('[data-open-export]')) { $('randPop').hidden = true; $('exportDlg').showModal(); return; }
     if (e.target.closest('#exportDlg [data-close]') || e.target === $('exportDlg')) { $('exportDlg').close(); return; }
+    if (e.target.closest('#modDlg [data-close]') || e.target === $('modDlg')) { $('modDlg').close(); return; }
     if (!e.target.closest('#randPop,#bRandOpt') && !$('randPop').hidden) { $('randPop').hidden = true; $('bRandOpt').setAttribute('aria-expanded', 'false'); }
   });
+  // the in-game mod: a window on the first visit, never again once it is closed (Close, Esc or outside it)
+  const md = $('modDlg');
+  md.addEventListener('close', () => store.set(MOD_SEEN, true));
+  if (!store.get(MOD_SEEN, false)) md.showModal();
   // Randomize menu, and a toast with what Randomize did
   $('bRandOpt').addEventListener('click', () => {
     const p = $('randPop'); p.hidden = !p.hidden; $('bRandOpt').setAttribute('aria-expanded', String(!p.hidden));

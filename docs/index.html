@@ -355,6 +355,8 @@ td.n,th.n{font-family:"IBM Plex Mono",monospace}
 .about{display:grid;gap:10px;padding-top:12px}
 .about p{margin:0}
 .about .links{margin:0;padding-left:18px}
+.about .modnote{border-left:3px solid var(--hz);padding:6px 10px;background:var(--panel)}
+a.dlb{text-decoration:none}
 .about .credits{margin:0;border-top:2px solid var(--rule)}
 .findres{display:grid;gap:3px;padding-top:12px}
 .findres button{display:flex;justify-content:space-between;gap:10px;border:2px solid transparent;background:var(--plate);padding:7px 9px;text-align:left;color:var(--ink);font-size:14px}
@@ -746,14 +748,16 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
       <header class="ph"><h2>About</h2><p class="sums"></p></header>
       <div class="about">
       <p>Plan a base for GregTech New Horizons 2.9.2: rooms, paths, blocks, lighting and a schematic to build from.</p>
+      <p class="modnote"><b>Plan in game:</b> the <a href="https://github.com/DruidicData/GTNH-Base-Planner#readme" target="_blank" rel="noopener">GTNH Base Planner mod</a> puts this whole planner inside GT New Horizons, with every setting, placing the base in your world and handing it to Schematica or WorldEdit, without leaving the game. It is an optional add-on: it adds no blocks or items. <a href="https://github.com/DruidicData/GTNH-Base-Planner/releases/latest" target="_blank" rel="noopener">Download the mod</a>.</p>
       <ul class="links">
+        <li><a href="https://github.com/DruidicData/GTNH-Base-Planner#readme" target="_blank" rel="noopener">The in-game mod</a></li>
         <li><a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a></li>
         <li><a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a></li>
         <li><a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a></li>
       </ul>
       <footer class="credits">
-      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.14.1</a> ·
-      Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
+      <a href="https://github.com/DruidicData/Base-Generator/blob/main/CHANGELOG.md" target="_blank" rel="noopener" id="version">Version 1.15.0</a> ·
+      Made by <a href="https://github.com/DruidicData" target="_blank" rel="noopener">DruidicData</a> · <a href="https://github.com/DruidicData/Base-Generator" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/DruidicData/GTNH-Base-Planner#readme" target="_blank" rel="noopener">Use it in game (mod)</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md" target="_blank" rel="noopener">Guide</a> · <a href="https://github.com/DruidicData/Base-Generator/blob/main/COLOURS.md" target="_blank" rel="noopener">Colours, palettes and gradients how-to</a> ·
       Block textures belong to Mojang Studios and the mod authors (<a href="https://github.com/DruidicData/Base-Generator#textures" target="_blank" rel="noopener">full credits</a>) ·
       Shape models from <a href="https://github.com/GTNewHorizons/ArchitectureCraft" target="_blank" rel="noopener">ArchitectureCraft</a> by gcewing (MIT) ·
       Built for <a href="https://www.gtnewhorizons.com/" target="_blank" rel="noopener">GregTech New Horizons</a>; not affiliated with the GTNH team or Mojang.
@@ -845,6 +849,18 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
         <option value="2">Turned 180°</option><option value="3">Turned 90° anticlockwise</option></select></div>
       <p class="hint">Turns the downloads, with every slope, stair and ladder turned to match. Turn the build here rather than in Schematica: Schematica moves ArchitectureCraft slopes without turning them. The views stay as planned, north up; the coordinates in the layer view, the chunk borders and the corner above follow the facing.</p>
       <div class="dl"><button class="dlb go" id="bSchem" type="button" title="One .schematic for Schematica and for WorldEdit (//schem load, then //paste)"><b>Download schematic</b><small>For Schematica, and WorldEdit (//schem load, then //paste)</small></button><button class="dlb" id="bCmds" type="button"><b>Setblock commands</b><small>A text file of /setblock commands</small></button><button class="dlb" id="bCsv" type="button"><b>Materials list</b><small>A spreadsheet (CSV) of every block, with stacks</small></button></div>
+      <p class="hint">Or skip the download: the <a href="https://github.com/DruidicData/GTNH-Base-Planner#readme" target="_blank" rel="noopener">GTNH Base Planner mod</a> runs this planner inside the game, places the base where you look, and hands it to Schematica or WorldEdit for you.</p>
+    </div>
+  </div>
+</dialog>
+<dialog id="modDlg" aria-labelledby="modTitle">
+  <div class="xd">
+    <header class="dh"><h2 id="modTitle">Use the planner in game</h2><button class="btn ghost" type="button" data-close>Close</button></header>
+    <div class="xdb">
+      <p>This whole planner also runs inside GT New Horizons 2.9, as the <b>GTNH Base Planner</b> mod: every setting, block, theme and check from this page, a map and 3D view, placing the base in your world, and handing it to Schematica or WorldEdit. No browser, no links, no coordinates to type.</p>
+      <p class="hint">It is an optional add-on (not part of the pack): it adds no blocks, items or recipes, so you can add it to an existing world or take it out at any time. Plans and share links move both ways between this page and the game. Works on Java 8 and Java 17 to 26.</p>
+      <div class="dl"><a class="dlb go" href="https://github.com/DruidicData/GTNH-Base-Planner/releases/latest" target="_blank" rel="noopener"><b>Download the mod</b><small>The latest release, from GitHub</small></a><a class="dlb" href="https://github.com/DruidicData/GTNH-Base-Planner#readme" target="_blank" rel="noopener"><b>Read more</b><small>How to install and use it</small></a></div>
+      <p class="hint">This window shows once. The link stays in About.</p>
     </div>
   </div>
 </dialog>
@@ -934,7 +950,7 @@ dialog::backdrop{background:rgba(4,5,7,.62)}
 </dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <!-- modules: written by tools/stamp.mjs -->
-<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=0d4b589ff3","./js/build.js":"./js/build.js?v=ea6cc52a3f","./js/check.js":"./js/check.js?v=991c74edd4","./js/codec.js":"./js/codec.js?v=d18278e75e","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=85bcc60127","./js/free.js":"./js/free.js?v=a768d12038","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/gradients.js":"./js/gradients.js?v=a081e2b75a","./js/layout.js":"./js/layout.js?v=8c02f1f223","./js/massing.js":"./js/massing.js?v=791dd06748","./js/oddrooms.js":"./js/oddrooms.js?v=e6a70bd957","./js/parts.js":"./js/parts.js?v=cf272d68bc","./js/pipeline.js":"./js/pipeline.js?v=d38fa453cb","./js/plans.js":"./js/plans.js?v=e7e932e89b","./js/randomize.js":"./js/randomize.js?v=71d71b2d5e","./js/render.js":"./js/render.js?v=ba2282286e","./js/results.js":"./js/results.js?v=92f4def592","./js/rooms.js":"./js/rooms.js?v=6aa0d6585a","./js/schematic.js":"./js/schematic.js?v=94f785b61c","./js/settings.js":"./js/settings.js?v=449fcbe33d","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/themes.js":"./js/themes.js?v=988f74c502","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=b64b845173"}}</script>
+<script type="importmap">{"imports":{"./js/acmodels.js":"./js/acmodels.js?v=f5efb1ea67","./js/app.js":"./js/app.js?v=0d4b589ff3","./js/build.js":"./js/build.js?v=ea6cc52a3f","./js/check.js":"./js/check.js?v=991c74edd4","./js/codec.js":"./js/codec.js?v=d18278e75e","./js/colour.js":"./js/colour.js?v=fb9e5979e9","./js/floors.js":"./js/floors.js?v=85bcc60127","./js/free.js":"./js/free.js?v=a768d12038","./js/ghosts.js":"./js/ghosts.js?v=ae38eda148","./js/gradients.js":"./js/gradients.js?v=a081e2b75a","./js/layout.js":"./js/layout.js?v=8c02f1f223","./js/massing.js":"./js/massing.js?v=791dd06748","./js/oddrooms.js":"./js/oddrooms.js?v=e6a70bd957","./js/parts.js":"./js/parts.js?v=cf272d68bc","./js/pipeline.js":"./js/pipeline.js?v=d38fa453cb","./js/plans.js":"./js/plans.js?v=e7e932e89b","./js/randomize.js":"./js/randomize.js?v=71d71b2d5e","./js/render.js":"./js/render.js?v=ba2282286e","./js/results.js":"./js/results.js?v=92f4def592","./js/rooms.js":"./js/rooms.js?v=6aa0d6585a","./js/schematic.js":"./js/schematic.js?v=94f785b61c","./js/settings.js":"./js/settings.js?v=449fcbe33d","./js/shapes.js":"./js/shapes.js?v=5023bd1554","./js/stairtowers.js":"./js/stairtowers.js?v=6512eafddf","./js/themes.js":"./js/themes.js?v=988f74c502","./js/turn.js":"./js/turn.js?v=56a64aa72f","./js/ui.js":"./js/ui.js?v=87348ad459"}}</script>
 <script type="module" src="js/app.js?v=0d4b589ff3"></script>
 <!-- /modules -->
 </body>
