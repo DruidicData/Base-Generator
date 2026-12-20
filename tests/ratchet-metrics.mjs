@@ -5,7 +5,7 @@ import { floorLays, floorPlan } from '../docs/js/plans.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { problems } from '../docs/js/check.js';
-import { OUT, FLOOR, WALL, DOOR, COURT } from '../docs/js/layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, STYLES } from '../docs/js/layout.js';
 import { readFileSync } from 'node:fs';
 import { setProgress, standIn, blockKind, setOtherGroup } from '../docs/js/colour.js';
 import { presets as themePresets } from '../docs/js/themes.js';
@@ -33,6 +33,7 @@ export const FIGURES = {
   plainPillars: { better: 'lower', what: 'pillars left as plain cut columns, with no base or capital' },
   darkRoof: { better: 'lower', what: 'spots on roofs and terraces (the top of a full block, open to the sky, over the building) at light 7 or less, where mobs can spawn' },
   adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
+  sizeMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors with 2 rooms each given a size up to 4 blocks off' },
 };
 
 // Adapt to my tier over every theme at each stage from Stone Age to EV: the blocks past the stage that get
@@ -130,6 +131,28 @@ export function darkRoof(lays, model) {
   return n;
 }
 
+// Room sizes: on single-building ground floors (no districts or castles yet), two rooms each get a size up to
+// 4 blocks off what they were laid out at, each way; counts the blocks each is left off its size. Its own
+// seeded set of bases, so it leaves the other figures' bases as they are.
+export function sizeMisses(n = 40) {
+  const rand = lcg(20261219);
+  let miss = 0;
+  for (let b = 0; b < n;) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1 });
+    if (STYLES[S.style].district || STYLES[S.style].castle) continue;
+    b++;
+    const rooms = floorLays(S).lays[0].spaces.filter(s => s.kind !== 'corridor' && s.area > 0 && s.box);
+    S.roomOverrides = {}; S.roomNames = {};
+    for (let k = 0; k < 2 && rooms.length; k++) {
+      const s = rooms.splice(Math.floor(rand() * rooms.length), 1)[0];
+      const off = () => Math.floor(rand() * 9) - 4;
+      S.roomOverrides[s.name] = { size: { w: Math.max(4, s.box.x1 - s.box.x0 + 1 + off()), l: Math.max(4, s.box.z1 - s.box.z0 + 1 + off()) } };
+    }
+    for (const q of floorLays(S).lays[0].sizeShort || []) miss += (q.want.w ? Math.abs(q.w - q.want.w) : 0) + (q.want.l ? Math.abs(q.l - q.want.l) : 0);
+  }
+  return miss;
+}
+
 // a small seeded generator, so the set of bases is the same on every machine
 function lcg(seed) {
   let s = seed >>> 0;
@@ -162,5 +185,6 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
     if (each) each(S, r, p);
   }
   out.adaptMisses = adaptMisses();
+  out.sizeMisses = sizeMisses();
   return { bases: built, figures: out };
 }

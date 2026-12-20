@@ -26,7 +26,8 @@ let KEEP_CLEAR = null;
 const PASSAGE = 9;
 
 // g: { W, L, type, sid, spaces, mask (cells the floor may use, or null), sym (mirror axes, or null),
-// ground (a district's ground, or null), links (the plan's doorways { a, b }, or null) }. Changes type, sid
+// ground (a district's ground, or null), links (the plan's doorways { a, b }, or null), pin (ids of rooms given
+// a size, whose walls stay where they are, or null) }. Changes type, sid
 // and the spaces' areas in place. Returns
 // { changed: Set of space ids that moved, even: ids of rooms still even, walls: cells it set as wall }.
 export function oddRooms(g) {
@@ -178,10 +179,16 @@ export function evenRooms({ W, L, type, sid, spaces }) {
   return [...box].filter(([, b]) => (b.x1 - b.x0) % 2 || (b.z1 - b.z0) % 2).map(([id]) => id);
 }
 
-// One pass along an axis: u runs along it (x for 'x'), v across. A segment is a straight run of a space's
-// edge cells on one side: side 0 the low side (its cells have no cell of the space at u - 1), side 1 the
-// high side. Moving a segment by d shifts that edge d blocks along u. Returns { moved, done }.
-function pass(g, ax, fixed, changed) {
+// The walls of a plan along an axis, as edges that move together: u runs along the axis (x for 'x'), v
+// across. A segment is a straight run of a space's edge cells on one side: side 0 the low side (its cells have
+// no cell of the space at u - 1), side 1 the high side. Moving a segment by d shifts that edge d blocks along u.
+// Segments are joined into groups that must move as one (a wall between two spaces, a passage's two sides, a
+// room's far edges, mirror images): δ(i) = sg[i] × δ(group). Groups that may not move are in held.
+// Shared with room sizes (roomsize.js). Returns { segs, find, sg, held, ext, members, tryMove(list, d) },
+// tryMove moving a group's segments a block (d = ±1 for the group) if nothing breaks, adding the spaces it
+// changed to changed.
+export function wallModel(g, ax, fixed, changed) {
+  KEEP_CLEAR = KEEP_CLEAR || new Set([GROUND.ROAD, GROUND.LINE, GROUND.WALK, GROUND.PATH, GROUND.PLAZA, GROUND.MOAT]);
   const { W, L, type, sid, spaces, mask, sym, ground } = g;
   const U = ax === 'x' ? W : L, V = ax === 'x' ? L : W;
   const I = (u, v) => ax === 'x' ? u + v * W : v + u * W;
@@ -222,6 +229,7 @@ function pass(g, ax, fixed, changed) {
       if (other >= 0) unite(i, seg(1 - sgm.side, sgm.u + 2 * d, v), 1);   // the wall between them moves as one
     }
     if (fixed.size) for (let v = sgm.v0; v <= sgm.v1; v++) if (fixed.has(`${sgm.side}|${sgm.u}|${v}`)) { hold.push(i); break; }
+    if (g.pin && g.pin.has(sgm.s)) hold.push(i);   // a room given a size keeps its walls (roomsize.js)
   }
   // a passage keeps its width: where it runs across u (no wider along u than the widest passage setting, and
   // than it runs across), both its edges move together
@@ -253,41 +261,9 @@ function pass(g, ax, fixed, changed) {
     if (sym.includes(oth)) { const m = seg(sgm.side, sgm.u, V - 1 - sgm.v0); if (m >= 0) unite(i, m, 1); else hold.push(i); }
   }
   const held = new Set(hold.map(find));
-  // the parity equations: p(far root) xor p(near root) = the room is even; two-coloured root by root
-  const adj = new Map(), eqs = [];
-  for (const [s, e] of ext) {
-    const need = (e.umax - e.umin) % 2 ? 1 : 0, a = find(e.hi[0]), b = find(e.lo[0]);
-    eqs.push({ s, a, b, need });
-    if (a === b) continue;
-    for (const [p, q] of [[a, b], [b, a]]) { if (!adj.has(p)) adj.set(p, []); adj.get(p).push([q, need]); }
-  }
-  if (!eqs.some(q => q.need)) return { moved: false, done: true };
-  const p = new Map();
-  const colour = (start, val) => {
-    const comp = [start]; p.set(start, val);
-    for (let k = 0; k < comp.length; k++) for (const [q, need] of adj.get(comp[k]) || []) if (!p.has(q)) { p.set(q, p.get(comp[k]) ^ need); comp.push(q); }
-    return comp;
-  };
-  for (const r of held) if (adj.has(r) && !p.has(r)) colour(r, 0);
-  for (const r of adj.keys()) if (!p.has(r)) {
-    const comp = colour(r, 0);
-    // a part with nothing held: move whichever half has fewer edges in it
-    if (comp.filter(q => p.get(q)).length * 2 > comp.length) for (const q of comp) p.set(q, p.get(q) ^ 1);
-  }
-  // make the moves, root by root
   const members = new Map();
   for (let i = 0; i < segs.length; i++) { const r = find(i); if (!members.has(r)) members.set(r, []); members.get(r).push(i); }
-  let moved = false, blocked = false;
-  for (const [r, val] of p) {
-    if (!val || held.has(r)) continue;
-    // the way that grows more floor than it takes first (a wall moving out rather than in)
-    const grow = members.get(r).reduce((n, i) => n + sg[i] * (segs[i].side ? 1 : -1) * (segs[i].v1 - segs[i].v0 + 1), 0);
-    const ok = (grow < 0 ? [-1, 1] : [1, -1]).some(d => tryMove(members.get(r), d));
-    if (ok) { moved = true; continue; }
-    blocked = true;
-    for (const i of members.get(r)) for (let v = segs[i].v0; v <= segs[i].v1; v++) fixed.add(`${segs[i].side}|${segs[i].u}|${v}`);
-  }
-  return { moved, done: !moved && !blocked };
+  return { segs, find, sg, held, ext, members, tryMove, room };
 
   function tryMove(list, d) {
     const add = [], del = [];
@@ -344,4 +320,43 @@ function pass(g, ax, fixed, changed) {
     for (let i = 0; i < W * L; i++) if (type[i] === FLOOR && sid[i] === s) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); area++; }
     return area > 0 && usable({ W, L, type, sid }, { id: s, area, box: { x0, z0, x1, z1 } });
   }
+}
+
+// One pass of odd room sizes along an axis (wallModel): which edges move is worked out as parity equations and
+// the moves made. Returns { moved, done }.
+function pass(g, ax, fixed, changed) {
+  const { segs, find, sg, held, ext, members, tryMove } = wallModel(g, ax, fixed, changed);
+  // the parity equations: p(far root) xor p(near root) = the room is even; two-coloured root by root
+  const adj = new Map(), eqs = [];
+  for (const [s, e] of ext) {
+    const need = (e.umax - e.umin) % 2 ? 1 : 0, a = find(e.hi[0]), b = find(e.lo[0]);
+    eqs.push({ s, a, b, need });
+    if (a === b) continue;
+    for (const [p, q] of [[a, b], [b, a]]) { if (!adj.has(p)) adj.set(p, []); adj.get(p).push([q, need]); }
+  }
+  if (!eqs.some(q => q.need)) return { moved: false, done: true };
+  const p = new Map();
+  const colour = (start, val) => {
+    const comp = [start]; p.set(start, val);
+    for (let k = 0; k < comp.length; k++) for (const [q, need] of adj.get(comp[k]) || []) if (!p.has(q)) { p.set(q, p.get(comp[k]) ^ need); comp.push(q); }
+    return comp;
+  };
+  for (const r of held) if (adj.has(r) && !p.has(r)) colour(r, 0);
+  for (const r of adj.keys()) if (!p.has(r)) {
+    const comp = colour(r, 0);
+    // a part with nothing held: move whichever half has fewer edges in it
+    if (comp.filter(q => p.get(q)).length * 2 > comp.length) for (const q of comp) p.set(q, p.get(q) ^ 1);
+  }
+  // make the moves, root by root
+  let moved = false, blocked = false;
+  for (const [r, val] of p) {
+    if (!val || held.has(r)) continue;
+    // the way that grows more floor than it takes first (a wall moving out rather than in)
+    const grow = members.get(r).reduce((n, i) => n + sg[i] * (segs[i].side ? 1 : -1) * (segs[i].v1 - segs[i].v0 + 1), 0);
+    const ok = (grow < 0 ? [-1, 1] : [1, -1]).some(d => tryMove(members.get(r), d));
+    if (ok) { moved = true; continue; }
+    blocked = true;
+    for (const i of members.get(r)) for (let v = segs[i].v0; v <= segs[i].v1; v++) fixed.add(`${segs[i].side}|${segs[i].u}|${v}`);
+  }
+  return { moved, done: !moved && !blocked };
 }

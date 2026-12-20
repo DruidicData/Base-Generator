@@ -1,0 +1,91 @@
+// Room sizes (docs/js/roomsize.js): a room given a size in the Rooms list is brought to that size by moving
+// walls once the plan is laid out. Random bases from the randomizer, single buildings (districts and castles
+// come in a later phase).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { floorLays, roomSizes } from '../docs/js/plans.js';
+import { randomSettings } from '../docs/js/randomize.js';
+import { STYLES, usable, symAxes } from '../docs/js/layout.js';
+import { isMirrored } from '../docs/js/check.js';
+
+const lcg = seed => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; };
+const size = s => s.box ? [s.box.x1 - s.box.x0 + 1, s.box.z1 - s.box.z0 + 1] : [0, 0];
+// the size a room is brought to: with odd room sizes, an even size is a block larger
+const fit = (S, v) => S.oddRooms && v > 0 && !(v % 2) ? v + 1 : v;
+const rooms = ly => ly.spaces.filter(s => s.kind !== 'corridor' && s.area > 0 && s.box);
+// random single-building ground floors
+function bases(seed, n, fixed = {}) {
+  const rand = lcg(seed), out = [];
+  while (out.length < n) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1, ...fixed });
+    if (!STYLES[S.style].district && !STYLES[S.style].castle) out.push({ S, rand });
+  }
+  return out;
+}
+
+test('room sizes: sizes are found by floor, and by a renamed room\'s first name', () => {
+  assert.equal(roomSizes({ roomOverrides: {}, roomNames: {} }), null);
+  assert.equal(roomSizes({ roomOverrides: { Core: { accent: { id: 'x', meta: 0 } } }, roomNames: {} }), null, 'colours alone are no size');
+  const S = { roomOverrides: { Core: { size: { w: 11, l: 9 } }, Lab: { size: { w: 7 } }, 'F2|Core': { size: { w: 5, l: 5 } } }, roomNames: { 'East Wing': 'Lab' } };
+  assert.deepEqual(roomSizes(S, 0), { Core: { w: 11, l: 9 }, 'East Wing': { w: 7, l: 0 } });
+  assert.deepEqual(roomSizes(S, 1), { Core: { w: 5, l: 5 } });
+  assert.equal(roomSizes(S, 2), null);
+});
+
+test('room sizes: a size a room already has changes nothing', () => {
+  for (const { S } of bases(31, 8)) {
+    const before = floorLays(S).lays[0];
+    const r = rooms(before)[0];
+    const [w, l] = size(r);
+    const after = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w, l } } } }).lays[0];
+    assert.deepEqual(after.type, before.type, `${S.style} (seed ${S.seed})`);
+    assert.deepEqual(after.sizeShort, []);
+  }
+});
+
+test('room sizes: a room given a size gets it, or is listed short at the size it got; every room is still reachable and usable', () => {
+  let exact = 0, all = 0;
+  for (const { S, rand } of bases(20261219, 30)) {
+    const before = floorLays(S).lays[0];
+    const list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r), want = { w: Math.max(4, w0 + Math.floor(rand() * 7) - 3), l: Math.max(4, l0 + Math.floor(rand() * 7) - 3) };
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: want } } }).lays[0];
+    const name = `${S.style} (seed ${S.seed}) ${r.name} ${w0} × ${l0} to ${want.w} × ${want.l}`;
+    const got = size(ly.spaces.find(s => s.name === r.name));
+    const short = ly.sizeShort.find(q => q.name === r.name);
+    if (got[0] === fit(S, want.w) && got[1] === fit(S, want.l)) { exact++; assert.equal(short, undefined, name); }
+    else assert.deepEqual(short && [short.w, short.l], got, `${name}: listed short at the size it got`);
+    all++;
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    for (const s of rooms(ly)) if (usable(before, before.spaces[s.id])) assert.ok(usable(ly, s), `${name}: ${s.name} still usable`);
+  }
+  assert.ok(exact >= all * 0.7, `${exact} of ${all} exact`);
+});
+
+test('room sizes: a room\'s own width or length alone; the other way is left as laid out', () => {
+  for (const { S } of bases(77, 6)) {
+    const before = floorLays(S).lays[0];
+    const r = rooms(before).find(s => s.kind !== 'hub') || rooms(before)[0];
+    const [w0, l0] = size(r);
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: w0 - 1 } } } }).lays[0];
+    const [w, l] = size(ly.spaces.find(s => s.name === r.name));
+    assert.equal(l, l0, `${S.style} (seed ${S.seed}): length as laid out`);
+    if (!ly.sizeShort.length) assert.equal(w, fit(S, w0 - 1));
+  }
+});
+
+test('room sizes: on a mirrored plan the plan still mirrors; with odd room sizes an even size is made a block larger', () => {
+  for (const mode of [{ symmetric: true }, { mirror: true }]) for (const { S, rand } of bases(404, 6, mode)) {
+    if (!STYLES[S.style].sym) continue;
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r);
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: w0 + 2, l: l0 + 2 } } } }).lays[0];
+    for (const a of symAxes(S)) assert.ok(isMirrored(ly, a), `${S.style} (seed ${S.seed}) still mirrors on ${a}`);
+  }
+  for (const { S } of bases(505, 6, { oddRooms: true, symmetric: false, mirror: false })) {
+    const before = floorLays(S).lays[0], r = rooms(before)[0];
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 12, l: 10 } } } }).lays[0];
+    const got = size(ly.spaces.find(s => s.name === r.name)), short = ly.sizeShort.find(q => q.name === r.name);
+    assert.deepEqual(short ? [short.want.w, short.want.l] : got, [13, 11], `${S.style} (seed ${S.seed})`);
+  }
+});

@@ -5,6 +5,24 @@ import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, 
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
+// room names and colours are keyed by name; on floors with their own plan the key carries the floor
+export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
+
+// the rooms of floor f given a size (Rooms list): { name as laid out: { w, l } }, or null for none. A size is
+// kept under the room's name as shown (roomOverrides), so a renamed room's size is found by its first name.
+export function roomSizes(S, f = 0) {
+  const pre = f ? `F${f + 1}|` : '', mine = k => f ? k.startsWith(pre) : !/^F\d+\|/.test(k);
+  let out = null;
+  for (const [k, ov] of Object.entries(S.roomOverrides || {})) {
+    const z = ov && ov.size;
+    if (!z || !mine(k) || !((z.w | 0) > 0 || (z.l | 0) > 0)) continue;
+    const shown = k.slice(pre.length);
+    const renamed = Object.entries(S.roomNames || {}).find(([o, n]) => mine(o) && n === shown);
+    (out = out || {})[renamed ? renamed[0].slice(pre.length) : shown] = { w: z.w | 0, l: z.l | 0 };
+  }
+  return out;
+}
+
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
 export function floorPlan(S, k) {
@@ -30,13 +48,13 @@ export function floorLays(S, bump = []) {
   const pad = S.floors > 1 && !STYLES[S.style]?.castle && !stairTowersOn(S) ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
   let well = null;
   const float = S.style === 'pavilion' && S.floors > 1 && !!S.floatBridges;
-  const withHalls = float ? padLay(generate({ ...S }), pad) : null;
+  const withHalls = float ? padLay(generate({ ...S, roomSizes: roomSizes(S, 0) }), pad) : null;
   let rise = null;                                 // massing: the floors that stand on each cell of the ground plan
   let atrium = S.atrium | 0, atriumCut = false;
   for (let k = 0; k < S.floors; k++) {
     const fp = k ? floorPlan(S, k) : null;
     // wizard towers: from the second floor from the top (or the top floor) up, a hanging turret juts out from the main tower
-    if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1 }), pad); l.floor = k; lays.push(l); continue; }
+    if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1, roomSizes: roomSizes(S, k) }), pad); l.floor = k; lays.push(l); continue; }
     // a castle: each upper floor is the ground plan less the spaces that do not rise to it
     if (k && STYLES[S.style]?.castle) { const l = castleFloor(lays[0], k); l.floor = k; lays.push(l); continue; }
     if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
@@ -44,8 +62,8 @@ export function floorLays(S, bump = []) {
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
     let l;
-    if (!k) l = padLay(generate({ ...S, noHalls: float }), pad);
-    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, opt);
+    if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0) }), pad);
+    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
     if (!k) rise = massRise(l, S);
@@ -192,7 +210,7 @@ function massFloor(S, fp, k, below, opt, rise, pad, bump, ground) {
     const o = { ...opt, keep: massMask(rise, W, L, j, pad) };
     const room = o.keep.reduce((a, v) => a + v, 0);
     const rooms = Math.max(1, Math.min(fp.rooms, Math.round(fp.rooms * room / groundArea)));
-    const up = (st, n = rooms, shape = fp.roomShape) => generateUpper({ ...S, style: st, rooms: n, roomShape: shape, seed: fp.seed + 104729 * (bump[k] || 0) }, below, 12, o);
+    const up = (st, n = rooms, shape = fp.roomShape) => generateUpper({ ...S, style: st, rooms: n, roomShape: shape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, o);
     let l = up(fp.style);
     for (const st of ['grid', 'spine', 'cross', 1]) {
       if (fill(l) >= room * 0.4) break;

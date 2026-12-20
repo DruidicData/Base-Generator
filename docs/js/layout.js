@@ -2,6 +2,7 @@
 // Coordinates: x across (west→east), z down (north→south). Rects are inclusive interior floor areas.
 
 import { oddRooms } from './oddrooms.js';
+import { sizeRooms } from './roomsize.js';
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
 export function rng(seed) {
@@ -1213,6 +1214,7 @@ export function generate(cfg, mask = null, atrium = null) {
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.odd = !!cfg.oddRooms;
+  o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   // two or more flights stacked in one building take separate walls: then it is that deep as well
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
@@ -1406,12 +1408,47 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (o.sym) symmetrize();
   // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
   // rectangle of its cells as its outline, where it is one
-  let oddLeft = 0, oddMoved = false, oddWalls = null;
+  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null;
+  // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
+  // size is made a block larger
+  if (o.sizes) {
+    const names = uniqueNames(plan.spaces), want = new Map();
+    plan.spaces.forEach((s, k) => {
+      const w = s.kind !== 'corridor' && o.sizes[names[k]];
+      if (!w) return;
+      const fit = v => v > 0 ? (o.odd && !(v % 2) ? v + 1 : v | 0) : 0;
+      want.set(s.id, { w: fit(w.w), l: fit(w.l) });
+    });
+    if (want.size) {
+      const r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
+      oddMoved = r.changed.size > 0;
+      if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
+      reoutline(r.changed);
+      sized = { want, names };
+    }
+  }
   if (o.odd) {
-    const r = oddRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links });
-    oddLeft = r.even.length; oddMoved = r.changed.size > 0;
-    if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
-    for (const id of r.changed) {
+    const r = oddRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links, pin: sized ? new Set(sized.want.keys()) : null });
+    oddLeft = r.even.length; oddMoved = oddMoved || r.changed.size > 0;
+    if (r.walls.length) { oddWalls = oddWalls || new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
+    reoutline(r.changed);
+  }
+  // the rooms left off their size, at the size they got
+  if (sized) {
+    const box = new Map();
+    for (let i = 0; i < N; i++) if (type[i] === FLOOR && sized.want.has(sid[i])) {
+      const x = i % W, z = (i / W) | 0, b = box.get(sid[i]);
+      if (!b) box.set(sid[i], { x0: x, x1: x, z0: z, z1: z }); else { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.z0 = Math.min(b.z0, z); b.z1 = Math.max(b.z1, z); }
+    }
+    sizeShort = [];
+    for (const [id, w] of sized.want) {
+      const b = box.get(id), gw = b ? b.x1 - b.x0 + 1 : 0, gl = b ? b.z1 - b.z0 + 1 : 0;
+      if ((w.w && gw !== w.w) || (w.l && gl !== w.l)) sizeShort.push({ name: sized.names[id], w: gw, l: gl, want: w });
+    }
+  }
+  // a room moved keeps the rectangle of its cells as its outline, where it is one
+  function reoutline(ids) {
+    for (const id of ids) {
       const s = plan.spaces[id];
       let x0 = W, z0 = L, x1 = -1, z1 = -1;
       for (let i = 0; i < N; i++) if (type[i] === FLOOR && sid[i] === id) { const x = i % W, z = (i / W) | 0; x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
@@ -1604,7 +1641,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}),
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 
@@ -2005,12 +2042,16 @@ export function segDist(x, z, ln) {
 }
 
 function dedupeNames(spaces) {
+  uniqueNames(spaces).forEach((n, k) => { spaces[k].name = n; });
+}
+// the spaces' names as the plan ends up with them: a room's name shared with others gets a number
+function uniqueNames(spaces) {
   const count = {};
   for (const s of spaces) if (s.kind !== 'corridor') count[s.name] = (count[s.name] || 0) + 1;
   const idx = {};
-  for (const s of spaces) {
-    if (s.kind === 'corridor' || count[s.name] < 2) continue;
+  return spaces.map(s => {
+    if (s.kind === 'corridor' || count[s.name] < 2) return s.name;
     idx[s.name] = (idx[s.name] || 0) + 1;
-    s.name = `${s.name} ${idx[s.name]}`;
-  }
+    return `${s.name} ${idx[s.name]}`;
+  });
 }

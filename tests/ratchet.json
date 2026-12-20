@@ -9,6 +9,7 @@
     "uncovered": 65,
     "plainPillars": 20,
     "darkRoof": 312,
-    "adaptMisses": 0
+    "adaptMisses": 0,
+    "sizeMisses": 15
   }
 }

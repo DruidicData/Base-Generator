@@ -83,7 +83,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 Run them with `npm test` (Node 20 or newer).
 
 **Contents**
-- Layout: [Basic layout](#basic-layout) · [Circular rooms](#circular-rooms) · [Pavilions](#pavilions) · [Wizard towers](#wizard-towers) · [Districts](#districts) · [Mirrored plans](#mirrored-plans)
+- Layout: [Basic layout](#basic-layout) · [Circular rooms](#circular-rooms) · [Pavilions](#pavilions) · [Wizard towers](#wizard-towers) · [Districts](#districts) · [Mirrored plans](#mirrored-plans) · [Room sizes](#room-sizes)
 - Floors: [Basement](#basement) · [Earth round the basement](#earth-round-the-basement) · [Multiple floors](#multiple-floors) · [Atrium](#atrium) · [Service floors](#service-floors) · [Overhangs and pillars](#overhangs-and-pillars)
 - Look: [Slopes](#slopes-and-architecturecraft-shapes) · [Floor designs and lights](#floor-designs-and-lights) · [Themes](#themes) · [Block tiers](#block-tiers)
 - Tools: [Randomizer](#randomizer) · [Chunk count](#chunk-count) · [Free view](#free-view) · [Facing](#facing-turned-exports) · [Ratchet](#ratchet) · [Export and files](#export-and-files) · [Shared core for the in-game mod](#shared-core-for-the-in-game-mod)
@@ -265,6 +265,19 @@ Run them with `npm test` (Node 20 or newer).
 - **Footprint:** an even width or length is made odd, a block bigger (a block smaller at the largest size). With the setting off, the plan is exactly as before.
 - **Every room odd:** on every floor of every style, each room's floor is an odd number of blocks across, both ways, and every room can still be reached.
 - **Mirrored plans:** every room comes out odd, every floor still mirrors exactly, and each passes every [mirrored-plan check](#mirrored-plans).
+
+### Room sizes
+*Random single-building bases from the randomizer (districts and castles come later), one floor; a room given a size up to 3 blocks off what it was laid out at.*
+<!-- test: room sizes: sizes are found by floor, and by a renamed room's first name -->
+<!-- test: room sizes: a size a room already has changes nothing -->
+<!-- test: room sizes: a room given a size gets it, or is listed short at the size it got; every room is still reachable and usable -->
+<!-- test: room sizes: a room's own width or length alone; the other way is left as laid out -->
+<!-- test: room sizes: on a mirrored plan the plan still mirrors; with odd room sizes an even size is made a block larger -->
+- **Finding sizes:** a size is read for the right floor, and a renamed room's size is found under its first name. Colours alone are not a size.
+- **No change when it fits:** a size a room already has leaves the plan exactly as it was.
+- **Sizes are met:** the room gets its size (7 in 10 at least), or is listed as short at the size it actually got. Every room can still be reached, and every room that was usable still is.
+- **One way only:** a width alone leaves the length as laid out.
+- **Mirrored plans and odd room sizes:** the plan still mirrors on its axes. With Odd room sizes on, an even size is made a block larger.
 
 ### Basement
 *Every style, heights 2, 4 and 8.*
@@ -616,9 +629,9 @@ Run them with `npm test` (Node 20 or newer).
   - four quarter turns give back the original build.
 
 ### Ratchet
-*60 random bases from the randomizer and 30 more with overhangs, the same every run; and every theme at each stage for Adapt to my tier.*
+*60 random bases from the randomizer and 30 more with overhangs, the same every run; every theme at each stage for Adapt to my tier; and 40 more ground floors for room sizes.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Eight figures may not get worse than the baseline in `tests/ratchet.json`:
+- Nine figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
@@ -626,7 +639,8 @@ Run them with `npm test` (Node 20 or newer).
   - overhanging cells far from a pillar;
   - pillars left as plain cut columns;
   - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less (the highest roofs too, with the light above the model's top block);
-  - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV.
+  - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
+  - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off.
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
 

@@ -5,7 +5,7 @@
 //   const r = compute(S, cat);                 // { plan, model, pal, stats }
 //   const g = randomBase(S, cat, Math.random); // what Randomize does: { S, result, tried, last }
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
-import { floorLays, floorPlan } from './plans.js';
+import { floorLays, floorPlan, roomKey } from './plans.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES } from './layout.js';
 import { evenRooms } from './oddrooms.js';
@@ -58,8 +58,8 @@ export const MAGIC = [
 const same = (a, b) => !!a && !!b && a.id === b.id && (a.meta | 0) === (b.meta | 0);
 export const CROSS_ACCENT = { 'North Hall': 11, 'South Hall': 14, 'West Wing': 5, 'East Wing': 1, 'North-West Lab': 10, 'North-East Lab': 2, 'South-East Lab': 4, 'South-West Lab': 13 };
 
-// room names and colours are keyed by name; on floors with their own plan the key carries the floor
-export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
+// room names and colours are keyed by name (plans.js)
+export { roomKey };
 
 // per-room accents of floor f's plan, by space id: { accent, bar, floor } block references (or null)
 export function roomAccents(S, cat, lay, f = 0) {
