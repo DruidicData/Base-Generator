@@ -22,6 +22,9 @@ export function sizeRooms(g, want) {
   const floor0 = Uint8Array.from(type, t => t === FLOOR ? 1 : 0), wall0 = Uint8Array.from(type, t => t === WALL ? 1 : 0);
   const sized = [...want].filter(([id, w]) => spaces[id] && spaces[id].kind !== 'corridor' && (w.w > 0 || w.l > 0));
   if (!sized.length) return { changed, short: [], walls: [] };
+  // where each room's middle was: of two moves that do as well, the one that keeps the room centred there wins, so
+  // a room grows (or shrinks) evenly on both sides and stays on the line its doorways and passages run on
+  const mid0 = boxes();
   for (let round = 0; round < 4; round++) {
     let any = false;
     for (const ax of ['x', 'z']) {
@@ -99,7 +102,8 @@ export function sizeRooms(g, want) {
           const b2 = new Map(now.b);
           for (const q of m.moved()) { const o = m.boxOf(q); if (o) b2.set(q, o); else b2.delete(q); }
           const s = score(now.b, b2);
-          if (s.err < now.err && (!best || s.err < best.err || (s.err === best.err && s.least > best.least))) best = { r, d, err: s.err, least: s.least };
+          const o = b2.get(id), c = mid0.get(id), drift = o && c ? Math.abs(ax === 'x' ? o.x0 + o.x1 - c.x0 - c.x1 : o.z0 + o.z1 - c.z0 - c.z1) : 0;
+          if (s.err < now.err && (!best || s.err < best.err || (s.err === best.err && (s.least > best.least || (s.least === best.least && drift < best.drift))))) best = { r, d, err: s.err, least: s.least, drift };
           type.set(keep[0]); sid.set(keep[1]);
         }
         changed.clear(); for (const c of was) changed.add(c);

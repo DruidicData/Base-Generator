@@ -312,6 +312,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: a room the plan can't make room for gets a note that doesn't blame the limit -->
 <!-- test: room sizes: a mirror image of a short room isn't listed twice -->
 <!-- test: room sizes: the All rooms size has its own padlock for Randomize -->
+<!-- test: room sizes: a sized room grows evenly about its middle, so its doorways keep their width -->
+- **Even growth:** a sized room grows (or shrinks) evenly on both sides where it can, so it stays on the line its doorways and passages run on, and those doorways keep their width.
 - **All rooms:** one size for every room, a least size: smaller rooms grow to it as far as the plot allows, larger rooms keep their size, a room's own size comes first; rooms that can't reach it are counted and listed in the notes. It has its own padlock: locked, Randomize keeps it; unlocked, Randomize clears it. The Rooms section's padlock locks it too.
 <!-- test: room sizes: a size for all rooms brings every smaller room up to it, and larger rooms keep their size -->
 <!-- test: room sizes: a room's own size comes before the size for all rooms -->

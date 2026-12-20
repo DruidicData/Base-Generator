@@ -535,6 +535,21 @@ test('room sizes: the All rooms size has its own padlock for Randomize', async (
   assert.equal(gone.S.allRoomSize, null, 'unlocked: Randomize clears it');
 });
 
+test('room sizes: a sized room grows evenly about its middle, so its doorways keep their width', () => {
+  // wizard towers with round rooms, mirrored, all rooms 32 × 32: the turrets grow from 9 to 33 across. They stay
+  // centred on the passages between them, so the entrances in line with the passages are whole doorways
+  const S = { ...randomSettings(lcg(9), ['White lab'], { floors: 1 }), style: 'tower', width: 48, length: 48, rooms: 3, corridor: 3, door: 3,
+    seed: 46939, entrances: ['N', 'S', 'E'], mirror: true, symmetric: false, roomShape: 'round', oddRooms: true, overhang: 0, atrium: 1,
+    roomOverrides: {}, roomNames: {}, allRoomSize: { w: 32, l: 32 } };
+  const before = floorLays({ ...S, allRoomSize: null }).lays[0], l = floorLays(S).lays[0];
+  const mid = q => (q.box.z0 + q.box.z1) / 2;
+  for (const q of l.spaces.filter(q => q.round && q.box)) {
+    const was = before.spaces.find(p => p.name === q.name);
+    assert.ok(Math.abs(mid(q) - mid(was)) <= 1, `${q.name} stays centred: z ${mid(was)} -> ${mid(q)}`);
+  }
+  for (const e of l.entrances) assert.equal(e.cells.length, 3, `the ${e.side} entrance is 3 wide: ${JSON.stringify(e.cells)}`);
+});
+
 test('room sizes: Rooms list keeps one size for all rooms', () => {
   const S = {};
   setAllRoomSize(S, '30', 25.6);
