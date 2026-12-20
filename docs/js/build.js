@@ -149,8 +149,11 @@ export function build(layIn, cfg, palette, roomAccent) {
   const lay = lays[0];
   const { W, L } = lay;
   const S = Math.max(2, cfg.lightSpacing | 0);
+  // a pyramid (pyramid phase 1, plans.js): a true pyramid's faces rise over the whole building (pyramidFaces), so
+  // its top floor is as high as the floors below, and nothing on any floor's roof stands out through them
+  const pyrBody = Array.isArray(layIn) && layIn.pyramid || null, shell = !!pyrBody && pyrBody.plan === 'true';
   // (a stair tower is as tall as the space behind its doorway, so their roofs meet flush)
-  const topH = s => { const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
+  const topH = s => { if (shell) return Math.max(3, cfg.storeyH | 0 || 6); const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const BF = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
@@ -162,13 +165,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   const F = Math.max(BF, MD, WD);                                      // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
-  const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
+  const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle && !STYLES[cfg.style]?.pyramid ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
   const rise = lowH + 1 + G;                                           // floor to floor
   // each floor's floor layer; the top floor keeps the per-space heights, so the roofline still steps
   const storeys = [];
   for (let k = 0, y = F; k < N; k++, y += rise) storeys.push({ k, y, top: k === N - 1, h: k === N - 1 ? maxTop : lowH, lay: lays[k] });
   // domes over round rooms rise above the roof: room for the tallest
-  const domes = cfg.roundRoof === 'dome', spires = cfg.roundRoof === 'spire';
+  const domes = cfg.roundRoof === 'dome' && !shell, spires = cfg.roundRoof === 'spire' && !shell;
   const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
   // Castle tower roofs (castle phase 3): 'spire' gives every tower a pointed roof, square and eight-sided
   // ones too; 'battlements' gives every tower a flat battlemented top; 'auto' leaves round towers to the
@@ -184,7 +187,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // tower that is not round (a castle's square and eight-sided towers, stair towers) and over a core room that
   // is not round, wherever nothing is built above it. It takes the place of a pointed roof or battlements.
   const pyrOn = cfg.pyramidRoof === 'smooth' || cfg.pyramidRoof === 'stepped';
-  const pyr = sp => pyrOn && sp.area > 0 && !sp.round && (!!sp.tower || !!sp.stairTower || sp.kind === 'hub');
+  const pyr = sp => pyrOn && !shell && sp.area > 0 && !sp.round && (!!sp.tower || !!sp.stairTower || sp.kind === 'hub');
   // its rise: one block up for each block in from the walls, and a finial over an odd-sized top
   const pyrRise = sp => Math.ceil((Math.min(sp.box.x1 - sp.box.x0, sp.box.z1 - sp.box.z0) + 3) / 2) + 4;
   const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
@@ -197,7 +200,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const spireRise = sp => Math.min(56, Math.round(rad(sp) * 3.2 + 3));
   const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s) || pyr(s)))
     .map(sp => pyr(sp) ? pyrRise(sp) : spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0);
-  const H = storeys[N - 1].y + maxTop + 4 + maxRise;   // walls, roof, parapet and a merlon above it
+  const H = Math.max(storeys[N - 1].y + maxTop + 4 + maxRise,   // walls, roof, parapet and a merlon above it
+    shell ? storeys[0].y + lowH + 2 + Math.ceil(Math.min(W, L) / 2) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -310,6 +314,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const wallTops = [], barSets = [];
   for (const st of storeys) { curAcc = accs[st.k]; wallTops[st.k] = storey(st); }
   curAcc = accs[0];
+  if (shell) pyramidFaces();
 
   // courtyards: glass roof level with the surrounding wall tops, unless the floor above covers the
   // courtyard (its floor is the roof) or carries it on up (its own courtyard roof is higher)
@@ -434,7 +439,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: F, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
-    crest, sym: symAxes(cfg, W, L) || [], water };
+    crest, sym: symAxes(cfg, W, L) || [], water, wedges: shell ? wedges() : [] };
   model.counts = new Uint32Array(pal.length);
   for (const v of model.vox) model.counts[v]++;
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -651,7 +656,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const exterior = n4.includes(OUT), court = n4.includes(COURT);
       wallTop[at(x, z)] = Y + h + 1;
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
-      const open = st.top || !isB(up.type[at(x, z)]);
+      const open = !shell && (st.top || !isB(up.type[at(x, z)]));
       const ownM = near.length ? owner(near) : null;
       const roofEdge = (cfg.parapet || cren || (!castleStyle && machi(ownM))) && open && !near.some(s => domed.has(s));
       // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
@@ -982,6 +987,65 @@ export function build(layIn, cfg, palette, roomAccent) {
         for (const [ex, ez] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (outside(ex, ez)) return { top: cornerInUp(ex > 0 ? 'W' : 'E', ez > 0 ? 'N' : 'S') };
       }
       return null;
+    }
+  }
+
+  // ------------------------------------------------ a true pyramid's faces (pyramid phase 1)
+  // One square pyramid over the whole building, from the top of the ground floor's walls: each course a block
+  // higher and a block further in than the one below, so it passes just outside the top of every floor's walls
+  // (each floor stands in from the one below by a floor to floor). Smooth: ArchitectureCraft slopes, with hip
+  // pieces at the corners (stepped while slopes are off); stepped: a full block at each course. Only each course's
+  // edge is laid: under it is the space under the faces, on the roof of each floor, reached by the doorways in the
+  // middle of each side of the floor above and lit by a row of glowing ceiling blocks along that floor's outer
+  // walls. The top three courses are the capstone, in the wall light bar block.
+  // the floor of the space under a true pyramid's faces, on each floor's roof outside the floor above
+  function wedges() {
+    return storeys.filter(st => st.k > 0).map(st => {
+      const walk = new Uint8Array(W * L), P = plans[st.k], Pb = plans[st.k - 1];
+      for (let i = 0; i < W * L; i++) if (P.type[i] === OUT && Pb.type[i] === FLOOR) walk[i] = 1;
+      return { y: st.y, walk };
+    });
+  }
+  function pyramidFaces() {
+    const P0 = plans[0], B = storeys[0].y + lowH + 1;
+    const smooth = cfg.pyramidFaces !== 'stepped' && AC;
+    const caseB = palette.spire || palette.slope || palette.base, capB = palette.bar || caseB;
+    const courses = [];
+    let course = new Set();
+    for (let i = 0; i < W * L; i++) if (P0.type[i] !== OUT) course.add(i);
+    const has = (x, z, c) => inb(x, z) && c.has(at(x, z));
+    const inner = c => new Set([...c].filter(i => D4.every(([, dx, dz]) => has(i % W + dx, ((i / W) | 0) + dz, c))));
+    while (course.size && B + courses.length < H) { courses.push(course); course = inner(course); }
+    courses.forEach((c, k) => {
+      const blk = k >= courses.length - 3 ? capB : caseB, full = ref(blk), core = k + 1 < courses.length ? courses[k + 1] : new Set();
+      for (const i of c) {
+        if (core.has(i)) continue;
+        const x = i % W, z = (i / W) | 0;
+        const outs = D4.filter(([, dx, dz]) => !has(x + dx, z + dz, c)).map(([d]) => d);
+        const corner = outs.length === 2 && OPP[outs[0]] !== outs[1];
+        // over a floor's outside corner cut on the diagonal, the corner takes the cap that meets the slopes either side
+        const below = vox[idx(x, B + k - 1, z)] ? pal[vox[idx(x, B + k - 1, z)]] : null;
+        const sh = !smooth ? null : outs.length === 1 ? wedgeUp(OPP[outs[0]])
+          : corner ? (below && below.shape != null ? cornerCap(OPP[outs[0]], OPP[outs[1]]) : cornerOutUp(OPP[outs[0]], OPP[outs[1]])) : null;
+        if (sh) { setAbs(x, B + k, z, ref(blk, { ...sh, cut: 'spire' })); pyrLaid.push([x, B + k, z, full, -1]); }
+        else { setAbs(x, B + k, z, full); mark(x, B + k, z, 'spire', -1); }
+      }
+    });
+    // the lights of the space under the faces: in the roof of the floor below, just outside each floor's outer
+    // walls, every light spacing from the middle of each side (so a mirrored plan stays mirrored)
+    if (noLights) return;
+    for (const st of storeys) if (st.k > 0) {
+      const P = plans[st.k], Pb = plans[st.k - 1];
+      for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+        const t = P.type[at(x, z)];
+        if (t !== OUT || !isB(Pb.type[at(x, z)]) || Pb.type[at(x, z)] !== FLOOR) continue;
+        const d = D4.find(([, dx, dz]) => { const u = P.type[at(x + dx, z + dz)]; return u === WALL || u === DOOR; });
+        if (!d) continue;
+        const along = d[1] ? z - (L - 1) / 2 : x - (W - 1) / 2;
+        if (Math.round(Math.abs(along)) % S) continue;
+        const s = Pb.sid[at(x, z)], v = vox[idx(x, st.y, z)];
+        if (v && !emits(v)) setAbs(x, st.y, z, hidden(roleBlock('ceiling', s)));
+      }
     }
   }
 
@@ -2645,6 +2709,7 @@ function walkLevels(model, lay, doors) {
   const lv = floors.map(st => { const t = (st.lay || lay).type; return { y: st.y, main: st.k === 0 || st.k == null, sub: false, ok: i => t[i] === FLOOR || (doors && t[i] === DOOR) }; });
   if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
   for (const sv of model.services || []) lv.push({ y: sv.y, main: false, sub: false, ok: i => sv.walk[i] === 1 });
+  for (const w of model.wedges || []) lv.push({ y: w.y, main: false, sub: false, ok: i => w.walk[i] === 1 });
   if (model.outdoor) lv.push({ y: model.floorY | 0, main: false, sub: false, outdoor: true, ok: i => model.outdoor[i] === 1 });
   if (model.moat) lv.push({ y: model.moat.y, main: false, sub: false, outdoor: true, ok: i => model.moat.bed[i] === 1 });
   return lv;

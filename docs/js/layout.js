@@ -1184,6 +1184,66 @@ export function castleFloor(g, k) {
   return { ...g, type, sid, spaces, doors, courts: [], unreachable: [], warnings: [], ground: null };
 }
 
+// Pyramid chambers (pyramid phase 1): the fixed plan of a pyramid's floors. A square core on the centre lines,
+// a corridor all round it, and a passage out from the corridor along each centre line to the outer wall
+// (doorways out of the floor where they meet it). The four quarters outside the corridor hold the chambers:
+// with 13 rooms or more, a chamber in each corner and two galleries beside it (12 in all); with 9 to 12, a hall
+// along the north or south wall and a gallery on the east or west in each quarter (8); with fewer, one L-shaped
+// chamber per quarter (4). A floor too small for that (the top of a pyramid) is one chamber. Mirrored both ways.
+function genPyramid(W, L, n, o, rand) {
+  void rand;
+  const p = new Plan(W, L);
+  const cw = clamp(o.corridor, 2, 6);
+  const m = Math.min(W, L);
+  // the core: about 3/10 of the floor across, and wide enough for a flight of stairs up the next floor (o.run);
+  // the same odd or even as the floor, so it sits in the middle
+  const fit = (c, N) => (N - c) % 2 ? c + 1 : c;
+  const c0 = clamp(Math.max(Math.round(m * 0.3), (o.run | 0) + 2), 5, 40);
+  const csx = fit(c0, W), csz = fit(c0, L);
+  const cx0 = (W - csx) / 2, cz0 = (L - csz) / 2, cx1 = cx0 + csx - 1, cz1 = cz0 + csz - 1;
+  const bx0 = cx0 - 1 - cw, bz0 = cz0 - 1 - cw, bx1 = cx1 + 1 + cw, bz1 = cz1 + 1 + cw;   // the corridor's outer edge
+  const ax0 = Math.floor((W - cw) / 2), az0 = Math.floor((L - cw) / 2), ax1 = W - 1 - ax0, az1 = L - 1 - az0;   // the passages
+  // room for a chamber 4 across in each corner and a gallery 4 across beside it
+  const roomy = n > 1 && bx0 - 2 >= 4 && bz0 - 2 >= 4 && ax0 - 1 - bx0 >= 4 && az0 - 1 - bz0 >= 4;
+  // too small for chambers: the ground floor takes the campus grid's rooms, a floor above it is one chamber
+  if (!roomy && n > 1 && !o.upper) return genGrid(W, L, n, o, rand);
+  if (!roomy) {
+    p.add('hub', 'Core', [R(1, 1, W - 2, L - 2)]);
+    p.entranceSides = o.entrances;
+    return p;
+  }
+  const hub = p.add('hub', 'Core', [R(cx0, cz0, cx1, cz1)]);
+  const pass = p.add('corridor', 'Passages', [
+    R(bx0, bz0, bx1, cz0 - 2), R(bx0, cz1 + 2, bx1, bz1), R(bx0, bz0, cx0 - 2, bz1), R(cx1 + 2, bz0, bx1, bz1),
+    R(ax0, 1, ax1, bz0 - 1), R(ax0, bz1 + 1, ax1, L - 2), R(1, az0, bx0 - 1, az1), R(bx1 + 1, az0, W - 2, az1)]);
+  p.link(hub, pass, dw(o, csx));
+  const NAME = { N: 'North', S: 'South', W: 'West', E: 'East' };
+  for (const [ns, ew] of [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']]) {
+    // the corner, the gallery along the north or south wall, and the one along the west or east wall
+    const xc = ew === 'W' ? [1, bx0 - 2] : [bx1 + 2, W - 2], zc = ns === 'N' ? [1, bz0 - 2] : [bz1 + 2, L - 2];
+    const xg = ew === 'W' ? [bx0, ax0 - 2] : [ax1 + 2, bx1], zg = ns === 'N' ? [bz0, az0 - 2] : [az1 + 2, bz1];
+    const corner = R(xc[0], zc[0], xc[1], zc[1]), along = R(xg[0], zc[0], xg[1], zc[1]), side = R(xc[0], zg[0], xc[1], zg[1]);
+    const strip = R(Math.min(corner.x0, along.x0), zc[0], Math.max(corner.x1, along.x1), zc[1]);
+    if (n >= 13) {
+      const c = p.add('room', NAME[ns] + '-' + NAME[ew] + ' Chamber', [corner]);
+      const a = p.add('room', NAME[ns] + ' Gallery ' + NAME[ew], [along]);
+      const b = p.add('room', NAME[ew] + ' Gallery ' + NAME[ns], [side]);
+      p.link(a, pass, dw(o, cw)); p.link(b, pass, dw(o, cw)); p.link(c, a, dw(o, cw));
+    } else if (n >= 9) {
+      const a = p.add('room', NAME[ns] + ' Hall ' + NAME[ew], [strip]);
+      const b = p.add('room', NAME[ew] + ' Gallery ' + NAME[ns], [side]);
+      p.link(a, pass, dw(o, cw)); p.link(b, pass, dw(o, cw));
+    } else {
+      // (the side part runs on to the hall along the wall, so the L is one piece)
+      const leg = ns === 'N' ? R(side.x0, strip.z1 + 1, side.x1, side.z1) : R(side.x0, side.z0, side.x1, strip.z0 - 1);
+      const a = p.add('room', NAME[ns] + '-' + NAME[ew] + ' Chamber', [strip, leg]);
+      p.link(a, pass, dw(o, cw));
+    }
+  }
+  p.entranceSides = o.entrances;
+  return p;
+}
+
 export const STYLES = {
   cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross, sym: true },
   ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing, sym: true },
@@ -1198,7 +1258,15 @@ export const STYLES = {
   town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true, sym: true },
   suburb: { label: 'Suburb (houses with lawns along cul-de-sacs)', gen: genSuburb, district: true },
   castle: { label: 'Castle (curtain wall, towers and a gatehouse round a bailey)', gen: genCastle, district: true, castle: true },
+  pyramid: { label: 'Pyramid (floors step in as they rise, under sloped or stepped faces)', gen: genPyramid, sym: true, pyramid: true },
 };
+
+// The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
+// fitted inside each floor. Each fills its floor's whole square, so the faces stand on walls all round.
+export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
+// a pyramid's plan (True or Step), picked from the seed when it is not set
+export const pyramidPlanOf = cfg => ['true', 'step'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
+  : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';
 
 // ---------------------------------------------------------------- rasterize
 
@@ -1212,16 +1280,19 @@ export const MAX_PLOT = 400;
 export const RANDOM_PLOT = 300;
 
 export function generate(cfg, mask = null, atrium = null) {
-  let W = clamp(cfg.width | 0, 24, MAX_PLOT), L = clamp(cfg.length | 0, 24, MAX_PLOT);
+  // (a pyramid's upper floors can be smaller than any footprint: down to 9 across at its top)
+  const least = cfg.pyramidFloor ? 9 : 24;
+  let W = clamp(cfg.width | 0, least, MAX_PLOT), L = clamp(cfg.length | 0, least, MAX_PLOT);
   // odd room sizes: an odd footprint (one block larger, or smaller at the largest), so rooms centred on it
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
-  if (cfg.oddRooms) { W = oddSize(W); L = oddSize(L); }
+  if (cfg.oddRooms && !cfg.pyramidFloor) { W = oddSize(W); L = oddSize(L); }   // a pyramid floor keeps its square
   const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0;
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.odd = !!cfg.oddRooms;
+  o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
   if (o.bsizes && !o.sizes) o.sizes = {};
@@ -1234,7 +1305,10 @@ export function generate(cfg, mask = null, atrium = null) {
   // two or more flights stacked in one building take separate walls: then it is that deep as well
   o.deep = 0;   // stacked floors that do not fit a second straight flight take a spiral stair instead
   const rand = rng(cfg.seed || 1);
-  const style = STYLES[cfg.style] || STYLES.cross;
+  // a pyramid's floors: its chambers, or the room style its Floor plan names (the chambers on a floor under 25
+  // across, too small for the others)
+  const pr = cfg.style === 'pyramid' && PYRAMID_ROOMS.includes(cfg.pyramidRooms) && cfg.pyramidRooms !== 'chambers' && Math.min(W, L) >= 25 ? cfg.pyramidRooms : null;
+  const style = pr ? STYLES[pr] : STYLES[cfg.style] || STYLES.cross;
   o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
@@ -1362,10 +1436,21 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
     mask = base.map((v, i) => v && dist[i] > ring + 1 ? 1 : 0);
     atrium = { void: opt.atrium, dist, ring, base };
   }
+  // a pyramid's floor (opt.inset): laid out on its own square, that many cells in from every edge, and moved
+  // into place
+  const n = opt.inset | 0, w = W - 2 * n, l = L - 2 * n;
+  const crop = a => {
+    if (!n || !a) return a;
+    const c = new a.constructor(w * l);
+    for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) c[x + z * w] = a[x + n + (z + n) * W];
+    return c;
+  };
+  const cm = crop(mask), ca = atrium && n ? { void: crop(atrium.void), dist: crop(atrium.dist), ring: atrium.ring, base: crop(atrium.base) } : atrium;
   let best = null;
   for (let t = 0; t < tries; t++) {
     const seed = (cfg.seed | 0) + t * 7919;
-    const g = generate({ ...cfg, width: W, length: L, seed }, mask, atrium);
+    const g = n ? padLay(generate({ ...cfg, width: w, length: l, seed, pyramidFloor: true }, cm, ca), n)
+      : generate({ ...cfg, width: W, length: L, seed }, mask, atrium);
     const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
     g.seedUsed = seed;
     // (with odd room sizes, a variation whose rooms all come out odd is preferred)

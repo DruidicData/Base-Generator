@@ -96,11 +96,19 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 | **Grid** | A block of rooms on crossing corridors. |
 | **Wizard towers** | A round main tower, with slimmer turrets beside it (one per four rooms). See below. |
 | **Pavilions** | Separate room blocks joined by hallways. See below. |
+| **Pyramid** | Floors that step in as they rise, under sloped faces or round open terraces. See below. |
 
 **Wizard towers**
 - Every room is circular, every floor repeats the ground floor, and spiral stairs join the floors.
 - Picking it switches dome roofs to wizard tower spires.
 - **Hanging turrets on upper floors** (on by default): a smaller turret juts out from the top floor (or top two). It has no pillars underneath. A pointed corbel ending in a glowing pendant hangs below it instead.
+
+**Pyramid**
+- **Pyramid plan**: a **true pyramid** has 45° faces from the top of the ground floor's walls to a capstone; each floor stands one floor height in from the one below, so the faces just clear its walls. A **step pyramid** has an open terrace round each floor, **Terrace depth** blocks deep. **Random** picks one from the seed.
+- **Pyramid faces** (true pyramid): smooth slopes (ArchitectureCraft) or stepped blocks. The top three courses are the capstone, in the theme's glowing bar block.
+- **Floor plan**: **Pyramid chambers** (a core, a corridor round it, passages to each side and chambers in the four quarters) or another room style. A floor too small for its style becomes one chamber.
+- The space under a true pyramid's faces is walkable and lit, with a doorway out to it in the middle of each side of each floor. The floors stop before one would be too small for a flight of stairs.
+- No service floors, massing, overhangs or stair towers on a pyramid. The **Desert tomb** theme suits it.
 
 **Pavilions**
 - The hallways branch out from the core without loops, so the ground between blocks always opens to the outside.

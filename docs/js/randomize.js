@@ -21,8 +21,9 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  // (castles are picked from the seed below, so the random picks of every other base stay as they were)
-  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
+  // (castles are picked from the seed below, so the random picks of every other base stay as they were; pyramids
+  // are not picked yet: pyramid phase 4 adds them)
+  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && !STYLES[k].pyramid && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
   const district = !!(STYLES[style] && STYLES[style].district);
   const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
   const width = v('width', () => tower ? int(5, 10) * 8 : int(district ? 9 : 6, 18) * 8);   // 48 (districts 72, towers 40) … 144

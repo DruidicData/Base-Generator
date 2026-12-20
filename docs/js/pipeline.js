@@ -13,7 +13,7 @@ import { stairTowersOn } from './stairtowers.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
-import { presets, presetTier, adaptToTier } from './themes.js';
+import { presets, presetTier, adaptToTier, RANDOM_LATER } from './themes.js';
 
 // ---------------------------------------------------------------- catalogue
 export const blockKey = (id, meta) => `${id}|${meta | 0}`;
@@ -195,7 +195,7 @@ export function lockedValues(st) {
 // and the last try's problems.
 export function randomBase(before, cat, rand) {
   // with a progress set, the themes the player can make every block of (or, if none, any theme, adapted)
-  const all = Object.keys(presets(cat)), p = progressIndex(before, cat);
+  const all = Object.keys(presets(cat)).filter(n => !RANDOM_LATER.includes(n)), p = progressIndex(before, cat);
   setProgress(p);
   const fit = p < 0 ? all : all.filter(n => presetTier(cat, n) <= p);
   const names = fit.length ? fit : all;

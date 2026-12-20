@@ -413,6 +413,20 @@ Run them with `npm test` (Node 20 or newer).
 - Round rooms and a round core keep their domes. A square core with a floor over it keeps its ceiling, and the top floor gets the roof. With ArchitectureCraft shapes off, a smooth roof is built stepped.
 - Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives pyramid roofs to about 10% to 45% of castles and 5% to 16% of other bases, roughly half of them smooth, keeps a locked choice, and leaves every other pick as it was.
 
+### Pyramids
+<!-- test: pyramid (${name}): each floor stands in from the one below, nothing pokes out through the faces, and it passes every check -->
+<!-- test: pyramid chambers: a core in the middle, a corridor round it and passages along the centre lines, chambers in the four quarters, mirrored both ways -->
+<!-- test: pyramid: the floors stop before one is too small for stairs, a true pyramid's top floor is as high as the rest, and its plan is picked from the seed when not set -->
+<!-- test: pyramid settings show only for the Pyramid style; Randomize does not pick the style or the Desert tomb theme yet -->
+*True pyramids (smooth faces, stepped faces, shapes off; chambers, Campus grid and Cross floors, mirrored and with odd room sizes) and step pyramids (chambers with an atrium, Spine floors).*
+- The base passes the in-app checks, with no slope seams.
+- The ground floor fills its footprint; each floor above fills its square, one inset further in on every side (a true pyramid's inset is one floor height, a step pyramid's the terrace depth).
+- On a true pyramid nothing stands out through the faces; every column is topped by its face block (a slope where slopes are on, a full block where they are off); the space under the faces is walked on.
+- Each floor above the ground has a doorway out onto the roof below on each side with pyramid chambers, on at least two sides with another room style. A mirrored plan stays mirrored.
+- Pyramid chambers: the core is centred, 4, 8 or 12 chambers by room count, every room reachable, an entrance on each side. A small upper floor is one chamber; a narrow ground floor takes the campus grid's rooms.
+- The floors stop before one would be too small for a flight of stairs; every floor is the same height; Random picks both plans across seeds; a pyramid has no service floors.
+- The Pyramid settings show only for the Pyramid style (terrace depth only for a step pyramid, faces only for a true one). Randomize never picks the Pyramid style or the Desert tomb theme, whose blocks are all in the catalogue.
+
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
 <!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->

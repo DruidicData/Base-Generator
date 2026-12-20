@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.18.0 — 2026-12-20
+- **Pyramid** layout style: each floor stands in from the one below. A **true pyramid** has smooth 45° faces (stepped with "Pyramid faces: stepped", or with ArchitectureCraft shapes off) rising from the ground floor's walls to a glowing capstone, with a lit, walkable space under the faces round each floor. A **step pyramid** has open terraces round each floor; **Terrace depth** sets how far each floor steps in. Pick the plan, or leave it on Random to pick it from the seed.
+- **Pyramid chambers**: a core in the middle, a corridor round it, passages out to the middle of each side and chambers (or halls and galleries) in the four quarters. **Floor plan** gives every floor these chambers or another room style (Spine, Campus grid, Cross). Each floor above the ground has doorways out onto the space under the faces or the terrace below.
+- **Desert tomb** theme: sandstone walls with scribbled bands, gold trim and a gold capstone.
+- Randomize does not pick the Pyramid style or the Desert tomb theme yet.
+
 ## 1.17.0 — 2026-12-20
 - **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size, and where they can't give enough the plot grows to fit (up to 400 blocks, though the Width and Length boxes stop at 256 and Randomize keeps to 300), on mirrored plans too. A room's mirror images share its size. On an upper floor, the ground floor grows under a sized room that needs it. In a district, each building can be given a size too, and the district grows to fit.
 - **All rooms** (top of the Rooms list): one size for every room at once. Smaller rooms grow to it as far as the plot allows, larger rooms keep their size, and the notes say which rooms couldn't reach it. Its padlock keeps it through Randomize.

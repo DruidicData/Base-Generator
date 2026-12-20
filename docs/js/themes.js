@@ -221,13 +221,27 @@ function themes(byLabel) {
       slope: B('etfuturum:deepslate_bricks', 0), trim: B('chisel:lantern', 3), support: B('chisel:stonebricksmooth', 11), supportCap: B('etfuturum:blackstone', 0),
       road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('etfuturum:blackstone', 0), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('chisel:lantern', 1),
     },
+    // (pyramid phase 1) smooth sandstone casing, small sandstone blocks, glyph bands and gold: a pyramid's capstone,
+    // its wall bars and trim are glowing gold
+    'Desert tomb': {
+      wall: B('chisel:sandstone', 13), base: B('minecraft:sandstone', 2), pillar: B('chisel:sandstone', 4), skirting: B('minecraft:sandstone', 2),
+      accent: B('chisel:sandstone_scribbles', 0), frame: B('minecraft:sandstone', 1), floor: B('chisel:sandstone', 15),
+      aisle: B('chisel:sandstone', 14), ceiling: B('minecraft:sandstone', 2), light: B('chisel:glowstone', 8),
+      bar: B('minecraft:gold_block', 0, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:sandstone', 0), subWall: B('minecraft:sandstone', 2), stairs: B('minecraft:sandstone_stairs', 0), rail: B('minecraft:fence', 0),
+      slope: B('minecraft:sandstone', 2), trim: B('minecraft:gold_block', 0, true), support: B('chisel:sandstone', 4), supportCap: B('chisel:sandstone', 5),
+      road: B('minecraft:sandstone', 0), roadLine: B('chisel:sandstone', 3), sidewalk: B('minecraft:sandstone', 2), yard: B('minecraft:sandstone', 0), green: B('minecraft:grass', 0), path: B('chisel:sandstone', 8), plaza: B('chisel:sandstone', 14), lampPost: B('minecraft:fence', 0), streetLight: B('chisel:lantern', 0),
+    },
   };
 }
+
+// themes Randomize doesn't pick yet (pyramid phase 4 adds them), so every other random base stays as it was
+export const RANDOM_LATER = ['Desert tomb'];
 
 export const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', pyramidPlan: 'random', pyramidRooms: 'chambers', pyramidFaces: 'smooth', terraceDepth: 6, crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, allRoomSize: null, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,

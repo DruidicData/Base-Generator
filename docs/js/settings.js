@@ -27,6 +27,7 @@ export const STYLE_HINTS = {
   village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
   town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
   suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
+  pyramid: 'A square building whose floors step in as they rise: a true pyramid under sloped faces with a capstone, or a step pyramid with terraces. Each floor has its own plan, the pyramid chambers or another room style.',
   castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
 };
 
@@ -49,6 +50,13 @@ export const PANELS = [
       { type: "check", key: "moat", label: "Moat round the castle", help: "A ditch 3 deep all round the castle, inside the plot's edge. The schematic goes 3 blocks below the ground, with earth under the rest of the plot." },
       { type: "check", key: "moatWater", id: "moatWaterL", label: "Fill the moat with water", help: "Fill the moat with water, 2 deep, one block below the kerb. It is held in on every side by its banks, so nothing spills when the schematic is pasted." },
       { type: "more", label: "All castle options", win: "castleWin", sub: "Tower roofs, flanking towers, barbican, drawbridge" },
+    ] },
+    { label: "Pyramid", id: "pyrF", ctx: true, items: [
+      { type: "select", key: "pyramidPlan", label: "Pyramid plan", options: [["random", "Picked from the seed"], ["true", "True pyramid (sloped faces over every floor)"], ["step", "Step pyramid (terraces you can walk on)"]], help: "True: sloped faces at 45° over the whole building, from the top of the ground floor's walls to a capstone; each floor stands in from the one below by its floor-to-floor height. Step: each floor stands in by the terrace depth, leaving a terrace you can walk on round it." },
+      { type: "select", key: "pyramidRooms", label: "Floor plan", options: [["chambers", "Pyramid chambers (a core with chambers round it)"], ["spine", "Spine"], ["grid", "Campus grid"], ["cross", "Cross"]], help: "How each floor is laid out. Pyramid chambers: a core in the middle with a corridor round it, a passage along each centre line out to the walls, and chambers in the four quarters. Or one of the other room styles, fitted inside each floor (a floor under 25 across has the chambers)." },
+      { type: "select", key: "pyramidFaces", id: "pyramidFacesF", label: "Faces", options: [["smooth", "Smooth (slopes)"], ["stepped", "Stepped"]], help: "A true pyramid's faces: ArchitectureCraft slopes with hip pieces at the corners (stepped while slopes are off), or a step at each course." },
+      { type: "range", key: "terraceDepth", id: "terraceDepthF", label: "Terrace depth (blocks)", slider: [3, 12], min: 3, max: 12 },
+      { type: "hint", id: "pyrHint", for: "pyramidPlan", fold: true, text: "Each floor above the ground is a smaller square in the middle of the one below, with its own plan and a doorway in the middle of each side out onto the roof below: a step pyramid's terrace, or a true pyramid's space under the faces (lit, for cables, pipes and machines). The floors stop before one would be under 9 across. The faces and capstone use the Tower roofs block (the Slopes block while that is unset) and the wall light bar block. Not in Randomize yet." },
     ] },
     { label: "Pavilions", id: "pavF", ctx: true, items: [
       { type: "range", key: "hall", id: "hallF", label: "Hallway length between pavilions", slider: [1, 24], min: 1, max: 40 },
@@ -206,8 +214,8 @@ export const WINDOWS = {
 };
 
 // the settings of each kind, as the page lists them
-export const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
 export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
@@ -240,6 +248,12 @@ export function formState(S) {
   h.pavF = h.hallF && h.floatBridgesF;
   h.hangTurretsF = S.style !== 'tower' || !multi;
   h.castleF = !castle;
+  // a pyramid: its own options, the faces for a true pyramid and the terrace depth for a step pyramid; its floors
+  // step in by themselves, so no massing, overhangs or stair towers
+  const pyramid = S.style === 'pyramid';
+  h.pyrF = !pyramid;
+  h.pyramidFacesF = S.pyramidPlan === 'step';
+  h.terraceDepthF = S.pyramidPlan === 'true';
   h.grandEntranceF = district && !castle;
   h.perimeterWallF = castle;
   h.bentApproachF = castle || district || !S.perimeterWall;
@@ -253,9 +267,10 @@ export function formState(S) {
   h.massingF = h.massingHint = !multi || district || repeat;
   h.stairTowersF = h.stairTowersHint = !multi || !STAIR_TOWER_STYLES.includes(S.style);
   if (stairTowersOn(S)) h.overhangF = h.pillarSpacingF = true;
+  if (pyramid) h.massingF = h.massingHint = h.overhangF = h.pillarSpacingF = h.stairTowersF = h.stairTowersHint = true;
   h.padSizeF = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
-  h.serviceC = !multi || castle;
-  h.serviceF = h.serviceHint = !S.service || !multi || castle;
+  h.serviceC = !multi || castle || pyramid;
+  h.serviceF = h.serviceHint = !S.service || !multi || castle || pyramid;
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;

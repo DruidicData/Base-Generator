@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, GROUND } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf } from './layout.js';
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
@@ -46,6 +46,10 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
 export function floorLays(S, bump = []) {
+  if (STYLES[S.style]?.pyramid) {
+    const { lays, well } = pyramidLays(S, bump);
+    return { lays: detailMargin(S, { lays, rise: null }).lays, noWell: well === false, rise: null, atriumCut: false };
+  }
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
   // (not with stair towers, which stand where an overhang would reach)
   const pad = S.floors > 1 && !STYLES[S.style]?.castle && !stairTowersOn(S) ? Math.max(0, Math.min(6, S.overhang | 0)) : 0;
@@ -64,6 +68,53 @@ export function floorLays(S, bump = []) {
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
   const st = detailMargin(S, addStairTowers(S, lays, rise));
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+}
+
+// floor to floor, in layers: a lower floor's clear height, its ceiling and any service floor (as build.js lays them)
+export const floorToFloor = S => Math.max(3, S.storeyH | 0 || 6) + 1
+  + (S.service && (S.floors | 0) > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.pyramid ? Math.max(2, Math.min(6, S.serviceH | 0 || 2)) + 1 : 0);
+// how far each floor of a pyramid stands in from the one below: a true pyramid's floor to floor (so its 45° faces
+// pass just outside every floor's wall top), a step pyramid's terrace depth
+export const pyramidInset = S => pyramidPlanOf(S) === 'true' ? floorToFloor(S) : Math.max(3, Math.min(12, S.terraceDepth | 0 || 6));
+
+// A pyramid (pyramid phase 1): the ground floor fills its whole footprint, and each floor above is the square of
+// the floor below moved in on every side by the inset, with a plan of its own laid out on it (the pyramid
+// chambers, or the Floor plan's room style), and a doorway out onto the floor below's roof (a step pyramid's
+// terrace, a true pyramid's space under the faces) in the middle of each side. The floors stop before one would
+// be too small for a flight of stairs up to it (8 more across than floor to floor). An atrium's well rises through the floors whose square still holds it with a gallery round
+// it. Returns { lays, well }; lays.pyramid: { plan, inset }.
+function pyramidLays(S, bump) {
+  const all = g => !g.type.some((t, i) => t === OUT && i % g.W > 0 && i % g.W < g.W - 1 && i >= g.W && i < g.W * (g.L - 1));
+  let g = generate({ ...S });
+  if (!all(g)) g = generate({ ...S }, new Uint8Array(g.W * g.L).fill(1));   // rooms grow out to fill the square
+  // a notch left at the edge is filled with wall: the faces rise from the whole square
+  for (let i = 0; i < g.W * g.L; i++) if (g.type[i] === OUT) { g.type[i] = WALL; g.sid[i] = -1; }
+  g.floor = 0;
+  const lays = [g], plan = pyramidPlanOf(S), inset = pyramidInset(S), least = floorToFloor(S) + 8;
+  let well = (S.floors | 0) > 1 && (S.atrium | 0) > 1 ? atriumVoid(g) || false : null, atrium = S.atrium | 0;
+  for (let k = 1; k < (S.floors | 0); k++) {
+    const n = k * inset, w = g.W - 2 * n, l = g.L - 2 * n;
+    if (Math.min(w, l) < least) break;
+    const fp = floorPlan(S, k);
+    // the well stops below a floor whose square does not reach 9 past it all round: the floor above stands on the
+    // floor round the well, and its stairs come up there
+    const b = well && well.box, n2 = k + 1 < (S.floors | 0) && Math.min(w, l) - 2 * inset >= least ? n + inset : n;
+    if (b && (b.x0 - n2 < 9 || g.W - 1 - n2 - b.x1 < 9 || b.z0 - n2 < 9 || g.L - 1 - n2 - b.z1 < 9)) atrium = Math.min(atrium, k);
+    const rooms = Math.max(1, Math.round((S.rooms | 0) * w * l / (g.W * g.L)));
+    const at = pr => generateUpper({ ...S, ...pr, rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), entrances: ['N', 'S', 'E', 'W'] },
+      lays[k - 1], 12, { inset: n, atrium: well && k < atrium ? well.void : null });
+    let up = at({});
+    // a room style that leaves a floor without rooms, or with fewer than two doorways out onto the roof below,
+    // gives way to the chambers
+    if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2) up = at({ pyramidRooms: 'chambers' });
+    // its doorways out onto the roof below are not the building's entrances: the builder keeps them open
+    up.sideDoors = up.entrances; up.entrances = [];
+    for (let z = n; z < g.L - n; z++) for (let x = n; x < g.W - n; x++) { const i = x + z * g.W; if (up.type[i] === OUT) { up.type[i] = WALL; up.sid[i] = -1; } }
+    up.floor = k;
+    lays.push(up);
+  }
+  lays.pyramid = { plan, inset };
+  return { lays, well };
 }
 
 // how far the sized rooms of all floors are from their sizes (a sized room the plan no longer has counts

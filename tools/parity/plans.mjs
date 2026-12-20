@@ -37,7 +37,9 @@ export function lcg(seed) { let s = seed >>> 0; return () => (s = (Math.imul(s, 
 // random plans with a random theme, facing and progress tier, so the catalogue, room accents, progress stand-ins
 // and turning are all exercised; every fifth plan a castle or a cross, which random picks rarely give
 export function parityPlans(count, cat = catalogJson()) {
-  const themes = Object.keys(pageSettings(cat).presets()).sort();
+  // themes Randomize leaves out for now are left out here too, so the recorded plans stay the same
+  const later = new Set(themesMod?.RANDOM_LATER || []);
+  const themes = Object.keys(pageSettings(cat).presets()).filter(t => !later.has(t)).sort();
   const rand = lcg(20261218);
   const plans = [];
   for (let i = 0; i < count; i++) {
