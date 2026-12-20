@@ -46,6 +46,11 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}. -->
 <!-- check: a floor is reached only by ladder -->
 <!-- check: No spot by a wall on floor ${sv.k + 1} had room for a ladder up to the service floor above it. -->
+<!-- check: The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger. -->
+<!-- check: The top floor has no doorway on its south side, so the pyramid has no stair up the front. -->
+<!-- check: The stair up the front covers the ground floor's only doorway: add another outside entrance (Plan, Outside entrances). -->
+<!-- check: The ground floor has no outside doorway, so it has no entrance passage. -->
+<!-- check: The Grand Gallery fits ${made ?  -->
 - The basement has a way in: stairs, or a ladder if there's no room for stairs.
 - Every floor connects to the next one up. The order of preference is:
   1. a straight flight;
@@ -54,6 +59,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - No floor is reachable only by ladder.
 - In districts, every building has its own stairs to each of its floors.
 - Each service floor has a ladder up to it.
+- A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
 
 ### Lighting
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
@@ -426,6 +432,17 @@ Run them with `npm test` (Node 20 or newer).
 - Pyramid chambers: the core is centred, 4, 8 or 12 chambers by room count, every room reachable, an entrance on each side. A small upper floor is one chamber; a narrow ground floor takes the campus grid's rooms.
 - The floors stop before one would be too small for a flight of stairs; every floor is the same height; Random picks both plans across seeds; a pyramid has no service floors.
 - The Pyramid settings show only for the Pyramid style (terrace depth only for a step pyramid, faces only for a true one). Randomize never picks the Pyramid style or the Desert tomb theme, whose blocks are all in the catalogue.
+
+### Pyramid extras
+<!-- test: pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks -->
+<!-- test: pyramid extras start off (old plans build as before), change nothing on other layout styles, and show only where they apply -->
+*A stair up the front of step pyramids (deep and shallow terraces, mirrored, with tomb details); an entrance passage; the Grand Gallery; tomb details; a hidden chamber; shafts with relieving chambers; and everything at once on a true pyramid, a step pyramid and with ArchitectureCraft shapes off.*
+- The base passes the in-app checks, with no slope seams and no warning that a stair, passage or gallery did not fit, and it builds differently from the same pyramid without the extras.
+- A stair up the front stands out from the south face; walking up its middle from the ground floor's level climbs at most one block at a time, on stairs, to the top floor.
+- An entrance passage runs three cells out from the ground floor's south doorway, with floor under it, headroom in it and a roof over it.
+- The Grand Gallery has a flight up the middle of every floor of a true pyramid but the top one.
+- With a hidden chamber, the ground floor is raised over open space dug under its middle.
+- Off by default. The settings change nothing on other layout styles. Outside stairs show only for a step pyramid, the entrance passage not when a stair already runs up the front, the Grand Gallery, shafts and relieving chambers only for a true pyramid, and the hidden chamber not with a basement.
 
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->

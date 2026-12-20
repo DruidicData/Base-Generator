@@ -11,7 +11,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
-## Unreleased
+## 1.19.0 — 2026-12-20
+- **Pyramid extras** (all off until set): **A stair up the front** of a step pyramid; an **Entrance passage**; the **Grand Gallery**, a great stair through a true pyramid's floors; **Tomb details** (corbelled corridors, lit niches, false doors); a **Hidden chamber** under the core; **Shafts** and **Relieving chambers** in a true pyramid.
 - **Randomize** no longer puts bartizans on bases that aren't castles, where they mostly looked out of place. Castles still get them, and you can still tick Bartizans by hand on any building.
 
 ## 1.18.0 — 2026-12-20

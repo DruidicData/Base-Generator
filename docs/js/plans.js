@@ -1,7 +1,8 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, frontStairProfile } from './layout.js';
+export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
@@ -106,7 +107,9 @@ function pyramidLays(S, bump) {
     let up = at({});
     // a room style that leaves a floor without rooms, or with fewer than two doorways out onto the roof below,
     // gives way to the chambers
-    if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2) up = at({ pyramidRooms: 'chambers' });
+    // (and, for a stair up the front, without one on its south side)
+    const needS = plan === 'step' && S.pyramidStairs === 'front';
+    if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || (needS && !up.entrances.some(e => e.side === 'S'))) up = at({ pyramidRooms: 'chambers' });
     // its doorways out onto the roof below are not the building's entrances: the builder keeps them open
     up.sideDoors = up.entrances; up.entrances = [];
     for (let z = n; z < g.L - n; z++) for (let x = n; x < g.W - n; x++) { const i = x + z * g.W; if (up.type[i] === OUT) { up.type[i] = WALL; up.sid[i] = -1; } }
@@ -114,8 +117,21 @@ function pyramidLays(S, bump) {
     lays.push(up);
   }
   lays.pyramid = { plan, inset };
+  // pyramid phase 2: a step pyramid's stair up the front reaches out past the ground floor (frontStairReach),
+  // and an entrance passage stands 3 out from it: the plot grows all round to fit them
+  const stair = plan === 'step' && S.pyramidStairs === 'front' && lays.length > 1;
+  const pad = stair ? frontStairReach(lays.length, inset, floorToFloor(S)) + 1 : S.pyramidEntrance ? 4 : 0;
+  if (pad) {
+    const out = lays.map(l => ({ ...padLay(l, pad), floor: l.floor }));
+    out.pyramid = { ...lays.pyramid, pad };
+    if (well) well = { ...well, void: well.void && padMask(well.void, g.W, g.L, pad), box: well.box && { x0: well.box.x0 + pad, z0: well.box.z0 + pad, x1: well.box.x1 + pad, z1: well.box.z1 + pad } };
+    return { lays: out, well };
+  }
   return { lays, well };
 }
+const padMask = (m, W, L, d) => { const W2 = W + 2 * d, out = new Uint8Array(W2 * (L + 2 * d)); for (let i = 0; i < m.length; i++) out[(i % W + d) + ((i / W | 0) + d) * W2] = m[i]; return out; };
+// how far it stands out past the ground floor
+export const frontStairReach = (n, inset, rise) => Math.max(0, -frontStairProfile(n, inset, rise).from);
 
 // how far the sized rooms of all floors are from their sizes (a sized room the plan no longer has counts
 // as far off)

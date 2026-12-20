@@ -1,6 +1,6 @@
 # Plan: Pyramid and Tomb layout styles
 
-Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. The rest is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
+Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. Phase 2's entrances and front stair, Grand Gallery, tomb details, hidden chamber, shafts and relieving chambers are built: release 1.19.0. The rest is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
 
 ## 1. What real pyramids and tombs do
 

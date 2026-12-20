@@ -1,8 +1,8 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, frontStairProfile } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor } from './floors.js';
-import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
+import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -162,7 +162,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   // water features (phase 5) are pools 2 deep, sunk into the ground: 2 layers below it, on a base with
   // outdoor ground or a courtyard
   const WD = cfg.water && (lay.ground || (lay.courts || []).length) ? 2 : 0;
-  const F = Math.max(BF, MD, WD);                                      // layers below the ground floor
+  // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
+  const HC = cfg.hiddenChamber && pyrBody && !cfg.basement ? 5 : 0;
+  const F = Math.max(BF, MD, WD, HC);                                  // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
   const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle && !STYLES[cfg.style]?.pyramid ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
@@ -347,6 +349,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
   curAcc = accs[0];
   const sub = BF ? basement() : null;
+  const crypt = HC ? hiddenChamber() : null;
+  if (crypt && !flight(0, F, plans[0], plans[0], () => role('wall'), crypt, crypt.core) && !ladder(0, F, plans[0], plans[0], crypt, crypt.core))
+    warnings.push('The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger.');
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   const unjoined = [];                             // floor pairs (k) not joined at all
   if (BF && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
@@ -422,6 +427,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  if (pyrBody) pyramidInside();
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
@@ -706,7 +712,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       const lo = st.k > 0 ? plans[st.k - 1].type[at(x, z)] : OUT;
       const loCut = st.k > 0 && (lo === WALL || lo === DOOR) ? outline(x, z, plans[st.k - 1].T) : null;
       const sameBelow = loCut && loCut.side && cut && cut.side && loCut.side.side === cut.side.side && loCut.side.turn === cut.side.turn;
-      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow);
+      // (not the ground floor's slab over a hidden chamber's empty ground: it stands on nothing there)
+      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow) && !(st.k === 0 && HC);
       set(x, 0, z, slabCut ? shapedRole('base', own, cut.side) : role('base', own));
       if (exterior) outMark(x, Y, z, own);
       for (let y = 1; y <= h; y++) {
@@ -1056,6 +1063,288 @@ export function build(layIn, cfg, palette, roomAccent) {
   // on an even grid from its middle. A light that has to stay where the design has no light (most often
   // a ceiling light of the room below, which shares this layer) is hidden: the design's own block at that
   // cell, glowbrushed, so it still gives light but keeps the pattern.
+  // ------------------------------------------------ pyramid phase 2: the inside and the stair up the front
+  // a stair block rising towards asc (0 east, 1 west, 2 south, 3 north), upside down if hung
+  function stairRef(asc, hung) {
+    const stb = palette.stairs || palette.frame;
+    const meta = /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | asc | (hung ? 4 : 0) : stb.meta | 0;
+    const v = ref({ ...stb, meta });
+    pal[v].fixed = true;
+    return v;
+  }
+  function ascOf(d) { return { E: 0, W: 1, S: 2, N: 3 }[d]; }
+  // the ground floor's south wall: its row of the plan (the plot may be padded round it)
+  function southWall() { let z = L - 1; const x = W >> 1; while (z > 0 && plans[0].T(x, z) === OUT) z--; return z; }
+  function southDoor(k) { return (k ? plans[k].lay.sideDoors || [] : plans[k].lay.entrances || []).find(e => e.side === 'S') || null; }
+  function spanX(e) { const xs = e.cells.map(c => c[0]); return [Math.min(...xs), Math.max(...xs)]; }
+  // the clear height of a space on a storey (a step pyramid's top floor keeps each space's own height)
+  function clearH(st, sp) { return st.top && sp ? topH(sp) : lowH; }
+  function airAt(x, y, z) { return y >= 0 && y < H && !vox[idx(x, y, z)]; }
+
+  function pyramidInside() {
+    if (shell && cfg.pyramidGallery && N > 1) grandGallery();
+    if (cfg.tombDetails) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); niches(st); falseDoors(st); } curAcc = accs[0]; }
+    if (pyrBody.plan === 'step' && cfg.pyramidStairs === 'front' && N > 1) frontStair();
+    else if (cfg.pyramidEntrance) entrancePassage();
+    if (shell && cfg.pyramidShafts) shafts();
+    if (shell && cfg.relievingChambers) relieving();
+  }
+
+  // A step pyramid's stair up the front: up the middle of the south face, as wide as the top floor's south
+  // doorway, from the ground to that doorway, on solid fill, with a balustrade either side (sloped where the
+  // stair climbs, a lamp in it every few blocks where it is level). Its heights come from frontStairProfile
+  // (plans.js). The doorways of the floors below whose way out it covers are walled up.
+  function frontStair() {
+    const door = southDoor(N - 1);
+    if (!door) { warnings.push('The top floor has no doorway on its south side, so the pyramid has no stair up the front.'); return; }
+    const [x0, x1] = spanX(door), zS = southWall(), y0 = storeys[0].y;
+    const { h, surf, top, from } = frontStairProfile(N, pyrBody.inset, rise);
+    const fill = role('base'), step = stairRef(ascOf('N'), false), lamp = noLights ? fill : role('light');
+    for (let d = from; d < top; d++) {
+      const z = zS - d, hd = h.get(d), sd = surf(d), prev = d > from ? h.get(d - 1) : 0, next = h.get(d + 1), yTop = y0 + hd;
+      for (let x = x0 - 1; x <= x1 + 1; x++) {
+        const bal = x < x0 || x > x1;
+        for (let y = d < 0 ? y0 : y0 + sd + 1; y < yTop; y++) setAbs(x, y, z, fill);
+        if (hd > sd || d < 0 || prev < hd || bal) setAbs(x, yTop, z, !bal && prev < hd ? step : fill);
+        for (let y = yTop + 1; y <= yTop + 4; y++) setAbs(x, y, z, 0);
+        // the balustrade: level with the steps, sloped where they climb, a lamp standing on it every few blocks where it is level
+        if (bal && next > hd && AC) setAbs(x, yTop, z, shapedRole('base', null, wedgeUp('N')));
+        if (bal && next === hd && prev === hd && (d - from) % 4 === 2) setAbs(x, yTop + 1, z, lamp);
+      }
+    }
+    // the doorways it stands in front of
+    for (let k = 0; k < N - 1; k++) {
+      const e = southDoor(k), d = k * pyrBody.inset - 1;
+      if (!e || !(h.get(d) > surf(d))) continue;
+      const [a, b] = spanX(e);
+      if (b < x0 - 1 || a > x1 + 1) continue;
+      for (const [x, z] of e.cells) for (let y = storeys[k].y + 1; y <= storeys[k].y + lowH; y++) if (airAt(x, y, z)) setAbs(x, y, z, role('wall'));
+      if (!k && !(plans[0].lay.entrances || []).some(f => f !== e)) warnings.push('The stair up the front covers the ground floor\'s only doorway: add another outside entrance (Plan, Outside entrances).');
+    }
+  }
+
+  // An entrance passage: 3 deep out from the ground floor's south doorway (or its first outside doorway), as wide as it, with a wall either
+  // side, a corbelled roof (each course stepping in on upside-down stairs, closed by a capstone course) and,
+  // two plug blocks hung half-lowered in it, across its first and
+  // last cells (blocks of the pillar block hung from the roof). A lamp in each wall halfway along.
+  function entrancePassage() {
+    const ents = plans[0].lay.entrances || [], e = ents.find(f => f.side === 'S') || ents[0];
+    if (!e) { warnings.push('The ground floor has no outside doorway, so it has no entrance passage.'); return; }
+    const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }, [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
+    const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), w = t1 - t0 + 1;
+    const [wx, wz] = e.cells[0], y0 = storeys[0].y;
+    const cell = (t, j) => [tx ? t : wx + ox * j, tz ? t : wz + oz * j];   // t along the wall, j out from it
+    const dh = Math.max(2, Math.min(cfg.doorH | 0 || 7, lowH - 1));
+    for (let j = 1; j <= 3; j++) for (const t of [t0 - 1, t1 + 1]) { const [x, z] = cell(t, j); if (!inb(x, z) || plans[0].T(x, z) !== OUT) return; }
+    const wallB = role('wall'), base = role('base'), plug = role('pillar'), lamp = noLights ? wallB : role('light');
+    const lowSide = tx ? 'W' : 'N', highSide = tx ? 'E' : 'S';
+    for (let j = 1; j <= 3; j++) for (let t = t0 - 1; t <= t1 + 1; t++) {
+      const [x, z] = cell(t, j), side = t < t0 || t > t1, u = t - t0, m = Math.min(u, w - 1 - u);
+      setAbs(x, y0, z, side ? base : role('floor'));
+      for (let y = y0 + 1; y <= y0 + dh; y++) setAbs(x, y, z, side ? (j === 2 && y === y0 + 2 ? lamp : wallB) : 0);
+      if (!side && j !== 2) setAbs(x, y0 + dh, z, plug);
+      // the corbelled roof: course c (from 1) overhangs one more on each side; the middle closes it
+      let c = 1;
+      for (; c <= Math.ceil(w / 2); c++) {
+        const y = y0 + dh + c;
+        if (side || m < c - 1) setAbs(x, y, z, base);
+        else if (m === c - 1) setAbs(x, y, z, u === w - 1 - u ? base : stairRef(ascOf(u < w - 1 - u ? lowSide : highSide), true));
+      }
+      setAbs(x, y0 + dh + c, z, base);
+    }
+  }
+
+  // The Grand Gallery: in each floor, a flight 2 wide (3 on an odd width) up the middle of the passage from
+  // an opening in the middle of the south wall, rising one a block towards the middle, out through the ceiling into the space under the
+  // faces, where it comes up at an opening in the next floor's south wall (a true pyramid's floors stand in by their
+  // height, so the stair runs straight on). Railed round where it comes through the floor above. A floor
+  // whose passage is not clear for it is passed by.
+  function grandGallery() {
+    let made = 0;
+    const zS = southWall(), gx0 = W % 2 ? (W - 3) / 2 : W / 2 - 1, gx1 = W % 2 ? gx0 + 2 : gx0 + 1;
+    const wallish = t => t === WALL || t === DOOR;
+    for (let k = 0; k < N - 1; k++) {
+      const P = plans[k], Q = plans[k + 1], st = storeys[k], zD = zS - k * rise, ceil = st.y + lowH + 1;
+      // its own openings, 3 high, in the middle of this floor's south wall and the next floor's
+      let ok = true;
+      for (let x = gx0; x <= gx1; x++) if (!wallish(P.T(x, zD)) || !wallish(Q.T(x, zD - rise)) || Q.T(x, zD - rise - 1) !== FLOOR) ok = false;
+      for (let i = 1; i < rise && ok; i++) for (let x = gx0; x <= gx1; x++) {
+        const z = zD - i;
+        if (P.T(x, z) !== FLOOR) ok = false;
+        for (let y = st.y + 1; y < ceil && ok; y++) { const v = vox[idx(x, y, z)]; if (v && pal[v].fixed && pal[v].shape == null) ok = false; }   // another stair or ladder
+      }
+      if (!ok) continue;
+      const step = stairRef(ascOf('N'), false), rail = ref(palette.rail || palette.glass), hole = [], cleared = [];
+      for (let x = gx0; x <= gx1; x++) for (let i = 1; i <= 3; i++) { setAbs(x, st.y + i, zD, 0); setAbs(x, storeys[k + 1].y + i, zD - rise, 0); }
+      for (let i = 1; i < rise; i++) for (let x = gx0; x <= gx1; x++) {
+        const z = zD - i, y = st.y + i;
+        for (let yy = st.y + 1; yy < y; yy++) setAbs(x, yy, z, role('wall'));
+        setAbs(x, y, z, step);
+        for (let yy = y + 1; yy <= y + 3; yy++) { if (yy === ceil && vox[idx(x, yy, z)]) hole.push([x, z]); if (vox[idx(x, yy, z)]) cleared.push([x, yy, z]); setAbs(x, yy, z, 0); }
+      }
+      // rails round the opening in the floor above
+      const inHole = new Set(hole.map(([x, z]) => at(x, z)));
+      for (const [x, z] of hole) for (const [, dx, dz] of D4) {
+        const nx = x + dx, nz = z + dz;
+        if (!inb(nx, nz) || inHole.has(at(nx, nz)) || dz < 0) continue;
+        if (vox[idx(nx, ceil, nz)] && airAt(nx, ceil + 1, nz) && plans[k + 1].T(nx, nz) === OUT) setAbs(nx, ceil + 1, nz, rail);
+      }
+      // a trim or slope the headroom cut short becomes a plain block
+      const Pv = (x, y, z) => { if (!inb(x, z) || y < 0 || y >= H) return null; const v = vox[idx(x, y, z)]; return v ? pal[v] : null; };
+      for (const [x, y, z] of cleared) for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) {
+        const nx = x - d[0], ny = y - d[1], nz = z - d[2], p = Pv(nx, ny, nz);
+        if (p && p.shape != null && faceSeam(Pv, nx, ny, nz, d)) setAbs(nx, ny, nz, role('base'));
+      }
+      made++;
+    }
+    if (made < N - 1) warnings.push(`The Grand Gallery fits ${made ? `only ${made} of the ${N - 1} flights` : 'none of its flights'}: it needs open floor (a passage) running in from the middle of each floor's south wall, clear of other stairs.`);
+  }
+
+  // Corbelled passages: along the walls of each passage, the course below the ceiling is a row of upside-down
+  // stairs, and the course at the ceiling a row of blocks with a row of upside-down stairs beside them, so the
+  // top of the passage steps in twice. Only into open air under a ceiling.
+  function corbels(st) {
+    const P = plans[st.k], base = role('base');
+    const wallish = t => t === WALL || t === DOOR || t === OUT;
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const s = P.SID(x, z);
+      if (P.T(x, z) !== FLOOR || s < 0 || P.spaces[s].kind !== 'corridor') continue;
+      const ceil = st.y + clearH(st, P.spaces[s]) + 1;
+      if (!vox[idx(x, ceil, z)]) continue;
+      let stair = false;     // over a flight (the Grand Gallery's): its headroom stays clear
+      for (let y = st.y + 1; y < ceil; y++) { const v = vox[idx(x, y, z)]; if (v && pal[v].fixed && pal[v].shape == null) stair = true; }
+      if (stair) continue;
+      const walls = D4.filter(([, dx, dz]) => wallish(P.T(x + dx, z + dz))).map(([d]) => d);
+      const second = D4.filter(([d, dx, dz]) => !walls.length && P.T(x + dx, z + dz) === FLOOR && wallish(P.T(x + 2 * dx, z + 2 * dz))).map(([d]) => d);
+      const put = (y, v) => { if (airAt(x, y, z)) setAbs(x, y, z, v); };
+      if (walls.length === 1) { put(ceil - 2, stairRef(ascOf(walls[0]), true)); put(ceil - 1, base); }
+      else if (walls.length > 1 && !(walls.length === 2 && OPP[walls[0]] === walls[1])) { put(ceil - 2, base); put(ceil - 1, base); }
+      else if (second.length === 1) put(ceil - 1, stairRef(ascOf(second[0]), true));
+    }
+  }
+
+  // Niches: a lamp in the passage walls at eye height under a frame block, every 4 blocks along a straight
+  // wall (counted from the middle, so a mirrored plan stays mirrored), never beside a doorway.
+  function niches(st) {
+    if (noLights) return;
+    const P = plans[st.k], lamp = role('light'), frame = role('frame');
+    const even = (t, M) => Math.abs(2 * t - (M - 1)) % 8 === (M - 1) % 2;
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      if (P.T(x, z) !== WALL) continue;
+      const pass = D4.find(([, dx, dz]) => { const s = P.SID(x + dx, z + dz); return P.T(x + dx, z + dz) === FLOOR && s >= 0 && P.spaces[s].kind === 'corridor'; });
+      if (!pass) continue;
+      const alongX = !pass[1];          // the passage lies north or south of the wall: the wall runs along x
+      if (alongX ? !(P.T(x - 1, z) === WALL && P.T(x + 1, z) === WALL) : !(P.T(x, z - 1) === WALL && P.T(x, z + 1) === WALL)) continue;
+      let door = false;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === DOOR) door = true;
+      if (door || !(alongX ? even(x, W) : even(z, L))) continue;
+      const y = st.y + 2;
+      if (!vox[idx(x, y, z)] || pal[vox[idx(x, y, z)]].shape != null) continue;
+      setAbs(x, y, z, lamp); setAbs(x, y + 1, z, frame);
+    }
+  }
+
+  // False doors: in the middle of each chamber's outside wall (a straight run of 7 or more), a framed panel
+  // 3 wide (4 on an even run) and 4 high: frame blocks round an accent panel.
+  function falseDoors(st) {
+    const P = plans[st.k];
+    if (lowH < 5) return;
+    for (const sp of P.spaces) {
+      if (!sp.area || sp.kind !== 'room') continue;
+      for (const [side, dx, dz] of D4) {
+        // wall cells with this room inside and nothing (OUT) outside, on the side facing out
+        const cells = [];
+        for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++)
+          if (P.T(x, z) === WALL && P.T(x - dx, z - dz) === FLOOR && P.SID(x - dx, z - dz) === sp.id && P.T(x + dx, z + dz) === OUT) cells.push([x, z]);
+        if (cells.length < 7) continue;
+        const ts = cells.map(([x, z]) => dx ? z : x).sort((p, q) => p - q);
+        if (ts[ts.length - 1] - ts[0] + 1 !== ts.length) continue;      // one straight run
+        const w = ts.length % 2 ? 3 : 4, t0 = ts[0] + ((ts.length - w) >> 1), line = dx ? cells[0][0] : cells[0][1];
+        for (let t = t0; t < t0 + w; t++) {
+          const [x, z] = dx ? [line, t] : [t, line], edge = t === t0 || t === t0 + w - 1;
+          for (let y = st.y + 1; y <= st.y + 4; y++) setAbs(x, y, z, edge || y === st.y + 4 ? role('frame', sp.id) : role('accent', sp.id));
+        }
+        void side;
+      }
+    }
+  }
+
+  // A hidden chamber under the core of the ground floor: floored, walled and lit, its ceiling the ground
+  // floor's floor; returns its cells (for the stairs down), with .core the core's id
+  function hiddenChamber() {
+    const P0 = plans[0], live = P0.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
+    const core = live.find(s => s.kind === 'hub') || live.sort((a, b) => b.area - a.area)[0];
+    if (!core) return null;
+    const sub = new Uint8Array(W * L);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (P0.T(x, z) === FLOOR && P0.SID(x, z) === core.id) sub[at(x, z)] = 1;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const i = at(x, z);
+      if (sub[i]) { setAbs(x, 0, z, !noLights && onGrid(x, z) ? role('light') : role('floor', core.id)); continue; }
+      let near = false;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (inb(x + dx, z + dz) && sub[at(x + dx, z + dz)]) near = true;
+      if (near) for (let y = 0; y < F; y++) setAbs(x, y, z, role('subWall'));
+    }
+    sub.core = core.id;
+    return sub;
+  }
+
+  // Shafts: from the middle of the top floor's north and south walls (both middle cells on an even width), a
+  // channel at 3 above the floor out to the face, lined in the face block above and below and on its sides;
+  // a lamp where it leaves the wall and a glowing face block where it comes out.
+  function shafts() {
+    const st = storeys[N - 1], P = plans[N - 1], y = st.y + 4, caseB = palette.spire || palette.slope || palette.base;
+    const xs = W % 2 ? [(W - 1) / 2] : [W / 2 - 1, W / 2];
+    for (const dz of [-1, 1]) for (const x of xs) {
+      let z = dz > 0 ? L - 1 : 0;
+      while (z > 0 && z < L - 1 && P.T(x, z) === OUT) z -= dz;
+      if (P.T(x, z) !== WALL && P.T(x, z) !== DOOR) continue;
+      if (!noLights) setAbs(x, y, z, role('light'));
+      for (z += dz; inb(x, z) && airAt(x, y, z); z += dz) {
+        for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!xs.includes(x + ox) || oy) if (airAt(x + ox, y + oy, z)) setAbs(x + ox, y + oy, z, ref(caseB));
+      }
+      const v = inb(x, z) ? vox[idx(x, y, z)] : 0;
+      if (v && pal[v].shape != null && !noLights) {
+        const p = pal[v];
+        setAbs(x, y, z, ref({ ...caseB, glow: true }, { shape: p.shape, side: p.side, turn: p.turn, cut: p.cut }));
+      }
+    }
+  }
+
+  // Relieving chambers: over the top floor's core, under the faces, three low gaps between three beams of the
+  // pillar block, walled round, under a pent roof (slopes leaning in from the east and west to a ridge;
+  // stepped without shapes) over solid fill. Built a course at a time while the course clears the faces.
+  function relieving() {
+    const st = storeys[N - 1], P = plans[N - 1], live = P.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
+    const core = live.find(s => s.kind === 'hub') || live.sort((a, b) => b.area - a.area)[0];
+    if (!core) return;
+    const b = core.box, yr = st.y + lowH + 1, beam = role('pillar'), wallB = role('wall'), roofB = palette.base;
+    const inside = (x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
+    // air there, under the faces (a block somewhere above it): nothing of it shows outside
+    const hid = (x, y, z) => { if (!airAt(x, y, z)) return false; for (let yy = y + 1; yy < H; yy++) if (vox[idx(x, yy, z)]) return true; return false; };
+    const clear = y => { for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) if (!hid(x, y, z)) return false; return true; };
+    let y = yr + 1;
+    for (let c = 0; c < 3 && clear(y) && clear(y + 1); c++, y += 2) {
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+        if (!inside(x, z)) setAbs(x, y, z, wallB);
+        setAbs(x, y + 1, z, beam);
+      }
+    }
+    const half = Math.ceil((b.x1 - b.x0 + 3) / 2);
+    for (let j = 0; j < half; j++) {
+      const yy = y + j, xa = b.x0 - 1 + j, xb = b.x1 + 1 - j;
+      let ok = true;
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (const x of new Set([xa, xb])) if (!hid(x, yy, z)) ok = false;
+      if (!ok) break;
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) {
+        if (xa === xb) setAbs(xa, yy, z, ref(roofB));
+        else {
+          setAbs(xa, yy, z, AC ? ref(roofB, { ...wedgeUp('E'), cut: 'base' }) : ref(roofB)); setAbs(xb, yy, z, AC ? ref(roofB, { ...wedgeUp('W'), cut: 'base' }) : ref(roofB));
+          for (let x = xa + 1; x < xb; x++) setAbs(x, yy, z, ref(roofB));
+        }
+      }
+    }
+  }
+
   function floorDesign(st) {
     const Y = st.y, P = plans[st.k], padCells = new Set();
     const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; };

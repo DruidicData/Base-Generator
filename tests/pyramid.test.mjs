@@ -152,3 +152,79 @@ test('pyramid settings show only for the Pyramid style; Randomize does not pick 
   const t = presets(cat)['Desert tomb'];
   for (const [k, b] of Object.entries(t)) assert.ok(cat.byKey.has(`${b.id}|${b.meta | 0}`), `${k}: ${b.id}:${b.meta}`);
 });
+
+// Pyramid phase 2: entrances, the Grand Gallery, tomb details and the hidden chamber, shafts and relieving chambers
+const sameBuild = (a, b) => a.W === b.W && a.L === b.L && a.H === b.H && a.vox.every((v, i) => (v ? a.pal[v].id + ':' + a.pal[v].meta : '') === (b.vox[i] ? b.pal[b.vox[i]].id + ':' + b.pal[b.vox[i]].meta : ''));
+const EXTRAS = { pyramidEntrance: true, pyramidGallery: true, tombDetails: true, hiddenChamber: true, pyramidShafts: true, relievingChambers: true };
+const P2 = [
+  ['a stair up the front of a step pyramid', { pyramidPlan: 'step', terraceDepth: 6, pyramidStairs: 'front' }],
+  ['a stair up the front, shallow terraces, mirrored', { pyramidPlan: 'step', terraceDepth: 3, pyramidStairs: 'front', symmetric: true, tombDetails: true }],
+  ['an entrance passage', { pyramidPlan: 'true', pyramidEntrance: true }],
+  ['the Grand Gallery', { pyramidPlan: 'true', pyramidGallery: true }],
+  ['tomb details', { pyramidPlan: 'true', tombDetails: true }],
+  ['a hidden chamber', { pyramidPlan: 'true', hiddenChamber: true }],
+  ['shafts and relieving chambers', { pyramidPlan: 'true', pyramidShafts: true, relievingChambers: true }],
+  ['everything, a true pyramid', { pyramidPlan: 'true', ...EXTRAS }],
+  ['everything, a step pyramid', { pyramidPlan: 'step', terraceDepth: 7, ...EXTRAS, pyramidStairs: 'front', width: 96, length: 96 }],
+  ['everything, shapes off', { pyramidPlan: 'true', ...EXTRAS, shapes: false }],
+];
+for (const [name, o] of P2) {
+  test(`pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks`, () => {
+    const S = pyramid(o), r = compute(S, cat), m = r.model, lays = r.plan.lays;
+    const plain = compute(pyramid({ pyramidPlan: o.pyramidPlan, terraceDepth: o.terraceDepth, width: o.width, length: o.length, symmetric: o.symmetric, shapes: o.shapes }), cat).model;
+    assert.deepEqual(problems(lays, m, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror }), []);
+    assert.equal(m.seams.length, 0);
+    assert.deepEqual(m.warnings.filter(w => /Gallery|passage|stair up the front|front stair/i.test(w)), []);
+    assert.ok(!sameBuild(m, plain), 'the extras change the build');
+    const { W, L, H, vox, pal } = m, at = (x, y, z) => vox[x + W * (z + L * y)], N = m.storeys.length, rise = floorToFloor(S);
+    const stairs = (x, y, z) => { const v = at(x, y, z); return v && pal[v].id === S.palette.stairs.id; };
+    if (S.pyramidStairs === 'front' && S.pyramidPlan === 'step') {
+      // the stair stands out from the south face, and walking up its middle from the ground (the ground floor's level: with a
+      // hidden chamber under it, that is dug into the ground) climbs a block at a time to the top floor
+      assert.ok(L > plain.L);
+      const x = W >> 1, g = m.storeys[0].y, top = z => { let y = H - 1; while (y > g && !at(x, y, z)) y--; return y; };
+      let h = g, climbed = false;
+      for (let z = L - 1; z > 0 && h < m.storeys[N - 1].y; z--) {
+        const t = top(z);
+        assert.ok(t - h <= 1, `a step of ${t - h} at z ${z}`);
+        if (t > h) { assert.ok(stairs(x, t, z), `a stair at ${x},${t},${z}`); climbed = true; }
+        h = Math.max(h, t);
+      }
+      assert.ok(climbed && h >= m.storeys[N - 1].y, `reaches ${h}`);
+    } else if (S.pyramidEntrance) {
+      // three cells of passage out from the ground floor's south doorway: floor under, open above, roofed over
+      assert.ok(L > plain.L);
+      const e = lays[0].entrances.find(f => f.side === 'S'), [x, z0] = e.cells[1], y0 = m.storeys[0].y;
+      for (let j = 1; j <= 3; j++) { assert.ok(at(x, y0, z0 + j)); assert.ok(!at(x, y0 + 1, z0 + j)); let y = y0 + 2; while (y < H && !at(x, y, z0 + j)) y++; assert.ok(y < H, `roofed at ${z0 + j}`); }
+    }
+    if (S.pyramidGallery && S.pyramidPlan === 'true') {
+      // a flight up the middle of the south passage of every floor but the top one
+      let flights = 0;
+      for (let k = 0; k < N - 1; k++) { const st = m.storeys[k]; let n = 0; for (let z = 0; z < L; z++) if (stairs(W >> 1, st.y + 1, z) || stairs(W >> 1, st.y + 2, z)) n++; if (n) flights++; }
+      assert.equal(flights, N - 1);
+    }
+    if (S.hiddenChamber) {
+      // the ground floor stands on a hidden chamber: open space under the middle
+      assert.ok(m.storeys[0].y >= 5);
+      assert.ok(!at(W >> 1, 2, L >> 1) || !at((W >> 1) - 2, 2, L >> 1));
+    }
+    if (S.symmetric && !S.pyramidStairs) for (const l of lays) assert.ok(isSymmetric(l));
+  });
+}
+
+test('pyramid extras start off (old plans build as before), change nothing on other layout styles, and show only where they apply', () => {
+  for (const o of [{ style: 'cross', floors: 2, width: 64, length: 64 }, { style: 'spine', floors: 3, width: 72, length: 48 }]) {
+    const S = { ...DEFAULT(), ...o }; S.palette = { ...presets(cat)[S.preset] };
+    assert.ok(sameBuild(compute(S, cat).model, compute({ ...S, ...EXTRAS, pyramidStairs: 'front' }, cat).model), o.style);
+  }
+  const d = DEFAULT();
+  for (const k of Object.keys(EXTRAS)) assert.equal(d[k], false);
+  assert.equal(d.pyramidStairs, 'inside');
+  const st = s => formState({ ...DEFAULT(), style: 'pyramid', floors: 3, ...s }).hidden;
+  assert.equal(st({ pyramidPlan: 'step' }).pyramidStairsF, false);
+  assert.equal(st({ pyramidPlan: 'true' }).pyramidStairsF, true);
+  assert.equal(st({ pyramidPlan: 'true' }).pyramidGalleryC, false);
+  assert.equal(st({ pyramidPlan: 'step' }).pyramidGalleryC, true);
+  assert.equal(st({ pyramidPlan: 'step', pyramidStairs: 'front' }).pyramidEntranceC, true);
+  assert.equal(st({ basement: true }).hiddenChamberC, true);
+});

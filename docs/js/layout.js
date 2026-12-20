@@ -1263,6 +1263,17 @@ export const STYLES = {
 
 // The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
 // fitted inside each floor. Each fills its floor's whole square, so the faces stand on walls all round.
+// A step pyramid's stair up the front (pyramid phase 2): how high it stands (in blocks over the ground) at each
+// distance d in from the ground floor's south wall, from the top floor's doorway (n floors, each inset in, each
+// rise high) out to where it meets the ground: at each terrace it is the terrace or one step lower than the cell
+// inward from it. Returns the heights from d = -reach to the top floor's wall.
+export function frontStairProfile(n, inset, rise) {
+  const top = (n - 1) * inset, surf = d => d < 0 ? 0 : Math.min(n - 1, Math.floor(d / inset) + 1) * rise;
+  const h = new Map([[top, (n - 1) * rise]]);
+  let d = top;
+  while (h.get(d) > 0) { d--; h.set(d, Math.max(surf(d), h.get(d + 1) - 1)); }
+  return { h, surf, top, from: d + 1 };
+}
 export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
 // a pyramid's plan (True or Step), picked from the seed when it is not set
 export const pyramidPlanOf = cfg => ['true', 'step'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
@@ -1374,6 +1385,7 @@ export function padLay(lay, d) {
   return { ...lay, W, L, type, sid, spaces, pad: d, ground,
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
+    ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, cells: e.cells.map(shift) })) } : {}),
     courts: lay.courts.map(cs => cs.map(mv)) };
 }
 

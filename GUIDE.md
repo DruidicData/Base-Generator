@@ -109,6 +109,12 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 - **Floor plan**: **Pyramid chambers** (a core, a corridor round it, passages to each side and chambers in the four quarters) or another room style. A floor too small for its style becomes one chamber.
 - The space under a true pyramid's faces is walkable and lit, with a doorway out to it in the middle of each side of each floor. The floors stop before one would be too small for a flight of stairs.
 - No service floors, massing, overhangs or stair towers on a pyramid. The **Desert tomb** theme suits it.
+- **Outside stairs** (step pyramid): **A stair up the front** runs one straight stair up the middle of the south side, over each terrace, to the top floor, with a balustrade either side and lamps along it. It walls up any doorway it passes over.
+- **Entrance passage**: a short corbelled passage, three blocks deep, out from the ground floor's south doorway (or its first outside doorway), lit, with two plug blocks hung in its roof.
+- **Grand Gallery** (true pyramid): a flight up the middle of each floor's south passage, out through its ceiling into the space under the faces and through an opening in the next floor's south wall, like the great stair of the Great Pyramid. It needs a passage running in from the middle of each floor's south wall; a warning says how many flights it could not fit.
+- **Tomb details**: corbelled ceilings along the corridors, lit niches set into their walls, and framed false doors on long outside walls of the rooms.
+- **Hidden chamber** (not with a basement): a sealed, lit chamber dug under the core, reached by a stair or ladder down from it.
+- **Shafts** (true pyramid): narrow lit channels out from the top floor's north and south walls towards the faces. **Relieving chambers** (true pyramid): stacked low gaps and beams over the top floor's core, under a pointed roof, hidden in the masonry.
 
 **Pavilions**
 - The hallways branch out from the core without loops, so the ground between blocks always opens to the outside.

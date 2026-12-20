@@ -27,6 +27,7 @@ export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner
 // bottom edge at z = 0 to the top edge at z = 1; the corners are the two hip / valley combinations.
 const LOCAL = {
   [SHAPE.roof]: (x, y, z) => y < z,
+  [SHAPE.slab]: (x, y) => y < 0,      // the lower half
   [SHAPE.roofOuter]: (x, y, z) => y < Math.min(z, -x),
   [SHAPE.roofInner]: (x, y, z) => y < Math.max(z, -x),
   // models/shape/bevelled_outer_corner.objson: corners (±0.5) at (0.5,-,0.5), (-0.5,-,0.5), (-0.5,-,-0.5)
