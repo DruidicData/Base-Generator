@@ -210,6 +210,7 @@ function setLabel(el, text) {
 }
 function addLocks() {
   for (const k of LOCKABLE) {
+    if (k === 'allRoomSize') continue;            // its padlock is in the All rooms row (allRoomsRow)
     const host = lockHost(k);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk'; b.dataset.lock = k;
@@ -220,7 +221,7 @@ function addLocks() {
   }
   // a padlock in each panel's header locks or unlocks every setting in it, and in the windows it opens
   document.querySelectorAll('.ctl .pnl[data-pnl]').forEach(d => {
-    const keys = [...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock);
+    const keys = [...new Set([...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock).concat(d.dataset.pnl === 'rooms' ? ['allRoomSize'] : []))];
     if (!keys.length) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk sect'; b.dataset.keys = keys.join(' ');
@@ -702,6 +703,14 @@ function allRoomsRow() {
   row.className = 'room bldg allr';
   const h = document.createElement('b');
   h.textContent = 'All rooms';
+  // its padlock: Randomize keeps the size for all rooms (or none)
+  const lk = document.createElement('button');
+  lk.type = 'button'; lk.className = 'lk'; lk.dataset.lock = 'allRoomSize';
+  lk.setAttribute('aria-label', 'Lock "All rooms" when randomizing'); lk.title = 'Lock: Randomize keeps this setting';
+  const on = (S.locks || []).includes('allRoomSize');
+  lk.setAttribute('aria-pressed', String(on)); lk.innerHTML = PADLOCK(!on);
+  lk.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks(['allRoomSize']); });
+  h.classList.add('haslk'); h.append(lk);
   const sm = document.createElement('small');
   sm.textContent = 'At least this size inside, on every floor. A room\'s own size comes first.';
   const sz = document.createElement('div');

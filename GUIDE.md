@@ -179,7 +179,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 
 ### Room sizes
 In the Rooms list, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
-- **All rooms** (top of the Rooms list): one size for every room at once. Every room is at least that size, on every floor; larger rooms keep theirs, and a room's own size wins. Rooms that can't reach it grow as far as they can, and the row and the notes under the figures say how many and which.
+- **All rooms** (top of the Rooms list): one size for every room at once. Every room is at least that size, on every floor; larger rooms keep theirs, and a room's own size wins. Rooms that can't reach it grow as far as they can, and the row and the notes under the figures say how many and which. Its padlock keeps the size when you Randomize; unlocked, Randomize clears it.
 - Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
 - Walls never move so far that a room loses its doorway or a corridor is cut in two (this also applies to Odd room sizes).
 - **Fit a machine** fills in a size for a multiblock (3 × 3 up to 15 × 15): room for the machine, a one-block border for hatches and cables, and a walkway 3 wide round it, as Machine pads lays them.

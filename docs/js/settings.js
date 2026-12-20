@@ -210,7 +210,8 @@ export const NUMS = ['width', 'length', 'rooms', 'hall', 'corridor', 'door', 'fl
 export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
 export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
-export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset'];
+// (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
+export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
 
 // the floors above the ground with a plan of their own
 const ownPlans = S => Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(S, k + 1)).filter(f => f.own);
@@ -336,7 +337,8 @@ export function toggleLocks(S, keys) {
 
 // the settings a section's padlock locks: those in its panel and in the windows it opens
 export const sectionLocks = panel => [...PANELS.find(p => p.key === panel).groups.flatMap(g => g.items),
-  ...Object.values(WINDOWS).filter(w => w.panel === panel).flatMap(w => w.items)].map(lockKey).filter(Boolean);
+  ...Object.values(WINDOWS).filter(w => w.panel === panel).flatMap(w => w.items)].map(lockKey).filter(Boolean)
+  .concat(panel === 'rooms' ? ['allRoomSize'] : []);
 const lockKey = i => i.type === 'custom' ? (i.key === 'theme' ? 'preset' : LOCKABLE.includes(i.key) ? i.key : null)
   : LOCKABLE.includes(i.key) ? i.key : null;
 const itemOf = key => [...PANELS.flatMap(p => p.groups.flatMap(g => g.items)), ...Object.values(WINDOWS).flatMap(w => w.items)]

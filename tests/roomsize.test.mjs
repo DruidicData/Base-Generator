@@ -517,6 +517,24 @@ test('room sizes: rooms short of the size for all rooms get a note saying how ma
   assert.ok(!resultNotes(T, cat, compute(T, cat)).some(x => /couldn't reach the size set for all rooms/.test(x)), 'a size every room reaches says nothing');
 });
 
+test('room sizes: the All rooms size has its own padlock for Randomize', async () => {
+  const { catalogFrom, randomBase } = await import('../docs/js/pipeline.js');
+  const { catalogJson } = await import('../tools/parity/plans.mjs');
+  const { LOCKABLE, sectionLocks } = await import('../docs/js/settings.js');
+  const cat = catalogFrom(catalogJson());
+  assert.ok(LOCKABLE.includes('allRoomSize') && sectionLocks('rooms').includes('allRoomSize'), 'a padlock of its own, and the Rooms section padlock covers it');
+  const S0 = { ...randomSettings(lcg(5), ['White lab'], { floors: 1 }), allRoomSize: { w: 20, l: 18 } };
+  const kept = randomBase({ ...S0, locks: ['allRoomSize'] }, cat, lcg(3));
+  assert.ok(kept.S, 'a base within its tries');
+  assert.deepEqual(kept.S.allRoomSize, { w: 20, l: 18 }, 'locked: kept');
+  const kept2 = randomBase({ ...S0, locks: ['perRoom'] }, cat, lcg(3));
+  assert.ok(kept2.S);
+  assert.equal(kept2.S.allRoomSize, null, 'the per-room colours padlock does not lock it');
+  const gone = randomBase({ ...S0, locks: [] }, cat, lcg(3));
+  assert.ok(gone.S);
+  assert.equal(gone.S.allRoomSize, null, 'unlocked: Randomize clears it');
+});
+
 test('room sizes: Rooms list keeps one size for all rooms', () => {
   const S = {};
   setAllRoomSize(S, '30', 25.6);

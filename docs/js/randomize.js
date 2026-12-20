@@ -10,7 +10,7 @@ import { STYLES } from './layout.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
-export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames', 'allRoomSize'], preset: ['palette'] };
+export const LOCK_WITH = { floors: ['floorPlans'], perRoom: ['accentShift', 'roomOverrides', 'roomNames'], preset: ['palette'] };
 
 // opts.symmetric / opts.mirror: only styles whose plans can be mirrored (on both axes, or one), and a light grid that can be
 // centred (an odd spacing), so the lights and wall bars mirror too
