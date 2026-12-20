@@ -180,11 +180,13 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 ### Room sizes
 In the Rooms list, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
 - Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
+- Walls never move so far that a room loses its doorway or a corridor is cut in two (this also applies to Odd room sizes).
 - **Fit a machine** fills in a size for a multiblock (3 × 3 up to 15 × 15): room for the machine, a one-block border for hatches and cables, and a walkway 3 wide round it, as Machine pads lays them.
 - **↺** puts the room back to the size it was laid out at.
 - While you type a size, the room is outlined in the plan view.
 - With Odd room sizes on, an even size is built a block larger, and the room says so.
-- For now a room that is boxed in (usually by the edge of the plot) can come out short, and its row says what it got. Growing the plot to fit is coming next. Castle towers keep their fixed sizes.
+- Where the rooms round it can't give enough, the plot grows: the plan is stretched along a line through the room, so the rooms and corridors that line crosses get longer and every other room keeps its size. The Plan summary shows the footprint it grew to. The plot never grows past 300 blocks; a room that still can't fit says what it got.
+- For now only a single building's ground floor grows. On a mirrored plan, an upper floor with its own plan or in a district, a room that's boxed in can come out short, and its row says so. Castle towers keep their fixed sizes.
 
 ### Roofs of round rooms
 | Roof | Description |

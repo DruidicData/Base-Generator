@@ -106,3 +106,130 @@ export function sizeRooms(g, want) {
     return false;
   }
 }
+
+// Growing the footprint (ROOM-SIZE plan, phase 3): where walls can't give a sized room enough, the floor is
+// stretched along a line through it. Copies of one column (or row) of the plan go in beside it, so the room,
+// and whatever else the line crosses, gets longer by that much; every other room keeps its size and name.
+// The line crosses no wall between two spaces (it would get thicker) and no corridor running along it (it
+// would get wider), and avoids other sized rooms where it can. On a mirrored plan the copies go in on both
+// sides of the mirror line, or on it for a room the line runs through. The plot never grows past max.
+//
+// g: { W, L, type, sid, spaces, sym, ground } as for sizeRooms, before walls are drawn (cells are floor or
+// not); want as for sizeRooms. Returns null when nothing could grow, else { W, L, type, sid, ground, gw, gl }:
+// the new grids (the spaces' rects are moved in place) and how much wider and longer the floor got.
+export function stretchRooms(g, want, max = 300) {
+  let { W, L, type, sid, ground } = g;
+  const { spaces } = g, sym = g.sym || [];
+  const W0 = W, L0 = L;
+  const sized = new Set([...want].filter(([id, w]) => spaces[id] && (w.w > 0 || w.l > 0)).map(([id]) => id));
+  for (let pass = 0; pass < 4 * sized.size; pass++) {
+    const box = boxesOf(W, L, type, sid);
+    let did = false;
+    for (const ax of ['x', 'z']) {
+      const key = ax === 'x' ? 'w' : 'l';
+      for (const [id, w] of want) {
+        const b = box.get(id);
+        if (!b || !(w[key] > b[key])) continue;
+        const k = w[key] - b[key], line = pick(ax, id, b);
+        if (line && insert(ax, line, k)) { did = true; break; }
+      }
+      if (did) break;
+    }
+    if (!did) break;
+  }
+  return W === W0 && L === L0 ? null : { W, L, type, sid, ground, gw: W - W0, gl: L - L0 };
+
+  // the best line through room id along ax ('x': a column), or null: { at, mid } (mid: the room spans the
+  // mirror line, so the copies go in on it)
+  function pick(ax, id, b) {
+    const n = ax === 'x' ? W : L, m = ax === 'x' ? L : W, mir = sym.includes(ax);
+    const lo = ax === 'x' ? b.x0 : b.z0, hi = ax === 'x' ? b.x1 : b.z1;
+    const cell = (c, t) => ax === 'x' ? c + t * W : t + c * W;
+    // a room on the mirror line: the line goes through the middle (both middle columns are alike)
+    const ctr = (n - 1) >> 1;
+    if (mir && lo <= ctr && hi >= n - 1 - ctr) return ok(ctr) ? { at: ctr, mid: true, cost: 0 } : null;
+    let best = null;
+    for (let c = lo; c <= hi; c++) {
+      if (mir && (c === ctr || c === n - 1 - ctr)) continue;
+      const cost = ok(c);
+      if (cost === false) continue;
+      const v = cost * 1000 + Math.abs(c - (lo + hi) / 2);
+      if (!best || v < best.cost) best = { at: c, mid: false, cost: v };
+    }
+    return best;
+
+    // false when line c can't be copied; else how many other sized rooms it crosses
+    function ok(c) {
+      if (c < 1 || c > n - 2) return false;
+      const other = new Set();
+      for (let t = 0; t < m; t++) {
+        const i = cell(c, t), f = type[i] === FLOOR;
+        if (type[i] === VOID) return false;
+        if (!f) {
+          // a wall between two spaces (floor within 3 on both sides) would get thicker
+          let a = false, z = false;
+          for (let d = 1; d <= 3; d++) { if (c - d >= 0 && type[cell(c - d, t)] === FLOOR) a = true; if (c + d < n && type[cell(c + d, t)] === FLOOR) z = true; }
+          if (a && z) return false;
+          continue;
+        }
+        const s = spaces[sid[i]];
+        if (!s) continue;
+        if (s.kind === 'corridor') {
+          // the corridor's width across the line and its length along it, here
+          let along = 1, across = 1;
+          for (let d = 1; d < n && c + d < n && sid[cell(c + d, t)] === s.id && type[cell(c + d, t)] === FLOOR; d++) across++;
+          for (let d = 1; d <= c && sid[cell(c - d, t)] === s.id && type[cell(c - d, t)] === FLOOR; d++) across++;
+          for (let d = 1; t + d < m && sid[cell(c, t + d)] === s.id && type[cell(c, t + d)] === FLOOR; d++) along++;
+          for (let d = 1; d <= t && sid[cell(c, t - d)] === s.id && type[cell(c, t - d)] === FLOOR; d++) along++;
+          if (across <= along) return false;
+        }
+        if (sized.has(s.id) && s.id !== id) other.add(s.id);
+      }
+      return other.size;
+    }
+  }
+
+  // copies of line.at go in: k beside it, and on a mirrored plan k beside its mirror image too
+  function insert(ax, line, k) {
+    const n = ax === 'x' ? W : L, mir = sym.includes(ax) && !line.mid;
+    if (n + (mir ? 2 * k : k) > max) return false;
+    // the far side first, so the near side's place is unchanged: copies after line.at; on the mirror's side,
+    // before its image, so the two sides stay mirrored
+    if (mir) put(ax, n - 1 - line.at, k, false);
+    put(ax, line.at, k, true);
+    return true;
+  }
+  // k copies of line c along ax, after it (or before it)
+  function put(ax, c, k, after) {
+    const p = after ? c + 1 : c;   // where the copies start in the new grid
+    const nW = ax === 'x' ? W + k : W, nL = ax === 'x' ? L : L + k;
+    const src = (x, z) => {
+      if (ax === 'x') return (x < p ? x : x < p + k ? c : x - k) + z * W;
+      return x + (z < p ? z : z < p + k ? c : z - k) * W;
+    };
+    const t2 = new Uint8Array(nW * nL), s2 = new Int16Array(nW * nL), g2 = ground ? new Uint8Array(nW * nL) : null;
+    for (let z = 0; z < nL; z++) for (let x = 0; x < nW; x++) {
+      const j = src(x, z), i = x + z * nW;
+      t2[i] = type[j]; s2[i] = sid[j]; if (g2) g2[i] = ground[j];
+    }
+    type = t2; sid = s2; ground = g2; W = nW; L = nL;
+    const [a0, a1] = ax === 'x' ? ['x0', 'x1'] : ['z0', 'z1'];
+    for (const s of spaces) for (const r of s.rects || []) {
+      // a rect past line c moves; one across it gets longer
+      if (r[a0] > c) { r[a0] += k; r[a1] += k; } else if (r[a1] >= c) r[a1] += k;
+    }
+  }
+}
+
+// the outline of every room on a grid: Map id → { x0, x1, z0, z1, w, l }
+function boxesOf(W, L, type, sid) {
+  const b = new Map();
+  for (let i = 0; i < W * L; i++) {
+    if (type[i] !== FLOOR || sid[i] < 0) continue;
+    const x = i % W, z = (i / W) | 0, r = b.get(sid[i]);
+    if (!r) b.set(sid[i], { x0: x, x1: x, z0: z, z1: z });
+    else { if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (z < r.z0) r.z0 = z; if (z > r.z1) r.z1 = z; }
+  }
+  for (const r of b.values()) { r.w = r.x1 - r.x0 + 1; r.l = r.z1 - r.z0 + 1; }
+  return b;
+}

@@ -12,7 +12,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
-- **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size. A room boxed in by the plot's edge can still come out short until the plot can grow to fit (next).
+- **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size, and where they can't give enough the plot grows to fit (up to 300 blocks; not yet on mirrored plans, upper floors with their own plans or districts).
+- **Odd room sizes**: a wall moved to make a room odd no longer takes away a room's doorway or cuts a corridor in two, which could leave a room unreachable.
 
 ## 1.16.0 — 2026-12-20
 - **Pyramid roofs** (Details, under Roof and defences; None until set): a square pyramid roof on every tower that isn't round (a castle's square and eight-sided towers, stair towers) and on a core room that isn't round, wherever nothing stands above it. **Smooth** is ArchitectureCraft slopes with hip corners; **Stepped** is steps of full blocks. It uses the Tower roofs block. Round towers, and rooms with a floor above them, are as before.

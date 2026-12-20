@@ -162,6 +162,13 @@ function syncControls() {
   syncLocks();
 }
 
+// the footprint the plan builds: with odd room sizes an odd one, and grown where room sizes needed it
+function footprintText() {
+  const w = S.oddRooms ? oddSize(S.width | 0) : S.width | 0, l = S.oddRooms ? oddSize(S.length | 0) : S.length | 0;
+  const g = LAY && LAY.grew;
+  return g ? `${w + g.w}×${l + g.l} (grown ${g.w} × ${g.l} to fit room sizes)` : `${w}×${l}`;
+}
+
 // short summary of each section's settings, shown in its header so closed sections still say what they hold
 function summarize() {
   $('oddHint').hidden = !S.oddRooms;
@@ -169,7 +176,7 @@ function summarize() {
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${S.oddRooms ? `${oddSize(S.width | 0)}×${oddSize(S.length | 0)}` : `${S.width}×${S.length}`}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
+    sumLayout: `${style}, ${footprintText()}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
@@ -1100,6 +1107,7 @@ function run(result = null) {
   $('ghostsL').hidden = $('ghostsL2').hidden = !(MODEL.pads && MODEL.pads.length);   // machine outlines: only with machine pads
   view.level = Math.max(0, view.level + MODEL.floorY - oldF);      // stay on the same storey when the basement changes
   renderRooms();
+  summarize();   // the footprint may have grown
   $('cut').max = $('cut2').max = MODEL.H; if (view.cut > MODEL.H || cutWasFull) view.cut = MODEL.H;
   $('cut').value = $('cut2').value = view.cut;
   $('lv').max = MODEL.H - 1; view.level = Math.min(view.level, MODEL.H - 1); $('lv').value = view.level;

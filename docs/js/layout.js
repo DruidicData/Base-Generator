@@ -2,7 +2,7 @@
 // Coordinates: x across (west→east), z down (north→south). Rects are inclusive interior floor areas.
 
 import { oddRooms } from './oddrooms.js';
-import { sizeRooms } from './roomsize.js';
+import { sizeRooms, stretchRooms } from './roomsize.js';
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
 export function rng(seed) {
@@ -1375,9 +1375,10 @@ export function usable(lay, s) {
 }
 
 function rasterize(plan, o, mask = null, atrium = null) {
-  const { W, L } = plan;
-  const N = W * L;
-  const type = new Uint8Array(N), sid = new Int16Array(N).fill(-1);
+  // (W, L and the grids change only where room sizes grow the footprint)
+  let { W, L } = plan;
+  let N = W * L;
+  let type = new Uint8Array(N), sid = new Int16Array(N).fill(-1);
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   const warnings = [];
@@ -1408,7 +1409,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (o.sym) symmetrize();
   // odd room sizes: walls move a block where a room is even across (oddrooms.js); a room moved keeps the
   // rectangle of its cells as its outline, where it is one
-  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null;
+  let oddLeft = 0, oddMoved = false, oddWalls = null, sizeShort = null, sized = null, grew = null;
   // room sizes: walls move until each room given a size has it (roomsize.js); with odd room sizes, an even
   // size is made a block larger
   if (o.sizes) {
@@ -1420,7 +1421,24 @@ function rasterize(plan, o, mask = null, atrium = null) {
       want.set(s.id, { w: fit(w.w), l: fit(w.l) });
     });
     if (want.size) {
-      const r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
+      let r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
+      // where walls can't give a room enough, the footprint grows: the plan is stretched through the room
+      // (roomsize.js stretchRooms), then walls move again. Only a single building's ground floor grows:
+      // upper floors stand on the floor below.
+      if (r.short.length && !mask && !atrium && !plan.district && !o.castle && !o.sym) {   // (mirrored plans: phase 4)
+        const changed = r.changed;
+        for (let round = 0; round < 3 && r.short.length; round++) {
+          const st = stretchRooms({ W, L, type, sid, spaces: plan.spaces, sym: o.sym, ground: plan.ground }, want);
+          if (!st) break;
+          ({ W, L, type, sid } = st); N = W * L;
+          plan.W = W; plan.L = L; plan.ground = st.ground;
+          grew = { w: (grew?.w || 0) + st.gw, l: (grew?.l || 0) + st.gl };
+          for (const s of plan.spaces) if (s.area) changed.add(s.id);
+          r = sizeRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links }, want);
+          for (const id of r.changed) changed.add(id);
+        }
+        r.changed = changed;
+      }
       oddMoved = r.changed.size > 0;
       if (r.walls.length) { oddWalls = new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
       reoutline(r.changed);
@@ -1641,7 +1659,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   // outdoor ground stays only on outdoor cells
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
-  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}),
+  return { W, L, type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
 
 

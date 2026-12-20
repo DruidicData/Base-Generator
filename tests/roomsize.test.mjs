@@ -121,3 +121,28 @@ test('room sizes: the Rooms list shows each room\'s size, the size set for it, a
   }
 });
 
+test('room sizes: where walls can\'t give a room enough, the plot grows and the room gets its size; every room is still reachable and usable', () => {
+  let grew = 0;
+  for (const { S, rand } of bases(20261220, 16, { symmetric: false, mirror: false })) {
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const [w0, l0] = size(r), want = { w: w0 + 8 + Math.floor(rand() * 8), l: l0 + 8 + Math.floor(rand() * 8) };
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: want } } }).lays[0];
+    const name = `${S.style} (seed ${S.seed}) ${r.name} ${w0} × ${l0} to ${want.w} × ${want.l}`;
+    assert.deepEqual(size(ly.spaces.find(s => s.name === r.name)), [fit(S, want.w), fit(S, want.l)], name);
+    assert.deepEqual(ly.sizeShort, [], name);
+    if (ly.grew) { grew++; assert.ok(ly.W === before.W + ly.grew.w && ly.L === before.L + ly.grew.l, `${name}: grown by what it says`); }
+    assert.deepEqual(ly.unreachable, before.unreachable, `${name}: every room still reachable`);
+    for (const s of rooms(ly)) if (usable(before, before.spaces[s.id])) assert.ok(usable(ly, s), `${name}: ${s.name} still usable`);
+  }
+  assert.ok(grew > 0, 'some plans grew');
+});
+
+test('room sizes: the plot never grows past 300 blocks; a room that can\'t fit is listed short', () => {
+  for (const { S, rand } of bases(300, 4, { symmetric: false, mirror: false, width: 290, length: 290 })) {
+    const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
+    const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 299, l: 0 } } } }).lays[0];
+    assert.ok(ly.W <= 300 && ly.L <= 300, `${S.style} (seed ${S.seed}): ${ly.W} × ${ly.L}`);
+    assert.ok(ly.sizeShort.some(q => q.name === r.name), `${S.style} (seed ${S.seed}): listed short`);
+  }
+});
+

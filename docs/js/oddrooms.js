@@ -261,6 +261,9 @@ export function wallModel(g, ax, fixed, changed) {
     if (sym.includes(oth)) { const m = seg(sgm.side, sgm.u, V - 1 - sgm.v0); if (m >= 0) unite(i, m, 1); else hold.push(i); }
   }
   const held = new Set(hold.map(find));
+  // a move may not take a doorway away (two linked spaces that share a wall now still do after it) nor cut
+  // a corridor in two (one part moved whole away from the rest of its run)
+  const N = W * L, linked = touching(), keep = new Set((g.links || []).map(lk => key(lk.a, lk.b)).filter(k => linked.has(k))), parts = pieces();
   const members = new Map();
   for (let i = 0; i < segs.length; i++) { const r = find(i); if (!members.has(r)) members.set(r, []); members.get(r).push(i); }
   return { segs, find, sg, held, ext, members, tryMove, room };
@@ -304,8 +307,38 @@ export function wallModel(g, ax, fixed, changed) {
       if (o >= 0 && o !== s) return undo();
     }
     for (const [s, was] of usableBefore) if (was && !isUsable(s)) return undo();
+    if (keep.size) { const t = touching(); for (const k of keep) if (!t.has(k)) return undo(); }
+    if (pieces() > parts) return undo();
     for (const [, , s] of [...add, ...del]) changed.add(s);
     return true;
+  }
+  // the pairs of spaces that share a straight wall (floor, one cell, floor): Set of key(a, b)
+  function touching() {
+    const t = new Set();
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      const i = x + z * W;
+      if (type[i] === FLOOR) continue;
+      for (const [p, q] of [[i - 1, i + 1], [i - W, i + W]]) if (type[p] === FLOOR && type[q] === FLOOR && sid[p] >= 0 && sid[q] >= 0 && sid[p] !== sid[q]) t.add(key(sid[p], sid[q]));
+    }
+    return t;
+  }
+  function key(a, b) { return a < b ? a * 65536 + b : b * 65536 + a; }
+  // how many separate pieces the corridors are in
+  function pieces() {
+    const seen = new Uint8Array(N), q = [];
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (seen[i] || type[i] !== FLOOR || sid[i] < 0 || room(sid[i])) continue;
+      n++; seen[i] = 1; q.length = 0; q.push(i);
+      while (q.length) {
+        const c = q.pop(), x = c % W;
+        for (const j of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) {
+          if (j < 0 || j >= N || seen[j] || type[j] !== FLOOR || sid[j] !== sid[c]) continue;
+          seen[j] = 1; q.push(j);
+        }
+      }
+    }
+    return n;
   }
   // a cell next to floor already (a wall there now)
   function nearFloor(u, v) {
