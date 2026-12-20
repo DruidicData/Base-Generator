@@ -125,6 +125,10 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   if (!has('oddRooms')) out.oddRooms = hr % 100 < 20;
   if (!has('bentApproach')) out.bentApproach = !!out.perimeterWall && !dist && (he >>> 16) % 100 < 50;
   out.towerRoof = has('towerRoof') ? fixed.towerRoof : castle ? ['auto', 'auto', 'spire', 'battlements'][(hd >>> 3) % 4] : 'auto';
+  // pyramid roofs (pyramid phase 0), from their own hash: about one castle in four, and one other base in ten,
+  // half of them smooth and half stepped
+  const hy = Math.imul((out.seed | 0) ^ 0x4cf5ad43, 2654435761) >>> 0;
+  if (!has('pyramidRoof')) out.pyramidRoof = hy % 100 < (castle ? 25 : 10) ? ((hy >>> 8) % 2 ? 'smooth' : 'stepped') : 'off';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';
   // its plan (castle phase 4), from a third hash: on a plot big enough for two rings of walls, now and then

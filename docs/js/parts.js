@@ -29,7 +29,7 @@ export function roleShown(S, r) {
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
   if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
-  if (r.spire && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire')) return false;
+  if (r.spire && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire') && !['smooth', 'stepped'].includes(S.pyramidRoof)) return false;
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
   return true;
 }
@@ -71,7 +71,7 @@ export function gradientShown(S, p) {
   const round = anyRoundRooms(S);
   if (p.key === 'towerWall') return round;
   if (p.key === 'dome') return round && S.roundRoof === 'dome';
-  if (p.key === 'spire') return round && S.roundRoof === 'spire';
+  if (p.key === 'spire') return (round && S.roundRoof === 'spire') || ['smooth', 'stepped'].includes(S.pyramidRoof);
   return true;
 }
 // the blocks of the current choice (the parts' blocks, the gradients' steps, the rooms' colours) the player can't

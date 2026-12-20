@@ -39,7 +39,7 @@ export const ROLES = [
   { key: 'bridgeDeck', label: 'Drawbridge deck', hint: 'The boards of the drawbridge over a castle\'s moat', castle: 'drawbridge' },
   { key: 'bridgeFrame', label: 'Drawbridge frame', hint: 'The beams along the drawbridge\'s sides', castle: 'drawbridge' },
   { key: 'chain', label: 'Drawbridge chains', hint: 'The chains from the drawbridge\'s far end up to the gate\'s wall', castle: 'drawbridge' },
-  { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs; left unset, each tower takes its room\'s accent colour', spire: true },
+  { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs, and pyramid roofs; left unset, each tower takes its room\'s accent colour', spire: true },
 ];
 // a palette saved before a role existed falls back to a similar role
 const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
@@ -108,7 +108,7 @@ export const GRADIENT_PARTS = [
   { key: 'floor', label: 'Floors', role: 'floor', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'The main floor block of every room (the design\'s other blocks stay)' },
   { key: 'ceiling', label: 'Ceilings and roofs', role: 'ceiling', dirs: ['out', 'floor', 'across', 'along'], flat: true, hint: 'Flat ceilings, which are also the roof' },
   { key: 'dome', label: 'Domes', role: 'ceiling', dirs: ['each', 'out'], hint: 'The shells of domes over round rooms' },
-  { key: 'spire', label: 'Tower roofs', role: 'spire', dirs: ['each'], hint: 'The spires over round rooms with wizard tower roofs' },
+  { key: 'spire', label: 'Tower roofs', role: 'spire', dirs: ['each'], hint: 'The spires over round rooms with wizard tower roofs, and pyramid roofs' },
 ];
 export const GRADIENT_DIRS = { up: 'Up the whole build', outside: 'Over the whole outside, ground to roof', storey: 'Up each storey', floor: 'One step per floor', each: 'Up each one on its own', out: 'Out from the middle of each room', across: 'West to east', along: 'North to south' };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -176,9 +176,17 @@ export function build(layIn, cfg, palette, roomAccent) {
   // the distance from the middle that is the same all round its square or octagon, rad its half-width.
   const castleStyle = !!STYLES[cfg.style]?.castle;
   const roofSlopes = [];                        // the 45° cuts on the outside walls' tops (fixRoofEdges)
+  const pyrLaid = [];                           // the slopes of pyramid roofs, with their full block (fixPyramids)
   const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
   const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
+  // Pyramid roofs (pyramid phase 0): a square pyramid, smooth (ArchitectureCraft slopes) or stepped, over every
+  // tower that is not round (a castle's square and eight-sided towers, stair towers) and over a core room that
+  // is not round, wherever nothing is built above it. It takes the place of a pointed roof or battlements.
+  const pyrOn = cfg.pyramidRoof === 'smooth' || cfg.pyramidRoof === 'stepped';
+  const pyr = sp => pyrOn && sp.area > 0 && !sp.round && (!!sp.tower || !!sp.stairTower || sp.kind === 'hub');
+  // its rise: one block up for each block in from the walls, and a finial over an odd-sized top
+  const pyrRise = sp => Math.ceil((Math.min(sp.box.x1 - sp.box.x0, sp.box.z1 - sp.box.z0) + 3) / 2) + 4;
   const rad = sp => sp.round ? sp.round.r : Math.min(sp.box.x1 - sp.box.x0 + 1, sp.box.z1 - sp.box.z0 + 1) / 2;
   const rDist = (sp, x, z) => {
     if (sp.round) return segDist(x, z, sp.round);
@@ -187,8 +195,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   };
   // a wizard tower's spire: a steep cone about one and a half times as tall as the tower is wide
   const spireRise = sp => Math.min(56, Math.round(rad(sp) * 3.2 + 3));
-  const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s)))
-    .map(sp => spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0);
+  const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s) || pyr(s)))
+    .map(sp => pyr(sp) ? pyrRise(sp) : spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0);
   const H = storeys[N - 1].y + maxTop + 4 + maxRise;   // walls, roof, parapet and a merlon above it
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -411,6 +419,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   curAcc = accs[0];
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
+  if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
   if (grads.length) gradients();
   const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
   if (WD) waterFeatures(water);
@@ -546,12 +555,13 @@ export function build(layIn, cfg, palette, roomAccent) {
     };
     // round rooms with nothing built above them get a dome instead of a flat ceiling
     const domeTop = new Int16Array(W * L).fill(-1), domeOf = new Int16Array(W * L).fill(-1), domed = new Set();
-    const spireOf = new Int16Array(W * L).fill(-1), spired = [];
-    if (domes || spires || pointed({ tower: true, area: 1 })) for (const sp of spaces) {
-      if (!sp.area || !(sp.round || pointed(sp)) || flatTop(sp)) continue;
+    const spireOf = new Int16Array(W * L).fill(-1), spired = [], pyramids = [];
+    if (domes || spires || pyrOn || pointed({ tower: true, area: 1 })) for (const sp of spaces) {
+      if (!sp.area || !(sp.round || pointed(sp) || pyr(sp)) || (flatTop(sp) && !pyr(sp))) continue;
       const cells = [];
       for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
       if (up && cells.some(i => isB(up.type[i]) || up.type[i] === VOID)) continue;
+      if (pyr(sp)) { for (const i of cells) spireOf[i] = sp.id; pyramids.push(sp); domed.add(sp.id); continue; }
       if (spires || pointed(sp)) { for (const i of cells) spireOf[i] = sp.id; spired.push(sp); domed.add(sp.id); continue; }
       if (!domes) continue;
       const R = sp.round.r + 0.5, rise = domeRise(sp);
@@ -734,6 +744,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (castleStyle && cfg.bartizans) for (const sp of spaces) if (sp.tower && sp.area && sp.shape === 'rect' && !domed.has(sp.id)) bartizans(sp);
     if (bartCorners.length) for (const c of bartCorners) cornerBartizan(c);
     for (const sp of spired) spire(sp);
+    for (const sp of pyramids) pyramid(sp);
     if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
     return wallTop;
 
@@ -890,6 +901,67 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (cfg.domeGlow) for (const c of cells.values()) {
         if (c.base || !isSlot(axes(b, c.x, c.z, Math.max(2, Math.round(S / 2))))) continue;
         setAbs(c.x, B + c.lo, c.z, hidden(roleBlock(palette.spire ? 'spire' : 'accent', s)));
+      }
+    }
+
+    // A pyramid roof over a tower or core room: from the top of its walls, each course one block in from the
+    // one below on every side, until it closes (a point, or a ridge over a long room). It is a shell one block
+    // thick, so the room inside is open up into it, as under a spire. Smooth: every course's edge is a slope
+    // rising inwards, with a hip piece at each corner; a piece that would leave a seam (a ridge, the top, the
+    // steps of an eight-sided tower's cut corners) is a full block instead. Stepped, or with ArchitectureCraft
+    // shapes off: full blocks, a step at each course. Its block is the "Tower roofs" block, or else the room's
+    // accent colour, as for spires; an odd-sized top gets a finial with a glowing tip.
+    function pyramid(sp) {
+      const s = sp.id, B = Y + spaceH(sp) + 1, b = sp.box;
+      const roofB = palette.spire || roleBlock('accent', s), roof = ref(roofB);
+      const smooth = cfg.pyramidRoof === 'smooth' && AC;
+      // the room's floor and its own walls (not a passage's or a neighbour's)
+      let course = new Set();
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+        if (!inb(x, z)) continue;
+        const i = at(x, z), t = Tk(x, z);
+        if (spireOf[i] === s || ((t === WALL || t === DOOR) && adj(x, z).every(q => q === s))) course.add(i);
+      }
+      const has = (x, z, c) => inb(x, z) && c.has(at(x, z));
+      let k = 0, top = null;
+      while (course.size && B + k < H) {
+        const c = course;
+        const inner = new Set([...c].filter(i => D4.every(([, dx, dz]) => has(i % W + dx, ((i / W) | 0) + dz, c))));
+        for (const i of c) {
+          if (inner.has(i)) continue;
+          const x = i % W, z = (i / W) | 0;
+          const outs = D4.filter(([, dx, dz]) => !has(x + dx, z + dz, c)).map(([d]) => d);
+          let sh = null;
+          const corner = outs.length === 2 && OPP[outs[0]] !== outs[1];
+          // over a wall cut on the diagonal (an eight-sided tower's corners), the bottom course takes the cap
+          // the roof edge puts there, which meets the slopes either side; over any other cut, a full block
+          const below = k === 0 && vox[idx(x, B - 1, z)] ? pal[vox[idx(x, B - 1, z)]] : null;
+          // the room's own floor cells in the bottom course (where its walls are shared, so not part of the
+          // roof) are a ledge of ceiling over the chamfers along those walls, as under a spire
+          if (k === 0 && spireOf[i] === s) sh = null;
+          else if (smooth && below && below.shape != null) sh = corner ? cornerCap(OPP[outs[0]], OPP[outs[1]]) : null;
+          else if (smooth && outs.length === 1) sh = wedgeUp(OPP[outs[0]]);
+          else if (smooth && corner) sh = cornerOutUp(OPP[outs[0]], OPP[outs[1]]);
+          if (sh) { setAbs(x, B + k, z, ref(roofB, { ...sh, cut: 'spire' })); pyrLaid.push([x, B + k, z, roof, s]); }
+          else { setAbs(x, B + k, z, roof); mark(x, B + k, z, 'spire', s); }
+        }
+        // a ledge of ceiling all round inside the walls (as under a spire), so the chamfers along the walls
+        // and in the corners hang from a ceiling rather than from the open roof above them
+        if (k === 0) for (const i of inner) {
+          const x = i % W, z = (i / W) | 0;
+          if (spireOf[i] !== s) continue;
+          let edge = false;
+          for (let dz = -1; dz <= 1 && !edge; dz++) for (let dx = -1; dx <= 1; dx++) if (!inb(x + dx, z + dz) || spireOf[at(x + dx, z + dz)] !== s) { edge = true; break; }
+          if (edge) { setAbs(x, B, z, roof); mark(x, B, z, 'spire', s); }
+        }
+        if (!inner.size) top = c;
+        course = inner; k++;
+      }
+      // the finial over a top of one block: two posts and a glowing tip
+      if (top && top.size === 1) {
+        const i = [...top][0], x = i % W, z = (i / W) | 0, y = B + k - 1;
+        setAbs(x, y, z, roof); mark(x, y, z, 'spire', s);
+        setAbs(x, y + 1, z, role('pillar', s)); setAbs(x, y + 2, z, role('pillar', s)); setAbs(x, y + 3, z, role('bar', s));
       }
     }
 
@@ -1542,6 +1614,19 @@ export function build(layIn, cfg, palette, roomAccent) {
       const bad = roofSlopes.filter(([x, y, z]) => { const p = Pv(x, y, z); return p && p.cut === 'slope' && D5.some(d => faceSeam(Pv, x, y, z, d)); });
       if (!bad.length) break;
       for (const [x, y, z, own] of bad) setAbs(x, y, z, role('base', own));
+    }
+  }
+
+  // A pyramid roof's slopes that leave a seam once every floor is built (a ridge, the steps of an eight-sided
+  // tower's cut corners, a cut wall top under the bottom course) become full blocks of the roof, as often as it
+  // takes, like fixRoofEdges; then the roof edges are checked again, as a full block can open a seam beside it.
+  function fixPyramids() {
+    const Pv = (x, y, z) => { if (!inb(x, z) || y < 0 || y >= H) return null; const v = vox[idx(x, y, z)]; return v ? pal[v] : null; };
+    const D6 = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+    for (let pass = 0; pass < 6; pass++) {
+      const bad = pyrLaid.filter(([x, y, z]) => { const p = Pv(x, y, z); return p && p.shape != null && p.cut === 'spire' && D6.some(d => faceSeam(Pv, x, y, z, d)); });
+      if (!bad.length) break;
+      for (const [x, y, z, roof, s] of bad) { setAbs(x, y, z, roof); mark(x, y, z, 'spire', s); }
     }
   }
 

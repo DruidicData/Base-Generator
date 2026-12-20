@@ -3060,3 +3060,93 @@ test('randomizer: about one base in five gets odd room sizes, picked from the se
   assert.ok(off.every(r => r.oddRooms === false) && on.every(r => r.oddRooms === true));
   free.forEach((r, k) => assert.deepEqual({ ...r, oddRooms: null }, { ...off[k], oddRooms: null }, `base ${k}: only odd room sizes differs`));
 });
+
+// Pyramid roofs (pyramid phase 0)
+const pyrPalette = { ...palette, spire: mk('minecraft:brick_block', 0) };
+const pyrBuild = S => {
+  const { lays } = floorLays(S);
+  const m = build(lays, S, pyrPalette, []);
+  computeLight(m);
+  fixDarkSpots(m, lays[0], pyrPalette.light);
+  return { lays, m, list: problems(lays, m, lightStats(m, lays[0]), S.origin, { symmetric: S.symmetric, mirror: S.mirror }) };
+};
+// the roof's blocks: every block of the Tower roofs block, and the slopes cut from it
+const roofCount = m => {
+  let full = 0, cut = 0;
+  for (const v of m.vox) { const p = v && m.pal[v]; if (p && p.id === pyrPalette.spire.id) { if (p.shape != null) cut++; else full++; } }
+  return { full, cut };
+};
+for (const [name, S] of [
+  ['cross, square core', detailOf({ style: 'cross', width: 80, length: 80, floors: 1, hubH: 10, roomShape: 'rect' })],
+  ['castle, square towers', castleOf({})],
+  ['castle, eight-sided towers', castleOf({ castleTowers: 'octagon', towerRoof: 'battlements' })],
+  ['spine with stair towers', detailOf({ style: 'spine', width: 104, length: 80, floors: 3, stairTowers: '2' })],
+  ['grid, mirrored', detailOf({ style: 'grid', width: 96, length: 96, floors: 2, symmetric: true })],
+]) {
+  test(`pyramid roofs (${name}): smooth and stepped roofs over the towers and the core, no new seams, within the room and its walls, passing every check`, () => {
+    const off = pyrBuild({ ...S, pyramidRoof: 'off' });
+    assert.equal(roofCount(off.m).cut, 0, 'no pyramid slopes when off');
+    for (const mode of ['smooth', 'stepped']) {
+      const on = pyrBuild({ ...S, pyramidRoof: mode });
+      assert.deepEqual(on.list, [], `${mode}: passes the in-app checks`);
+      assert.equal(on.m.seams.length, off.m.seams.length, `${mode}: no new seams in the sloped surfaces`);
+      const c = roofCount(on.m);
+      assert.ok(c.full + c.cut > roofCount(off.m).full, `${mode}: roof blocks are built (${c.full} full, ${c.cut} slopes)`);
+      if (mode === 'smooth') assert.ok(c.cut > c.full * 0.5, `smooth: mostly slopes (${c.cut} slopes, ${c.full} full)`);
+      else assert.equal(c.cut, 0, 'stepped: no slopes');
+      // every roof block stands over a room or wall of the top floor below it (nothing hangs out over open ground)
+      const g = on.lays[0], WL = on.m.W * on.m.L;
+      for (let i = 0; i < on.m.vox.length; i++) {
+        const p = on.m.vox[i] && on.m.pal[on.m.vox[i]];
+        if (!p || p.id !== pyrPalette.spire.id) continue;
+        assert.notEqual(g.type[i % WL], OUT, `${mode}: a roof block over open ground at ${i % on.m.W},${Math.floor(i / WL)},${Math.floor((i % WL) / on.m.W)}`);
+      }
+      // on a plan mirrored both ways, the roofs are too: a roof block's mirror images are roof blocks
+      if (S.symmetric) {
+        const { W, L, vox, pal } = on.m, roofAt = (x, y, z) => { const p = pal[vox[x + W * (z + L * y)]]; return !!p && p.id === pyrPalette.spire.id; };
+        let odd = 0;
+        for (let i = 0; i < vox.length; i++) {
+          const x = i % W, z = Math.floor((i % WL) / W), y = Math.floor(i / WL);
+          if (roofAt(x, y, z) && !(roofAt(W - 1 - x, y, z) && roofAt(x, y, L - 1 - z))) odd++;
+        }
+        assert.equal(odd, 0, `${mode}: the roofs mirror both ways`);
+      }
+    }
+  });
+}
+
+test('pyramid roofs keep round towers and rooms with floors above them as they were, and fall back to stepped with ArchitectureCraft shapes off', () => {
+  const S = detailOf({ style: 'cross', width: 80, length: 80, floors: 1, roomShape: 'round', roundRoof: 'dome' });
+  const a = pyrBuild({ ...S, pyramidRoof: 'off' }).m, b = pyrBuild({ ...S, pyramidRoof: 'smooth' }).m;
+  assert.deepEqual([a.H, blocks(a)], [b.H, blocks(b)], 'round rooms and a round core keep their domes');
+  // a square core with a floor over it keeps its ceiling: only the top floor's core gets a roof
+  const two = detailOf({ style: 'cross', width: 80, length: 80, floors: 2, roomShape: 'rect', massing: 'none' });
+  const t = pyrBuild({ ...two, pyramidRoof: 'stepped' });
+  assert.deepEqual(t.list, [], 'two floors: passes the in-app checks');
+  assert.ok(roofCount(t.m).full > 0, 'two floors: the top floor gets the roof');
+  const sq = detailOf({ style: 'cross', width: 80, length: 80, floors: 1, hubH: 10, roomShape: 'rect' });
+  const flat = pyrBuild({ ...sq, pyramidRoof: 'smooth', shapes: false });
+  assert.equal(roofCount(flat.m).cut, 0, 'no slopes with shapes off');
+  assert.deepEqual(flat.list, [], 'passes the in-app checks');
+});
+
+test('pyramid roofs start off (old plans build as before), and Randomize gives them to about one castle in four and one other base in ten, half smooth and half stepped', () => {
+  const S = detailOf({ style: 'cross', width: 72, length: 72, floors: 2 });
+  const a = candidate(S).m, b = candidate({ ...S, pyramidRoof: 'off' }).m;
+  assert.deepEqual([a.W, a.L, a.H, blocks(a)], [b.W, b.L, b.H, blocks(b)], 'builds as before');
+  let castles = 0, castleOn = 0, others = 0, otherOn = 0, smooth = 0;
+  for (let i = 0; i < 1200; i++) {
+    const r = randomSettings(seeded(9100 + i), ['White lab']);
+    assert.ok(['off', 'smooth', 'stepped'].includes(r.pyramidRoof));
+    if (r.style === 'castle') { castles++; if (r.pyramidRoof !== 'off') castleOn++; } else { others++; if (r.pyramidRoof !== 'off') otherOn++; }
+    if (r.pyramidRoof === 'smooth') smooth++;
+    if (i < 200) {
+      const locked = randomSettings(seeded(9100 + i), ['White lab'], { pyramidRoof: 'stepped' });
+      assert.equal(locked.pyramidRoof, 'stepped', 'a locked choice is kept');
+      assert.deepEqual({ ...locked, pyramidRoof: null }, { ...r, pyramidRoof: null }, 'its other picks are as before');
+    }
+  }
+  assert.ok(castleOn > castles * 0.1 && castleOn < castles * 0.45, `${castleOn} of ${castles} castles`);
+  assert.ok(otherOn > others * 0.05 && otherOn < others * 0.16, `${otherOn} of ${others} other bases`);
+  assert.ok(smooth > (castleOn + otherOn) * 0.3 && smooth < (castleOn + otherOn) * 0.7, `${smooth} smooth`);
+});

@@ -57,7 +57,7 @@ Each random base is built and checked first. It's thrown away if:
 
 It tries up to 15 times; about nine in ten pass. **Undo** steps back through up to 20 earlier settings.
 
-About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans and one in six a talus.
+About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans, one in six a talus, and one in ten pyramid roofs (one castle in four).
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -143,6 +143,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - **Towers and details** (each off, or Auto, until set):
   - **Castle towers** can also be **eight-sided**: square towers with their corners cut off at 45°.
   - **Tower roofs**: **Auto** leaves round towers to the "Roof of circular rooms" setting and gives the others battlements. **Pointed** puts a tall pointed roof on every tower, square and eight-sided ones too, in the "Tower roofs" block. **Battlements** gives every tower a flat battlemented top.
+  - **Pyramid roofs** (under Details) put a pyramid on every square and eight-sided tower in place of a pointed roof or battlements; round towers keep theirs.
   - **Flanking towers**: a long wall gets a tower set into it (two on a very long one), standing out from the wall as far as the corner towers, so archers could shoot along it.
   - **Machicolations**: on the towers and gatehouse, the battlements stand one block out from the wall on a row of corbels.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each outside corner of a square tower's top.
@@ -273,6 +274,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
   - **Bartizans**: a small turret with a pointed cap and arrow slits on each square outside corner of the roof, where two straight walls 4 or more long meet. The steps of a circular room's wall get none.
   - **Talus**: a sloped foot, one block high, along the outside of the outer walls, leaving doorways clear. Not inside courtyards.
   - Where the building comes right up to the plot's edge, the plot grows by 2 blocks each side (1 without bartizans) to make room for them, so the footprint is that much bigger.
+- **Pyramid roofs** (None until set): a square pyramid roof, rising one block for each block in, on every tower that isn't round (a castle's square and eight-sided towers, and stair towers) and on a core room that isn't round, wherever nothing is built above it. **Smooth** builds it from ArchitectureCraft slopes, with hip pieces at the corners (stepped while shapes are off). **Stepped** builds it as steps of full blocks, like a step pyramid. A ridge, or a piece that wouldn't meet its neighbours cleanly, is a full block. The room inside is open up into the roof, with a ledge of ceiling along its walls, and an odd-sized top gets a finial with a glowing tip. The roof is the "Tower roofs" block, or each room's accent colour while that is unset. It takes the place of a pointed roof, battlements, a parapet or bartizans on that room.
 - **Grand entrance** (off until ticked; not on districts, but on castles: see Castle above): a pylon 3 × 3 either side of each outside doorway, rising 3 blocks above the wall, with a lamp on its front and a finial on top, and a lintel across the front. The plot grows by up to 4 blocks each side to make room. Where an upper floor overhangs a doorway, that doorway gets none.
 - **Perimeter wall** (off until ticked; not on castles): a wall along the plot's edge, 4 high, with taller posts with lamps at the corners and every 8 blocks, and one gate with taller posts and, if it is 9 wide or less, a lintel.
   - On a single building the plot grows to leave 10 blocks round it; the ground inside the wall is a paved, lit yard, with a walk from the gate to the entrance.

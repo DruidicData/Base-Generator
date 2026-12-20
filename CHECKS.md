@@ -346,6 +346,18 @@ Run them with `npm test` (Node 20 or newer).
 - Lamps in parapets, on a spine, a campus grid with stepped massing, a cross with battlements and a warehouse with machicolations: a ring of lamps is added along the parapet (with battlements, closer than every third merlon), and the roofs have no more dark spots on any of them and fewer in all. None without a parapet, none with No light sources.
 - Off by default: a plan builds the same as with rectangular rooms and no lamps. Randomize gives eight-sided rooms to about 5% to 20% of bases (never wizard towers) and lamps to about 20% to 45%, and keeps a locked choice.
 
+### Pyramid roofs
+<!-- test: pyramid roofs (${name}): smooth and stepped roofs over the towers and the core, no new seams, within the room and its walls, passing every check -->
+<!-- test: pyramid roofs keep round towers and rooms with floors above them as they were, and fall back to stepped with ArchitectureCraft shapes off -->
+<!-- test: pyramid roofs start off (old plans build as before), and Randomize gives them to about one castle in four and one other base in ten, half smooth and half stepped -->
+*A cross with a square core, castles with square and with eight-sided towers, a spine with stair towers, and a campus grid mirrored both ways; each smooth and stepped.*
+- The base passes the in-app checks, and has no more slope seams than with the roofs off.
+- Roof blocks are built: smooth roofs are mostly slopes; stepped roofs have none.
+- Every roof block stands over a room or wall of the floor below, never out over open ground.
+- On a plan mirrored both ways, the roofs mirror both ways.
+- Round rooms and a round core keep their domes. A square core with a floor over it keeps its ceiling, and the top floor gets the roof. With ArchitectureCraft shapes off, a smooth roof is built stepped.
+- Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives pyramid roofs to about 10% to 45% of castles and 5% to 16% of other bases, roughly half of them smooth, keeps a locked choice, and leaves every other pick as it was.
+
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
 <!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->

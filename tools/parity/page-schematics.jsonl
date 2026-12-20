@@ -1,8 +1,8 @@
 {"i":0,"style":"industrial","seed":10903,"theme":"Utopia","facing":0,"progress":null,"nbtBytes":1617927,"sha256":"b589d165ec83450c2e4198be96b446c5237dd7840fee7b1bde90b64c3e9a752c","errors":[]}
 {"i":1,"style":"spine","seed":51108,"theme":"Timber hall","facing":1,"progress":"HV","nbtBytes":544145,"sha256":"9f06b7b12727f5d9176aef7642ea6eff6c51c4ccb9f714f6685c3f6a2b96e1f5","errors":[]}
 {"i":2,"style":"ring","seed":46812,"theme":"Castle","facing":2,"progress":"MV","nbtBytes":637418,"sha256":"c98da6e5d669fcc2c3192bf8bbe233a201a93dc4aea1a0db3dccf03902388bdb","errors":[]}
-{"i":3,"style":"ring","seed":65527,"theme":"Space station","facing":3,"progress":null,"nbtBytes":3121716,"sha256":"38eafcfad7eeb611e7ccd3edf02a6f3d4917416101f1bdad2bfc62502cfdb9b4","errors":[]}
-{"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":1844845,"sha256":"457c7e8c5fcaebc69ff81e84c12d9107c4d5a7b301fd0518fce31870a0587f48","errors":[]}
+{"i":3,"style":"ring","seed":65527,"theme":"Space station","facing":3,"progress":null,"nbtBytes":3119104,"sha256":"65b24916807c32ffe41452614d1ced41fa0acaacb8ae27019b877c6fd1eb56f3","errors":[]}
+{"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":2195192,"sha256":"7c7d7ab50a59c184c94c47005f1b1d3c74ff68bde211f976bd8c16e2daa45d8a","errors":[]}
 {"i":5,"style":"spine","seed":53142,"theme":"Brass observatory","facing":1,"progress":"UHV+","nbtBytes":1185663,"sha256":"9b39beae8579debdc9ff0dfc97754830aee18bc1b2a670161c1e1a60c5139453","errors":[]}
 {"i":6,"style":"city","seed":50237,"theme":"End city","facing":2,"progress":null,"nbtBytes":1479304,"sha256":"cf0a04411b493a13549e74fb4b1090adb90268dc29c208bb913e8c9d4df680d4","errors":[]}
 {"i":7,"style":"warehouse","seed":80221,"theme":"Space station","facing":3,"progress":"LuV","nbtBytes":308617,"sha256":"24db2a2e46be11169bdba1192f798029e2701aba6b284a23cd88ba0c478af9c6","errors":[]}
@@ -22,7 +22,7 @@
 {"i":21,"style":"warehouse","seed":37883,"theme":"Research lab","facing":1,"progress":null,"nbtBytes":525016,"sha256":"d2b190e9451d48fe7cc1d68f2b62103dea02af3d9dc1c801996be902dd19ccf9","errors":[]}
 {"i":22,"style":"village","seed":40029,"theme":"Cityscape","facing":2,"progress":"UV","nbtBytes":369038,"sha256":"71d611efeea399c4d0e774377eccfdb7eb25817fc2c5ef2864ff862b4f8ed900","errors":[]}
 {"i":23,"style":"industrial","seed":29294,"theme":"Castle","facing":3,"progress":"ZPM","nbtBytes":1718398,"sha256":"11f42b45a562874b6f36fef02856ca8287c2f5e97345bbc169fe61bc222919be","errors":[]}
-{"i":24,"style":"castle","seed":51981,"theme":"Research lab","facing":0,"progress":null,"nbtBytes":1099574,"sha256":"7f53f022017774b473d86e5edc3e9060a4edabd946d7979424cc3dfa9a7a5caf","errors":[]}
+{"i":24,"style":"castle","seed":51981,"theme":"Research lab","facing":0,"progress":null,"nbtBytes":1405189,"sha256":"3b0e8a6317b85021af40f4d38e7b9339dd99ba44b0157708ab789129714e142c","errors":[]}
 {"i":25,"style":"village","seed":46238,"theme":"Nether fortress","facing":1,"progress":"UV","nbtBytes":384449,"sha256":"19c369abb0fb287215e4f97d89dfa2393d10e49f521b310ae0011eb6326add14","errors":[]}
 {"i":26,"style":"ring","seed":32961,"theme":"End city","facing":2,"progress":"LuV","nbtBytes":990807,"sha256":"b08654527b9a7ce02aa90551c3f1928568499b206393ac996890d30a21a8b038","errors":[]}
 {"i":27,"style":"suburb","seed":92401,"theme":"Tidecaller","facing":3,"progress":null,"nbtBytes":2193570,"sha256":"59750da1c924a28de3a26bbfa82f2e9a6d41bbac13465d0783645056dde88645","errors":[]}
