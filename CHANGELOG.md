@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+- **Room sizes** (Rooms list): give a room its own width × length inside, or pick **Fit a machine** for a multiblock; walls move until the room is that size. A room boxed in by the plot's edge can still come out short until the plot can grow to fit (next).
+
 ## 1.16.0 — 2026-12-20
 - **Pyramid roofs** (Details, under Roof and defences; None until set): a square pyramid roof on every tower that isn't round (a castle's square and eight-sided towers, stair towers) and on a core room that isn't round, wherever nothing stands above it. **Smooth** is ArchitectureCraft slopes with hip corners; **Stepped** is steps of full blocks. It uses the Tower roofs block. Round towers, and rooms with a floor above them, are as before.
 - Randomize gives pyramid roofs to about one castle in four and one other base in ten (picked from the base's seed, so its other picks are as before). Lock the setting to keep your choice.

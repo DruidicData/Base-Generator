@@ -177,6 +177,15 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - In the rare case a room is still even, a warning says how many; try another seed or a slightly different footprint.
 - Randomize turns it on for about one base in five. Lock it to keep it on or off.
 
+### Room sizes
+In the Rooms list, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
+- Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
+- **Fit a machine** fills in a size for a multiblock (3 × 3 up to 15 × 15): room for the machine, a one-block border for hatches and cables, and a walkway 3 wide round it, as Machine pads lays them.
+- **↺** puts the room back to the size it was laid out at.
+- While you type a size, the room is outlined in the plan view.
+- With Odd room sizes on, an even size is built a block larger, and the room says so.
+- For now a room that is boxed in (usually by the edge of the plot) can come out short, and its row says what it got. Growing the plot to fit is coming next. Castle towers keep their fixed sizes.
+
 ### Roofs of round rooms
 | Roof | Description |
 |---|---|

@@ -273,11 +273,15 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: room sizes: a room given a size gets it, or is listed short at the size it got; every room is still reachable and usable -->
 <!-- test: room sizes: a room's own width or length alone; the other way is left as laid out -->
 <!-- test: room sizes: on a mirrored plan the plan still mirrors; with odd room sizes an even size is made a block larger -->
+<!-- test: room sizes: the Rooms list sets and clears a room's size; Fit a machine leaves room round the multiblock -->
+<!-- test: room sizes: the Rooms list shows each room's size, the size set for it, and a note where odd room sizes makes it a block larger -->
 - **Finding sizes:** a size is read for the right floor, and a renamed room's size is found under its first name. Colours alone are not a size.
 - **No change when it fits:** a size a room already has leaves the plan exactly as it was.
 - **Sizes are met:** the room gets its size (7 in 10 at least), or is listed as short at the size it actually got. Every room can still be reached, and every room that was usable still is.
 - **One way only:** a width alone leaves the length as laid out.
 - **Mirrored plans and odd room sizes:** the plan still mirrors on its axes. With Odd room sizes on, an even size is made a block larger.
+- **Setting a size:** the Rooms list keeps a room's width and length by floor, in whole blocks up to 300; blanking both clears the size and leaves the room's other choices. Fit a machine gives each multiblock size room for a one-block hatch border and walkways 3 wide round it.
+- **Showing it:** each room's row has its size as laid out and the size set for it, and says so when Odd room sizes builds a set size a block larger.
 
 ### Basement
 *Every style, heights 2, 4 and 8.*

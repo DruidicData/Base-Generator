@@ -9,7 +9,8 @@ export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(
 
 // the rooms of a built plan (compute()'s plan: lays and accs), floor by floor; a floor repeating the one below
 // is left out and the label of the one it repeats says so. Each room: f (its floor), name, orig (its first name),
-// size, core, its accent and light-bar blocks (the room's own, or the theme's) and its floor design
+// size, core, its accent and light-bar blocks (the room's own, or the theme's) and its floor design, its inside
+// size as numbers (w, l), the size set for it (want), whether it can be sized and a note on its size
 export function roomRows(S, plan) {
   const LAYS = plan.lays, out = [];
   LAYS.forEach((lay, f) => {
@@ -22,9 +23,18 @@ export function roomRows(S, plan) {
     const acc = plan.accs[f] || [], rooms = [];
     for (const s of lay.spaces) {
       if (s.kind === 'corridor' || !s.area) continue;
-      const b = s.box, a = acc[s.id] || {};
-      rooms.push({ f, name: s.name, orig: s.origName || s.name, size: `${b.x1 - b.x0 + 1} × ${b.z1 - b.z0 + 1} inside${s.kind === 'hub' ? ' · core' : ''}`,
-        accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: (S.roomOverrides[rk(f, s.name)] || {}).floor || '' });
+      const b = s.box, a = acc[s.id] || {}, ov = S.roomOverrides[rk(f, s.name)] || {};
+      const sz = ov.size || {}, W = sz.w | 0, L = sz.l | 0, want = (W || L) ? { w: W, l: L } : null;
+      const w = b.x1 - b.x0 + 1, l = b.z1 - b.z0 + 1, notes = [];
+      if (want && S.oddRooms && ((want.w > 0 && !(want.w % 2)) || (want.l > 0 && !(want.l % 2)))) {
+        const ww = want.w > 0 ? (want.w % 2 ? want.w : want.w + 1) : w, ll = want.l > 0 ? (want.l % 2 ? want.l : want.l + 1) : l;
+        notes.push(`Odd room sizes: built ${ww} × ${ll}`);
+      }
+      const e = want && (lay.sizeShort || []).find(e => e.name === (s.origName || s.name));
+      if (e) notes.push(`Came out ${e.w} × ${e.l}: no room to grow yet`);
+      rooms.push({ f, name: s.name, orig: s.origName || s.name, size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
+        accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
+        w, l, want, sizable: !s.tower, note: notes.length ? notes.join(' · ') : null });
     }
     out.push({ label, rooms });
   });
@@ -45,6 +55,18 @@ export function setRoomBlock(S, f, name, which, ref) {
 export function setRoomFloor(S, f, name, design) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   if (design) ov.floor = design; else delete ov.floor;
+  if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
+}
+// "Fit a machine" in the Rooms list: a multiblock size (Machine pad size) and the inside size of a room that
+// holds it with a one-block border for hatches and walkways 3 wide round it, as Machine pads lays them
+export const FIT_MACHINES = [[3, 'Coke Oven, EBF'], [5, 'Pyrolyse Oven'], [7, 'Chemical Plant'], [9, 'Mega Chemical Reactor'], [11, 'Coolant Tower'], [15, 'Fusion Reactor']];
+export const fitMachine = n => (n | 0) + 8;
+// a room's own size, width × length inside (0 or blank: that way as laid out); both blank clears it
+export function setRoomSize(S, f, name, w, l) {
+  const v = x => Math.max(0, Math.min(300, Math.round(+x) || 0));
+  const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
+  const W = v(w), L = v(l);
+  if (W || L) ov.size = { w: W, l: L }; else delete ov.size;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
 // Reassign colours: the rooms' accents start further along the colour list (rot from 1 to its length)

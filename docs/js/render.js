@@ -114,6 +114,14 @@ export function drawLayer(cv, model, y, opt = {}) {
     ctx.restore();
   }
   if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks, dpr);
+  if (opt.focus) {
+    // the room whose size is being typed: a ring just outside its floor
+    const b = opt.focus, lw = Math.max(2, Math.round(cell / 4));
+    ctx.save();
+    ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = lw; ctx.setLineDash([lw * 2, lw]);
+    ctx.strokeRect(b.x0 * cell - lw / 2, b.z0 * cell - lw / 2, (b.x1 - b.x0 + 1) * cell + lw, (b.z1 - b.z0 + 1) * cell + lw);
+    ctx.restore();
+  }
   if (opt.labels && opt.spaces) {
     ctx.font = `600 ${Math.max(10, Math.min(15, cell * 2.2))}px "IBM Plex Sans Condensed", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

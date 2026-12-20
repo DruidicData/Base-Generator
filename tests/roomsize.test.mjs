@@ -7,6 +7,7 @@ import { floorLays, roomSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { STYLES, usable, symAxes } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
+import { roomRows, setRoomSize, fitMachine, FIT_MACHINES } from '../docs/js/rooms.js';
 
 const lcg = seed => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; };
 const size = s => s.box ? [s.box.x1 - s.box.x0 + 1, s.box.z1 - s.box.z0 + 1] : [0, 0];
@@ -89,3 +90,34 @@ test('room sizes: on a mirrored plan the plan still mirrors; with odd room sizes
     assert.deepEqual(short ? [short.want.w, short.want.l] : got, [13, 11], `${S.style} (seed ${S.seed})`);
   }
 });
+
+test('room sizes: the Rooms list sets and clears a room\'s size; Fit a machine leaves room round the multiblock', () => {
+  const S = { roomOverrides: { Lab: { floor: 'pads' } }, roomNames: {} };
+  setRoomSize(S, 0, 'Lab', '11', '');
+  assert.deepEqual(S.roomOverrides.Lab, { floor: 'pads', size: { w: 11, l: 0 } }, 'a width alone, the floor design kept');
+  setRoomSize(S, 1, 'Lab', 7.4, 900);
+  assert.deepEqual(S.roomOverrides['F2|Lab'], { size: { w: 7, l: 300 } }, 'kept by floor, whole blocks, at most 300');
+  setRoomSize(S, 0, 'Lab', '', 0);
+  assert.deepEqual(S.roomOverrides.Lab, { floor: 'pads' }, 'both blank clears the size only');
+  setRoomSize(S, 1, 'Lab', 0, 0);
+  assert.equal(S.roomOverrides['F2|Lab'], undefined, 'an entry left empty goes');
+  // a pad, a one-block border for hatches and walkways 3 wide round it (Machine pads)
+  for (const [n] of FIT_MACHINES) assert.equal(fitMachine(n), n + 2 + 6);
+});
+
+test('room sizes: the Rooms list shows each room\'s size, the size set for it, and a note where odd room sizes makes it a block larger', () => {
+  for (const { S } of bases(31, 4)) {
+    S.palette = S.palette || { accent: null, bar: null };   // the theme's blocks, not needed here
+    const plan = { lays: floorLays(S).lays, accs: [] };
+    const rm = roomRows(S, plan)[0].rooms.find(r => r.sizable);
+    assert.ok(rm, 'a room that can be sized');
+    assert.ok(rm.w > 0 && rm.l > 0 && rm.want === null && rm.note === null, 'its size as laid out, none set');
+    S.oddRooms = true;
+    setRoomSize(S, 0, rm.name, 10, 0);
+    const again = roomRows(S, { lays: floorLays(S).lays, accs: [] })[0].rooms.find(r => r.name === rm.name);
+    assert.ok(again, 'the room is still listed by name');
+    assert.deepEqual(again.want, { w: 10, l: 0 });
+    assert.match(again.note || '', /^Odd room sizes: built 11 × \d+/);
+  }
+});
+
