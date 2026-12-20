@@ -459,6 +459,15 @@ test('room sizes: a mirror image of a short room isn\'t listed twice', async () 
 test('the mod\'s Rooms changes set and clear a room\'s size', async () => {
   // the bundle replaces __PLANNER_VERSION__ at build time (tools/core-bundle/build.mjs); here it stands in for it
   globalThis.__PLANNER_VERSION__ = 'test';
+  // and writes gen/contrast.js, which is not checked in: make it here where the bundle has not been built (CI)
+  const { existsSync, mkdirSync, writeFileSync, readFileSync: rd } = await import('node:fs');
+  const gen = new URL('../tools/core-bundle/gen/contrast.js', import.meta.url);
+  if (!existsSync(gen)) {
+    const { contrastTable } = await import('../tools/core-bundle/contrast.mjs');
+    const tiles = JSON.parse(rd(new URL('../docs/blocks.json', import.meta.url), 'utf8')).tiles;
+    mkdirSync(new URL('.', gen), { recursive: true });
+    writeFileSync(gen, `export default ${JSON.stringify(contrastTable((await import('node:url')).fileURLToPath(new URL('../docs/textures.png', import.meta.url)), tiles))};\n`);
+  }
   const { init, room } = await import('../tools/core-bundle/entry.mjs');
   const { catalogJson } = await import('../tools/parity/plans.mjs');
   init(JSON.stringify(catalogJson()));
