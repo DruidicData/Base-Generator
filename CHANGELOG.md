@@ -17,6 +17,7 @@ The version shows at the foot of the planner page.
 - **Room sizes:** when the plot is already at its 400-block limit, a sized room may take the place of a room next to it; the Rooms list and the notes say which room was removed.
 - **Room sizes:** a sized room grows evenly on both sides where it can, so it stays in line with its doorways and passages and they keep their full width.
 - **Room sizes:** a sized room that comes out smaller than set is now listed in the notes under the figures, with what it got and why.
+- Fix: an outside entrance on a round room no longer lands on a one-block step of its curved wall, where it came out 1 or 2 blocks wide and off to one side; it goes on a straight stretch of wall wide enough for it.
 - **Odd room sizes**: a wall moved to make a room odd no longer takes away a room's doorway or cuts a corridor in two, which could leave a room unreachable.
 
 ## 1.16.0 — 2026-12-20

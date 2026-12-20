@@ -1871,13 +1871,15 @@ function rasterize(plan, o, mask = null, atrium = null) {
     if (!cands.length) continue;
     const mid = (scan - 1) / 2;
     const score = c => Math.abs(c.t - mid) + c.depth * 1.5 + (c.kind === 'room' ? 0.25 : 0);
-    const pref = cands.slice().sort((a, b) => score(a) - score(b));
-    const c0 = pref[0];
-    // grow a run around c0 with the same depth and space
-    const run = cands.filter(c => c.s === c0.s && (side === 'N' || side === 'S' ? c.z === c0.z : c.x === c0.x)).map(c => c.t).sort((a, b) => a - b);
-    let lo = c0.t, hi = c0.t;
-    while (run.includes(lo - 1)) lo--;
-    while (run.includes(hi + 1)) hi++;
+    // each candidate's straight run of wall: the cells next to it at the same depth, into the same space
+    const line = c => side === 'N' || side === 'S' ? c.z : c.x, at2 = new Map(cands.map(c => [`${line(c)}|${c.t}`, c]));
+    const runOf = c => { let lo = c.t, hi = c.t; const same = t => { const q = at2.get(`${line(c)}|${t}`); return q && q.s === c.s; }; while (same(lo - 1)) lo--; while (same(hi + 1)) hi++; return [lo, hi]; };
+    // only where a whole doorway fits (a round room's curve has steps a block or two wide that may sit nearer the
+    // middle than its flat side); where none does, the widest run there is
+    const need = Math.min(o.corridor, 6), len = c => { const [a, b] = runOf(c); return b - a + 1; };
+    const most = Math.max(...cands.map(len)), fits = cands.filter(c => len(c) >= Math.min(need, most));
+    const c0 = fits.slice().sort((a, b) => score(a) - score(b))[0];
+    let [lo, hi] = runOf(c0);
     const w = fitW(Math.min(o.corridor, hi - lo + 1, 6), hi - lo + 1);
     const st = Math.round((lo + hi - w + 1) / 2);
     const cells = [];

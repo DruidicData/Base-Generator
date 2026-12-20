@@ -3150,3 +3150,19 @@ test('pyramid roofs start off (old plans build as before), and Randomize gives t
   assert.ok(otherOn > others * 0.05 && otherOn < others * 0.16, `${otherOn} of ${others} other bases`);
   assert.ok(smooth > (castleOn + otherOn) * 0.3 && smooth < (castleOn + otherOn) * 0.7, `${smooth} smooth`);
 });
+
+test('outside entrances are as wide as a passage, also on round rooms (never on a one-block step of a curved wall)', () => {
+  // an outside entrance goes on a straight run of wall wide enough for it, where there is one: a round room's
+  // curve has steps a block or two wide that can sit nearer the middle of the plot than its flat side
+  const rand = (s => () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296)(5);
+  let n = 0;
+  for (let i = 0; i < 40; i++) {
+    const S = randomSettings(rand, ['White lab'], { floors: 1 + (i % 2) });
+    if (i % 2) S.roomShape = 'round';
+    for (const l of new Set(floorLays(S).lays)) for (const e of l.entrances) {
+      n++;
+      assert.ok(e.cells.length >= Math.min(S.door | 0, 3, S.corridor | 0), `${S.style} (seed ${S.seed}, ${S.roomShape}): the ${e.side} entrance is ${e.cells.length} wide`);
+    }
+  }
+  assert.ok(n > 100, `${n} entrances looked at`);
+});

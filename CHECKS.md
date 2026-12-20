@@ -240,7 +240,8 @@ Run them with `npm test` (Node 20 or newer).
 
 **It still works**
 - Every room is reachable, with no warnings.
-- Every outside entrance is a real doorway.
+<!-- test: outside entrances are as wide as a passage, also on round rooms (never on a one-block step of a curved wall) -->
+- Every outside entrance is a real doorway, as wide as a passage: it goes on a straight run of wall wide enough for it, never on a one-block step of a round room's curve.
 - There are no unguarded drops.
 
 **Wizard towers** (1 to 9 rooms, 2 to 5 floors)

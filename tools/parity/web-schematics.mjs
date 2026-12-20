@@ -29,7 +29,7 @@ const code = S => Buffer.from(deflateRawSync(Buffer.from(JSON.stringify(S)))).to
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const server = createServer((req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  try { const f = join(ROOT, p.endsWith('/') ? p + 'index.html' : p); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(readFileSync(f)); }
+  try { const f = join(ROOT, /[/\\]$/.test(p) ? p + 'index.html' : p); const body = readFileSync(f); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(body); }
   catch (e) { res.writeHead(404); res.end(); }
 }).listen(0);
 const port = server.address().port;

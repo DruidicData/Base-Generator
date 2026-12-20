@@ -3,9 +3,9 @@
   "bases": 90,
   "figures": {
     "passed": 84,
-    "slopeSeams": 10,
+    "slopeSeams": 9,
     "ladders": 0,
-    "autoLights": 13261,
+    "autoLights": 13263,
     "uncovered": 65,
     "plainPillars": 20,
     "darkRoof": 312,
