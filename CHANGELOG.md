@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.24.0 — 2026-12-20
+- **Corbelled corridor ceilings** (Details, Floors and walls) for every layout style: along the walls of each corridor 4 or more high, the top steps in twice on upside-down stairs. Off by default.
+
 ## 1.23.0 — 2026-12-20
 - **Necropolis** layout style: a pyramid (with the Pyramid settings) with a mortuary temple before it, a causeway (walled, or a plain path) to a valley temple at the plot's south edge, **satellite pyramids** (0 to 3) under pyramid roofs, a **sacred lake**, **mastaba rows** of one-room huts, an **avenue** of statues or obelisks, and an **enclosure wall** (single or double, panelled, with false doors), the valley temple its gate. Parts that don't fit are left out with a note. Not in Randomize yet.
 

@@ -488,6 +488,13 @@ Run them with `npm test` (Node 20 or newer).
 - The Necropolis settings show only for the Necropolis, which shows the Pyramid and Outside entrances settings and hides the perimeter wall; they start with 2 satellites, a walled causeway, a single enclosure, statues, the lake and mastaba rows. The style is kept out of Randomize with the pyramids.
 - The Pyramid style builds as before: its own square, with no district round it.
 
+### Shared features
+<!-- test: shared features: each is a setting, off by default, so old plans and share links build as before -->
+<!-- test: corbelled corridor ceilings (${name}): only upside-down stairs and base blocks, put into air at the top of corridors, passing every check -->
+*Details first made for pyramids and tombs, offered to every style. A ring plan, a campus grid with 3 floors, a castle, and pavilions with low floors (4 high).*
+- Each shared feature is a setting that starts off, so old share links and project files build as before.
+- **Corbelled corridor ceilings**: the base still passes the in-app checks. Every block it adds is an upside-down stair or a base block, put where there was air (or a floor block the corbels shade, glowbrushed by auto-lighting), 3 or more above the floor, so nobody's head meets it.
+
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->
 <!-- test: tomb: as many levels as fit along the plot, stair halls any length, and a level 1 short plot still builds -->

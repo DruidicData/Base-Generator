@@ -220,6 +220,8 @@ Each phase gets tests, CHECKS.md lines, and ratchet figures where they can be me
 1. **Pyramid mass** (True and Step), with the Floor plan setting: Pyramid chambers / an existing room style.
 2–6 as in section 10.
 
+Phase 6, as answered: **all nine** features in section 7 (Pyramid roofs was Phase 0), one release each and each off by default, in this order: corbelled ceilings, wall niches with lights, obelisks, talud-tablero, roof comb, glowing ridge lines, panelled perimeter wall, causeway, crypt levels.
+
 Phase 4, as answered: the **Temple** plan first, on its own. Ziggurat, Nubian, the Tomb world plan and themes, and Randomize come later (section 12). When Randomize does pick pyramids and tombs, each comes up **about as often as each other style**.
 
 ## 12. Saved for later
@@ -255,8 +257,7 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 - The **Mostly decoration** choice: only the main pyramid with rooms, the other buildings solid landmarks.
 - Randomize picking the Necropolis (with the rest of Randomize above).
 
-**Features for other layouts** (7; Phase 6, one release each, every one off by default)
-- Corbelled ceilings in corridors of any style.
+**Features for other layouts** (7; Phase 6, one release each, every one off by default; all nine were picked, and each leaves this list when its release is built)
 - Wall niches with lights, as a lighting choice for corridors.
 - Obelisks as ground ornaments: alone, in pairs before a door, or in threes.
 - Talud-tablero as a plinth profile, beside the talus.

@@ -453,6 +453,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     curAcc = accs[0];
     tombWayBack();
   }
+  // corbelled corridor ceilings on any style (after the pyramid's and tomb's own stairs, so their headroom is kept)
+  if (cfg.corbelCeilings) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); } curAcc = accs[0]; }
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
