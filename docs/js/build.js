@@ -1,5 +1,5 @@
 // Turns a 2D layout into a 3D block model using palette roles.
-import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, frontStairProfile, pyramidFront } from './layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, frontStairProfile, pyramidFront, pyramidStairSides } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
@@ -1097,8 +1097,6 @@ export function build(layIn, cfg, palette, roomAccent) {
   function ascOf(d) { return { E: 0, W: 1, S: 2, N: 3 }[d]; }
   // the ground floor's south wall: its row of the plan (the plot may be padded round it)
   function southWall() { let z = L - 1; const x = W >> 1; while (z > 0 && plans[0].T(x, z) === OUT) z--; return z; }
-  function southDoor(k) { return (k ? plans[k].lay.sideDoors || [] : plans[k].lay.entrances || []).find(e => e.side === 'S') || null; }
-  function spanX(e) { const xs = e.cells.map(c => c[0]); return [Math.min(...xs), Math.max(...xs)]; }
   // the clear height of a space on a storey (a step pyramid's top floor keeps each space's own height)
   function clearH(st, sp) { return st.top && sp ? topH(sp) : lowH; }
   function airAt(x, y, z) { return y >= 0 && y < H && !vox[idx(x, y, z)]; }
@@ -1106,45 +1104,84 @@ export function build(layIn, cfg, palette, roomAccent) {
   function pyramidInside() {
     if (shell && cfg.pyramidGallery && N > 1) grandGallery();
     if (cfg.tombDetails) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); niches(st); falseDoors(st); } curAcc = accs[0]; }
-    if (pyramidFront(cfg, pyrBody.plan) && N > 1) frontStair();
+    if (pyramidFront(cfg, pyrBody.plan) && N > 1) {
+      const sides = pyramidStairSides(cfg, pyrBody.plan), covered = new Set();
+      for (const s of sides) frontStair(s, covered);
+      const ents = plans[0].lay.entrances || [];
+      if (ents.length && ents.every(e => covered.has(e))) {
+        if (sides.length > 1) warnings.push('The stairs up the sides cover every doorway of the ground floor: add an outside entrance on a side without one (Plan, Outside entrances).');
+        else warnings.push('The stair up the front covers the ground floor\'s only doorway: add another outside entrance (Plan, Outside entrances).');
+      }
+    }
     else if (cfg.pyramidEntrance) entrancePassage();
     if (pyrBody.plan === 'temple') { taludTablero(); if (cfg.roofComb && N > 1) roofComb(); }
     if (shell && cfg.pyramidShafts) shafts();
     if (shell && cfg.relievingChambers) relieving();
   }
 
-  // A step pyramid's stair up the front: up the middle of the south face, as wide as the top floor's south
-  // doorway, from the ground to that doorway, on solid fill, with a balustrade either side (sloped where the
-  // stair climbs, a lamp in it every few blocks where it is level). Its heights come from frontStairProfile
-  // (plans.js). The doorways of the floors below whose way out it covers are walled up.
-  function frontStair() {
-    const door = southDoor(N - 1);
-    if (!door) { warnings.push('The top floor has no doorway on its south side, so the pyramid has no stair up the front.'); return; }
-    const [x0, x1] = spanX(door), zS = southWall(), y0 = storeys[0].y;
+  // A step pyramid's stair up the front: up the middle of the south face (or of side s: a stair up each side,
+  // pyramid phase 4), as wide as the top floor's doorway on that side, from the ground to that doorway, on solid
+  // fill, with a balustrade either side (sloped where the stair climbs, a lamp in it every few blocks where it is
+  // level). Its heights come from frontStairProfile (plans.js). The doorways of the floors below whose way out it
+  // covers are walled up (the ground floor's are added to covered).
+  function frontStair(s = 'S', covered = new Set()) {
+    const NAME = { S: 'south', N: 'north', E: 'east', W: 'west' }, IN = { S: 'N', N: 'S', E: 'W', W: 'E' }[s];
+    const doorOn = k => (k ? plans[k].lay.sideDoors || [] : plans[k].lay.entrances || []).find(e => e.side === s) || null;
+    const door = doorOn(N - 1);
+    if (!door) {
+      if (s === 'S') warnings.push('The top floor has no doorway on its south side, so the pyramid has no stair up the front.');
+      else warnings.push(`The top floor has no doorway on its ${NAME[s]} side, so the pyramid has no stair up that side.`);
+      return;
+    }
+    // t runs along the side, d in from the ground floor's wall on it
+    const ns = s === 'S' || s === 'N', span = e => { const ts = e.cells.map(c => ns ? c[0] : c[1]); return [Math.min(...ts), Math.max(...ts)]; };
+    const wallAt = () => { const m = ns ? W >> 1 : L >> 1, T = q => ns ? plans[0].T(m, q) : plans[0].T(q, m), n = ns ? L : W; if (s === 'S' || s === 'E') { let q = n - 1; while (q > 0 && T(q) === OUT) q--; return q; } let q = 0; while (q < n - 1 && T(q) === OUT) q++; return q; };
+    const sg = s === 'S' || s === 'E' ? -1 : 1, w0 = wallAt();
+    const cell = (t, d) => ns ? [t, w0 + sg * d] : [w0 + sg * d, t];
+    const [x0, x1] = span(door), y0 = storeys[0].y;
     const { h, surf, top, from } = frontStairProfile(N, pyrBody.inset, rise);
-    const fill = role('base'), step = stairRef(ascOf('N'), false), lamp = noLights ? fill : role('light');
+    const fill = role('base'), step = stairRef(ascOf(IN), false), lamp = noLights ? fill : role('light');
     for (let d = from; d < top; d++) {
-      const z = zS - d, hd = h.get(d), sd = surf(d), prev = d > from ? h.get(d - 1) : 0, next = h.get(d + 1), yTop = y0 + hd;
-      for (let x = x0 - 1; x <= x1 + 1; x++) {
-        const bal = x < x0 || x > x1;
+      const hd = h.get(d), sd = surf(d), prev = d > from ? h.get(d - 1) : 0, next = h.get(d + 1), yTop = y0 + hd;
+      for (let t = x0 - 1; t <= x1 + 1; t++) {
+        const [x, z] = cell(t, d), bal = t < x0 || t > x1;
         for (let y = d < 0 ? y0 : y0 + sd + 1; y < yTop; y++) setAbs(x, y, z, fill);
         if (hd > sd || d < 0 || prev < hd || bal) setAbs(x, yTop, z, !bal && prev < hd ? step : fill);
         for (let y = yTop + 1; y <= yTop + 4; y++) setAbs(x, y, z, 0);
         // the balustrade: level with the steps, sloped where they climb, a lamp standing on it every few blocks where it is level
-        if (bal && next > hd && AC) setAbs(x, yTop, z, shapedRole('base', null, wedgeUp('N')));
+        if (bal && next > hd && AC) setAbs(x, yTop, z, shapedRole('base', null, wedgeUp(IN)));
         if (bal && next === hd && prev === hd && (d - from) % 4 === 2) setAbs(x, yTop + 1, z, lamp);
       }
     }
     // a temple's serpent heads: a block of the light bar at the foot of each balustrade
-    if (pyrBody.plan === 'temple' && inb(x0, zS - from + 1)) for (const x of [x0 - 1, x1 + 1]) if (airAt(x, y0 + 1, zS - from + 1)) setAbs(x, y0 + 1, zS - from + 1, noLights ? fill : ref(palette.bar || palette.base));
+    if (pyrBody.plan === 'temple') for (const t of [x0 - 1, x1 + 1]) { const [x, z] = cell(t, from - 1); if (inb(x, z) && airAt(x, y0 + 1, z)) setAbs(x, y0 + 1, z, noLights ? fill : ref(palette.bar || palette.base)); }
+    function tunnel(e, a, b) {
+      if (pyramidStairSides(cfg, pyrBody.plan).length < 2) return false;
+      const [cx, cz] = e.cells[0];
+      let dh = 0;
+      while (dh < lowH && airAt(cx, y0 + 1 + dh, cz)) dh++;
+      if (dh < 2 || !(h.get(-1) >= dh + 1)) return false;
+      for (let t = Math.min(a, x0 - 1); t <= Math.max(b, x1 + 1); t++) {
+        const [x, z] = cell(t, -1);
+        for (let y = y0 + 1; y <= y0 + dh; y++) setAbs(x, y, z, 0);
+        if (!vox[idx(x, y0, z)]) setAbs(x, y0, z, fill);
+        // (the balustrade over it a full block, so its slope does not end over the passage)
+        const v = vox[idx(x, y0 + h.get(-1), z)];
+        if ((t < x0 || t > x1) && v && pal[v].shape != null) setAbs(x, y0 + h.get(-1), z, fill);
+      }
+      return true;
+    }
     // the doorways it stands in front of
     for (let k = 0; k < N - 1; k++) {
-      const e = southDoor(k), d = k * pyrBody.inset - 1;
+      const e = doorOn(k), d = k * pyrBody.inset - 1;
       if (!e || !(h.get(d) > surf(d))) continue;
-      const [a, b] = spanX(e);
+      const [a, b] = span(e);
       if (b < x0 - 1 || a > x1 + 1) continue;
+      // a ground floor doorway with stairs up more than one side: kept open by a passage under the stair along
+      // the wall, out through both its sides, under at least a block of the stair
+      if (!k && tunnel(e, a, b)) continue;
       for (const [x, z] of e.cells) for (let y = storeys[k].y + 1; y <= storeys[k].y + lowH; y++) if (airAt(x, y, z)) setAbs(x, y, z, role('wall'));
-      if (!k && !(plans[0].lay.entrances || []).some(f => f !== e)) warnings.push('The stair up the front covers the ground floor\'s only doorway: add another outside entrance (Plan, Outside entrances).');
+      if (!k) covered.add(e);
     }
   }
 

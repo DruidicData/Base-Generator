@@ -57,7 +57,7 @@ export const PANELS = [
       { type: "select", key: "pyramidRooms", label: "Floor plan", options: [["chambers", "Pyramid chambers (a core with chambers round it)"], ["spine", "Spine"], ["grid", "Campus grid"], ["cross", "Cross"]], help: "How each floor is laid out. Pyramid chambers: a core in the middle with a corridor round it, a passage along each centre line out to the walls, and chambers in the four quarters. Or one of the other room styles, fitted inside each floor (a floor under 25 across has the chambers)." },
       { type: "select", key: "pyramidFaces", id: "pyramidFacesF", label: "Faces", options: [["smooth", "Smooth (slopes)"], ["stepped", "Stepped"]], help: "A true pyramid's faces: ArchitectureCraft slopes with hip pieces at the corners (stepped while slopes are off), or a step at each course." },
       { type: "range", key: "terraceDepth", id: "terraceDepthF", label: "Terrace depth (blocks)", slider: [3, 12], min: 3, max: 12 },
-      { type: "select", key: "pyramidStairs", id: "pyramidStairsF", label: "Outside stairs", options: [["inside","Inside only"],["front","A stair up the front"]], help: "Inside only: the floors are joined by their stairs inside. A stair up the front: a broad stair up the middle of the south face, from the ground to the top floor's doorway, on solid fill with a balustrade either side. The plot grows to fit it; the doorways it passes over are walled up." },
+      { type: "select", key: "pyramidStairs", id: "pyramidStairsF", label: "Outside stairs", options: [["inside","Inside only"],["front","A stair up the front"],["four","A stair up each side"]], help: "Inside only: the floors are joined by their stairs inside. A stair up the front: a broad stair up the middle of the south face, from the ground to the top floor's doorway, on solid fill with a balustrade either side. A stair up each side: one up the middle of every face, as El Castillo has. The plot grows to fit them; the doorways they pass over are walled up. A temple always has the stair up the front (Inside only counts as that), and with Mirror both axes on a pyramid's stairs go up all four sides (with the plan mirrored front to back, up the front and the back)." },
       { type: "check", key: "pyramidEntrance", id: "pyramidEntranceC", label: "Entrance passage", help: "A passage 3 deep built out from the ground floor's south doorway, with a corbelled roof (each course stepping in, on upside-down stairs) and two plug blocks hung half-lowered in it. The plot grows to fit it. Not with a stair up the front." },
       { type: "check", key: "pyramidGallery", id: "pyramidGalleryC", label: "Grand Gallery", help: "A true pyramid's stair up the middle of its south side: in each floor a flight runs up the passage from the south doorway and out through the ceiling, coming up at the next floor's doorway, so one straight stair joins every floor." },
       { type: "check", key: "roofComb", id: "roofCombC", label: "Roof comb", help: "A temple's crest: a pierced wall along the middle of the temple room's roof, in three tiers, each narrower than the one below, their top courses glowing." },
@@ -274,11 +274,11 @@ export function formState(S) {
   h.terraceDepthF = S.pyramidPlan === 'true';
   // pyramid phase 2: the outside stair is a step pyramid's, the gallery, shafts and relieving chambers a true
   // pyramid's; the entrance passage gives way to a stair up the front, the hidden chamber to a basement
-  // (pyramid phase 4: a temple always has its stair up the front, and the roof comb is its own)
+  // (pyramid phase 4: a temple always has its stair up the front, or one up each side; the roof comb is its own)
   const temple = S.pyramidPlan === 'temple';
-  h.pyramidStairsF = S.pyramidPlan === 'true' || temple;
+  h.pyramidStairsF = S.pyramidPlan === 'true';
   h.pyramidGalleryC = h.pyramidShaftsC = h.relievingChambersC = S.pyramidPlan === 'step' || temple;
-  h.pyramidEntranceC = (S.pyramidPlan === 'step' && S.pyramidStairs === 'front') || temple;
+  h.pyramidEntranceC = (S.pyramidPlan === 'step' && S.pyramidStairs !== 'inside') || temple;
   h.roofCombC = !temple;
   h.hiddenChamberC = !!S.basement;
   // a tomb (tomb phase 3): its own options; tomb details for a pyramid too. Its levels replace the floors.

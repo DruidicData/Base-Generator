@@ -1278,7 +1278,12 @@ export function frontStairProfile(n, inset, rise) {
 }
 export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
 // a stair up the front: a step pyramid's when asked for, a temple's always (pyramid phase 4)
-export const pyramidFront = (cfg, plan) => plan === 'temple' || (plan === 'step' && cfg.pyramidStairs === 'front');
+export const pyramidFront = (cfg, plan) => plan === 'temple' || (plan === 'step' && (cfg.pyramidStairs === 'front' || cfg.pyramidStairs === 'four'));
+// the sides with an outside stair up them: the front (south); all four when set or when the plan is mirrored both
+// ways; the front and back when it is mirrored front to back
+export const pyramidStairSides = (cfg, plan) => !pyramidFront(cfg, plan) ? []
+  : cfg.pyramidStairs === 'four' || cfg.symmetric ? ['S', 'N', 'E', 'W']
+  : (symAxes(cfg) || []).includes('z') ? ['S', 'N'] : ['S'];
 // a pyramid's plan (True, Step or Temple), True or Step picked from the seed when it is not set
 export const pyramidPlanOf = cfg => ['true', 'step', 'temple'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
   : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';

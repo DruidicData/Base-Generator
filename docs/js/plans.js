@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, frontStairProfile, tombGeom } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -119,12 +119,12 @@ function pyramidLays(S, bump) {
     let up = at({});
     // a room style that leaves a floor without rooms, or with fewer than two doorways out onto the roof below,
     // gives way to the chambers
-    // (and, for a stair up the front, without one on its south side)
-    const needS = pyramidFront(S, plan);
+    // (and, for the stairs up the outside, without one on each of their sides)
+    const need = pyramidStairSides(S, plan);
     // a temple's top floor is the temple room: one room, its doorway on the south side where the stair comes up
     const last = k + 1 >= (S.floors | 0) || Math.min(w, l) - 2 * inset < least;
-    if (plan === 'temple' && last) up = at({ pyramidRooms: 'chambers', templeRoom: true, entrances: ['S'] });
-    else if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || (needS && !up.entrances.some(e => e.side === 'S'))) up = at({ pyramidRooms: 'chambers' });
+    if (plan === 'temple' && last) up = at({ pyramidRooms: 'chambers', templeRoom: true, entrances: need });
+    else if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || need.some(s => !up.entrances.some(e => e.side === s))) up = at({ pyramidRooms: 'chambers' });
     // its doorways out onto the roof below are not the building's entrances: the builder keeps them open
     up.sideDoors = up.entrances; up.entrances = [];
     for (let z = n; z < g.L - n; z++) for (let x = n; x < g.W - n; x++) { const i = x + z * g.W; if (up.type[i] === OUT) { up.type[i] = WALL; up.sid[i] = -1; } }

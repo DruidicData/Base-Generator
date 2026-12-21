@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.22.0 — 2026-12-20
+- **A stair up each side** for step pyramids and temples (Outside stairs), as on El Castillo, each ground floor doorway behind one kept open by a passage under the foot of the stair. With **Mirror both axes** on, a step pyramid with an outside stair or a temple gets a stair up each side, so the stairs are mirrored too; mirrored front to back, up the front and the back. Inside stairs are unchanged.
+
 ## 1.21.0 — 2026-12-20
 - **Temple** pyramid plan: a step pyramid with talud-tablero along the foot of each floor's walls (a sloped course under a framed panel), a stair up the front with a glowing serpent head at the foot of each balustrade, and the top floor one temple room. New **Roof comb** setting for a temple: a pierced, three-tier crest on the temple room's roof (which then stays flat, even with Pyramid roofs on). Off by default; Random still picks only a true or a step pyramid.
 - A perimeter wall round a pyramid with a stair up the front or an entrance passage stands 6 out from its foot (the plot grows), so you can walk round it and up the stair.

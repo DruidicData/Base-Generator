@@ -51,6 +51,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger. -->
 <!-- check: The top floor has no doorway on its south side, so the pyramid has no stair up the front. -->
 <!-- check: The stair up the front covers the ground floor's only doorway: add another outside entrance (Plan, Outside entrances). -->
+<!-- check: The top floor has no doorway on its ${NAME[s]} side, so the pyramid has no stair up that side. -->
+<!-- check: The stairs up the sides cover every doorway of the ground floor: add an outside entrance on a side without one (Plan, Outside entrances). -->
 <!-- check: The ground floor has no outside doorway, so it has no entrance passage. -->
 <!-- check: The Grand Gallery fits ${made ?  -->
 - The basement has a way in: stairs, or a ladder if there's no room for stairs.
@@ -450,6 +452,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Temples
 <!-- test: temple (${name}): a stair up the front to the temple room, talud-tablero on the terraces, every room reached on foot, passing every check -->
 <!-- test: temple with a perimeter wall (and a bent approach): the plot grows so the wall stands 6 out from the foot of the stair, and the temple room is walked to from inside the gate -->
+<!-- test: pyramid stairs up the sides (${name}): a stair up the middle of each side, walked up from its foot, the ground floor's doorways kept open, passing every check -->
 <!-- test: temple: picked only when set (old plans and Randomize as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere -->
 *Pyramid chambers with a roof comb; cross floors, 5 floors on a longer plot; narrow terraces, odd room sizes and the Castle theme; mirrored both ways with tall floors; shapes off with a roof comb; a roof comb with Pyramid roofs on, in the White lab theme.*
 - The temple passes the in-app checks, with no slope seams, and has 3 floors or more.
@@ -459,7 +462,8 @@ Run them with `npm test` (Node 20 or newer).
 - Along the foot of each floor above the ground, at least 4 in 10 of the cells outside its walls hold the talud (a slope, or a stair block with shapes off) under a full block.
 - With a roof comb, a crest stands along the middle of the temple room's roof: more blocks than 3 rows of the room's width, 4 openings or more, 7 or more above the roof, its top the light bar block, standing on a flat roof (no pyramid roof under it, with Pyramid roofs on) with no block hanging in the air. Without one there is no crest.
 - With a perimeter wall (a temple, one with a bent approach, and a step pyramid with a stair up the front), the base passes the in-app checks, the wall stands 6 out from the foot of the stair, and the top floor is walked to from just inside the wall.
-- The seed never picks the Temple (only True or Step), so old plans and Randomize build as before. The Roof comb setting starts off and shows only for a temple, which hides the Faces, Outside stairs, Grand Gallery and Entrance passage settings. A roof comb on a step pyramid changes nothing.
+- Stairs up the sides (a temple mirrored both axes; a temple with a stair up each side on a longer plot with low floors; a step pyramid with a stair up each side; a step pyramid with a stair up the front, mirrored both axes, with a perimeter wall; a temple mirrored front to back): the base passes the in-app checks with no slope seams; it has stair blocks outside the ground floor on each of the four sides (on the south and north only, mirrored front to back); mirrored both axes, every stair block has its mirror images both ways; from a cell beyond the foot of each stair every room of every floor is walked to; and with four stairs none of the ground floor's doorways is walled up.
+- The seed never picks the Temple (only True or Step), so old plans and Randomize build as before. The Roof comb setting starts off and shows only for a temple, which hides the Faces, Grand Gallery and Entrance passage settings and shows Outside stairs; a stair up each side hides the Entrance passage too. A roof comb on a step pyramid changes nothing.
 
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->
