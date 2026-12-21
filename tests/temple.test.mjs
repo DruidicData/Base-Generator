@@ -1,0 +1,143 @@
+// Temples (pyramid phase 4): a step pyramid with talud-tablero, a stair up the front and a temple room on top.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { DEFAULT, presets } from '../docs/js/themes.js';
+import { problems } from '../docs/js/check.js';
+import { FLOOR, OUT, WALL, DOOR, pyramidPlanOf } from '../docs/js/layout.js';
+
+import { formState } from '../docs/js/settings.js';
+
+const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
+const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// where a player can walk to from a start (one up, three down a step; ladders)
+function walker(m, start, region = null) {
+  const { W, L, H, vox, pal } = m;
+  const lad = new Set(pal.flatMap((p, i) => p && p.id === 'minecraft:ladder' ? [i] : []));
+  const v = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H) ? 0 : vox[x + W * (z + L * y)];
+  const open = (x, y, z) => { const b = v(x, y, z); return b === 0 || lad.has(b); };
+  const stand = (x, y, z) => (!region || region(x, z)) && open(x, y, z) && open(x, y + 1, z) && (lad.has(v(x, y, z)) || (v(x, y - 1, z) && !lad.has(v(x, y - 1, z))) || lad.has(v(x, y - 1, z)));
+  const key = (x, y, z) => x + W * (z + L * y), seen = new Uint8Array(W * L * H), q = [start];
+  seen[key(...start)] = 1;
+  while (q.length) {
+    const [x, y, z] = q.pop(), next = [];
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const dy of [1, 0, -1, -2, -3]) {
+      if (dy === 1 && !open(x, y + 2, z)) continue;
+      if (dy < 0 && !(open(x + dx, y, z + dz) && open(x + dx, y + 1, z + dz))) continue;
+      next.push([x + dx, y + dy, z + dz]);
+    }
+    if (lad.has(v(x, y, z)) || lad.has(v(x, y - 1, z))) next.push([x, y + 1, z], [x, y - 1, z]);
+    for (const n of next) if (n[1] > 0 && n[1] < H - 1 && stand(...n) && !seen[key(...n)]) { seen[key(...n)] = 1; q.push(n); }
+  }
+  return (x, y, z) => !!seen[key(x, y, z)];
+}
+const temple = (o = {}) => {
+  const S = { ...DEFAULT(), style: 'pyramid', pyramidPlan: 'temple', floors: 4, rooms: 9, width: 64, length: 64, preset: 'Desert tomb', ...o };
+  S.palette = { ...presets(cat)[S.preset] };
+  return S;
+};
+
+const CASES = [
+  ['pyramid chambers, a roof comb', { roofComb: true }],
+  ['cross floors, 5 floors, a longer plot', { pyramidRooms: 'cross', floors: 5, width: 96, length: 80 }],
+  ['narrow terraces, odd room sizes, the Castle theme', { terraceDepth: 3, storeyH: 4, floors: 6, width: 72, length: 72, oddRooms: true, preset: 'Castle', roofComb: true }],
+  ['mirrored both ways, tall floors', { symmetric: true, storeyH: 9, width: 80, length: 80 }],
+  ['ArchitectureCraft shapes off, a roof comb', { shapes: false, roofComb: true }],
+  ['a roof comb with pyramid roofs on, the White lab theme', { roofComb: true, pyramidRoof: 'stepped', preset: 'White lab', width: 56, length: 48, floors: 3, rooms: 4, corridor: 5, pyramidRooms: 'cross', storeyH: 5 }],
+];
+for (const [name, o] of CASES) {
+  test(`temple (${name}): a stair up the front to the temple room, talud-tablero on the terraces, every room reached on foot, passing every check`, () => {
+    const S = temple(o), r = compute(S, cat), m = r.model, lays = r.plan.lays, N = lays.length;
+    assert.deepEqual(problems(lays, m, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror }), []);
+    assert.equal(m.seams.length, 0);
+    assert.ok(N >= 3, `${N} floors`);
+    const { W, L, H, vox, pal } = m, at = (x, y, z) => vox[x + W * (z + L * y)], P = (x, y, z) => { const v = at(x, y, z); return v ? pal[v] : null; };
+    // the top floor is the temple room: one room, with one doorway, on the south side (and its mirror on a mirrored plan)
+    const top = lays[N - 1], rooms = top.spaces.filter(s => s.area);
+    assert.deepEqual(rooms.map(s => s.name), ['Temple']);
+    assert.deepEqual(top.sideDoors.map(e => e.side).sort(), S.symmetric ? ['N', 'S'] : ['S']);
+    // walking in from the foot of the stair, at the south edge of the plot, reaches every room of every floor,
+    // and the temple room by its doorway
+    const y0 = m.storeys[0].y, can = walker(m, [W >> 1, y0 + 1, L - 1]);
+    assert.ok(can(W >> 1, y0 + 1, L - 1), 'a foothold at the foot of the stair');
+    for (const st of m.storeys) for (const sp of st.lay.spaces) {
+      if (!sp.area) continue;
+      let ok = false;
+      for (let i = 0; i < W * L && !ok; i++) if (st.lay.sid[i] === sp.id && st.lay.type[i] === FLOOR && can(i % W, st.y + 1, (i / W) | 0)) ok = true;
+      assert.ok(ok, `${sp.name} (floor ${st.k + 1}) walked to`);
+    }
+    // the serpent heads: a block of the light bar either side of the stair's foot
+    const bar = S.palette.bar.id;
+    let heads = 0;
+    for (let x = 0; x < W; x++) if (P(x, y0 + 1, L - 1)?.id === bar || P(x, y0 + 1, L - 2)?.id === bar) heads++;
+    assert.equal(heads, 2);
+    // talud-tablero: along the foot of each floor above the ground, outside its walls, a slope (a stair block
+    // with shapes off) on the terrace under a moulding course, and a cornice at the wall's top
+    for (const st of m.storeys.slice(1)) {
+      const Q = lays[st.k];
+      let talud = 0, runs = 0;
+      for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+        if (Q.type[x + z * W] !== WALL) continue;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (Q.type[x + dx + (z + dz) * W] !== OUT) continue;
+          runs++;
+          const t = P(x + dx, st.y + 1, z + dz), f = P(x + dx, st.y + 2, z + dz);
+          if (t && (S.shapes === false ? /stairs/.test(t.id) : t.shape != null) && f && f.shape == null) talud++;
+        }
+      }
+      assert.ok(talud > runs * 0.4, `floor ${st.k + 1}: ${talud} of ${runs} cells`);
+    }
+    // the roof comb: a pierced crest along the middle of the temple room's roof, its top glowing
+    const b = rooms[0].box, zc = (b.z0 + b.z1) >> 1, xc = (b.x0 + b.x1) >> 1;
+    let roof = H - 1;
+    while (roof > 0 && !at(xc, roof, b.z0 + 1)) roof--;
+    let comb = 0, holes = 0;
+    for (let y = roof + 1; y < H; y++) for (let x = b.x0; x <= b.x1; x++) {
+      if (at(x, y, zc)) comb++;
+      else if (at(x, y - 1, zc) && at(x, y + 1, zc)) holes++;
+    }
+    if (S.roofComb) {
+      assert.ok(comb > 3 * (b.x1 - b.x0), `${comb} blocks in the comb`);
+      assert.ok(holes >= 4, `${holes} openings`);
+      let y = H - 1;
+      while (!at(xc, y, zc)) y--;
+      assert.ok(y >= roof + 7, 'three tiers');
+      assert.equal(P(xc, y, zc).id, bar);
+      // it stands on a flat roof (no pyramid roof under it), each column resting on the roof
+      for (let x = b.x0; x <= b.x1; x++) if (at(x, roof + 1, zc)) assert.ok(at(x, roof, zc), `column ${x} rests on the roof`);
+      for (let x = b.x0 + 1; x < b.x1; x++) for (let y = roof + 1; y < H; y++) { const v = at(x, y, zc); if (v) { assert.ok(at(x, y - 1, zc) || at(x - 1, y, zc) || at(x + 1, y, zc), `a block at ${x},${y} hangs in the air`); } }
+    } else assert.ok(comb < b.x1 - b.x0, 'no comb');
+  });
+}
+
+test('temple: picked only when set (old plans and Randomize as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere', () => {
+  const picks = new Set();
+  for (let seed = 1; seed <= 60; seed++) picks.add(pyramidPlanOf({ seed }));
+  assert.deepEqual([...picks].sort(), ['step', 'true']);
+  assert.equal(pyramidPlanOf({ pyramidPlan: 'temple' }), 'temple');
+  assert.equal(DEFAULT().roofComb, false);
+  const st = s => formState({ ...DEFAULT(), style: 'pyramid', floors: 3, ...s }).hidden;
+  assert.equal(st({ pyramidPlan: 'temple' }).roofCombC, false);
+  assert.equal(st({ pyramidPlan: 'step' }).roofCombC, true);
+  assert.equal(st({ pyramidPlan: 'temple' }).terraceDepthF, false);
+  for (const k of ['pyramidFacesF', 'pyramidStairsF', 'pyramidGalleryC', 'pyramidEntranceC']) assert.equal(st({ pyramidPlan: 'temple' })[k], true, k);
+  // the roof comb on a step pyramid changes nothing
+  const S = temple({ pyramidPlan: 'step', pyramidStairs: 'front' }), a = compute(S, cat).model, b = compute({ ...S, roofComb: true }, cat).model;
+  assert.ok(a.vox.length === b.vox.length && a.vox.every((v, i) => (v ? a.pal[v].id + ':' + a.pal[v].meta : '') === (b.vox[i] ? b.pal[b.vox[i]].id + ':' + b.pal[b.vox[i]].meta : '')));
+});
+
+test('temple with a perimeter wall (and a bent approach): the plot grows so the wall stands 6 out from the foot of the stair, and the temple room is walked to from inside the gate', () => {
+  for (const o of [{}, { bentApproach: true, storeyH: 8, hubH: 18, width: 64, length: 48, pyramidRooms: 'cross', rooms: 3, corridor: 5, roofComb: true }, { pyramidPlan: 'step', pyramidStairs: 'front' }]) {
+    const S = temple({ perimeterWall: true, ...o }), r = compute(S, cat), m = r.model, { W, L, vox } = m;
+    assert.deepEqual(problems(r.plan.lays, m, r.stats, S.origin, {}), []);
+    const y0 = m.storeys[0].y, x = W >> 1;
+    let foot = -1;
+    for (let z = L - 2; z > 0 && foot < 0; z--) if (vox[x + W * (z + L * (y0 + 1))]) foot = z;
+    assert.equal(L - 1 - foot, 6, 'the wall 6 out from the foot');
+    const can = walker(m, [x, y0 + 1, L - 2]), top = m.storeys[m.storeys.length - 1];
+    let up = false;
+    for (let i = 0; i < W * L && !up; i++) if (top.lay.type[i] === FLOOR && top.lay.sid[i] >= 0 && can(i % W, top.y + 1, (i / W) | 0)) up = true;
+    assert.ok(up, 'the top floor walked to');
+  }
+});

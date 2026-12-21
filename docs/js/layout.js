@@ -1207,8 +1207,9 @@ function genPyramid(W, L, n, o, rand) {
   const roomy = n > 1 && bx0 - 2 >= 4 && bz0 - 2 >= 4 && ax0 - 1 - bx0 >= 4 && az0 - 1 - bz0 >= 4;
   // too small for chambers: the ground floor takes the campus grid's rooms, a floor above it is one chamber
   if (!roomy && n > 1 && !o.upper) return genGrid(W, L, n, o, rand);
-  if (!roomy) {
-    p.add('hub', 'Core', [R(1, 1, W - 2, L - 2)]);
+  // (a temple's top floor: the temple room, one room over the whole floor)
+  if (!roomy || o.temple) {
+    p.add('hub', o.temple ? 'Temple' : 'Core', [R(1, 1, W - 2, L - 2)], o.temple ? { temple: true } : undefined);
     p.entranceSides = o.entrances;
     return p;
   }
@@ -1276,8 +1277,10 @@ export function frontStairProfile(n, inset, rise) {
   return { h, surf, top, from: d + 1 };
 }
 export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
-// a pyramid's plan (True or Step), picked from the seed when it is not set
-export const pyramidPlanOf = cfg => ['true', 'step'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
+// a stair up the front: a step pyramid's when asked for, a temple's always (pyramid phase 4)
+export const pyramidFront = (cfg, plan) => plan === 'temple' || (plan === 'step' && cfg.pyramidStairs === 'front');
+// a pyramid's plan (True, Step or Temple), True or Step picked from the seed when it is not set
+export const pyramidPlanOf = cfg => ['true', 'step', 'temple'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
   : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';
 
 // ---------------------------------------------------------------- tombs (tomb phase 3)
@@ -1450,6 +1453,7 @@ export function generate(cfg, mask = null, atrium = null) {
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.odd = !!cfg.oddRooms && cfg.style !== 'tomb';
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
+  o.temple = !!cfg.templeRoom;       // a temple's top floor (pyramid phase 4)
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
   if (o.bsizes && !o.sizes) o.sizes = {};

@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, frontStairProfile, tombGeom } from './layout.js';
+import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -114,14 +114,17 @@ function pyramidLays(S, bump) {
     const b = well && well.box, n2 = k + 1 < (S.floors | 0) && Math.min(w, l) - 2 * inset >= least ? n + inset : n;
     if (b && (b.x0 - n2 < 9 || g.W - 1 - n2 - b.x1 < 9 || b.z0 - n2 < 9 || g.L - 1 - n2 - b.z1 < 9)) atrium = Math.min(atrium, k);
     const rooms = Math.max(1, Math.round((S.rooms | 0) * w * l / (g.W * g.L)));
-    const at = pr => generateUpper({ ...S, ...pr, rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), entrances: ['N', 'S', 'E', 'W'] },
+    const at = pr => generateUpper({ ...S, ...pr, rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), entrances: pr.entrances || ['N', 'S', 'E', 'W'] },
       lays[k - 1], 12, { inset: n, atrium: well && k < atrium ? well.void : null });
     let up = at({});
     // a room style that leaves a floor without rooms, or with fewer than two doorways out onto the roof below,
     // gives way to the chambers
     // (and, for a stair up the front, without one on its south side)
-    const needS = plan === 'step' && S.pyramidStairs === 'front';
-    if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || (needS && !up.entrances.some(e => e.side === 'S'))) up = at({ pyramidRooms: 'chambers' });
+    const needS = pyramidFront(S, plan);
+    // a temple's top floor is the temple room: one room, its doorway on the south side where the stair comes up
+    const last = k + 1 >= (S.floors | 0) || Math.min(w, l) - 2 * inset < least;
+    if (plan === 'temple' && last) up = at({ pyramidRooms: 'chambers', templeRoom: true, entrances: ['S'] });
+    else if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || (needS && !up.entrances.some(e => e.side === 'S'))) up = at({ pyramidRooms: 'chambers' });
     // its doorways out onto the roof below are not the building's entrances: the builder keeps them open
     up.sideDoors = up.entrances; up.entrances = [];
     for (let z = n; z < g.L - n; z++) for (let x = n; x < g.W - n; x++) { const i = x + z * g.W; if (up.type[i] === OUT) { up.type[i] = WALL; up.sid[i] = -1; } }
@@ -131,7 +134,7 @@ function pyramidLays(S, bump) {
   lays.pyramid = { plan, inset };
   // pyramid phase 2: a step pyramid's stair up the front reaches out past the ground floor (frontStairReach),
   // and an entrance passage stands 3 out from it: the plot grows all round to fit them
-  const stair = plan === 'step' && S.pyramidStairs === 'front' && lays.length > 1;
+  const stair = pyramidFront(S, plan) && lays.length > 1;
   const pad = stair ? frontStairReach(lays.length, inset, floorToFloor(S)) + 1 : S.pyramidEntrance ? 4 : 0;
   if (pad) {
     const out = lays.map(l => ({ ...padLay(l, pad), floor: l.floor }));
@@ -213,8 +216,8 @@ function stack(S, bump, pad, lines) {
 // building that is not a castle, where the plan comes closer to the plot's edge than they reach (the pylons
 // 4 cells, a bartizan 2, the others 1), every floor's plan is padded with open ground all round so they fit.
 // A perimeter wall (phase 5) stands on the plot's edge: round a building, 10 cells out, with a paved yard
-// inside; round a district, at least 2 out, the streets running on out to it. The footprint grows by twice
-// the padding.
+// inside; round a district, at least 2 out, the streets running on out to it; 6 out from the foot of a
+// pyramid's stair up the front or its entrance passage. The footprint grows by twice the padding.
 function detailMargin(S, { lays, rise }) {
   const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall;
   if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || grand || wall)) return { lays, rise };
@@ -224,7 +227,10 @@ function detailMargin(S, { lays, rise }) {
     const x = i % l.W, z = (i / l.W) | 0;
     m = Math.min(m, x, z, l.W - 1 - x, l.L - 1 - z);
   }
-  const d = Math.max(0, need - m);
+  // (a pyramid's stair up the front, or its entrance passage, reaches out to a cell from the plot's edge: a
+  // perimeter wall stands 6 out from its foot, so you can walk round the foot and up the stair)
+  const foot = wall && lays.pyramid?.pad ? 6 - 1 : 0;
+  const d = Math.max(0, need - m, foot);
   let out = lays, pr = rise;
   if (d > 0) {
     const padded = new Map();

@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.21.0 — 2026-12-20
+- **Temple** pyramid plan: a step pyramid with talud-tablero along the foot of each floor's walls (a sloped course under a framed panel), a stair up the front with a glowing serpent head at the foot of each balustrade, and the top floor one temple room. New **Roof comb** setting for a temple: a pierced, three-tier crest on the temple room's roof (which then stays flat, even with Pyramid roofs on). Off by default; Random still picks only a true or a step pyramid.
+- A perimeter wall round a pyramid with a stair up the front or an entrance passage stands 6 out from its foot (the plot grows), so you can walk round it and up the stair.
+
 ## 1.20.0 — 2026-12-20
 - **Tomb** layout style: a building on the surface (a mastaba, a pylon gateway, a rock-cut front in a mound, or a pyramid) over 1 to 4 levels dug into the ground, with earth all round. Each level has a stair hall, a passage with side chambers (or rows of crypts with **Crypt halls**) and a pillared hall; the deepest ends in an antechamber and the burial chamber. **Going down** by **descending corridors** (each level further along the plot, with a way back up from the burial chamber) or **stair halls** (levels stacked under the building). **Plan shape**: straight, bent, or a cross-shaped burial chamber. **Well shafts** across the passages. Not in Randomize yet.
 

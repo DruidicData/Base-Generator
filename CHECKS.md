@@ -447,6 +447,20 @@ Run them with `npm test` (Node 20 or newer).
 - With a hidden chamber, the ground floor is raised over open space dug under its middle.
 - Off by default. The settings change nothing on other layout styles. Outside stairs show only for a step pyramid, the entrance passage not when a stair already runs up the front, the Grand Gallery, shafts and relieving chambers only for a true pyramid, and the hidden chamber not with a basement.
 
+### Temples
+<!-- test: temple (${name}): a stair up the front to the temple room, talud-tablero on the terraces, every room reached on foot, passing every check -->
+<!-- test: temple with a perimeter wall (and a bent approach): the plot grows so the wall stands 6 out from the foot of the stair, and the temple room is walked to from inside the gate -->
+<!-- test: temple: picked only when set (old plans and Randomize as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere -->
+*Pyramid chambers with a roof comb; cross floors, 5 floors on a longer plot; narrow terraces, odd room sizes and the Castle theme; mirrored both ways with tall floors; shapes off with a roof comb; a roof comb with Pyramid roofs on, in the White lab theme.*
+- The temple passes the in-app checks, with no slope seams, and has 3 floors or more.
+- Its top floor is one room, the Temple, with one doorway, on the south side (and its mirror on the north side of a mirrored plan).
+- Walking in from the foot of the stair, at the south edge of the plot, reaches every room of every floor.
+- A block of the light bar stands either side of the stair's foot (the serpent heads).
+- Along the foot of each floor above the ground, at least 4 in 10 of the cells outside its walls hold the talud (a slope, or a stair block with shapes off) under a full block.
+- With a roof comb, a crest stands along the middle of the temple room's roof: more blocks than 3 rows of the room's width, 4 openings or more, 7 or more above the roof, its top the light bar block, standing on a flat roof (no pyramid roof under it, with Pyramid roofs on) with no block hanging in the air. Without one there is no crest.
+- With a perimeter wall (a temple, one with a bent approach, and a step pyramid with a stair up the front), the base passes the in-app checks, the wall stands 6 out from the foot of the stair, and the top floor is walked to from just inside the wall.
+- The seed never picks the Temple (only True or Step), so old plans and Randomize build as before. The Roof comb setting starts off and shows only for a temple, which hides the Faces, Outside stairs, Grand Gallery and Entrance passage settings. A roof comb on a step pyramid changes nothing.
+
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->
 <!-- test: tomb: as many levels as fit along the plot, stair halls any length, and a level 1 short plot still builds -->
