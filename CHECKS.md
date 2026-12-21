@@ -61,6 +61,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: There is no room for the sacred lake: make the plot longer. -->
 <!-- check: No outside doorway had room for a pair of obelisks before it. -->
 <!-- check: No plaza, lawn, yard or open courtyard had room for an obelisk: it needs open ground 3 across, clear of doorways. -->
+<!-- check: No building had a flat roof over its core or largest room for a roof comb (round rooms and pyramid roofs get none). -->
 - The basement has a way in: stairs, or a ladder if there's no room for stairs.
 - Every floor connects to the next one up. The order of preference is:
   1. a straight flight;
@@ -73,6 +74,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
 - A necropolis says when part of it does not fit: the temples south of the pyramid, the valley temple at the south edge, every satellite pyramid asked for, or the sacred lake. It leaves that part out and names the way to fix it (a longer or wider plot).
 - With Obelisks on, a note says when none could be placed: no outside doorway with room for a pair before it, or no plaza, lawn, yard or open courtyard with open ground 3 across, clear of doorways.
+- With Roof comb on the core room, a note says when no building had a flat roof for one (round rooms and pyramid roofs get none).
 
 ### Lighting
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
@@ -501,10 +503,13 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: obelisks (${name}): on open ground, 7 high (9 in the middle of three), mirrored with the plan, passing every check -->
 <!-- test: obelisks: a note when no open ground has room for one -->
 <!-- test: talud-tablero plinth (${name}): a sloped course, a moulding, an open panel and a cornice along the outer walls, in place of the talus, passing every check -->
+<!-- test: roof combs (${name}): a three-tier crest with glowing top courses over the core or largest room of each building, mirrored with the plan, passing every check -->
+<!-- test: roof combs: a note when no building has a flat roof for one -->
 - **Corbelled corridor ceilings**: the base still passes the in-app checks. Every block it adds is an upside-down stair or a base block, put where there was air (or a floor block the corbels shade, glowbrushed by auto-lighting), 3 or more above the floor, so nobody's head meets it.
 - **Lit niches in corridor walls** (a ring plan, a castle, a cross mirrored both ways, a spine mirrored with 3 floors): the base still passes the in-app checks. Each niche is a lamp set into plain wall with a frame block over it and open air in front, and nothing else changes. A mirrored plan's niches mirror with it. With No light sources there are none.
 - **Obelisks** (one alone in a town mirrored side to side; three together in a castle's bailey and in an industrial district; a pair before each door of a cross plan, and of a spine mirrored both ways inside a perimeter wall): the base passes every in-app check it passed with them off. There are at least 2, each a plinth with a shaft and a tip, 7 high, with the middle one of three 9 high and two 7-high ones for each of those. Pairs come in twos, at most two for each doorway. A mirrored plan's obelisks mirror with it. A lone tower with no open ground gets a note saying none fit.
 - **Talud-tablero plinth** (a ring plan, a castle, a town, and a spine with shapes off and the talus ticked too): the base passes every in-app check it passed with it off, with no new slope seams. Along the outer walls stand more than 20 sloped cells (slopes, or stair blocks with shapes off) with a frame course over them, an open course and a frame cornice, and more than 4 full posts. With the talus ticked too, nothing is added outside those 4 courses: the plinth takes the talus's place.
+- **Roof combs** (a cross mirrored both ways, a spine mirrored with 3 floors, a town of one floor, an industrial district with shapes off): the base passes every in-app check it passed with them off, with no new slope seams and the same footprint. New glowing crest courses stand in three tiers, 3 apart (10 or more glowing blocks for each building expected to have one). A mirrored plan's crests mirror with it, and in the town crests stand on more than one building. A lone round tower gets a note saying none fit.
 
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->

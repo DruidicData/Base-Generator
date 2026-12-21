@@ -215,7 +215,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const spireRise = sp => Math.min(56, Math.round(rad(sp) * 3.2 + 3));
   const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s) || pyr(s)))
     .map(sp => pyr(sp) ? pyrRise(sp) : spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0,
-    pyrBody && pyrBody.plan === 'temple' && cfg.roofComb ? 9 : 0);   // a temple's roof comb
+    (pyrBody && pyrBody.plan === 'temple' && cfg.roofComb) || cfg.roofCombs ? 9 : 0);   // a temple's roof comb, or any roof's
   const H = Math.max(storeys[N - 1].y + maxTop + 4 + maxRise,   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 2 + Math.ceil(Math.min(W, L) / 2) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
@@ -457,6 +457,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (cfg.corbelCeilings) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); } curAcc = accs[0]; }
   // lit niches in corridor walls on any style (a tomb's passages and a pyramid's with Tomb details have their own)
   if (cfg.wallNiches && !tomb && !(pyrBody && cfg.tombDetails)) { for (const st of storeys) { curAcc = accs[st.k]; niches(st, true); } curAcc = accs[0]; }
+  if (cfg.roofCombs) roofCombs();
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
@@ -1233,6 +1234,63 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
       }
     }
+  }
+
+  // Roof combs (any style, pyramid phase 6): on the flat roof of each building's core room (or its largest rooms,
+  // without one), on the highest floor it reaches with nothing built over it, a pierced crest along the room's
+  // longer side, as on a temple: three tiers, each narrower than the one below, every other block of each tier's
+  // middle course left open, each tier's top course glowing. Over a room an even number of blocks across, the
+  // crest is two blocks thick, so a mirrored plan stays mirrored. Not over round rooms or pyramid roofs.
+  function roofCombs() {
+    const wallB = role('wall'), cap = noLights ? wallB : ref(palette.bar || palette.wall);
+    const district = lays.some(l => l.spaces.some(s => s.bld != null));
+    const flat = sp => sp.box && sp.area > 0 && !sp.round && !pyr(sp) && !pointed(sp) && sp.kind !== 'corridor' && !sp.temple;
+    const done = new Set();
+    let made = 0;
+    for (let k = N - 1; k >= 0; k--) {
+      const P = plans[k], groups = new Map();
+      for (const sp of P.spaces) if (sp.box && sp.area > 0 && sp.kind !== 'corridor') {
+        const g = district && sp.bld != null ? `b${sp.bld}` : district ? `s${sp.id}` : 'all';
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g).push(sp);
+      }
+      for (const [g, list] of groups) {
+        if (done.has(g)) continue;
+        done.add(g);
+        // (each core room, or without one every room as big as the largest, so mirror images both get one)
+        const hubs = list.filter(s => s.kind === 'hub'), top = Math.max(...list.map(s => s.area));
+        for (const sp of hubs.length ? hubs : list.filter(s => s.area === top)) {
+        if (!flat(sp)) continue;
+        const b = sp.box;
+        // nothing built over the room
+        let over = false;
+        for (let kk = k + 1; kk < N && !over; kk++) for (let z = b.z0; z <= b.z1 && !over; z++) for (let x = b.x0; x <= b.x1; x++) if (plans[kk].T(x, z) !== OUT) { over = true; break; }
+        if (over) continue;
+        const alongX = b.x1 - b.x0 >= b.z1 - b.z0;
+        const a0 = alongX ? b.x0 : b.z0, a1 = alongX ? b.x1 : b.z1, c0 = alongX ? b.z0 : b.x0, c1 = alongX ? b.z1 : b.x1;
+        if (a1 - a0 < 6 || c1 - c0 < 2) continue;
+        const rows = (c0 + c1) % 2 ? [(c0 + c1 - 1) / 2, (c0 + c1 + 1) / 2] : [(c0 + c1) / 2];
+        const xz = (a, c) => alongX ? [a, c] : [c, a];
+        // the roof under each column: the top of whatever is built there, up from the room's floor
+        const roofAt = (a, c) => { const [x, z] = xz(a, c); let y = H - 1; while (y > storeys[k].y && !vox[idx(x, y, z)]) y--; return y; };
+        let y0 = 0;
+        for (const c of rows) for (let a = a0 + 1; a <= a1 - 1; a++) y0 = Math.max(y0, roofAt(a, c));
+        if (y0 + 4 >= H) continue;
+        for (const c of rows) for (let a = a0 + 1; a <= a1 - 1; a++) { const [x, z] = xz(a, c); for (let y = roofAt(a, c) + 1; y <= y0; y++) setAbs(x, y, z, wallB); }
+        for (let t = 0; t < 3; t++) {
+          const p0 = a0 + 1 + 2 * t, p1 = a1 - 1 - 2 * t, ya = y0 + 1 + 3 * t;
+          if (p1 - p0 < 2 || ya + 2 >= H) break;
+          for (const c of rows) for (let a = p0; a <= p1; a++) for (let y = ya; y < ya + 3; y++) {
+            const [x, z] = xz(a, c);
+            const hole = y === ya + 1 && p1 - p0 >= 4 && Math.min(a - p0, p1 - a) % 2 === 1;   // (mirrored about the middle)
+            setAbs(x, y, z, hole ? 0 : y === ya + 2 ? cap : wallB);
+          }
+        }
+        made++;
+        }
+      }
+    }
+    if (!made) warnings.push('No building had a flat roof over its core or largest room for a roof comb (round rooms and pyramid roofs get none).');
   }
 
   // A temple's roof comb (pyramid phase 4): a pierced crest along the middle of the temple room's roof, east to

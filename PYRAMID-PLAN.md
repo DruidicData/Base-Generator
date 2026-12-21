@@ -260,7 +260,6 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 **Features for other layouts** (7; Phase 6, one release each, every one off by default; all nine were picked, and each leaves this list when its release is built)
 - Glowing ridge lines on outside corners and roof edges.
 - A causeway: a raised, walled path joining two buildings in a district.
-- A roof comb on any flat roof.
 - Panelled perimeter walls with false doors.
 - Levels below ground (crypt halls) under any building, more than one basement level.
 

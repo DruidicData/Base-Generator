@@ -30,7 +30,7 @@ const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.mod
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
-  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
@@ -132,3 +132,37 @@ for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], [
     if (S.talus && !r.grew) assert.ok(r.out.every(c => c.y >= F + 1 && c.y <= F + 4 || (c.now && c.now.glow)), 'no talus as well');
   });
 }
+
+for (const [name, o, n] of [['a cross, mirrored both ways', { style: 'cross', symmetric: true, width: 121, length: 121 }, 1], ['a spine, mirrored, 3 floors', { style: 'spine', mirror: true, floors: 3, width: 81, length: 121 }, 1], ['a town', { style: 'town', width: 104, length: 104, floors: 1 }, 5], ['an industrial district, shapes off', { style: 'industrial', shapes: false, width: 102, length: 126 }, 3]]) {
+  test(`roof combs (${name}): a three-tier crest with glowing top courses over the core or largest room of each building, mirrored with the plan, passing every check`, () => {
+    const S = base(o), a = compute(S, cat), b = compute({ ...S, roofCombs: true }, cat), m = b.model, { W, L, H, vox, pal } = m;
+    const was = new Set(problems(a.plan.lays, a.model, a.stats, S.origin, {}));
+    assert.deepEqual(problems(b.plan.lays, m, b.stats, S.origin, {}).filter(p => !was.has(p)), []);
+    assert.equal(m.seams.length, a.model.seams.length);
+    assert.equal(W, a.model.W); assert.equal(L, a.model.L);
+    const old = (x, y, z) => y < a.model.H ? a.model.vox[x + W * (z + L * y)] : 0;
+    const cap = [], bar = S.palette.bar || S.palette.wall;
+    for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const p = pal[vox[x + W * (z + L * y)]];
+      if (p && p.id === bar.id && (p.meta | 0) === (bar.meta | 0) && !old(x, y, z)) cap.push([x, y, z]);
+    }
+    // each crest's tiers stand on top of each other, so a crest's glowing courses are 3 apart
+    const ys = [...new Set(cap.map(c => c[1]))].sort((p, q) => p - q);
+    assert.ok(cap.length >= 10 * n, `${cap.length} glowing crest blocks`);
+    assert.ok(ys.some((y, i) => ys.includes(y + 3) && ys.includes(y + 6)), 'three tiers');
+    const key = new Set(cap.map(c => c.join(',')));
+    if (S.symmetric || S.mirror) {
+      const fx = cap.every(([x, y, z]) => key.has(`${W - 1 - x},${y},${z}`)), fz = cap.every(([x, y, z]) => key.has(`${x},${y},${L - 1 - z}`));
+      assert.ok(S.symmetric ? fx && fz : fx || fz, 'the crest mirrors with the plan');
+    }
+    if (o.style === 'town') {
+      // more than one building has a crest
+      const spots = new Set(cap.map(([x, , z]) => `${x >> 4},${z >> 4}`));
+      assert.ok(spots.size >= 2, `${spots.size} places`);
+    }
+  });
+}
+test('roof combs: a note when no building has a flat roof for one', () => {
+  const r = compute({ ...base({ style: 'tower', width: 64, length: 64 }), roofCombs: true }, cat);
+  assert.ok(r.model.warnings.some(w => /roof comb/.test(w)));
+});
