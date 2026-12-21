@@ -1184,6 +1184,135 @@ export function castleFloor(g, k) {
   return { ...g, type, sid, spaces, doors, courts: [], unreachable: [], warnings: [], ground: null };
 }
 
+// Necropolis (pyramid phase 5): a district round a main pyramid. The pyramid's floors are laid out on their own
+// (plans.js necropolisLays) and set into o.necro.core, a block kept clear here, on the plot's middle line from
+// west to east. Round it, on open ground: a mortuary temple before its south face, joined by a causeway (walled,
+// or a plain path) to a valley temple at the plot's south edge, the gatehouse; satellite pyramids (one-room
+// squares under a pyramid roof) east of it, each with a twin on the west when the plan is mirrored side to side;
+// a sacred lake behind it (or beside the causeway); rows of mastabas (one-room huts) wherever there is room; an
+// avenue of statues or obelisks along the causeway; and an enclosure wall (one ring, or two) round it all, with
+// the valley temple its gate. p.necro holds what the builder lays outside the rooms: { enclosure, causeway,
+// causewayWalls, avenue, lake }.
+function genNecropolis(W, L, n, o, rand) {
+  void n; void rand;
+  const p = district(W, L), g = o.necro;
+  let C = g.core, hall = false;
+  if (!C) {
+    const ring = g.enclosure === 'double' ? 6 : g.enclosure === 'single' ? 3 : 1, w = Math.max(9, Math.round(Math.min(W, L) * 0.4)) + ((W - Math.round(Math.min(W, L) * 0.4)) % 2 ? 1 : 0);
+    C = R((W - w) / 2, ring + 2, (W - w) / 2 + w - 1, ring + 2 + w - 1);
+    hall = true;
+  }
+  const enc = g.enclosure === 'double' ? [1, 4] : g.enclosure === 'single' ? [1] : [];
+  const m0 = enc.length ? enc[enc.length - 1] + 2 : 1;          // buildings stand inside the inner ring
+  const CW = rw(C), cxs = C.x0 + C.x1;                        // (twice the middle line)
+  const sameAs = (len, k) => (len - k) % 2 ? k + 1 : k;        // k, or one more, with len's odd or even
+  const mid = w => C.x0 + (CW - w) / 2;                        // the first x of w cells centred on the pyramid
+  const occ = r => { for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (gIn(p, x, z)) p.occ[x + z * W] = 1; };
+  paint(p, R(0, 0, W - 1, L - 1), G.YARD);
+  // the pyramid's court: paved, kept clear
+  paint(p, C, G.PLAZA); occ(C);
+  if (hall) { const h = p.add('hub', 'Pyramid', [R(C.x0 + 2, C.z0 + 2, C.x1 - 2, C.z1 - 2)], { bld: ++p.bld, door: ['S'] }); void h; }
+  p.necro = { enclosure: enc.length ? { rings: enc } : null, causeway: null, causewayWalls: !!g.causeway, avenue: [], avenueKind: g.avenue, lake: null };
+  const dwT = cw => ({ doorWidth: cw });
+  // the temples and the causeway, on the middle line south of the pyramid
+  const cw = sameAs(CW, clamp(o.door + 2, 3, 7));
+  const south = L - 1 - C.z1;                                   // cells from the court to the plot's edge
+  const mw = sameAs(CW, clamp(Math.round(CW * 0.3), 9, 31)), md = clamp(Math.round(south * 0.22), 7, 15);
+  const vw = sameAs(CW, clamp(Math.round(mw * 0.8), 9, 25)), vd = clamp(Math.round(south * 0.16), 7, 11);
+  let mort = null, valley = null, path = null;
+  const mz0 = C.z1 + 3;
+  if (mz0 + md + 1 <= L - 2 - (enc.length ? m0 : 1)) {
+    // the valley temple too, with a causeway of at least 4 between them
+    const vz1 = L - 3, vz0 = vz1 - vd + 1;
+    if (vz0 - 1 - (mz0 + md) - 1 >= 4) {
+      valley = building(p, R(mid(vw), vz0, mid(vw) + vw - 1, vz1), 'S', rand, o, { parts: 1, names: ['Valley Temple'], ...dwT(cw) });
+      if (valley) { valley.door = ['S', 'N']; valley.doorAll = true; }
+    }
+    mort = building(p, R(mid(mw), mz0, mid(mw) + mw - 1, mz0 + md - 1), 'N', rand, o, { parts: 3, names: ['Mortuary Temple', 'Offering Hall', 'Store'], ...dwT(cw) });
+    if (mort) { mort.door = ['N', 'S']; mort.doorAll = true; }
+  }
+  if (mort) {
+    const z0 = mort.rects[0].z1 + 2, z1 = valley ? valley.rects[0].z0 - 2 : L - 1;
+    if (z1 - z0 >= 2) {
+      path = R(mid(cw), z0, mid(cw) + cw - 1, z1);
+      paint(p, R(path.x0 - 1, z0, path.x1 + 1, z1), G.PATH);    // (its walls stand on the path's edges)
+      occ(R(path.x0 - 1, z0, path.x1 + 1, z1));
+      p.necro.causeway = path;
+    }
+  }
+  // in front of the mortuary temple's north door, paving to the pyramid's court
+  if (mort) { const r = mort.rects[0]; paint(p, R(mid(cw), C.z1 + 1, mid(cw) + cw - 1, r.z0 - 2), G.PLAZA); }
+  // the avenue: a statue or obelisk every 4 cells along both sides of the causeway, 2 out from its walls
+  if (path && g.avenue && g.avenue !== 'off') {
+    const off = g.causeway ? 3 : 2;
+    for (let z = path.z0 + 1; z <= path.z1 - 1; z += 4) for (const x of [path.x0 - off, path.x1 + off]) {
+      if (!gIn(p, x, z)) continue;
+      p.necro.avenue.push([x, z]);
+    }
+    for (const x of [path.x0 - off, path.x1 + off]) { paint(p, R(x - 1, path.z0, x + 1, path.z1), G.PLAZA); occ(R(x - 1, path.z0, x + 1, path.z1)); }
+  }
+  // satellite pyramids: east of the pyramid, from the line of its south side northwards; mirrored, a twin on the west
+  const mirX = (g.axes || []).includes('x');
+  const sw = sameAs(CW, clamp(Math.round(CW * 0.26), 9, 21));
+  const satAt = (x0, z0) => R(x0, z0, x0 + sw - 1, z0 + sw - 1);
+  let sats = 0;
+  if (g.sats > 0) {
+    const ex0 = C.x1 + 4, room = W - 1 - m0 - (ex0 + sw);
+    const tryCol = (x0, twin) => {
+      for (let z0 = C.z1 - sw + 1; z0 >= m0 + 1 && sats < g.sats; z0 -= sw + 4) {
+        const r = satAt(x0, z0), t = R(cxs - r.x1, r.z0, cxs - r.x0, r.z1);
+        if (!canBuild(p, r, 1) || (twin && !canBuild(p, t, 1))) continue;
+        const s = building(p, r, x0 > C.x1 ? 'W' : 'E', rand, o, { parts: 1, names: ['Satellite Pyramid'] });
+        if (!s) continue;
+        s.satellite = true; sats++;
+        if (twin) { const u = building(p, t, 'E', rand, o, { parts: 1, names: ['Satellite Pyramid'] }); if (u) u.satellite = true; }
+      }
+    };
+    if (room >= 0) tryCol(ex0, mirX);
+    if (sats < g.sats && !mirX && C.x0 - 4 - sw + 1 >= m0 + 1) tryCol(C.x0 - 3 - sw, false);
+  }
+  p.necro.sats = sats;
+  // the sacred lake: behind the pyramid, centred, or else beside the causeway
+  if (g.lake) {
+    const lw = sameAs(CW, clamp(Math.round(CW * 0.6), 7, 41));
+    const z1 = C.z0 - 3, z0 = Math.max(m0 + 2, z1 - clamp(Math.round((C.z0 - m0) * 0.5), 5, 13) + 1);
+    const free = r => { for (let z = r.z0 - 2; z <= r.z1 + 2; z++) for (let x = r.x0 - 2; x <= r.x1 + 2; x++) if (!gIn(p, x, z) || p.occ[x + z * W]) return false; return r.x0 >= m0 + 1 && r.x1 <= W - 2 - m0 && r.z0 >= m0 + 1 && r.z1 <= L - 2 - m0; };
+    let lake = z1 - z0 + 1 >= 5 ? R(mid(lw), z0, mid(lw) + lw - 1, z1) : null;
+    if (lake && !free(lake)) lake = null;
+    if (!lake && path) {
+      const x0 = path.x1 + (g.avenue && g.avenue !== 'off' ? 7 : 4), w = clamp(Math.round(CW * 0.3), 5, 21), l = clamp(path.z1 - path.z0 - 3, 5, 21);
+      const r = R(x0, path.z0 + 1, x0 + w - 1, path.z0 + l);
+      if (free(r)) lake = r;
+    }
+    if (lake) { paint(p, R(lake.x0 - 1, lake.z0 - 1, lake.x1 + 1, lake.z1 + 1), G.PLAZA); occ(R(lake.x0 - 2, lake.z0 - 2, lake.x1 + 2, lake.z1 + 2)); p.necro.lake = lake; }
+  }
+  // mastaba rows: a grid of one-room huts, their doorways south, in columns mirrored about the middle line,
+  // nearest the pyramid first (40 at most)
+  if (g.mastabas) {
+    const aw = W % 2 ? 7 : 8, ad = 5, sx = aw + 2 + 3, sz = ad + 2 + 3;
+    const spots = [];
+    const x00 = (cxs + 1 - aw) / 2;                               // (a column on the middle line, when the plot's middle and the pyramid's agree)
+    for (let k = -Math.ceil(W / sx); k <= Math.ceil(W / sx); k++) {
+      const x0 = Math.round(x00 + k * sx);
+      if (x0 < m0 + 1 || x0 + aw - 1 > W - 2 - m0) continue;
+      for (let z0 = m0 + 1; z0 + ad - 1 <= L - 3 - m0; z0 += sz) spots.push(R(x0, z0, x0 + aw - 1, z0 + ad - 1));
+    }
+    const cx = cxs / 2, cz = (C.z0 + C.z1) / 2;
+    spots.sort((a, b) => Math.hypot((a.x0 + a.x1) / 2 - cx, (a.z0 + a.z1) / 2 - cz) - Math.hypot((b.x0 + b.x1) / 2 - cx, (b.z0 + b.z1) / 2 - cz) || a.x0 - b.x0 || a.z0 - b.z0);
+    let made = 0;
+    // (mirrored side to side, in pairs: a mastaba and its twin, or one on the middle line)
+    for (const r of spots) {
+      const t = R(cxs - r.x1, r.z0, cxs - r.x0, r.z1), one = !mirX || t.x0 === r.x0, set = one ? [r] : [r, t];
+      if (made + set.length > 40) continue;
+      if (set.some(q => !canBuild(p, q, 1))) continue;
+      // the cell in front of its doorway stays open ground
+      if (r.z1 + 2 > L - 1 - m0) continue;
+      for (const q of set) if (building(p, q, 'S', rand, o, { parts: 1, names: ['Mastaba'] })) made++;
+    }
+  }
+  return p;
+}
+
 // Pyramid chambers (pyramid phase 1): the fixed plan of a pyramid's floors. A square core on the centre lines,
 // a corridor all round it, and a passage out from the corridor along each centre line to the outer wall
 // (doorways out of the floor where they meet it). The four quarters outside the corridor hold the chambers:
@@ -1261,6 +1390,7 @@ export const STYLES = {
   castle: { label: 'Castle (curtain wall, towers and a gatehouse round a bailey)', gen: genCastle, district: true, castle: true },
   pyramid: { label: 'Pyramid (floors step in as they rise, under sloped or stepped faces)', gen: genPyramid, sym: true, pyramid: true },
   tomb: { label: 'Tomb (a building on the surface over levels dug into the ground)', gen: genTomb, tomb: true },
+  necropolis: { label: 'Necropolis (a pyramid with temples, satellite pyramids and mastabas round it)', gen: genNecropolis, district: true, sym: true, mirrorAxis: 'x', pyramid: true, necropolis: true },
 };
 
 // The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
@@ -1476,8 +1606,11 @@ export function generate(cfg, mask = null, atrium = null) {
   const pr = cfg.style === 'pyramid' && PYRAMID_ROOMS.includes(cfg.pyramidRooms) && cfg.pyramidRooms !== 'chambers' && Math.min(W, L) >= 25 ? cfg.pyramidRooms : null;
   const style = pr ? STYLES[pr] : STYLES[cfg.style] || STYLES.cross;
   o.sym = style.sym ? symAxes(cfg, W, L, style) : null;   // the axes the plan mirrors on, for the styles that allow it
+  if (style.necropolis) { o.sym = null; o.roomShape = 'rect'; }                 // (a necropolis lays itself out mirrored, side to side only)
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
+  // (laid out on its own, without its pyramid from plans.js: the pyramid's block is one square hall)
+  if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas };
   if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);
@@ -1492,7 +1625,7 @@ export const oddSize = n => n % 2 ? n : n < MAX_PLOT ? n + 1 : n - 1;
 export function symAxes(cfg, W = cfg.width | 0, L = cfg.length | 0, style = STYLES[cfg.style] || STYLES.cross) {
   if (cfg.symmetric) return ['x', 'z'];
   if (!cfg.mirror) return null;
-  return [style.mirrorAxis || (W > L ? 'x' : L > W ? 'z' : ((cfg.seed | 0) >> 2) & 1 ? 'z' : 'x')];
+  return [cfg.mirrorAxis || style.mirrorAxis || (W > L ? 'x' : L > W ? 'z' : ((cfg.seed | 0) >> 2) & 1 ? 'z' : 'x')];
 }
 
 const isBuilt = t => t === FLOOR || t === WALL || t === DOOR || t === VOID;
@@ -1542,6 +1675,22 @@ export function padLay(lay, d) {
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
     ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, cells: e.cells.map(shift) })) } : {}),
+    courts: lay.courts.map(cs => cs.map(mv)) };
+}
+
+// lay set into a grid W × L at (ox, oz), its space ids moved on by ids (a necropolis's pyramid, plans.js)
+export function offsetLay(lay, W, L, ox, oz, ids = 0) {
+  const N = W * L, type = new Uint8Array(N), sid = new Int16Array(N).fill(-1);
+  const mv = i => (i % lay.W + ox) + ((i / lay.W | 0) + oz) * W;
+  for (let i = 0; i < lay.W * lay.L; i++) { type[mv(i)] = lay.type[i]; sid[mv(i)] = lay.sid[i] >= 0 ? lay.sid[i] + ids : -1; }
+  const sh = r => r && { x0: r.x0 + ox, z0: r.z0 + oz, x1: r.x1 + ox, z1: r.z1 + oz };
+  const shift = c => [c[0] + ox, c[1] + oz];
+  const spaces = lay.spaces.map(s => ({ ...s, id: s.id + ids, rects: (s.rects || []).map(sh), box: sh(s.box),
+    round: s.round && { ...s.round, ax: s.round.ax + ox, az: s.round.az + oz, bx: s.round.bx + ox, bz: s.round.bz + oz } }));
+  return { ...lay, W, L, type, sid, spaces, ground: null,
+    doors: lay.doors.map(dr => ({ ...dr, a: dr.a + ids, b: dr.b + ids, cells: dr.cells.map(shift) })),
+    entrances: lay.entrances.map(e => ({ ...e, space: e.space + ids, cells: e.cells.map(shift) })),
+    ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, space: e.space + ids, cells: e.cells.map(shift) })) } : {}),
     courts: lay.courts.map(cs => cs.map(mv)) };
 }
 
@@ -2212,7 +2361,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
   return { W, L, plot: [W, L], type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
-    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}) };
+    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}) };
 
 
   // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle

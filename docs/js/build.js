@@ -152,6 +152,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   // a pyramid (pyramid phase 1, plans.js): a true pyramid's faces rise over the whole building (pyramidFaces), so
   // its top floor is as high as the floors below, and nothing on any floor's roof stands out through them
   const pyrBody = Array.isArray(layIn) && layIn.pyramid || null, shell = !!pyrBody && pyrBody.plan === 'true';
+  // its ground floor square (in a necropolis, pyramid phase 5, the district's other buildings stand round it)
+  const PB = pyrBody && pyrBody.box || null, inPB = (x, z) => !PB || (x >= PB.x0 && x <= PB.x1 && z >= PB.z0 && z <= PB.z1);
   // a tomb (tomb phase 3, layout.js tombGeom): its levels below ground are floors 1 to N - 1, the building on
   // the surface the top floor; no windows or roofs below ground, and earth round it all
   const tomb = Array.isArray(layIn) && layIn.tomb || null;
@@ -165,7 +167,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const MD = lay.moat && STYLES[cfg.style]?.castle ? 3 : 0;
   // water features (phase 5) are pools 2 deep, sunk into the ground: 2 layers below it, on a base with
   // outdoor ground or a courtyard
-  const WD = cfg.water && (lay.ground || (lay.courts || []).length) ? 2 : 0;
+  // (and a necropolis's sacred lake, pyramid phase 5)
+  const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake ? 2 : 0;
   // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
   const HC = cfg.hiddenChamber && pyrBody && !cfg.basement ? 5 : 0;
   const F = Math.max(BF, MD, WD, HC);                                  // layers below the ground floor
@@ -197,7 +200,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const tombPyr = !!tomb && tomb.entrance === 'pyramid';
   const pyrOn = cfg.pyramidRoof === 'smooth' || cfg.pyramidRoof === 'stepped' || tombPyr;
   // (a tomb's only roof is its building's on the surface; its pyramid entrance is that building under a pyramid)
-  const pyr = sp => pyrOn && !shell && sp.area > 0 && !sp.round && (!!sp.tower || !!sp.stairTower || sp.kind === 'hub') && (!tomb || !!sp.tombStairTop)
+  // (a necropolis's satellite pyramids, pyramid phase 5, always)
+  const pyr = sp => (!!sp.satellite && sp.area > 0) || pyrOn && !shell && sp.area > 0 && !sp.round && (!!sp.tower || !!sp.stairTower || sp.kind === 'hub') && (!tomb || !!sp.tombStairTop)
     && !(sp.temple && cfg.roofComb);   // (a temple room with a roof comb keeps a flat roof for it)
   // its rise: one block up for each block in from the walls, and a finial over an odd-sized top
   const pyrRise = sp => Math.ceil((Math.min(sp.box.x1 - sp.box.x0, sp.box.z1 - sp.box.z0) + 3) / 2) + 4;
@@ -434,6 +438,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (cfg.talus) talus();
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
+  if (lay.necro) necropolisGrounds();
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
@@ -453,8 +458,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
   if (grads.length) gradients();
   const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
-  if (WD) waterFeatures(water);
+  if (WD && cfg.water) waterFeatures(water);
   if (moat && cfg.moatWater) floodMoat(water);
+  if (lay.necro?.lake) sacredLake(water);
   const earth = tomb ? tombEarth() + tombSurface() : cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
@@ -589,7 +595,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     // round rooms with nothing built above them get a dome instead of a flat ceiling
     const domeTop = new Int16Array(W * L).fill(-1), domeOf = new Int16Array(W * L).fill(-1), domed = new Set();
     const spireOf = new Int16Array(W * L).fill(-1), spired = [], pyramids = [];
-    if (domes || spires || pyrOn || pointed({ tower: true, area: 1 })) for (const sp of spaces) {
+    if (domes || spires || pyrOn || pointed({ tower: true, area: 1 }) || spaces.some(q => q.satellite)) for (const sp of spaces) {
       if (!sp.area || !(sp.round || pointed(sp) || pyr(sp)) || (flatTop(sp) && !pyr(sp))) continue;
       const cells = [];
       for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
@@ -948,7 +954,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     function pyramid(sp) {
       const s = sp.id, B = Y + spaceH(sp) + 1, b = sp.box;
       const roofB = palette.spire || roleBlock('accent', s), roof = ref(roofB);
-      const smooth = (tombPyr || cfg.pyramidRoof === 'smooth') && AC;
+      // (a satellite pyramid as its main pyramid: smooth beside a true pyramid with smooth faces)
+      const smooth = (tombPyr || (sp.satellite ? cfg.pyramidRoof === 'smooth' || (shell && cfg.pyramidFaces !== 'stepped' && cfg.pyramidRoof !== 'stepped') : cfg.pyramidRoof === 'smooth')) && AC;
       // the room's floor and its own walls (not a passage's or a neighbour's)
       let course = new Set();
       for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
@@ -1031,7 +1038,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function wedges() {
     return storeys.filter(st => st.k > 0).map(st => {
       const walk = new Uint8Array(W * L), P = plans[st.k], Pb = plans[st.k - 1];
-      for (let i = 0; i < W * L; i++) if (P.type[i] === OUT && Pb.type[i] === FLOOR) walk[i] = 1;
+      for (let i = 0; i < W * L; i++) if (P.type[i] === OUT && Pb.type[i] === FLOOR && inPB(i % W, (i / W) | 0)) walk[i] = 1;
       return { y: st.y, walk };
     });
   }
@@ -1041,7 +1048,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const caseB = palette.spire || palette.slope || palette.base, capB = palette.bar || caseB;
     const courses = [];
     let course = new Set();
-    for (let i = 0; i < W * L; i++) if (P0.type[i] !== OUT) course.add(i);
+    for (let i = 0; i < W * L; i++) if (P0.type[i] !== OUT && inPB(i % W, (i / W) | 0)) course.add(i);
     const has = (x, z, c) => inb(x, z) && c.has(at(x, z));
     const inner = c => new Set([...c].filter(i => D4.every(([, dx, dz]) => has(i % W + dx, ((i / W) | 0) + dz, c))));
     while (course.size && B + courses.length < H) { courses.push(course); course = inner(course); }
@@ -1070,7 +1077,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (t !== OUT || !isB(Pb.type[at(x, z)]) || Pb.type[at(x, z)] !== FLOOR) continue;
         const d = D4.find(([, dx, dz]) => { const u = P.type[at(x + dx, z + dz)]; return u === WALL || u === DOOR; });
         if (!d) continue;
-        const along = d[1] ? z - (L - 1) / 2 : x - (W - 1) / 2;
+        const along = d[1] ? z - (PB ? (PB.z0 + PB.z1) / 2 : (L - 1) / 2) : x - (PB ? (PB.x0 + PB.x1) / 2 : (W - 1) / 2);
         if (Math.round(Math.abs(along)) % S) continue;
         const s = Pb.sid[at(x, z)], v = vox[idx(x, st.y, z)];
         if (v && !emits(v)) setAbs(x, st.y, z, hidden(roleBlock('ceiling', s)));
@@ -1096,18 +1103,20 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   function ascOf(d) { return { E: 0, W: 1, S: 2, N: 3 }[d]; }
   // the ground floor's south wall: its row of the plan (the plot may be padded round it)
-  function southWall() { let z = L - 1; const x = W >> 1; while (z > 0 && plans[0].T(x, z) === OUT) z--; return z; }
+  function southWall() { if (PB) return PB.z1; let z = L - 1; const x = W >> 1; while (z > 0 && plans[0].T(x, z) === OUT) z--; return z; }
   // the clear height of a space on a storey (a step pyramid's top floor keeps each space's own height)
   function clearH(st, sp) { return st.top && sp ? topH(sp) : lowH; }
   function airAt(x, y, z) { return y >= 0 && y < H && !vox[idx(x, y, z)]; }
 
+  // the pyramid's own outside doorways (not the other buildings' of a necropolis)
+  function pyrEnts() { return (plans[0].lay.entrances || []).filter(e => e.cells.every(([x, z]) => inPB(x, z))); }
   function pyramidInside() {
     if (shell && cfg.pyramidGallery && N > 1) grandGallery();
     if (cfg.tombDetails) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); niches(st); falseDoors(st); } curAcc = accs[0]; }
     if (pyramidFront(cfg, pyrBody.plan) && N > 1) {
       const sides = pyramidStairSides(cfg, pyrBody.plan), covered = new Set();
       for (const s of sides) frontStair(s, covered);
-      const ents = plans[0].lay.entrances || [];
+      const ents = pyrEnts();
       if (ents.length && ents.every(e => covered.has(e))) {
         if (sides.length > 1) warnings.push('The stairs up the sides cover every doorway of the ground floor: add an outside entrance on a side without one (Plan, Outside entrances).');
         else warnings.push('The stair up the front covers the ground floor\'s only doorway: add another outside entrance (Plan, Outside entrances).');
@@ -1126,7 +1135,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // covers are walled up (the ground floor's are added to covered).
   function frontStair(s = 'S', covered = new Set()) {
     const NAME = { S: 'south', N: 'north', E: 'east', W: 'west' }, IN = { S: 'N', N: 'S', E: 'W', W: 'E' }[s];
-    const doorOn = k => (k ? plans[k].lay.sideDoors || [] : plans[k].lay.entrances || []).find(e => e.side === s) || null;
+    const doorOn = k => (k ? plans[k].lay.sideDoors || [] : pyrEnts()).find(e => e.side === s) || null;
     const door = doorOn(N - 1);
     if (!door) {
       if (s === 'S') warnings.push('The top floor has no doorway on its south side, so the pyramid has no stair up the front.');
@@ -1135,7 +1144,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
     // t runs along the side, d in from the ground floor's wall on it
     const ns = s === 'S' || s === 'N', span = e => { const ts = e.cells.map(c => ns ? c[0] : c[1]); return [Math.min(...ts), Math.max(...ts)]; };
-    const wallAt = () => { const m = ns ? W >> 1 : L >> 1, T = q => ns ? plans[0].T(m, q) : plans[0].T(q, m), n = ns ? L : W; if (s === 'S' || s === 'E') { let q = n - 1; while (q > 0 && T(q) === OUT) q--; return q; } let q = 0; while (q < n - 1 && T(q) === OUT) q++; return q; };
+    const wallAt = () => { if (PB) return { S: PB.z1, N: PB.z0, E: PB.x1, W: PB.x0 }[s]; const m = ns ? W >> 1 : L >> 1, T = q => ns ? plans[0].T(m, q) : plans[0].T(q, m), n = ns ? L : W; if (s === 'S' || s === 'E') { let q = n - 1; while (q > 0 && T(q) === OUT) q--; return q; } let q = 0; while (q < n - 1 && T(q) === OUT) q++; return q; };
     const sg = s === 'S' || s === 'E' ? -1 : 1, w0 = wallAt();
     const cell = (t, d) => ns ? [t, w0 + sg * d] : [w0 + sg * d, t];
     const [x0, x1] = span(door), y0 = storeys[0].y;
@@ -1249,7 +1258,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // two plug blocks hung half-lowered in it, across its first and
   // last cells (blocks of the pillar block hung from the roof). A lamp in each wall halfway along.
   function entrancePassage() {
-    const ents = plans[0].lay.entrances || [], e = ents.find(f => f.side === 'S') || ents[0];
+    const ents = pyrEnts(), e = ents.find(f => f.side === 'S') || ents[0];
     if (!e) { warnings.push('The ground floor has no outside doorway, so it has no entrance passage.'); return; }
     const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }, [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
     const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), w = t1 - t0 + 1;
@@ -2331,6 +2340,77 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const [x, z] of cells) for (let y = F + 1; y <= F + 6; y++) setAbs(x, y, z, 0);
     if (outdoor) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !gate.has(at(x, z)) && !edge(x, z)); if (outdoor.poles) outdoor.poles = outdoor.poleSpots.length; }
     if (cells.length && cells.length <= 9) for (const [x, z] of cells) { setAbs(x, F + 7, z, role('frame')); setAbs(x, F + 8, z, role('base')); }
+  }
+
+  // A necropolis's grounds (pyramid phase 5, lay.necro from layout.js genNecropolis), round its buildings:
+  // - the enclosure wall: a ring (or two, 3 apart) a cell in from the plot's edge, 5 high, panelled: a buttress of
+  //   the pillar block every 4 blocks standing a block higher, a coping course, and on the outside face a false
+  //   door (two posts and a lintel of the frame block) every 16 blocks. The valley temple stands in it as its gate
+  //   (without one, a gap on the middle line of the south side).
+  // - the causeway's walls: 3 high along both sides of the path from the mortuary temple to the valley temple,
+  //   with a coping and a lamp every 6 blocks inside.
+  // - the avenue: a statue (a plinth, a shaft and a head in the light bar block) or an obelisk (a plinth, a shaft 5
+  //   high and a glowing tip) at each of its spots.
+  function necropolisGrounds() {
+    const g = lay.necro, T = plans[0].T, lamp = noLights ? role('base') : role('light'), tip = noLights ? role('pillar') : ref(palette.bar || palette.base);
+    const free = (x, z) => inb(x, z) && T(x, z) === OUT;
+    const has = name => lay.spaces.some(s => s.area > 0 && s.name === name);
+    if (!has('Mortuary Temple')) warnings.push('There is no room for the temples south of the pyramid: make the plot longer.');
+    else if (!has('Valley Temple')) warnings.push('There is no room for the valley temple at the south edge: make the plot longer.');
+    if ((cfg.necroSats | 0) > (g.sats | 0)) warnings.push(`There is room for only ${g.sats | 0} of the ${cfg.necroSats | 0} satellite pyramids: make the plot wider.`);
+    if (cfg.sacredLake && !g.lake) warnings.push('There is no room for the sacred lake: make the plot longer.');
+    if (g.enclosure) {
+      const gate = new Set(), mid = (W - 1) / 2;
+      if (!lay.spaces.some(s => s.area > 0 && s.name === 'Valley Temple')) {
+        const half = g.causeway ? (g.causeway.x1 - g.causeway.x0 + 2) / 2 : 2.5;
+        for (let x = 0; x < W; x++) if (Math.abs(x - mid) < half) for (const r of g.enclosure.rings) gate.add(at(x, L - 1 - r));
+      }
+      for (const r of g.enclosure.rings) {
+        const x0 = r, z0 = r, x1 = W - 1 - r, z1 = L - 1 - r;
+        for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+          if (x !== x0 && x !== x1 && z !== z0 && z !== z1) continue;
+          if (!free(x, z) || gate.has(at(x, z))) continue;
+          // (counted from the middle of the side, so the panels mirror)
+          const ns = z === z0 || z === z1, t = ns ? x - x0 : z - z0, n = ns ? x1 - x0 : z1 - z0, corner = (x === x0 || x === x1) && (z === z0 || z === z1);
+          const post = corner || Math.floor(Math.abs(t - n / 2)) % 4 === 0 || D4.some(([, dx, dz]) => gate.has(at(x + dx, z + dz)) || (inb(x + dx, z + dz) && !free(x + dx, z + dz)));
+          const top = F + (post ? 6 : 5);
+          for (let y = F + 1; y < top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : role(post ? 'pillar' : 'wall'));
+          setAbs(x, top, z, role('base'));
+        }
+        // the false doors, on the outer ring's outside face: every 16 blocks along each side, clear of the corners
+        if (r !== g.enclosure.rings[0]) continue;
+        const sides = [[x0, z0, 1, 0, 0, -1, x1 - x0], [x0, z1, 1, 0, 0, 1, x1 - x0], [x0, z0, 0, 1, -1, 0, z1 - z0], [x1, z0, 0, 1, 1, 0, z1 - z0]];
+        for (const [sx, sz, tx, tz, ox, oz, n] of sides) {
+          const ts = [];
+          for (let off = 8; off <= n / 2 - 8; off += 16) ts.push(Math.floor(n / 2 - off), Math.ceil(n / 2 + off));
+          for (const t of ts) {
+            const cells = [t - 1, t, t + 1].map(u => [sx + tx * u, sz + tz * u]);
+            if (!cells.every(([x, z]) => free(x, z) && !gate.has(at(x, z)) && vox[idx(x, F + 2, z)]) || !cells.every(([x, z]) => !inb(x + ox, z + oz) || free(x + ox, z + oz))) continue;
+            cells.forEach(([x, z], j) => { for (let y = F + 2; y <= F + 4; y++) setAbs(x, y, z, j !== 1 || y === F + 4 ? role('frame') : role('wall')); });
+          }
+        }
+      }
+    }
+    const cw = g.causeway;
+    if (cw && g.causewayWalls) for (const x of [cw.x0 - 1, cw.x1 + 1]) for (let z = cw.z0; z <= cw.z1; z++) {
+      if (!free(x, z)) continue;
+      for (let y = F + 1; y <= F + 3; y++) setAbs(x, y, z, y === F + 3 ? role('base') : (z - cw.z0) % 6 === 3 && y === F + 2 ? lamp : role('wall'));
+    }
+    for (const [x, z] of g.avenue) {
+      if (!free(x, z) || vox[idx(x, F + 1, z)]) continue;
+      setAbs(x, F + 1, z, role('base'));
+      if (g.avenueKind === 'obelisks') { for (let y = F + 2; y <= F + 6; y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + 7, z, tip); }
+      else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); }
+    }
+  }
+  // the sacred lake: water 2 deep in its rectangle, held in like a pool, with a coping round it
+  function sacredLake(out) {
+    const r = lay.necro.lake, cells = [];
+    for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (plans[0].T(x, z) === OUT && !vox[idx(x, F + 1, z)]) cells.push([x, z]);
+    const laid = pour(cells, F - 1, F, out);
+    if (!laid.length) return;
+    out.pools++;
+    out.lake = laid.length;
   }
 
   // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer

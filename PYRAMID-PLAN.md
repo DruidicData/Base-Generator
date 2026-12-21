@@ -1,6 +1,6 @@
 # Plan: Pyramid and Tomb layout styles
 
-Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. Phase 2's entrances and front stair, Grand Gallery, tomb details, hidden chamber, shafts and relieving chambers are built: release 1.19.0. Phase 3, the Tomb style (levels below ground, descending corridors or stair halls, wells, pillared halls, the burial chamber, crypt halls, the way back, four surface entrances, straight, bent and cross plans), is built: release 1.20.0. Phase 4's Temple plan (talud-tablero, a stair up the front with serpent heads, the temple room, the roof comb) is built: release 1.21.0. Stairs up all four sides (set, or with Mirror both axes) are built: release 1.22.0. The rest is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
+Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. Phase 2's entrances and front stair, Grand Gallery, tomb details, hidden chamber, shafts and relieving chambers are built: release 1.19.0. Phase 3, the Tomb style (levels below ground, descending corridors or stair halls, wells, pillared halls, the burial chamber, crypt halls, the way back, four surface entrances, straight, bent and cross plans), is built: release 1.20.0. Phase 4's Temple plan (talud-tablero, a stair up the front with serpent heads, the temple room, the roof comb) is built: release 1.21.0. Stairs up all four sides (set, or with Mirror both axes) are built: release 1.22.0. Phase 5, the Necropolis (the main pyramid, satellite pyramids, the mortuary and valley temples, the causeway, the enclosure wall, the avenue, the sacred lake, mastaba rows), is built: release 1.23.0. The rest is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
 
 ## 1. What real pyramids and tombs do
 
@@ -220,7 +220,54 @@ Each phase gets tests, CHECKS.md lines, and ratchet figures where they can be me
 1. **Pyramid mass** (True and Step), with the Floor plan setting: Pyramid chambers / an existing room style.
 2–6 as in section 10.
 
-Phase 4, as answered: the **Temple** plan first, on its own. Ziggurat, Nubian, the Tomb world plan and themes, and Randomize come later. When Randomize does pick pyramids and tombs, each comes up **about as often as each other style**.
+Phase 4, as answered: the **Temple** plan first, on its own. Ziggurat, Nubian, the Tomb world plan and themes, and Randomize come later (section 12). When Randomize does pick pyramids and tombs, each comes up **about as often as each other style**.
+
+## 12. Saved for later
+
+Nothing in this plan is dropped. When a phase starts with only some of its parts picked, the rest stay listed here until a later release builds them; each moves out of this list when it is built.
+
+**Pyramid plans and tops** (5.1, 9)
+- **Ziggurat** (Ur): solid terraces, a triple stair meeting at a gate on the first terrace, a shrine on top. With it, the **Triple stair** choice for Outside stairs.
+- **Nubian**: steep faces (2 up for each 1 in, stepped) and a pylon chapel at the front, for small plots.
+- **Tomb-world pyramid**: steep and dark, glowing channels up the corner ridges and across each terrace, a fin on each corner, a large recessed portal on the front, a crystal capstone, and most of the base below ground.
+- A **Top** setting: capstone, flat landing platform, temple room, or temple room with roof comb, on any pyramid plan.
+- **Levels below ground** under a pyramid (0 to 4), as a tomb has.
+- **Picked from the seed** choosing among every plan once they are built (today only True or Step, so old plans still build the same): a new choice, so old share links keep theirs.
+
+**Details** (6)
+- Coloured **bands** every few courses of the faces.
+- **Capstone** choices: a contrasting block (gold, glass or glowing), 3 × 3 or 5 × 5; the tomb world's glowing crystal on a short neck.
+- **Corner ridges** in a frame block (glowing in the tomb world).
+- **Serdab**: a sealed closet with a one-block slit, for a statue or a display.
+- **Light slot** (Newgrange roof-box) over the entrance, lined up with the far wall of the main chamber.
+- A centred **sarcophagus** (or the base's biggest multiblock) in the burial chamber.
+- **Decay** (tomb world): a few face blocks missing or worn, from the seed, never on a path.
+
+**Themes** (8)
+- **Tomb world** (black metal, green glow from the Glowbrush) and **Jungle temple**.
+
+**Randomize** (9)
+- Randomize picks the Pyramid and Tomb styles (each about as often as each other style), their plans and options with chances, and the new themes.
+
+**Necropolis** (5.3; Phase 5 built all four batches; these are left)
+- The main pyramid **at the back** of the plot, as a choice beside the middle.
+- **Obelisks in threes** (Starsteles) along the avenue, for the tomb-world type.
+- The **Mostly decoration** choice: only the main pyramid with rooms, the other buildings solid landmarks.
+- Randomize picking the Necropolis (with the rest of Randomize above).
+
+**Features for other layouts** (7; Phase 6, one release each, every one off by default)
+- Corbelled ceilings in corridors of any style.
+- Wall niches with lights, as a lighting choice for corridors.
+- Obelisks as ground ornaments: alone, in pairs before a door, or in threes.
+- Talud-tablero as a plinth profile, beside the talus.
+- Glowing ridge lines on outside corners and roof edges.
+- A causeway: a raised, walled path joining two buildings in a district.
+- A roof comb on any flat roof.
+- Panelled perimeter walls with false doors.
+- Levels below ground (crypt halls) under any building, more than one basement level.
+
+**Problems found along the way** (they happen on step pyramids from before the Temple, not caused by it)
+- Some random step pyramids with a stair up the front have a ground floor room too small to use, rooms that cannot be reached, a ladder where stairs should join two floors, no room big enough for the atrium, or rooms an even number of blocks across.
 
 ## Sources
 

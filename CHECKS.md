@@ -55,6 +55,10 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The stairs up the sides cover every doorway of the ground floor: add an outside entrance on a side without one (Plan, Outside entrances). -->
 <!-- check: The ground floor has no outside doorway, so it has no entrance passage. -->
 <!-- check: The Grand Gallery fits ${made ?  -->
+<!-- check: There is no room for the temples south of the pyramid: make the plot longer. -->
+<!-- check: There is no room for the valley temple at the south edge: make the plot longer. -->
+<!-- check: There is room for only ${g.sats | 0} of the ${cfg.necroSats | 0} satellite pyramids: make the plot wider. -->
+<!-- check: There is no room for the sacred lake: make the plot longer. -->
 - The basement has a way in: stairs, or a ladder if there's no room for stairs.
 - Every floor connects to the next one up. The order of preference is:
   1. a straight flight;
@@ -65,6 +69,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - Each service floor has a ladder up to it.
 - Each of a tomb's levels has a flight up from its stair hall (or a spiral, or else a ladder) to the level above, or to the building on the surface.
 - A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
+- A necropolis says when part of it does not fit: the temples south of the pyramid, the valley temple at the south edge, every satellite pyramid asked for, or the sacred lake. It leaves that part out and names the way to fix it (a longer or wider plot).
 
 ### Lighting
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
@@ -464,6 +469,24 @@ Run them with `npm test` (Node 20 or newer).
 - With a perimeter wall (a temple, one with a bent approach, and a step pyramid with a stair up the front), the base passes the in-app checks, the wall stands 6 out from the foot of the stair, and the top floor is walked to from just inside the wall.
 - Stairs up the sides (a temple mirrored both axes; a temple with a stair up each side on a longer plot with low floors; a step pyramid with a stair up each side; a step pyramid with a stair up the front, mirrored both axes, with a perimeter wall; a temple mirrored front to back): the base passes the in-app checks with no slope seams; it has stair blocks outside the ground floor on each of the four sides (on the south and north only, mirrored front to back); mirrored both axes, every stair block has its mirror images both ways; from a cell beyond the foot of each stair every room of every floor is walked to; and with four stairs none of the ground floor's doorways is walled up.
 - The seed never picks the Temple (only True or Step), so old plans and Randomize build as before. The Roof comb setting starts off and shows only for a temple, which hides the Faces, Grand Gallery and Entrance passage settings and shows Outside stairs; a stair up each side hides the Entrance passage too. A roof comb on a step pyramid changes nothing.
+
+### Necropolis
+<!-- test: necropolis (${name}): its buildings round the pyramid, every room reached on foot from the gate, passing every check -->
+<!-- test: necropolis: what does not fit is left out, with a warning saying so -->
+<!-- test: necropolis: its settings show only for it, with the Pyramid settings for its pyramid; not in Randomize -->
+<!-- test: necropolis: the Pyramid style builds as before (its own square, no district round it) -->
+*A step pyramid with a stair up the front and everything on; a true pyramid with a double enclosure, obelisks and an entrance passage; a temple mirrored side to side with three satellites; Mirror both axes with stairs up each side; only the temples (an open causeway); a small plot with odd room sizes in the White lab theme.*
+- The base passes the in-app checks, with no slope seams. The pyramid stands on the middle line from west to east, with 3 floors or more, and nothing but the pyramid stands above the ground floor.
+- The mortuary temple stands south of the pyramid and the valley temple south of it. There are as many satellite pyramids as asked (twice that, mirrored), and mastabas only when Mastaba rows is on. Each satellite pyramid's roof rises at least 3 above its walls.
+- Walking in from outside the valley temple's south door, at the plot's edge, reaches every room of every floor.
+- The enclosure wall stands a block in from the edge (and 3 further in for a double wall), at least 4 high wherever nothing else is built; without one there is no wall.
+- The causeway's path is clear and paved, with a wall along each side when Walled causeway is on and none when it is off.
+- Each avenue spot holds a statue (4 high) or an obelisk (7 high), with nothing above it; there are none with the avenue off.
+- With the sacred lake on, it holds more than 20 blocks of water, water at its middle; off, there is none.
+- Mirrored, the ground floor's plan mirrors side to side.
+- On a plot too small for 3 satellite pyramids, fewer are built, with a warning that says how many fit.
+- The Necropolis settings show only for the Necropolis, which shows the Pyramid and Outside entrances settings and hides the perimeter wall; they start with 2 satellites, a walled causeway, a single enclosure, statues, the lake and mastaba rows. The style is kept out of Randomize with the pyramids.
+- The Pyramid style builds as before: its own square, with no district round it.
 
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->

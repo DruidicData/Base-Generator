@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, frontStairProfile, tombGeom } from './layout.js';
+import { generate, generateUpper, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -31,6 +31,8 @@ export const buildingSizes = S => STYLES[S.style]?.district && !STYLES[S.style]?
 // floor k (1 = the floor above the ground) has its own plan unless set to repeat the one below.
 // roomShape: that floor's room shape; left out, it follows the ground floor's
 export function floorPlan(S, k) {
+  // (a necropolis's floors above the ground are its pyramid's)
+  if (STYLES[S.style]?.necropolis) S = { ...S, style: 'pyramid' };
   const fp = (S.floorPlans || [])[k - 1];
   // pavilions and districts: upper floors use the same blocks by default, so each building rises as a tower
   const pav = S.style === 'pavilion' || !!(STYLES[S.style] && STYLES[S.style].district);
@@ -49,7 +51,7 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 export function floorLays(S, bump = []) {
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.pyramid) {
-    const { lays, well } = pyramidLays(S, bump);
+    const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
     return { lays: detailMargin(S, { lays, rise: null }).lays, noWell: well === false, rise: null, atriumCut: false };
   }
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
@@ -131,19 +133,67 @@ function pyramidLays(S, bump) {
     up.floor = k;
     lays.push(up);
   }
-  lays.pyramid = { plan, inset };
+  lays.pyramid = { plan, inset, box: { x0: 0, z0: 0, x1: g.W - 1, z1: g.L - 1 } };
   // pyramid phase 2: a step pyramid's stair up the front reaches out past the ground floor (frontStairReach),
   // and an entrance passage stands 3 out from it: the plot grows all round to fit them
   const stair = pyramidFront(S, plan) && lays.length > 1;
   const pad = stair ? frontStairReach(lays.length, inset, floorToFloor(S)) + 1 : S.pyramidEntrance ? 4 : 0;
   if (pad) {
     const out = lays.map(l => ({ ...padLay(l, pad), floor: l.floor }));
-    out.pyramid = { ...lays.pyramid, pad };
+    out.pyramid = { ...lays.pyramid, pad, box: { x0: pad, z0: pad, x1: g.W - 1 + pad, z1: g.L - 1 + pad } };
     if (well) well = { ...well, void: well.void && padMask(well.void, g.W, g.L, pad), box: well.box && { x0: well.box.x0 + pad, z0: well.box.z0 + pad, x1: well.box.x1 + pad, z1: well.box.z1 + pad } };
     return { lays: out, well };
   }
   return { lays, well };
 }
+// A necropolis (pyramid phase 5): the main pyramid (pyramidLays, its plot half the necropolis's shorter side, with
+// the Pyramid settings) set into a district plan of the whole plot (layout.js genNecropolis), on the middle line
+// from west to east and further north than south, leaving the larger part of the plot for the temples and the
+// causeway. Its ground floor's rooms join the district's on the ground floor; the floors above are the pyramid's
+// only. lays.pyramid.box: the pyramid's ground floor square.
+function necropolisLays(S, bump) {
+  let W = Math.max(48, Math.min(MAX_PLOT, S.width | 0)), L = Math.max(48, Math.min(MAX_PLOT, S.length | 0));
+  if (S.oddRooms) { W = oddSize(W); L = oddSize(L); }
+  const ring = S.enclosure === 'double' ? 6 : S.enclosure === 'single' ? 3 : 1;
+  let P = Math.round(Math.min(W, L) * 0.5), core = null;
+  for (let t = 0; t < 4; t++) {
+    const pw = (W - P) % 2 ? P + 1 : P, pl = (L - P) % 2 ? P + 1 : P;
+    // (mirrored on one axis, side to side, as the necropolis round it)
+    core = pyramidLays({ ...S, style: 'pyramid', width: pw, length: pl, perimeterWall: false, mirrorAxis: 'x' }, bump);
+    const CW = core.lays[0].W, CL = core.lays[0].L;
+    // at least 8 clear inside the enclosure each side, and 24 south of it for the temples
+    const over = Math.max(CW - (W - 2 * (ring + 8)), CL - (L - 2 * ring - 8 - 24));
+    if (over <= 0 || P <= 25) break;
+    P = Math.max(25, P - over - 1);
+  }
+  const g0 = core.lays[0], CW = g0.W, CL = g0.L, pad = core.lays.pyramid.pad | 0;
+  // (an odd and an even width cannot share a middle line: the plot grows a block)
+  if ((W - CW) % 2) W += W < MAX_PLOT ? 1 : -1;
+  if ((L - CL) % 2) L += L < MAX_PLOT ? 1 : -1;
+  const ox = (W - CW) / 2, oz = Math.max(ring + 2, Math.round((L - CL) * 0.35));
+  const axes = symAxes({ ...S, style: 'necropolis' }, W, L) || [];
+  const D = generate({ ...S, width: W, length: L, symmetric: false, mirror: false, roomShape: 'rect',
+    necro: { core: { x0: ox, z0: oz, x1: ox + CW - 1, z1: oz + CL - 1 }, axes } });
+  const nD = D.spaces.length;
+  const lays = core.lays.map((l, k) => {
+    const m = offsetLay(l, W, L, ox, oz, k ? 0 : nD);
+    m.floor = l.floor;
+    if (k) return m;
+    // the ground floor: the district's, with the pyramid's ground floor in its block
+    const type = D.type.slice(), sid = D.sid.slice();
+    for (let i = 0; i < W * L; i++) if (m.type[i] !== OUT) { type[i] = m.type[i]; sid[i] = m.sid[i]; }
+    // (its stairs up are the pyramid's: the other buildings are one floor high, so its floors join as one building's)
+    return { ...D, type, sid, floor: 0, noHalls: false, spaces: [...D.spaces, ...m.spaces], doors: [...D.doors, ...m.doors], entrances: [...D.entrances, ...m.entrances],
+      courts: [...D.courts, ...m.courts], unreachable: [...D.unreachable, ...m.unreachable], warnings: [...(D.warnings || []), ...(m.warnings || [])],
+      oddLeft: (D.oddLeft || 0) + (m.oddLeft || 0) || undefined };
+  });
+  lays.pyramid = { ...core.lays.pyramid, box: { x0: ox + pad, z0: oz + pad, x1: ox + CW - 1 - pad, z1: oz + CL - 1 - pad }, necropolis: true };
+  let well = core.well;
+  if (well) well = { ...well, void: well.void && offMask(well.void, CW, CL, W, L, ox, oz), box: well.box && { x0: well.box.x0 + ox, z0: well.box.z0 + oz, x1: well.box.x1 + ox, z1: well.box.z1 + oz } };
+  return { lays, well };
+}
+const offMask = (m, w, l, W, L, ox, oz) => { const out = new Uint8Array(W * L); for (let i = 0; i < m.length; i++) out[(i % w + ox) + ((i / w | 0) + oz) * W] = m[i]; return out; };
+
 const padMask = (m, W, L, d) => { const W2 = W + 2 * d, out = new Uint8Array(W2 * (L + 2 * d)); for (let i = 0; i < m.length; i++) out[(i % W + d) + ((i / W | 0) + d) * W2] = m[i]; return out; };
 // how far it stands out past the ground floor
 export const frontStairReach = (n, inset, rise) => Math.max(0, -frontStairProfile(n, inset, rise).from);
@@ -219,7 +269,7 @@ function stack(S, bump, pad, lines) {
 // inside; round a district, at least 2 out, the streets running on out to it; 6 out from the foot of a
 // pyramid's stair up the front or its entrance passage. The footprint grows by twice the padding.
 function detailMargin(S, { lays, rise }) {
-  const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall;
+  const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall && !STYLES[S.style]?.necropolis;
   if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || grand || wall)) return { lays, rise };
   const need = wall ? (district ? 2 : 10) : grand ? 4 : S.bartizans ? 2 : 1;
   let m = need;
@@ -229,13 +279,14 @@ function detailMargin(S, { lays, rise }) {
   }
   // (a pyramid's stair up the front, or its entrance passage, reaches out to a cell from the plot's edge: a
   // perimeter wall stands 6 out from its foot, so you can walk round the foot and up the stair)
-  const foot = wall && lays.pyramid?.pad ? 6 - 1 : 0;
+  const foot = wall && lays.pyramid?.pad && !district ? 6 - 1 : 0;
   const d = Math.max(0, need - m, foot);
   let out = lays, pr = rise;
   if (d > 0) {
     const padded = new Map();
     out = lays.map(l => { if (!padded.has(l)) padded.set(l, { ...padLay(l, d), floor: l.floor }); return padded.get(l); });
     Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+    if (out.pyramid?.box) { const b = out.pyramid.box; out.pyramid = { ...out.pyramid, box: { x0: b.x0 + d, z0: b.z0 + d, x1: b.x1 + d, z1: b.z1 + d } }; }
     if (rise) {
       const W0 = lays[0].W, W = W0 + 2 * d;
       pr = new Uint8Array(W * (lays[0].L + 2 * d));

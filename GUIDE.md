@@ -142,10 +142,19 @@ Several buildings with streets and open ground between them. Each building has i
 | **Village** | A village green with a well and a hall, and cottages along winding paths. |
 | **Town** | A market hall on a paved square, with shops round it. |
 | **Suburb** | A main road with cul-de-sacs, houses with lawns and driveways, and a community centre. |
+| **Necropolis** | A pyramid with its temples, satellite pyramids, mastabas and a sacred lake round it. See below. |
 
 - The outdoor ground is paved in its own blocks: road, sidewalk, yard, grass, path and plaza.
 - **Light poles** stand on the curbs, evenly spaced about six apart, and flank doors. The Village has no roads, so it has no poles. Turn off "Light poles in districts" to hide all outdoor light in the ground instead.
 - With 2+ floors each building rises on its own, with its own stairs. Narrow ones get a 3×3 spiral stair.
+
+**Necropolis**
+- The main pyramid stands on the middle line, north of the plot's middle, half as wide as the plot's shorter side. It takes the **Pyramid** settings (plan, floor plan, outside stairs and extras) and the **Outside entrances**; only the pyramid has floors above the ground.
+- Before its south face a **mortuary temple**, with doorways north and south, and a **causeway** from it to the **valley temple** at the plot's south edge, the way in. **Walled causeway**: a wall 3 high along each side, with lamps inside; off, a plain path.
+- **Satellite pyramids** (0 to 3): one-room squares under a pyramid roof, in a row east of the pyramid (west too if the east has no room). Mirrored side to side, each has a twin on the west.
+- **Enclosure wall**: none, single or double. A panelled wall 5 high a block in from the edge, a buttress every 4 blocks and a false door every 16 on its outside face; the valley temple stands in it as the gate.
+- **Avenue**: statues or obelisks every 4 blocks along both sides of the causeway. **Sacred lake**: a pool 2 deep behind the pyramid (beside the causeway when there is no room behind). **Mastaba rows**: one-room huts in rows wherever there is room, nearest the pyramid first, 40 at most.
+- When something doesn't fit, it is left out with a note saying so: make the plot longer or wider. **Mirror one axis** mirrors it side to side; **Mirror both axes** mirrors the pyramid both ways and the rest side to side. Not in Randomize yet.
 
 ### Castle
 A curtain wall round a bailey (the castle's courtyard), after real castles such as Harlech, Beaumaris and Bodiam.

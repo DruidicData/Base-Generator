@@ -27,6 +27,7 @@ export const STYLE_HINTS = {
   village: 'A green with a well in the middle and a village hall facing it; dirt paths wander out to the edges, lined with cottages, each with a garden behind. No roads, so no light poles: hidden ground lights keep it lit.',
   town: 'A paved market square, with a market hall when it is large enough, and streets leaving from the middle of each side. Rows of buildings face the square and the streets, with gardens behind.',
   suburb: 'A main road with cul-de-sacs off both sides, each ending in a turning circle, and a community centre. Houses line the streets behind front lawns, with a driveway to each front door.',
+  necropolis: 'A pyramid complex: the main pyramid with a mortuary temple before it, a causeway to a valley temple at the plot\'s edge, satellite pyramids, a sacred lake and rows of mastabas, inside an enclosure wall.',
   tomb: 'A small building on the surface over 1 to 4 levels dug into the ground: stair halls, passages with side chambers or crypts, pillared halls and, deepest, the burial chamber, with earth all round.',
   pyramid: 'A square building whose floors step in as they rise: a true pyramid under sloped faces with a capstone, or a step pyramid with terraces. Each floor has its own plan, the pyramid chambers or another room style.',
   castle: 'A curtain wall round a bailey, with a tower on each corner and a gatehouse between two gate towers in the middle of the front (south) wall. The towers rise a floor above the wall, with doorways out onto the battlemented wall-walk on its roof. Keep and bailey: a keep stands in the bailey, and the wall holds a passage (rooms when it is wide enough). Quadrangle: ranges of rooms all round inside the wall, round a courtyard. Concentric: a lower outer ring of walls round an inner one. Two wards: a cross wall with a middle gate splits the bailey in two.',
@@ -75,6 +76,15 @@ export const PANELS = [
       { type: "check", key: "cryptHalls", id: "cryptHallsC", label: "Crypt halls", help: "Each level's passage is a long gallery with rows of small identical crypts either side, for single machines or storage." },
       { type: "check", key: "tombDetails", id: "tombDetailsC", label: "Tomb details", help: "Corbelled passages (the top of each passage steps in on upside-down stairs), a lit niche in the passage walls every few blocks, and a false door (a framed panel) in the middle of each chamber's outside wall." },
       { type: "hint", id: "tombHint", for: "tombLevels", fold: true, text: "Floor 1 is the deepest level and the top floor the building on the surface; Floors, odd room sizes, the basement and service floors don't apply. Each level is a stair hall, a passage (with side chambers or crypts) and a pillared hall; the deepest ends in an antechamber and the burial chamber. Descending corridors run along the plot's longer side: on a short plot, fewer levels fit. Earth fills round and over the levels, so the schematic meets the terrain: use the Cut slider or Layers to see inside. Not in Randomize yet." },
+    ] },
+    { label: "Necropolis", id: "necF", ctx: true, items: [
+      { type: "range", key: "necroSats", label: "Satellite pyramids", slider: [0, 3], min: 0, max: 3, help: "Small pyramids east of the main one, in a row from the line of its south face northwards (west too, when that side has no room). Each is one room under a pyramid roof. Mirrored side to side, each has a twin on the west." },
+      { type: "check", key: "causeway", label: "Walled causeway", help: "The path from the mortuary temple to the valley temple has a wall 3 high along each side, with a lamp every 6 blocks inside. Off: a plain path." },
+      { type: "select", key: "enclosure", label: "Enclosure wall", options: [["off", "None"], ["single", "Single"], ["double", "Double"]], help: "A wall 5 high round the whole necropolis, a block in from the plot's edge, panelled with a buttress every 4 blocks and a false door every 16 on its outside face. The valley temple is its gate. Double: a second ring 3 inside the first." },
+      { type: "select", key: "avenue", label: "Avenue", options: [["off", "None"], ["statues", "Statues"], ["obelisks", "Obelisks"]], help: "A statue or an obelisk every 4 blocks along both sides of the causeway." },
+      { type: "check", key: "sacredLake", label: "Sacred lake", help: "A pool 2 deep behind the pyramid, with paving round it (beside the causeway when there is no room behind)." },
+      { type: "check", key: "mastabas", label: "Mastaba rows", help: "Rows of small flat-roofed huts, one room each, wherever the plot has room, nearest the pyramid first (40 at most)." },
+      { type: "hint", id: "necHint", for: "necroSats", fold: true, text: "The main pyramid stands on the middle line, north of the plot's middle, and is half as wide as the plot's shorter side; it takes the Pyramid settings. Before its south face, a mortuary temple with doors north and south, and a causeway from it to the valley temple at the south edge, the way in. The other buildings each stand on their own with a doorway: satellite pyramids, mastabas, the temples. Not in Randomize yet." },
     ] },
     { label: "Pavilions", id: "pavF", ctx: true, items: [
       { type: "range", key: "hall", id: "hallF", label: "Hallway length between pavilions", slider: [1, 24], min: 1, max: 40 },
@@ -232,9 +242,9 @@ export const WINDOWS = {
 };
 
 // the settings of each kind, as the page lists them
-export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'pyramidStairs', 'tombDescent', 'tombEntrance', 'tombAxis', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
-export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'tombWell', 'cryptHalls', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'pyramidStairs', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'grandEntrance', 'perimeterWall', 'bentApproach', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
 export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
@@ -259,7 +269,7 @@ export function formState(S) {
   const district = !!STYLES[S.style]?.district, repeat = !!STYLES[S.style]?.repeat, castle = S.style === 'castle';
   const multi = S.floors >= 2, h = {};
   h.centerF = !(S.style === 'ring' || S.style === 'spine');
-  h.entrF = district;                     // every building has its own front door
+  h.entrF = district && !STYLES[S.style]?.necropolis;                     // every building has its own front door
   h.floatBridgesF = S.style !== 'pavilion' || !multi;
   h.skybridgeF = h.hallF = !(S.style === 'pavilion' || ownPlans(S).some(f => f.style === 'pavilion'));
   h.basementF = h.basementHint = h.groundFillL = !S.basement;
@@ -268,7 +278,9 @@ export function formState(S) {
   h.castleF = !castle;
   // a pyramid: its own options, the faces for a true pyramid and the terrace depth for a step pyramid; its floors
   // step in by themselves, so no massing, overhangs or stair towers
-  const pyramid = S.style === 'pyramid';
+  // (a necropolis's main pyramid takes them too, pyramid phase 5)
+  const pyramid = !!STYLES[S.style]?.pyramid;
+  h.necF = !STYLES[S.style]?.necropolis;
   h.pyrF = !pyramid;
   h.pyramidFacesF = S.pyramidPlan === 'step' || S.pyramidPlan === 'temple';
   h.terraceDepthF = S.pyramidPlan === 'true';
@@ -287,7 +299,7 @@ export function formState(S) {
   h.tombLevelsF = h.tombDescentF = h.tombEntranceF = h.tombAxisF = h.cryptHallsC = h.tombHint = !tomb;
   h.tombWellC = !tomb || S.tombDescent === 'hall';
   h.grandEntranceF = district && !castle;
-  h.perimeterWallF = castle;
+  h.perimeterWallF = castle || !!STYLES[S.style]?.necropolis;
   h.bentApproachF = castle || district || !S.perimeterWall;
   h.drawbridgeL = h.moatWaterL = !S.moat;
   h.moatHint = !S.moat || !!S.moatWater;

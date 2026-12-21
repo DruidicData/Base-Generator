@@ -1093,14 +1093,15 @@ function districtWorks(S) {
   assert.ok(ls.min >= 8, `darkest spot, indoors or out: ${ls.min}`);
   return { lays, m };
 }
-for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle && !STYLES[s].necropolis)) for (const [w, l, floors, extra] of [[72, 72, 1, {}], [96, 80, 2, { service: true, serviceH: 2 }], [128, 96, 3, { basement: true, basementH: 4 }]]) {
   test(`districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along the curbs`, () => {
     districtWorks({ ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, storeyH: 6, corridor: 4, door: 2, ...extra });
   });
 }
 
+// (the street districts: a necropolis's buildings round its pyramid are a floor high, tests/necropolis.test.mjs)
 test('districts with round rooms and a basement: no stair flight stands across a doorway (one set in from a round wall checks the strip behind it), so every building can be walked into', () => {
-  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle)) for (const seed of [2, 4, 5, 7]) {
+  for (const style of Object.keys(STYLES).filter(s => STYLES[s].district && !STYLES[s].castle && !STYLES[s].necropolis)) for (const seed of [2, 4, 5, 7]) {
     districtWorks({ ...base, style, width: 72, length: 96, rooms: 7, floors: 2, storeyH: 6, lightSpacing: 5, basement: true, basementH: 4, roomShape: 'mixed', seed });
   }
 });
@@ -1448,7 +1449,8 @@ test('districts of three and four floors: a spiral never relies on the floor of 
 
 // a plan's outdoor ground mirrors as its buildings do
 const groundMirrored = (g, ax) => { const { W, L } = g; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (g.ground[x + z * W] !== g.ground[ax === 'x' ? W - 1 - x + z * W : x + (L - 1 - z) * W]) return false; return true; };
-for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym && STYLES[s].district)) for (const [w, l, floors, seed, extra] of [[128, 96, 2, 3, {}], [72, 96, 2, 7, { basement: true, basementH: 4 }], [104, 104, 3, 8, { service: true, serviceH: 2 }], [96, 72, 1, 13, {}]]) for (const [label, mode] of [['one axis', { mirror: true }], ['both axes', { symmetric: true }]]) {
+// (not a necropolis: one floor round its pyramid, mirrored side to side only; tests/necropolis.test.mjs)
+for (const style of Object.keys(STYLES).filter(s => STYLES[s].sym && STYLES[s].district && !STYLES[s].necropolis)) for (const [w, l, floors, seed, extra] of [[128, 96, 2, 3, {}], [72, 96, 2, 7, { basement: true, basementH: 4 }], [104, 104, 3, 8, { service: true, serviceH: 2 }], [96, 72, 1, 13, {}]]) for (const [label, mode] of [['one axis', { mirror: true }], ['both axes', { symmetric: true }]]) {
   test(`mirrored districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.basement ? ', basement' : ''}${extra.service ? ', service floors' : ''}, ${label}): buildings, roads, walks, yards and light poles all mirror, and the district still works`, () => {
     const S = { ...base, style, width: w, length: l, rooms: Math.round(w * l / 700), floors, seed, storeyH: 6, corridor: 4, door: 2, lightSpacing: 5, ...extra, ...mode };
     const { lays, m } = districtWorks(S);
@@ -2596,10 +2598,12 @@ test('mirrored districts with round rooms (random bases): every building keeps i
     const mode = t % 2 ? { mirror: true, symmetric: false } : { symmetric: true, mirror: false };
     const S = { ...randomSettings(rand, ['White lab'], { style: styles[t % styles.length], roomShape: t % 4 < 2 ? 'round' : 'mixed' }), ...mode };
     const { lays } = floorLays(S, new Array(S.floors).fill(0));
+    // (a necropolis's pyramid fills the corners round its rooms with wall, so its faces rise from the whole square)
+    const pb = lays.pyramid?.box, inPyr = (x, z) => pb && x >= pb.x0 && x <= pb.x1 && z >= pb.z0 && z <= pb.z1;
     lays.forEach((ly, k) => {
       const { W, L, type } = ly;
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-        if (type[x + z * W] !== WALL) continue;
+        if (type[x + z * W] !== WALL || inPyr(x, z)) continue;
         let ok = false;
         for (let dz = -1; dz <= 1 && !ok; dz++) for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx, zz = z + dz;

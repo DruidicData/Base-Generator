@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.23.0 — 2026-12-20
+- **Necropolis** layout style: a pyramid (with the Pyramid settings) with a mortuary temple before it, a causeway (walled, or a plain path) to a valley temple at the plot's south edge, **satellite pyramids** (0 to 3) under pyramid roofs, a **sacred lake**, **mastaba rows** of one-room huts, an **avenue** of statues or obelisks, and an **enclosure wall** (single or double, panelled, with false doors), the valley temple its gate. Parts that don't fit are left out with a note. Not in Randomize yet.
+
 ## 1.22.0 — 2026-12-20
 - **A stair up each side** for step pyramids and temples (Outside stairs), as on El Castillo, each ground floor doorway behind one kept open by a passage under the foot of the stair. With **Mirror both axes** on, a step pyramid with an outside stair or a temple gets a stair up each side, so the stairs are mirrored too; mirrored front to back, up the front and the back. Inside stairs are unchanged.
 

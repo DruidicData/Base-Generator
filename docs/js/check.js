@@ -17,7 +17,8 @@ export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   const out = [];
   lays.forEach((l, k) => {
     const name = `floor ${k + 1}`;
-    if (opts.symmetric ? !isSymmetric(l) : opts.mirror && !isMirrored(l, 'x') && !isMirrored(l, 'z')) out.push(`${name} is not symmetric`);
+    // (a necropolis mirrors side to side only: its temples stand south of the pyramid)
+    if (opts.symmetric && !lays.pyramid?.necropolis ? !isSymmetric(l) : (opts.mirror || opts.symmetric) && !isMirrored(l, 'x') && !isMirrored(l, 'z')) out.push(`${name} is not symmetric`);
     if (l.unreachable.length) out.push(`${name}: ${l.unreachable.join(', ')} cannot be reached`);
     const rooms = l.spaces.filter(s => s.area > 0 && s.kind !== 'corridor');
     if (!rooms.length) out.push(`${name} has no rooms`);
