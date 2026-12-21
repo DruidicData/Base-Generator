@@ -467,6 +467,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (moat && cfg.moatWater) floodMoat(water);
   if (lay.necro?.lake) sacredLake(water);
   if (cfg.obelisks && cfg.obelisks !== 'off') obelisks();
+  if (cfg.ridgeLines && !noLights) ridgeLines();
   const earth = tomb ? tombEarth() + tombSurface() : cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
@@ -1232,6 +1233,38 @@ export function build(layIn, cfg, palette, roomAccent) {
           else if (y === y1) setAbs(x, y, z, AC ? shapedRole('base', null, wedgeUp(OPP[d])) : stairRef(ascOf(OPP[d]), false));
           else if (y === y1 + 1 || y === yTop) setAbs(x, y, z, frame);
         }
+      }
+    }
+  }
+
+  // Glowing ridge lines (any style, pyramid phase 6): the neon trim on the outside. Each outside corner of a
+  // building (where two straight outside walls meet; not the steps of a round or eight-sided room's wall) is
+  // glowbrushed from its floor to its top, and so is the top block of every outside wall (the roof edge, the
+  // parapet or the merlons), wherever nothing is built over it. Glass, lamps and shapes with no glowing
+  // version keep their block.
+  function ridgeLines() {
+    const glowOf = v => {
+      const p = pal[v];
+      if (!p || p.glow || p.light || (p.shape == null && (p.flags & 1)) || p.id === 'minecraft:water') return v;
+      return p.shape == null ? ref({ ...p, glow: true, label: `Glowing ${p.label || p.id}` }) : ref({ ...p, glow: true }, { shape: p.shape, side: p.side, turn: p.turn, cut: p.cut });
+    };
+    const lit = new Uint8Array(W * L * H);
+    const glowAt = (x, y, z) => { const i = idx(x, y, z); if (!lit[i] && vox[i]) { vox[i] = glowOf(vox[i]); lit[i] = 1; } };
+    const curvy = (P, x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const s = P.SID(x + dx, z + dz); if (s >= 0 && P.spaces[s] && (P.spaces[s].round || P.spaces[s].shape === 'octagon')) return true; } return false; };
+    const colTop = (x, z, y0) => { let y = H - 1; while (y > y0 && !vox[idx(x, y, z)]) y--; return y; };
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      let kTop = -1;
+      for (let k = 0; k < N; k++) if (plans[k].T(x, z) !== OUT) kTop = k;
+      if (kTop < 0) continue;
+      for (let k = 0; k <= kTop; k++) {
+        const P = plans[k], t = P.T(x, z);
+        if (t !== WALL) continue;
+        const outs = D4.filter(([, dx, dz]) => !inb(x + dx, z + dz) || P.T(x + dx, z + dz) === OUT).map(([d]) => d);
+        const y0 = storeys[k].y, y1 = k < kTop ? storeys[k + 1].y - 1 : colTop(x, z, y0);
+        // an outside corner: two outside sides at right angles
+        if (outs.length === 2 && OPP[outs[0]] !== outs[1] && !curvy(P, x, z)) for (let y = y0; y <= y1; y++) glowAt(x, y, z);
+        // the top of an outside wall with nothing over it
+        if (k === kTop && outs.length) glowAt(x, y1, z);
       }
     }
   }

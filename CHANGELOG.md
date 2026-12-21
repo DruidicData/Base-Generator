@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.29.0 — 2026-12-20
+- **Glowing ridge lines** (Lighting) for every layout style: each outside corner of a building glows from the ground to the roof, and the top of every outside wall glows along the roof edge, glowbrushed in their own blocks. Off by default.
+
 ## 1.28.0 — 2026-12-20
 - **Roof comb on the core room** (Details, Roof and defences) for every layout style: a pierced three-tier crest with glowing top courses on the flat roof of each building's core room (or its largest rooms), along the room's longer side. Off by default; a temple keeps its own Roof comb.
 

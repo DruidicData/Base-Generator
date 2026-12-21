@@ -30,7 +30,7 @@ const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.mod
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
-  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
@@ -165,4 +165,32 @@ for (const [name, o, n] of [['a cross, mirrored both ways', { style: 'cross', sy
 test('roof combs: a note when no building has a flat roof for one', () => {
   const r = compute({ ...base({ style: 'tower', width: 64, length: 64 }), roofCombs: true }, cat);
   assert.ok(r.model.warnings.some(w => /roof comb/.test(w)));
+});
+
+for (const [name, o] of [['a cross, mirrored both ways', { style: 'cross', symmetric: true, width: 121, length: 121 }], ['a castle', { style: 'castle', width: 136, length: 120 }], ['a town', { style: 'town', width: 104, length: 104 }], ['stepped massing, shapes off', { style: 'grid', massing: 'stepped', floors: 3, shapes: false, width: 116, length: 140 }]]) {
+  test(`glowing ridge lines (${name}): outside corners and roof edges glowbrushed in their own blocks, mirrored with the plan, passing every check`, () => {
+    const r = added(base(o), { ridgeLines: true }), { out, b, S } = r, { W, L } = b.model;
+    assert.ok(!r.grew);
+    clean(r);
+    assert.equal(b.model.seams.length, r.a.model.seams.length);
+    // (auto lighting, with more light about, may glowbrush fewer floor blocks: a glow taken away)
+    for (const c of out) {
+      assert.ok(c.was && c.now && c.now.glow !== c.was.glow, `glowbrushed at ${c.x},${c.y},${c.z}`);
+      assert.equal(c.now.id, c.was.id); assert.equal(c.now.meta | 0, c.was.meta | 0); assert.equal(c.now.shape, c.was.shape);
+    }
+    const lit = out.filter(c => c.now.glow);
+    assert.ok(lit.length > 100 && lit.length > 5 * (out.length - lit.length), `${lit.length} glowing blocks, ${out.length - lit.length} glows taken away`);
+    // a corner glows the whole way up: some column has 5 or more glowing blocks over each other
+    const cols = new Map();
+    for (const c of lit) cols.set(`${c.x},${c.z}`, (cols.get(`${c.x},${c.z}`) || 0) + 1);
+    assert.ok([...cols.values()].some(n => n >= 5), 'a corner column');
+    if (S.symmetric || S.mirror) {
+      const key = new Set(lit.map(c => `${c.x},${c.y},${c.z}`));
+      const fx = lit.every(c => key.has(`${W - 1 - c.x},${c.y},${c.z}`)), fz = lit.every(c => key.has(`${c.x},${c.y},${L - 1 - c.z}`));
+      assert.ok(fx && fz, 'the ridge lines mirror with the plan');
+    }
+  });
+}
+test('glowing ridge lines: none with No light sources', () => {
+  assert.equal(added(base({ style: 'cross', width: 81, length: 81, noLights: true }), { ridgeLines: true }).out.length, 0);
 });
