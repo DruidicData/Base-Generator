@@ -465,6 +465,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (WD && cfg.water) waterFeatures(water);
   if (moat && cfg.moatWater) floodMoat(water);
   if (lay.necro?.lake) sacredLake(water);
+  if (cfg.obelisks && cfg.obelisks !== 'off') obelisks();
   const earth = tomb ? tombEarth() + tombSurface() : cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
@@ -2410,6 +2411,71 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (g.avenueKind === 'obelisks') { for (let y = F + 2; y <= F + 6; y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + 7, z, tip); }
       else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); }
     }
+  }
+  // Obelisks (any style): a plinth, a shaft of the pillar block and a glowing tip, 7 high (9 for the middle one
+  // of three). Single: one in the middle of each open stretch of plaza, lawn or yard, and of each open
+  // courtyard; where a stretch's middle falls between two blocks, a pair either side of it, so a mirrored plan
+  // stays mirrored. Threes: three in a row, 3 apart, along the stretch's longer side. Pairs: one either side of
+  // each outside doorway, 2 out from the wall and 2 beyond the opening.
+  function obelisks() {
+    const kind = cfg.obelisks, g = lay.ground, P0 = plans[0], tip = noLights ? role('pillar') : ref(palette.bar || palette.base);
+    const clearUp = (x, z, h) => { for (let y = F + 1; y <= F + h + 1; y++) if (y < H && vox[idx(x, y, z)]) return false; return true; };
+    const nearDoor = (x, z, r) => { for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (P0.T(x + dx, z + dz) === DOOR) return true; return false; };
+    let made = 0;
+    const one = (x, z, h) => {
+      setAbs(x, F + 1, z, role('base'));
+      for (let y = F + 2; y < F + h; y++) setAbs(x, y, z, role('pillar'));
+      setAbs(x, F + h, z, tip);
+      made++;
+    };
+    if (kind === 'pairs') {
+      const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+      for (const e of lay.entrances || []) {
+        const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
+        const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
+        const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
+        const spots = [cell(t0 - 2, 2), cell(t1 + 2, 2)];
+        const ok = ([x, z]) => inb(x, z) && !(g && g[at(x, z)] === GROUND.MOAT) && storeys.every(st => plans[st.k].T(x, z) === OUT) && clearUp(x, z, 7)
+          && !(g && (g[at(x, z)] === GROUND.ROAD || g[at(x, z)] === GROUND.LINE));
+        if (spots.every(ok)) for (const [x, z] of spots) one(x, z, 7);
+      }
+      if (!made && (lay.entrances || []).length) warnings.push('No outside doorway had room for a pair of obelisks before it.');
+      return;
+    }
+    // open ground to stand on: plaza, lawn or yard outside, or a courtyard, clear up above, by no doorway
+    const OPEN = new Set([GROUND.PLAZA, GROUND.GREEN, GROUND.YARD]);
+    const tall = kind === 'threes' ? 9 : 7;
+    const ground = (x, z) => inb(x, z) && (P0.T(x, z) === COURT || (P0.T(x, z) === OUT && g && OPEN.has(g[at(x, z)]))) && storeys.every(st => { const t = plans[st.k].T(x, z); return t === OUT || t === COURT; });
+    const ok = new Uint8Array(W * L);
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      if (!ground(x, z) || !vox[idx(x, F, z)] || pal[vox[idx(x, F, z)]].id === 'minecraft:water' || nearDoor(x, z, 3) || !clearUp(x, z, tall)) continue;
+      let good = true;
+      for (let dz = -1; dz <= 1 && good; dz++) for (let dx = -1; dx <= 1 && good; dx++) if (!ground(x + dx, z + dz) || vox[idx(x + dx, F + 1, z + dz)] || !vox[idx(x + dx, F, z + dz)]) good = false;
+      if (good) ok[at(x, z)] = 1;
+    }
+    // the places along one axis: the middle, or (between two blocks) one either side of it
+    const around = c => Math.abs(c - Math.round(c)) < 0.25 ? [Math.round(c)] : [Math.floor(c) - 1, Math.ceil(c) + 1];
+    const seen = new Uint8Array(W * L);
+    for (let i = 0; i < W * L; i++) {
+      if (!ok[i] || seen[i]) continue;
+      const q = [i], cells = []; seen[i] = 1;
+      while (q.length) { const c = q.pop(); cells.push(c); const x = c % W, z = (c / W) | 0; for (const [, dx, dz] of D4) { const j = at(x + dx, z + dz); if (inb(x + dx, z + dz) && ok[j] && !seen[j]) { seen[j] = 1; q.push(j); } } }
+      if (cells.length < 9) continue;
+      let sx = 0, sz = 0, x0 = W, x1 = 0, z0 = L, z1 = 0;
+      for (const c of cells) { const x = c % W, z = (c / W) | 0; sx += x; sz += z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      const cx = sx / cells.length, cz = sz / cells.length, xs = around(cx), zs = around(cz);
+      let spots = [];
+      if (kind === 'threes') {
+        // the row runs along the longer side, from a middle on a block (else along the other side, else none)
+        const alongX = (x1 - x0 >= z1 - z0 && xs.length === 1) || zs.length > 1;
+        const row = alongX ? xs : zs;
+        if (row.length > 1) continue;
+        for (const o of alongX ? zs : xs) for (const d of [-3, 0, 3]) spots.push(alongX ? [row[0] + d, o, d ? 7 : 9] : [o, row[0] + d, d ? 7 : 9]);
+      } else for (const x of xs) for (const z of zs) spots.push([x, z, 7]);
+      if (!spots.every(([x, z]) => inb(x, z) && ok[at(x, z)])) continue;
+      for (const [x, z, h] of spots) one(x, z, h);
+    }
+    if (!made) warnings.push('No plaza, lawn, yard or open courtyard had room for an obelisk: it needs open ground 3 across, clear of doorways.');
   }
   // the sacred lake: water 2 deep in its rectangle, held in like a pool, with a coping round it
   function sacredLake(out) {

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems } from '../docs/js/check.js';
-import { CHKS } from '../docs/js/settings.js';
+import { CHKS, SELS } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const base = (o = {}) => {
@@ -17,23 +17,27 @@ const base = (o = {}) => {
 // the blocks a setting adds: [x, y, z, block] for every voxel that differs, with the model off and on
 function added(S, on) {
   const a = compute(S, cat), b = compute({ ...S, ...on }, cat);
-  assert.equal(a.model.W, b.model.W); assert.equal(a.model.L, b.model.L); assert.equal(a.model.H, b.model.H);
   const { W, L } = b.model, out = [];
+  // (a setting that grows the plot changes every block: then nothing is listed)
+  if (a.model.W !== W || a.model.L !== L || a.model.H !== b.model.H) return { a, b, out, S: { ...S, ...on }, grew: true };
   const key = (m, v) => { const p = m.pal[v]; return p ? `${p.id}:${p.meta | 0}:${p.glow ? 1 : 0}:${p.shape ?? ''}:${p.dir ?? ''}` : ''; };
   for (let i = 0; i < b.model.vox.length; i++) if (a.model.vox[i] !== b.model.vox[i] && key(a.model, a.model.vox[i]) !== key(b.model, b.model.vox[i]))
     out.push({ x: i % W, z: ((i / W) | 0) % L, y: (i / (W * L)) | 0, was: a.model.pal[a.model.vox[i]] || null, now: b.model.pal[b.model.vox[i]] || null });
   return { a, b, out, S: { ...S, ...on } };
 }
-const clean = ({ b, S }) => assert.deepEqual(problems(b.plan.lays, b.model, b.stats, S.origin, {}), []);
+// no problem the base didn't have with the setting off
+const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.model, a.stats, S.origin, {})); assert.deepEqual(problems(b.plan.lays, b.model, b.stats, S.origin, {}).filter(p => !was.has(p)), []); };
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
   for (const k of ['corbelCeilings', 'wallNiches']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
 for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], ['grid, 3 floors', { style: 'grid', floors: 3 }], ['castle', { style: 'castle', width: 136, length: 120 }], ['pavilions, low floors', { style: 'pavilion', storeyH: 4 }]]) {
   test(`corbelled corridor ceilings (${name}): only upside-down stairs and base blocks, put into air at the top of corridors, passing every check`, () => {
     const r = added(base(o), { corbelCeilings: true }), { out, b } = r;
+    assert.ok(!r.grew);
     clean(r);
     assert.ok(out.length > 0, 'some corridor is corbelled');
     for (const c of out) {
@@ -52,6 +56,7 @@ for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], [
 for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], ['castle', { style: 'castle', width: 136, length: 120 }], ['cross, mirrored both ways', { style: 'cross', symmetric: true, width: 121, length: 121 }], ['spine, mirrored, 3 floors', { style: 'spine', mirror: true, floors: 3, width: 81, length: 121 }]]) {
   test(`lit niches in corridor walls (${name}): a lamp under a frame block in plain wall, mirrored with the plan, passing every check`, () => {
     const r = added(base(o), { wallNiches: true }), { out, b, S } = r, { W, L, vox, pal } = b.model;
+    assert.ok(!r.grew);
     clean(r);
     const lamps = out.filter(c => c.now.id === S.palette.light.id), at = (x, y, z) => pal[vox[x + W * (z + L * y)]];
     assert.ok(lamps.length > 4, `${lamps.length} niches`);
@@ -71,4 +76,40 @@ for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], [
 }
 test('lit niches: none with No light sources', () => {
   assert.equal(added(base({ style: 'ring', width: 121, length: 145, noLights: true }), { wallNiches: true }).out.length, 0);
+});
+
+// the obelisks a model has: [x, z, height] for each plinth on the ground with a pillar shaft over it
+function obelisksOf(m, S) {
+  const { W, L, H, vox, pal } = m, F = m.floorY, id = (x, y, z) => y < H ? pal[vox[x + W * (z + L * y)]] : null, out = [];
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const b = id(x, F + 1, z), s = id(x, F + 2, z);
+    if (!b || b.id !== S.palette.base.id || !s || s.id !== S.palette.pillar.id || id(x, F + 1, z - 1) || id(x, F + 1, z + 1) || id(x - 1, F + 1, z) || id(x + 1, F + 1, z)) continue;
+    let h = 2; while (id(x, F + h + 1, z) && id(x, F + h + 1, z).id === S.palette.pillar.id) h++;
+    if (!id(x, F + h + 1, z) || id(x, F + h + 2, z)) continue;
+    out.push([x, z, h + 1]);
+  }
+  return out;
+}
+for (const [name, o, kind] of [['a town, mirrored, one alone', { style: 'town', mirror: true, width: 104, length: 104 }, 'single'], ['a castle bailey, three together', { style: 'castle', width: 136, length: 120 }, 'threes'], ['an industrial district, three together', { style: 'industrial', width: 102, length: 126 }, 'threes'], ['a cross, a pair before each door', { style: 'cross', width: 81, length: 81 }, 'pairs'], ['a walled spine, mirrored both ways, a pair before each door', { style: 'spine', symmetric: true, perimeterWall: true, width: 81, length: 101 }, 'pairs']]) {
+  test(`obelisks (${name}): on open ground, 7 high (9 in the middle of three), mirrored with the plan, passing every check`, () => {
+    const r = added(base(o), { obelisks: kind }), S = r.S, m = r.b.model, ob = obelisksOf(m, S), { W, L } = m;
+    clean(r);
+    const off = obelisksOf(r.a.model, S);
+    const key = new Set(ob.map(([x, z]) => `${x},${z}`)), mine = r.grew ? ob : ob.filter(([x, z]) => !off.some(([a, b]) => a === x && b === z));
+    assert.ok(mine.length >= 2, `${mine.length} obelisks`);
+    for (const [, , h] of mine) assert.ok(h === 7 || (kind === 'threes' && h === 9), `height ${h}`);
+    if (kind === 'threes') assert.ok(mine.filter(o => o[2] === 9).length * 2 === mine.filter(o => o[2] === 7).length, 'each 9-high obelisk has two 7-high ones beside it');
+    if (kind === 'pairs') {
+      const ents = r.b.plan.lays[0].entrances.length;
+      assert.ok(mine.length >= 2 && mine.length <= 2 * ents && mine.length % 2 === 0, `${mine.length} for ${ents} doorways`);
+    }
+    if (S.symmetric || S.mirror) {
+      const fx = mine.every(([x, z]) => key.has(`${W - 1 - x},${z}`)), fz = mine.every(([x, z]) => key.has(`${x},${L - 1 - z}`));
+      assert.ok(S.symmetric ? fx && fz : fx || fz, 'the obelisks mirror with the plan');
+    }
+  });
+}
+test('obelisks: a note when no open ground has room for one', () => {
+  const S = base({ style: 'tower', width: 64, length: 64 }), r = compute({ ...S, obelisks: 'single' }, cat);
+  assert.ok(r.model.warnings.some(w => /room for an obelisk/.test(w)));
 });

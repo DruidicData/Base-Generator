@@ -258,7 +258,6 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 - Randomize picking the Necropolis (with the rest of Randomize above).
 
 **Features for other layouts** (7; Phase 6, one release each, every one off by default; all nine were picked, and each leaves this list when its release is built)
-- Obelisks as ground ornaments: alone, in pairs before a door, or in threes.
 - Talud-tablero as a plinth profile, beside the talus.
 - Glowing ridge lines on outside corners and roof edges.
 - A causeway: a raised, walled path joining two buildings in a district.

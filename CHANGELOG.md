@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.26.0 — 2026-12-20
+- **Obelisks** (Details, Roof and defences) for every layout style: one alone in the middle of each plaza, lawn, yard and open courtyard, three together in a row (the middle one taller), or a pair before each outside door (the plot grows to fit them). A mirrored plan's obelisks mirror with it. Off by default.
+
 ## 1.25.0 — 2026-12-20
 - **Lit niches in corridor walls** (Lighting) for every layout style: a lamp set into the corridor walls under a frame block, every 4 blocks along a straight wall, never beside a doorway or in a window, light bar or band. Off by default.
 
