@@ -435,7 +435,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const supports = cfg.overhang > 0 ? pillars() : 0;
   const outdoor = lay.ground ? outdoors() : null;
   const moat = MD ? digMoat() : null;
-  if (cfg.talus) talus();
+  if (cfg.taludTablero) taludPlinth(); else if (cfg.talus) talus();
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
@@ -2434,10 +2434,13 @@ export function build(layIn, cfg, palette, roomAccent) {
         const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
         const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
         const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
-        const spots = [cell(t0 - 2, 2), cell(t1 + 2, 2)];
         const ok = ([x, z]) => inb(x, z) && !(g && g[at(x, z)] === GROUND.MOAT) && storeys.every(st => plans[st.k].T(x, z) === OUT) && clearUp(x, z, 7)
           && !(g && (g[at(x, z)] === GROUND.ROAD || g[at(x, z)] === GROUND.LINE));
-        if (spots.every(ok)) for (const [x, z] of spots) one(x, z, 7);
+        // (2 out from the wall, or further, clear of an upper floor that overhangs the doorway)
+        for (let d = 2; d <= 2 + Math.max(0, cfg.overhang | 0); d++) {
+          const spots = [cell(t0 - 2, d), cell(t1 + 2, d)];
+          if (spots.every(ok)) { for (const [x, z] of spots) one(x, z, 7); break; }
+        }
       }
       if (!made && (lay.entrances || []).length) warnings.push('No outside doorway had room for a pair of obelisks before it.');
       return;
@@ -2485,6 +2488,44 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!laid.length) return;
     out.pools++;
     out.lake = laid.length;
+  }
+
+  // A talud-tablero plinth (any style, pyramid phase 6), in place of the talus: along the outside of the ground
+  // floor's outer walls (not round courtyards or a castle's bailey), a sloped course (the talud) under a framed
+  // panel (the tablero): a moulding course over the slope, a course of the wall left open as the panel, and a
+  // cornice, 4 high in all, standing in front of any windows and light bars. A run stops in a post (a full
+  // column) a cell before a doorway or a corner, so its slopes never end open.
+  function taludPlinth() {
+    const P0 = plans[0], T = P0.T, y1 = F + 1, yTop = F + 4;
+    const frame = ref(palette.frame || palette.base), fill = role('base');
+    const outer = new Uint8Array(W * L), q = [];
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if ((x === 0 || z === 0 || x === W - 1 || z === L - 1) && T(x, z) === OUT) { outer[at(x, z)] = 1; q.push(at(x, z)); }
+    while (q.length) { const i = q.pop(), x = i % W, z = (i / W) | 0; for (const [, dx, dz] of D4) { const nx = x + dx, nz = z + dz; if (inb(nx, nz) && !outer[at(nx, nz)] && T(nx, nz) === OUT) { outer[at(nx, nz)] = 1; q.push(at(nx, nz)); } } }
+    const plain = v => !!v && pal[v].shape == null;
+    const runs = new Map();     // outside cell -> outward direction
+    for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+      if (T(x, z) !== WALL) continue;
+      const outs = D4.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT);
+      if (outs.length !== 1) continue;
+      const [d, dx, dz] = outs[0], nx = x + dx, nz = z + dz;
+      if (!outer[at(nx, nz)]) continue;
+      let ok = !emits(vox[idx(nx, F, nz)]) && !(lay.ground && lay.ground[at(nx, nz)] === GROUND.MOAT);
+      for (let y = y1; y <= yTop && ok; y++) if (!plain(vox[idx(x, y, z)]) || !airAt(nx, y, nz)) ok = false;
+      if (ok) runs.set(at(nx, nz), d);
+    }
+    const along = (i, d) => d === 'E' || d === 'W' ? [i - W, i + W] : [i - 1, i + 1];
+    // (a cell beside something built on the ground, a pylon or a post, is left open)
+    for (const [i, d] of [...runs]) if (along(i, d).some(j => runs.get(j) !== d && [0, 1, 2, 3].some(t => vox[idx(j % W, y1 + t, (j / W) | 0)]))) runs.delete(i);
+    for (const [i, d] of runs) {
+      const x = i % W, z = (i / W) | 0, tx = d === 'E' || d === 'W' ? 0 : 1, tz = 1 - tx;
+      const post = [-1, 1].some(s => runs.get(at(x + s * tx, z + s * tz)) !== d);
+      for (let y = y1; y <= yTop; y++) {
+        if (post) setAbs(x, y, z, y === yTop || y === y1 + 1 ? frame : fill);
+        else if (y === y1) setAbs(x, y, z, AC ? shapedRole('base', null, wedgeUp(OPP[d])) : stairRef(ascOf(OPP[d]), false));
+        else if (y === y1 + 1 || y === yTop) setAbs(x, y, z, frame);
+      }
+      outMark(x, y1, z, null);
+    }
   }
 
   // A talus (castle phase 3): a sloped foot, one block high, along the outside of the castle's outer

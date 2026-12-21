@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.27.0 — 2026-12-20
+- **Talud-tablero plinth** (Details, Roof and defences) for every layout style, in place of the talus: along the outside of the ground floor's outer walls, a sloped course under a framed panel, 4 high, ending in posts at doorways and corners. Off by default.
+- A pair of obelisks before a door stands further out where an upper floor overhangs the doorway.
+
 ## 1.26.0 — 2026-12-20
 - **Obelisks** (Details, Roof and defences) for every layout style: one alone in the middle of each plaza, lawn, yard and open courtyard, three together in a row (the middle one taller), or a pair before each outside door (the plot grows to fit them). A mirrored plan's obelisks mirror with it. Off by default.
 

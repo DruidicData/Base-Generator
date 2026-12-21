@@ -272,7 +272,7 @@ function detailMargin(S, { lays, rise }) {
   const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall && !STYLES[S.style]?.necropolis;
   // (a pair of obelisks before each door stands 2 out from the wall)
   const pairs = S.obelisks === 'pairs' && !district;
-  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || grand || wall || pairs)) return { lays, rise };
+  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || S.taludTablero || grand || wall || pairs)) return { lays, rise };
   const need = wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : 1;
   let m = need;
   for (const l of new Set(lays)) for (let i = 0; i < l.W * l.L; i++) if (l.type[i] !== OUT) {

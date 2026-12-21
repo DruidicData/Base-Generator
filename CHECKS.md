@@ -500,9 +500,11 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: lit niches: none with No light sources -->
 <!-- test: obelisks (${name}): on open ground, 7 high (9 in the middle of three), mirrored with the plan, passing every check -->
 <!-- test: obelisks: a note when no open ground has room for one -->
+<!-- test: talud-tablero plinth (${name}): a sloped course, a moulding, an open panel and a cornice along the outer walls, in place of the talus, passing every check -->
 - **Corbelled corridor ceilings**: the base still passes the in-app checks. Every block it adds is an upside-down stair or a base block, put where there was air (or a floor block the corbels shade, glowbrushed by auto-lighting), 3 or more above the floor, so nobody's head meets it.
 - **Lit niches in corridor walls** (a ring plan, a castle, a cross mirrored both ways, a spine mirrored with 3 floors): the base still passes the in-app checks. Each niche is a lamp set into plain wall with a frame block over it and open air in front, and nothing else changes. A mirrored plan's niches mirror with it. With No light sources there are none.
 - **Obelisks** (one alone in a town mirrored side to side; three together in a castle's bailey and in an industrial district; a pair before each door of a cross plan, and of a spine mirrored both ways inside a perimeter wall): the base passes every in-app check it passed with them off. There are at least 2, each a plinth with a shaft and a tip, 7 high, with the middle one of three 9 high and two 7-high ones for each of those. Pairs come in twos, at most two for each doorway. A mirrored plan's obelisks mirror with it. A lone tower with no open ground gets a note saying none fit.
+- **Talud-tablero plinth** (a ring plan, a castle, a town, and a spine with shapes off and the talus ticked too): the base passes every in-app check it passed with it off, with no new slope seams. Along the outer walls stand more than 20 sloped cells (slopes, or stair blocks with shapes off) with a frame course over them, an open course and a frame cornice, and more than 4 full posts. With the talus ticked too, nothing is added outside those 4 courses: the plinth takes the talus's place.
 
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->

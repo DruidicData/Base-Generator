@@ -30,7 +30,7 @@ const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.mod
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
-  for (const k of ['corbelCeilings', 'wallNiches']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
@@ -113,3 +113,22 @@ test('obelisks: a note when no open ground has room for one', () => {
   const S = base({ style: 'tower', width: 64, length: 64 }), r = compute({ ...S, obelisks: 'single' }, cat);
   assert.ok(r.model.warnings.some(w => /room for an obelisk/.test(w)));
 });
+
+for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], ['castle', { style: 'castle', width: 136, length: 120 }], ['a town', { style: 'town', width: 104, length: 104 }], ['spine, shapes off, with a talus ticked too', { style: 'spine', shapes: false, talus: true, width: 81, length: 101 }]]) {
+  test(`talud-tablero plinth (${name}): a sloped course, a moulding, an open panel and a cornice along the outer walls, in place of the talus, passing every check`, () => {
+    const r = added(base(o), { taludTablero: true }), { b, S } = r, m = b.model, { W, L, H, vox, pal } = m, F = m.floorY;
+    clean(r);
+    assert.equal(m.seams.length, r.a.model.seams.length, 'no new slope seams');
+    const id = (x, y, z) => (x < 0 || z < 0 || x >= W || z >= L || y >= H) ? null : pal[vox[x + W * (z + L * y)]] || null;
+    const frame = (S.palette.frame || S.palette.base).id;
+    let runs = 0, posts = 0;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const s = id(x, F + 1, z), f2 = id(x, F + 2, z), f4 = id(x, F + 4, z);
+      if (!s || !f2 || !f4 || f2.id !== frame || f4.id !== frame) continue;
+      if (!id(x, F + 3, z) && (s.shape != null || /stairs/i.test(s.id))) runs++;
+      else if (id(x, F + 3, z) && id(x, F + 3, z).id === S.palette.base.id) posts++;
+    }
+    assert.ok(runs > 20 && posts > 4, `${runs} sloped cells, ${posts} posts`);
+    if (S.talus && !r.grew) assert.ok(r.out.every(c => c.y >= F + 1 && c.y <= F + 4 || (c.now && c.now.glow)), 'no talus as well');
+  });
+}
