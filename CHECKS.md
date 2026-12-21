@@ -493,7 +493,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: corbelled corridor ceilings (${name}): only upside-down stairs and base blocks, put into air at the top of corridors, passing every check -->
 *Details first made for pyramids and tombs, offered to every style. A ring plan, a campus grid with 3 floors, a castle, and pavilions with low floors (4 high).*
 - Each shared feature is a setting that starts off, so old share links and project files build as before.
+<!-- test: lit niches in corridor walls (${name}): a lamp under a frame block in plain wall, mirrored with the plan, passing every check -->
+<!-- test: lit niches: none with No light sources -->
 - **Corbelled corridor ceilings**: the base still passes the in-app checks. Every block it adds is an upside-down stair or a base block, put where there was air (or a floor block the corbels shade, glowbrushed by auto-lighting), 3 or more above the floor, so nobody's head meets it.
+- **Lit niches in corridor walls** (a ring plan, a castle, a cross mirrored both ways, a spine mirrored with 3 floors): the base still passes the in-app checks. Each niche is a lamp set into plain wall with a frame block over it and open air in front, and nothing else changes. A mirrored plan's niches mirror with it. With No light sources there are none.
 
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->

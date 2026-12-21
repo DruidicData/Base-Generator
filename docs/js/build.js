@@ -455,6 +455,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   // corbelled corridor ceilings on any style (after the pyramid's and tomb's own stairs, so their headroom is kept)
   if (cfg.corbelCeilings) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); } curAcc = accs[0]; }
+  // lit niches in corridor walls on any style (a tomb's passages and a pyramid's with Tomb details have their own)
+  if (cfg.wallNiches && !tomb && !(pyrBody && cfg.tombDetails)) { for (const st of storeys) { curAcc = accs[st.k]; niches(st, true); } curAcc = accs[0]; }
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
@@ -1358,9 +1360,12 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // Niches: a lamp in the passage walls at eye height under a frame block, every 4 blocks along a straight
   // wall (counted from the middle, so a mirrored plan stays mirrored), never beside a doorway.
-  function niches(st) {
+  // Anywhere else (plain), only into plain wall: the lamp one higher, clear of an accent band, never in a
+  // window, a light bar or a band.
+  function niches(st, plain = false) {
     if (noLights) return;
     const P = plans[st.k], lamp = role('light'), frame = role('frame');
+    const walls = plain ? new Set(P.spaces.map(s => role('wall', s.id)).concat(role('wall'))) : null;
     const even = (t, M) => Math.abs(2 * t - (M - 1)) % 8 === (M - 1) % 2;
     for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
       if (P.T(x, z) !== WALL) continue;
@@ -1371,8 +1376,9 @@ export function build(layIn, cfg, palette, roomAccent) {
       let door = false;
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === DOOR) door = true;
       if (door || !(alongX ? even(x, W) : even(z, L))) continue;
-      const y = st.y + 2;
+      const y = st.y + (plain ? 3 : 2);
       if (!vox[idx(x, y, z)] || pal[vox[idx(x, y, z)]].shape != null) continue;
+      if (plain && (!walls.has(vox[idx(x, y, z)]) || !walls.has(vox[idx(x, y + 1, z)]) || clearH(st, P.spaces[P.SID(x + pass[1], z + pass[2])]) < 5)) continue;
       setAbs(x, y, z, lamp); setAbs(x, y + 1, z, frame);
     }
   }
