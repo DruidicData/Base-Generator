@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems } from '../docs/js/check.js';
-import { FLOOR, OUT, STYLES } from '../docs/js/layout.js';
+import { FLOOR, OUT } from '../docs/js/layout.js';
 import { formState } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
@@ -123,7 +123,7 @@ test('necropolis: what does not fit is left out, with a warning saying so', () =
   assert.ok(w.includes(`There is room for only ${sats} of the 3 satellite pyramids: make the plot wider.`), w.join(' ;; '));
 });
 
-test('necropolis: its settings show only for it, with the Pyramid settings for its pyramid; not in Randomize', () => {
+test('necropolis: its settings show only for it, with the Pyramid settings for its pyramid', () => {
   const st = o => formState({ ...DEFAULT(), ...o }).hidden;
   assert.equal(st({ style: 'necropolis' }).necF, false);
   assert.equal(st({ style: 'necropolis' }).pyrF, false);
@@ -133,7 +133,6 @@ test('necropolis: its settings show only for it, with the Pyramid settings for i
   assert.equal(st({ style: 'city' }).necF, true);
   const d = DEFAULT();
   assert.deepEqual([d.necroSats, d.causeway, d.enclosure, d.avenue, d.sacredLake, d.mastabas], [2, true, 'single', 'statues', true, true]);
-  assert.ok(STYLES.necropolis.pyramid && STYLES.necropolis.district, 'kept out of Randomize with the pyramids');
 });
 
 test('necropolis: the Pyramid style builds as before (its own square, no district round it)', () => {

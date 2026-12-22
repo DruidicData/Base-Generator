@@ -19,7 +19,7 @@ export const MASSING = [
 ];
 
 // massing works on buildings whose upper floors have their own plans: not districts or wizard towers
-export const massingApplies = S => !!S.massing && S.massing !== 'none' && (S.floors | 0) > 1 && !!STYLES[S.style] && !STYLES[S.style].district && !STYLES[S.style].repeat;
+export const massingApplies = S => !!S.massing && S.massing !== 'none' && (S.floors | 0) > 1 && !!STYLES[S.style] && !STYLES[S.style].district && !STYLES[S.style].repeat && !STYLES[S.style].pyramid && !STYLES[S.style].tomb;
 
 // the hero space of a plan: the hub when it is big enough to rise as a tower with stairs inside it (at
 // least 11 across and 150 cells of floor), else the largest room

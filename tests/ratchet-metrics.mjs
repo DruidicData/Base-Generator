@@ -5,7 +5,7 @@ import { floorLays, floorPlan } from '../docs/js/plans.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { problems } from '../docs/js/check.js';
-import { OUT, FLOOR, WALL, DOOR, COURT, STYLES } from '../docs/js/layout.js';
+import { OUT, FLOOR, WALL, DOOR, COURT, STYLES, roomsSizable } from '../docs/js/layout.js';
 import { readFileSync } from 'node:fs';
 import { setProgress, standIn, blockKind, setOtherGroup } from '../docs/js/colour.js';
 import { presets as themePresets } from '../docs/js/themes.js';
@@ -95,6 +95,7 @@ function uncoveredCells(lays, model, gap) {
   const { W, L } = model;
   const built = t => t === FLOOR || t === WALL || t === DOOR;
   let n = 0;
+  if (model.tomb) return 0;                      // (a tomb's levels stand in earth, so none of them overhangs)
   for (let k = 1; k < lays.length; k++) {
     if (lays[k] === lays[k - 1]) continue;
     const T = lays[k].type, B = lays[k - 1].type, sp = model.pillarSpots.filter(p => p.k === k);
@@ -116,7 +117,9 @@ function uncoveredCells(lays, model, gap) {
 // with nothing above it, over a cell any floor builds on, above the ground floor, at light 7 or less. The
 // model stops at its highest block; the light above that is in model.light too (LIGHT_HEADROOM), so the
 // highest roofs count.
+// A tomb's only roof is its building's on the surface: the open ground over its buried levels is not one.
 export function darkRoof(lays, model) {
+  if (model.tomb) lays = lays.slice(-1);
   const { W, L, H, vox, light, pal } = model, WL = W * L;
   const y0 = (model.storeys?.[0]?.y ?? (model.floorY | 0)) + 3;
   let n = 0;
@@ -140,7 +143,7 @@ export function sizeMisses(n = 40) {
   let miss = 0;
   for (let b = 0; b < n;) {
     const S = randomSettings(rand, ['White lab'], { floors: 1 });
-    if (STYLES[S.style].district || STYLES[S.style].castle) continue;
+    if (STYLES[S.style].district || STYLES[S.style].castle || !roomsSizable(S)) continue;
     b++;
     const rooms = floorLays(S).lays[0].spaces.filter(s => s.kind !== 'corridor' && s.area > 0 && s.box);
     S.roomOverrides = {}; S.roomNames = {};
@@ -172,13 +175,13 @@ export function growMisses() {
   };
   for (let b = 0; b < 20;) {
     const S = randomSettings(rand, ['White lab'], { floors: 1 });
-    if (STYLES[S.style].district || STYLES[S.style].castle) continue;
+    if (STYLES[S.style].district || STYLES[S.style].castle || !roomsSizable(S)) continue;
     b++;
     one(S);
   }
   for (let b = 0; b < 10;) {
     const S = randomSettings(rand, ['White lab'], { floors: 1 });
-    if (!(STYLES[S.style].district && !STYLES[S.style].castle)) continue;
+    if (!(STYLES[S.style].district && !STYLES[S.style].castle && roomsSizable(S))) continue;
     b++;
     one(S);
   }

@@ -198,10 +198,10 @@ export function randomBase(before, cat, rand) {
   const all = Object.keys(presets(cat)).filter(n => !RANDOM_LATER.includes(n)), p = progressIndex(before, cat);
   setProgress(p);
   const fit = p < 0 ? all : all.filter(n => presetTier(cat, n) <= p);
-  const names = fit.length ? fit : all;
+  const names = fit.length ? fit : all, later = RANDOM_LATER.filter(n => presets(cat)[n] && (p < 0 || presetTier(cat, n) <= p));
   let tried = 0, found = null, last = [], S = null;
   for (; tried < 15 && !found; tried++) {
-    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror }) };
+    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror, later }) };
     // a new theme starts without gradients (they were made from the old theme's blocks)
     if (!(before.locks || []).includes('preset')) {
       S.palette = { ...presets(cat)[S.preset] }; S.gradients = {}; S.paletteFrom = null;

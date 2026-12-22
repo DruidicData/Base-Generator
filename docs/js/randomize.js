@@ -21,8 +21,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  // (castles are picked from the seed below, so the random picks of every other base stay as they were; pyramids
-  // are not picked yet: pyramid phase 4 adds them)
+  // (castles, pyramids, tombs and necropolises are picked from the seed below, so the random picks of every other
+  // base stay as they were)
   const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && !STYLES[k].pyramid && !STYLES[k].tomb && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
   const district = !!(STYLES[style] && STYLES[style].district);
   const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
@@ -88,6 +88,53 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   if (!has('style') && !(opts.symmetric || opts.mirror) && !tower && hc % 13 === 0) {
     Object.assign(out, { style: 'castle', service: false, overhang: 0, atrium: 1, massing: 'none', width: Math.max(56, out.width), length: Math.max(56, out.length) });
   }
+  // pyramids, tombs and necropolises (pyramid phase 7), from their own hash: each about as often as each other style.
+  // Mirrored bases get no tombs (they can't be mirrored); a necropolis needs a big plot. Their floors step in or
+  // lie below the ground, so no service floors, overhang, massing or stair towers.
+  const ht = Math.imul((out.seed | 0) ^ 0x3a8f05c5, 2654435761) >>> 0, big = (k, n) => !has(k) || fixed[k] >= n;
+  if (!has('style') && !tower && out.style !== 'castle' && ht % 15 < 3) {
+    const to = ['pyramid', 'tomb', 'necropolis'][ht % 15];
+    if ((STYLES[to].sym || !(opts.symmetric || opts.mirror)) && (to !== 'necropolis' || (big('width', 104) && big('length', 120)))) out.style = to;
+  }
+  const necro = out.style === 'necropolis', tomb = out.style === 'tomb', pyr = !!STYLES[out.style]?.pyramid;
+  if (pyr || tomb) {
+    Object.assign(out, { service: false, overhang: 0, massing: 'none', stairTowers: '0', center: 'hub' });
+    if (necro) Object.assign(out, { width: Math.max(104, out.width), length: Math.max(120, out.length) });
+    // (a necropolis's pyramid is half the plot across: an atrium in a smaller one leaves its core no wall for stairs)
+    if (tomb || (necro && !has('atrium') && Math.min(out.width, out.length) < 136)) out.atrium = 1;
+    // (a pyramid of one floor is only a plinth)
+    if (pyr && out.floors < 2 && !has('floors')) { out.floors = 2 + (ht >>> 8) % 2; out.floorPlans = Array.from({ length: out.floors - 1 }, () => ({})); }
+  }
+  // their options, each from its own hash of the seed; every other style keeps the defaults
+  const roll = (k, n) => { let x = Math.imul(out.seed | 0, 2654435761) >>> 0; for (const c of k) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return ((x ^ (x >>> 15)) >>> 0) % n; };
+  const some = (k, on, p) => { out[k] = has(k) ? fixed[k] : !!on && roll(k, 100) < p; };
+  const oneOf = (k, on, list, d) => { out[k] = has(k) ? fixed[k] : on ? list[roll(k, list.length)] : d; };
+  // (their own themes, on about two in five of them, and now and then on another base)
+  if (!has('preset') && opts.later?.length && roll('theme', 100) < (pyr || tomb ? 40 : 4)) out.preset = opts.later[roll('which theme', opts.later.length)];
+  oneOf('pyramidPlan', pyr, ['true', 'step', 'temple'], 'random');
+  // (a mirrored grid leaves rooms too small to use on a necropolis's pyramid)
+  oneOf('pyramidRooms', pyr, ['chambers', 'chambers', 'chambers', 'spine', 'cross', necro && (opts.symmetric || opts.mirror) ? 'chambers' : 'grid'], 'chambers');
+  oneOf('pyramidFaces', pyr, ['smooth', 'stepped'], 'smooth');
+  oneOf('terraceDepth', pyr, [4, 5, 6, 7, 8], 6);
+  oneOf('pyramidStairs', pyr, ['inside', 'front', 'four'], 'inside');
+  const plan = out.pyramidPlan, truly = pyr && plan === 'true';
+  some('pyramidEntrance', truly || (pyr && plan === 'step' && out.pyramidStairs === 'inside'), 50);
+  some('pyramidGallery', truly && out.pyramidRooms === 'chambers' && Math.min(out.width, out.length) >= 88, 50);   // (its flights need the room)
+  some('pyramidShafts', truly, 40);
+  some('relievingChambers', truly, 40);
+  some('roofComb', pyr && plan === 'temple', 60);
+  some('hiddenChamber', pyr && !out.basement, 25);
+  some('tombDetails', pyr || tomb, 50);
+  oneOf('tombLevels', tomb, [1, 2, 2, 3, 3, 4], 2);
+  oneOf('tombDescent', tomb, ['corridor', 'hall'], 'corridor');
+  oneOf('tombEntrance', tomb, ['mastaba', 'pylon', 'rock', 'pyramid'], 'mastaba');
+  oneOf('tombAxis', tomb, ['straight', 'bent', 'cross'], 'straight');
+  some('tombWell', tomb && out.tombDescent === 'corridor', 30);
+  some('cryptHalls', tomb, 40);
+  oneOf('necroSats', necro, [0, 1, 1, 2], 2);
+  oneOf('enclosure', necro, ['off', 'single', 'single', 'double'], 'single');
+  oneOf('avenue', necro, ['off', 'statues', 'obelisks'], 'statues');
+  for (const [k, p] of [['causeway', 80], ['sacredLake', 60], ['mastabas', 75]]) if (necro) some(k, true, p); else out[k] = has(k) ? fixed[k] : true;
   out.castlePlan = has('castlePlan') ? fixed.castlePlan : 'random';
   out.castleTowers = has('castleTowers') ? fixed.castleTowers : 'random';
   // a castle's gate parts and moat, picked from the seed too: a gatehouse most times, a barbican and a
@@ -109,14 +156,14 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // were: machicolations about one base in eight, a talus about one in six. Bartizans only on castles: on other
   // buildings they mostly look out of place (they can still be switched on by hand)
   const hx = Math.imul((out.seed | 0) ^ 0x5bd1e995, 2654435761) >>> 0;
-  if (!castle) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', false], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
+  if (!castle && !pyr && !tomb) for (const [k, on] of [['machicolations', hx % 100 < 12], ['bartizans', false], ['talus', (hx >>> 16) % 100 < 16]]) if (!has(k)) out[k] = on;
   // a grand entrance, a perimeter wall and a bent approach (phase 5), from their own hash: about one
   // building or castle in six gets a grand entrance, one base in ten a wall, and half of the walled buildings
   // a bent approach. No wall on castles (they have their own); no grand entrance or bent approach on other
   // districts.
   const he = Math.imul((out.seed | 0) ^ 0x165667b1, 2654435761) >>> 0, dist = !!STYLES[out.style]?.district;
-  if (!has('grandEntrance')) out.grandEntrance = (castle || !dist) && he % 100 < 16;
-  if (!has('perimeterWall')) out.perimeterWall = !castle && (he >>> 8) % 100 < 10;
+  if (!has('grandEntrance')) out.grandEntrance = (castle || !dist) && !pyr && !tomb && he % 100 < 16;
+  if (!has('perimeterWall')) out.perimeterWall = !castle && !necro && (he >>> 8) % 100 < 10;
   // (phase 5e) two moats in three are filled with water; water features on about one base in four that has
   // open ground or a courtyard (districts, a walled yard, a courtyard centre). Their own hash.
   const hw = Math.imul((out.seed | 0) ^ 0x7feb352d, 2654435761) >>> 0;
@@ -130,7 +177,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // pyramid roofs (pyramid phase 0), from their own hash: about one castle in four, and one other base in ten,
   // half of them smooth and half stepped
   const hy = Math.imul((out.seed | 0) ^ 0x4cf5ad43, 2654435761) >>> 0;
-  if (!has('pyramidRoof')) out.pyramidRoof = hy % 100 < (castle ? 25 : 10) ? ((hy >>> 8) % 2 ? 'smooth' : 'stepped') : 'off';
+  if (!has('pyramidRoof')) out.pyramidRoof = !pyr && !tomb && hy % 100 < (castle ? 25 : 10) ? ((hy >>> 8) % 2 ? 'smooth' : 'stepped') : 'off';
   if (castle && !has('castleTowers') && (hd >>> 10) % 100 < 15) out.castleTowers = 'octagon';
   if (castle && !has('windows') && (hd >>> 17) % 100 < 60) out.windows = (hd >>> 24) % 2 ? 'cross' : 'arrow';
   // its plan (castle phase 4), from a third hash: on a plot big enough for two rings of walls, now and then
@@ -143,7 +190,23 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     else if (hi >= 88 && lo >= 48 && hi >= lo * 1.25 && (hp >>> 8) % 100 < 45) out.castlePlan = 'wards';
   }
   // battlements: a castle's pattern; other buildings now and then (Randomize may switch the option on)
-  out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
+  out.crenels = has('crenels') ? fixed.crenels : out.style === 'castle' ? ['auto', '2-1', '3-2'][(hc >>> 8) % 3] : !pyr && !tomb && (hc >>> 8) % 100 < 12 ? ['1-1', '2-1', '3-2'][(hc >>> 16) % 3] : 'auto';
+  // the pyramid features for any layout (pyramid phase 6), each now and then, and more often on pyramids and tombs,
+  // where they come from. Crypts under pyramids only where no basement or hidden chamber is; the plinth, the crests
+  // and the ridge lines not where a pyramid's own faces are.
+  const own = pyr || tomb;
+  some('corbelCeilings', true, own ? 30 : 8);
+  some('wallNiches', true, own ? 30 : 8);
+  // (a stair up the outside of a pyramid takes the ground a pair of obelisks would stand on)
+  const steps = pyr && (plan === 'temple' || (plan === 'step' && out.pyramidStairs !== 'inside'));
+  const open = !necro && !tomb && (dist || out.perimeterWall);
+  out.obelisks = has('obelisks') ? fixed.obelisks : !steps && roll('obelisks', 100) < (own ? 25 : 7) ? (open ? ['single', 'pairs', 'threes'][roll('obelisk kind', 3)] : 'pairs') : 'off';   // (one alone or threes only where there is open ground for them)
+  some('taludTablero', !own && !castle && !out.talus, 6);
+  some('roofCombs', !own && !tower && out.pyramidRoof === 'off' && !/round|oct/.test(out.roomShape), 8);
+  some('ridgeLines', !own, 7);
+  some('panelledWall', out.perimeterWall, 40);
+  some('districtCauseway', dist && !castle && !necro, 12);
+  out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
   // style, say), the usability check decides whether the base still works
   for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;

@@ -235,7 +235,8 @@ function themes(byLabel) {
   };
 }
 
-// themes Randomize doesn't pick yet (pyramid phase 4 adds them), so every other random base stays as it was
+// themes Randomize gives mostly to pyramids, tombs and necropolises, picked from the seed (randomize.js), apart from
+// the themes it picks for every base
 export const RANDOM_LATER = ['Desert tomb'];
 
 export const DEFAULT = () => ({

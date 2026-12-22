@@ -6,7 +6,6 @@ import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems } from '../docs/js/check.js';
 import { FLOOR, OUT, tombGeom } from '../docs/js/layout.js';
-import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
@@ -150,7 +149,7 @@ test('tomb: as many levels as fit along the plot, stair halls any length, and a 
   assert.ok(r.model.tomb.levels >= 1);
 });
 
-test('tomb settings show only for the Tomb style (tomb details for a pyramid too), start as before, and Randomize does not pick the style yet', () => {
+test('tomb settings show only for the Tomb style (tomb details for a pyramid too), start as before', () => {
   const st = s => formState({ ...DEFAULT(), floors: 3, ...s }).hidden;
   assert.equal(st({ style: 'cross' }).tombF, true);
   assert.equal(st({ style: 'tomb' }).tombF, false);
@@ -162,6 +161,4 @@ test('tomb settings show only for the Tomb style (tomb details for a pyramid too
   assert.equal(st({ style: 'tomb' }).serviceC, true);
   const d = DEFAULT();
   assert.deepEqual([d.tombLevels, d.tombDescent, d.tombEntrance, d.tombAxis, d.tombWell, d.cryptHalls], [2, 'corridor', 'mastaba', 'straight', false, false]);
-  const rand = seeded(11);
-  for (let k = 0; k < 300; k++) assert.notEqual(randomSettings(rand, ['White lab']).style, 'tomb');
 });

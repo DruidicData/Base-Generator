@@ -3,7 +3,7 @@
 // are kept by name; on a floor with its own plan the key carries the floor (pipeline.js roomKey).
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
-import { MAX_PLOT } from './layout.js';
+import { MAX_PLOT, roomsSizable } from './layout.js';
 
 // the floor designs a room can have instead of the building's
 export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(d => d.key !== 'mixed').map(d => [d.key, d.label])];
@@ -49,7 +49,7 @@ export function roomRows(S, plan) {
       if (took.length) notes.push(`Took the place of ${took.join(', ')}: the plot is at its ${MAX_PLOT}-block limit`);
       let building = null;
       const br = s.bld && bldRooms.get(s.bld);
-      if (br && br.length > 1 && !headed.has(s.bld)) {
+      if (br && br.length > 1 && roomsSizable(S) && !headed.has(s.bld)) {
         headed.add(s.bld);
         const main = br.find(q => q.door) || br[0], bov = S.roomOverrides[rk(f, main.name)] || {}, bz = bov.bsize || {};
         const bW = bz.w | 0, bL = bz.l | 0, bwant = (bW || bL) ? { w: bW, l: bL } : null;
@@ -65,7 +65,7 @@ export function roomRows(S, plan) {
       }
       rooms.push({ f, name: s.name, orig: s.origName || s.name, ...(building ? { building } : {}), size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
         accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
-        w, l, want, sizable: !s.tower && !s.stairTower, note: notes.length ? notes.join(' · ') : null });
+        w, l, want, sizable: !s.tower && !s.stairTower && roomsSizable(S), note: notes.length ? notes.join(' · ') : null });
     }
     out.push({ label, rooms });
   });

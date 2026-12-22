@@ -11,6 +11,16 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.33.0 — 2026-12-21
+- **Randomize picks pyramids, tombs and necropolises**, each about as often as any other style, with their plans and options, and often in the Desert tomb theme. Mirrored bases get no tombs, which can't be mirrored.
+- Randomize now and then adds the pyramid features to any layout: corbelled ceilings, wall niches, obelisks, talud-tablero, roof combs, ridge lines, the panelled wall, the causeway and crypt levels.
+- Tombs with stair halls have stairs on every level; some had a ladder.
+- Satellite pyramids are built smaller, down to 9 across, where the full size doesn't fit. A necropolis whose pyramid has outside stairs often had none.
+- A mirrored necropolis matches left and right with round rooms, any doorway width and a mortuary temple of several rooms.
+- On a pyramid with stairs up each side and a talus, the talus no longer stops open at the passages under the stairs.
+- Machine pads keep their walkway clear of the inner corner in L-shaped rooms, where a pad could touch or run into the wall.
+- The Rooms list no longer offers room sizes on pyramids, tombs and necropolises, where they never did anything.
+
 ## 1.32.0 — 2026-12-21
 - **Crypt levels below ground** (Floors), up to 4, for every layout style but the Tomb: under the building, or under its basement, long galleries with rows of small crypts either side, for single machines or storage, with a flight of stairs down to each level. Off by default.
 - The earth fill works with crypt levels too.

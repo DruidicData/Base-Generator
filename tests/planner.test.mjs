@@ -2635,8 +2635,9 @@ test('no light sources (random bases): no block gives light or glows, nothing is
     }
     computeLight(m);
     assert.equal(m.light.reduce((a, b) => Math.max(a, b), 0), 0, `${name}: nothing is lit`);
-    // the same blocks are filled, except light poles, which are not built
-    if (!lit.poles) for (let i = 0; i < m.vox.length; i++) assert.equal(!!m.vox[i], !!lit.vox[i], `${name}: block ${i} filled alike`);
+    // the same blocks are filled, except light poles, which are not built (and a temple's talud-tablero, which
+    // makes way for the terrace lamps, so without them it is longer)
+    if (!lit.poles && !(STYLES[S.style].pyramid && S.pyramidPlan === 'temple')) for (let i = 0; i < m.vox.length; i++) assert.equal(!!m.vox[i], !!lit.vox[i], `${name}: block ${i} filled alike`);
     assert.equal(m.poles, 0, `${name}: no light poles`);
     const st = lightStats(m, lays[0]);
     assert.ok(!problems(lays, m, st, S.origin, { noLights: true }).some(p => /dark/.test(p)), `${name}: dark spots are not a problem with no light sources`);
@@ -2783,7 +2784,7 @@ test('gradients in the build (random bases): every part gets its steps, the shap
     const isG = p => !!p && p.id.startsWith('grad:');
     const roles = new Set(['wall', 'floor', 'ceiling', 'accent'].map(k => palette[k] && `${palette[k].id}:${palette[k].meta}`));
     let mis = 0, mis0 = 0;
-    const ax = symAxes(S, W, L) || [];
+    const ax = (symAxes(S, W, L) || []).filter(a => a === 'x' || S.style !== 'necropolis');   // (a necropolis mirrors side to side only)
     for (let i = 0; i < m.vox.length; i++) {
       const p = m.pal[m.vox[i]], o = m0.pal[m0.vox[i]];
       assert.equal(!!p, !!o, `${where}: the same shape`);
@@ -2805,7 +2806,8 @@ test('gradients in the build (random bases): every part gets its steps, the shap
         }
       }
     }
-    assert.ok(mis - mis0 <= 16, `${where}: mirrored plans stay mirrored (${mis - mis0} new mismatches)`);
+    // (a slope between two differently stepped blocks takes one of them, not always the mirrored one: a few, more on a pyramid's many edges)
+    assert.ok(mis - mis0 <= (STYLES[S.style].pyramid ? 48 : 16), `${where}: mirrored plans stay mirrored (${mis - mis0} new mismatches)`);
   }
   for (const p of ['wall', 'floor', 'ceiling']) assert.ok(seen.has('grad:' + p), `${p} gradient used`);
   assert.ok(shapesFollowed > 200, `${shapesFollowed} slopes took their gradient's step`);
@@ -2932,7 +2934,7 @@ test('angled room corners (random bases): the skirting, accent bands and trim of
   const key = p => p && `${p.id}:${p.meta}:${p.glow ? 1 : 0}`;
   let carried = 0, plain = 0;
   for (let t = 0; t < 12; t++) {
-    const S = { ...randomSettings(rand, ['White lab'], {}), bands: true, bevel: true, shapes: true };
+    const S = { ...randomSettings(rand, ['White lab'], {}), bands: true, bevel: true, shapes: true, ridgeLines: false };   // (ridge lines glow the outside corners)
     const { lays } = floorLays(S, new Array(S.floors).fill(0));
     const m = build(lays, S, pal, lays.map(() => []));
     const W = m.W, L = m.L, H = m.vox.length / (W * L), where = `${S.style} seed ${S.seed}`;
@@ -3008,7 +3010,7 @@ test('wall gradient over the whole outside (random bases): the outside base, ski
         const q = m.pal[m.vox[j]], o = m0.pal[m0.vox[i]], q0 = m0.pal[m0.vox[j]];
         if (key(q) !== key(p) && key(q0) === key(o)) extra++;
       }
-      assert.ok(extra <= 16, `${where}: mirrored (${extra} new mismatches)`);
+      assert.ok(extra <= (STYLES[S.style].pyramid ? 48 : 16), `${where}: mirrored (${extra} new mismatches)`);
     }
   }
   assert.ok(joined > 500, `${joined} outside base, skirting and pillar blocks joined the gradient`);
@@ -3036,7 +3038,7 @@ test('odd room sizes: every room of every style comes out an odd number of block
   let rooms = 0;
   // (not a tomb: its levels keep the plot, so they line up along its axis, and odd room sizes don't apply)
   for (const style of Object.keys(STYLES).filter(k => !STYLES[k].tomb)) for (let k = 0; k < 3; k++) {
-    const S = { ...randomSettings(rand, ['White lab'], { style }), oddRooms: true };
+    const S = { ...randomSettings(rand, ['White lab'], { style }), oddRooms: true, pyramidRooms: 'chambers' };   // (a pyramid's other floor plans can leave narrow rooms even; the page says so)
     const { lays } = floorLays(S);
     for (const ly of new Set(lays)) {
       const name = `${style} (seed ${S.seed}), floor ${ly.floor + 1}`;
@@ -3149,7 +3151,7 @@ test('pyramid roofs start off (old plans build as before), and Randomize gives t
     if (i < 200) {
       const locked = randomSettings(seeded(9100 + i), ['White lab'], { pyramidRoof: 'stepped' });
       assert.equal(locked.pyramidRoof, 'stepped', 'a locked choice is kept');
-      assert.deepEqual({ ...locked, pyramidRoof: null }, { ...r, pyramidRoof: null }, 'its other picks are as before');
+      assert.deepEqual({ ...locked, pyramidRoof: null, roofCombs: null }, { ...r, pyramidRoof: null, roofCombs: null }, 'its other picks are as before (but no roof comb under a pyramid roof)');
     }
   }
   assert.ok(castleOn > castles * 0.1 && castleOn < castles * 0.45, `${castleOn} of ${castles} castles`);

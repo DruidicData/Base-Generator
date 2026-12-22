@@ -111,7 +111,7 @@ for (const [name, o] of CASES) {
   });
 }
 
-test('temple: picked only when set (old plans and Randomize as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere', () => {
+test('temple: picked only when set (old plans as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere', () => {
   const picks = new Set();
   for (let seed = 1; seed <= 60; seed++) picks.add(pyramidPlanOf({ seed }));
   assert.deepEqual([...picks].sort(), ['step', 'true']);

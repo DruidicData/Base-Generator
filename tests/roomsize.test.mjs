@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { floorLays, roomSizes, buildingSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { STYLES, usable, symAxes, FLOOR, GROUND, MAX_PLOT, generate } from '../docs/js/layout.js';
+import { STYLES, roomsSizable, usable, symAxes, FLOOR, GROUND, MAX_PLOT, generate } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
 import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize, setAllRoomSize } from '../docs/js/rooms.js';
 import { setSetting } from '../docs/js/settings.js';
@@ -21,7 +21,7 @@ function bases(seed, n, fixed = {}) {
   const rand = lcg(seed), out = [];
   while (out.length < n) {
     const S = randomSettings(rand, ['White lab'], { floors: 1, ...fixed });
-    if (!STYLES[S.style].district && !STYLES[S.style].castle) out.push({ S, rand });
+    if (!STYLES[S.style].district && !STYLES[S.style].castle && roomsSizable(S)) out.push({ S, rand });
   }
   return out;
 }
@@ -143,7 +143,8 @@ test('room sizes: the plot never grows past 400 blocks; a room that can\'t fit i
   for (const { S, rand } of bases(300, 4, { symmetric: false, mirror: false, width: 390, length: 390 })) {
     const before = floorLays(S).lays[0], list = rooms(before), r = list[Math.floor(rand() * list.length)];
     const ly = floorLays({ ...S, roomOverrides: { [r.name]: { size: { w: 399, l: 0 } } } }).lays[0];
-    assert.ok(ly.W <= MAX_PLOT && ly.L <= MAX_PLOT, `${S.style} (seed ${S.seed}): ${ly.W} × ${ly.L}`);
+    // (the plot itself: details that stand outside the walls, such as obelisks, add their margin round it)
+    assert.ok(ly.plot[0] <= MAX_PLOT && ly.plot[1] <= MAX_PLOT, `${S.style} (seed ${S.seed}): ${ly.plot}`);
     assert.ok(ly.sizeShort.some(q => q.name === r.name), `${S.style} (seed ${S.seed}): listed short`);
   }
 });
@@ -305,7 +306,7 @@ function districts(seed, n, fixed = {}) {
   const rand = lcg(seed), out = [];
   while (out.length < n) {
     const S = randomSettings(rand, ['White lab'], { floors: 1, ...fixed });
-    if (STYLES[S.style].district && !STYLES[S.style].castle) out.push({ S, rand });
+    if (STYLES[S.style].district && !STYLES[S.style].castle && roomsSizable(S)) out.push({ S, rand });
   }
   return out;
 }

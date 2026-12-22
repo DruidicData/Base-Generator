@@ -1,7 +1,7 @@
 // Turns a 2D layout into a 3D block model using palette roles.
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, frontStairProfile, pyramidFront, pyramidStairSides } from './layout.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
-import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor } from './floors.js';
+import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -1196,6 +1196,11 @@ export function build(layIn, cfg, palette, roomAccent) {
         const v = vox[idx(x, y0 + h.get(-1), z)];
         if ((t < x0 || t > x1) && v && pal[v].shape != null) setAbs(x, y0 + h.get(-1), z, fill);
       }
+      // (a talus along the wall stops in a full block at either end of the passage)
+      for (const t of [Math.min(a, x0 - 1) - 1, Math.max(b, x1 + 1) + 1]) {
+        const [x, z] = cell(t, -1);
+        if (inb(x, z)) for (let y = y0 + 1; y <= y0 + dh; y++) { const v = vox[idx(x, y, z)]; if (v && pal[v].shape != null) setAbs(x, y, z, fill); }
+      }
       return true;
     }
     // the doorways it stands in front of
@@ -1602,6 +1607,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       const y = storeys[k].y, n = storeys[k + 1].y - y;
       // (the earth over the first level, under the building's floor, round the stairwell up to it)
       if (k === N - 2) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (plans[k].type[at(x, z)] !== OUT && plans[k + 1].type[at(x, z)] !== OUT) for (let yy = y + lowH + 2; yy < y + n; yy++) if (!vox[idx(x, yy, z)]) setAbs(x, yy, z, role('subWall'));
+      // (stair halls hold two flights, the one up and the one down: along the hall's long sides, so both fit)
+      if (sp && tomb.hall && flight(y, n, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id, tomb.horiz ? ['N', 'S'] : ['W', 'E'])) continue;
       if (sp && flight(y, n, plans[k], plans[k + 1], s2 => role('wall', s2.id), null, sp.id)) continue;
       if (sp && n === rise && spiral(y, n, plans[k], plans[k + 1], sp.id, `tomb${k}`)) continue;
       if (sp && ladder(y, n, plans[k], plans[k + 1], null, sp.id)) { ladders.push(k); warnings.push(`The stair hall on level ${N - 1 - k} had no space for stairs, so a ladder leads up from it.`); continue; }
@@ -1745,7 +1752,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
 
   function floorDesign(st) {
-    const Y = st.y, P = plans[st.k], padCells = new Set();
+    const Y = st.y, P = plans[st.k], padCells = new Set(), seenPad = new Set();
     const nearVoid = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; };
     for (const sp of P.spaces) {
       if (!sp.area || bridge(sp)) continue;
@@ -1775,6 +1782,30 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (part === 'floor' && v === role('floor', s)) mark(x, Y, z, 'floor', s);
         if (key === 'pads' && part === 'aisle') padCells.add(c);
       }
+      // a room that is not a rectangle (an L-shaped chamber): a pad cut off by its inner corner, or nearer to it than
+      // the walkway along the walls, goes, with its border
+      if (key === 'pads' && (sp.rects?.length > 1 || pyrBody) && !sp.round && !sp.octCut) for (const c0 of [...padCells]) {
+        if (!padCells.has(c0) || seenPad.has(c0)) continue;
+        const own = [c0];
+        let x0 = W, x1 = 0, z0 = L, z1 = 0;
+        seenPad.add(c0);
+        for (const c of own) {
+          const x = c % W, z = (c / W) | 0;
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(x + dx, z + dz); if (inb(x + dx, z + dz) && padCells.has(n) && !seenPad.has(n)) { seenPad.add(n); own.push(n); } }
+        }
+        let clear = true;
+        const e = 1 + EDGE;                              // (its border, then the walkway)
+        for (let z = z0 - e; z <= z1 + e && clear; z++) for (let x = x0 - e; x <= x1 + e; x++) if (!inb(x, z) || P.sid[at(x, z)] !== s || P.type[at(x, z)] !== FLOOR) { clear = false; break; }
+        if (clear) continue;
+        for (const c of own) padCells.delete(c);
+        for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+          if (!inb(x, z) || P.sid[at(x, z)] !== s || P.type[at(x, z)] !== FLOOR || !mine.has(vox[idx(x, Y, z)]) && !emits(vox[idx(x, Y, z)])) continue;
+          vox[idx(x, Y, z)] = emits(vox[idx(x, Y, z)]) ? hidden(roleBlock('floor', s)) : role('floor', s);
+          if (!emits(vox[idx(x, Y, z)])) mark(x, Y, z, 'floor', s);
+        }
+      }
+      seenPad.clear();
       // the machine pads laid in this room, as rectangles (for the machine outlines in the views)
       if (key === 'pads') for (const c of padCells) {
         const x = c % W, z = (c / W) | 0;
@@ -3365,7 +3396,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // next to an atrium well (its railing stands there)
   function byVoid(P, x, z) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; }
 
-  function flight(yL, n, P, Up, fill, sub, only = null) {
+  function flight(yL, n, P, Up, fill, sub, only = null, sides = ['W', 'E', 'N', 'S']) {
     const yU = yL + n;
     const { T, SID, spaces } = P;
     const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
@@ -3377,7 +3408,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const b = sp.box;
       // a round room has little straight wall: there the flight may also stand further in, clear of it
       const insets = sp.round ? Array.from({ length: Math.max(1, Math.floor(sp.round.r) - 3) }, (_, k) => k) : [0];
-      for (const side of ['W', 'E', 'N', 'S']) for (const k of insets) {
+      for (const side of sides) for (const k of insets) {
         const ns = side === 'W' || side === 'E';
         const [ua, ub] = ns ? [b.z0, b.z1] : [b.x0, b.x1];
         const map = (u, v) => side === 'W' ? [b.x0 + v + k, u] : side === 'E' ? [b.x1 - v - k, u] : side === 'N' ? [u, b.z0 + v + k] : [u, b.z1 - v - k];

@@ -533,6 +533,8 @@ function building(p, r, front, rand, o, opt = {}) {
     k = 1 + Math.floor(rand() * k);
     lens = k > 1 ? splitLen(len, k, rand, 0.35) : [len];
     if (lens.some(v => v < 5)) lens = [len];
+    // mirrored: the main room in the middle with two alike beside it, or one room
+    if (opt.mirrored && lens.length > 1) { const e = Math.min(...lens), m = len - 2 - 2 * e; lens = m >= e ? [e, m, e] : [len]; }
     // with floors to join, the room with the door keeps a wall long enough for the stairs
     const deep = along === 'x' ? rl(r) : rw(r);
     if (o.run && lens.length > 1 && (Math.max(Math.max(...lens), deep) < o.run || o.deep && Math.max(...lens) < o.deep)) lens = [len];
@@ -1228,7 +1230,7 @@ function genNecropolis(W, L, n, o, rand) {
       valley = building(p, R(mid(vw), vz0, mid(vw) + vw - 1, vz1), 'S', rand, o, { parts: 1, names: ['Valley Temple'], ...dwT(cw) });
       if (valley) { valley.door = ['S', 'N']; valley.doorAll = true; }
     }
-    mort = building(p, R(mid(mw), mz0, mid(mw) + mw - 1, mz0 + md - 1), 'N', rand, o, { parts: 3, names: ['Mortuary Temple', 'Offering Hall', 'Store'], ...dwT(cw) });
+    mort = building(p, R(mid(mw), mz0, mid(mw) + mw - 1, mz0 + md - 1), 'N', rand, o, { parts: 3, names: ['Mortuary Temple', 'Offering Hall', 'Store'], mirrored: (g.axes || []).includes('x'), ...dwT(cw) });
     if (mort) { mort.door = ['N', 'S']; mort.doorAll = true; }
   }
   if (mort) {
@@ -1253,7 +1255,18 @@ function genNecropolis(W, L, n, o, rand) {
   }
   // satellite pyramids: east of the pyramid, from the line of its south side northwards; mirrored, a twin on the west
   const mirX = (g.axes || []).includes('x');
-  const sw = sameAs(CW, clamp(Math.round(CW * 0.26), 9, 21));
+  // (about a quarter as wide as the pyramid's court, or smaller, down to 9, where that fits more of them)
+  const sw0 = sameAs(CW, clamp(Math.round(CW * 0.26), 9, 21));
+  const satFit = sw => {
+    let n = 0;
+    for (const x0 of [C.x1 + 4, ...(mirX ? [] : [C.x0 - 3 - sw])]) {
+      if (x0 < m0 + 1 || x0 + sw > W - 1 - m0) continue;
+      for (let z0 = C.z1 - sw + 1; z0 >= m0 + 1 && n < g.sats; z0 -= sw + 4) if (canBuild(p, R(x0, z0, x0 + sw - 1, z0 + sw - 1), 1)) n++;
+    }
+    return n;
+  };
+  let sw = sw0;
+  for (let k = sw0 - 2; k >= 9 && satFit(sw) < g.sats; k -= 2) if (satFit(k) > satFit(sw)) sw = k;
   const satAt = (x0, z0) => R(x0, z0, x0 + sw - 1, z0 + sw - 1);
   let sats = 0;
   if (g.sats > 0) {
@@ -1393,6 +1406,10 @@ export const STYLES = {
   necropolis: { label: 'Necropolis (a pyramid with temples, satellite pyramids and mastabas round it)', gen: genNecropolis, district: true, sym: true, mirrorAxis: 'x', pyramid: true, necropolis: true },
 };
 
+// whether a style's rooms can be given sizes: not a pyramid's, a necropolis's or a tomb's, whose floors keep the
+// shape their faces, or the levels above and below, need
+export const roomsSizable = S => !STYLES[S.style]?.pyramid && !STYLES[S.style]?.tomb;
+
 // The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
 // fitted inside each floor. Each fills its floor's whole square, so the faces stand on walls all round.
 // A step pyramid's stair up the front (pyramid phase 2): how high it stands (in blocks over the ground) at each
@@ -1477,7 +1494,7 @@ function genTomb(W, L, n, o, rand) {
     // the surface building: a chapel over the first stair hall, with the way in at its front
     const sw = g.entrance === 'pyramid' ? fitw(clamp(sd, dW + 6, V - 2)) : fitw(clamp(Math.round(V * 0.5), dW + 6, V - 2));
     const [v0, v1] = band(sw);
-    const chapel = p.add('hub', g.entrance === 'pyramid' ? 'Pyramid Chapel' : g.entrance === 'rock' ? 'Rock-cut Hall' : 'Chapel', [map(U - 1 - sd, v0, U - 2, v1)], { tombStairTop: true });
+    const chapel = p.add('hub', g.entrance === 'pyramid' ? 'Pyramid Chapel' : g.entrance === 'rock' ? 'Rock-cut Hall' : 'Chapel', [map(U - 1 - sd, v0, U - 2, v1)], { tombStairTop: true, ...(g.hall ? { shape: 'rect' } : {}) });   // (over a stair hall: square too, as the flight comes up by its walls)
     if (g.entrance === 'pylon') {
       // two pylons flank the front, each a tall tower with a door into the chapel
       const pw = clamp(Math.round(sw * 0.3), 5, 9), pd = clamp(Math.round(sd * 0.45), 5, 9);
@@ -1492,7 +1509,7 @@ function genTomb(W, L, n, o, rand) {
   }
   const lv = g.levels[j - 1], deepest = j === g.D;
   const [l0, l1] = band(dW, lv.landOff);
-  const land = p.add('room', 'Stair Hall', [map(lv.land[0], l0, lv.land[1], l1)], { tombStair: true });
+  const land = p.add('room', 'Stair Hall', [map(lv.land[0], l0, lv.land[1], l1)], { tombStair: true, shape: 'rect' });   // (square whatever the room shape: its flights need the corners)
   // the passage: straight on from the stair hall, or (bent axis) stepping across to the hall's line halfway
   const [p0, p1] = band(cw, lv.landOff), [q0, q1] = band(cw, lv.hallOff);
   const pa = lv.pass[0], pb = lv.pass[1];
@@ -1547,7 +1564,7 @@ function genTomb(W, L, n, o, rand) {
   p.link(pass, hallSp, dw(o, cw));
   if (lv.down) {
     const [d0, d1] = band(dW, lv.hallOff);
-    const down = p.add('room', 'Stairwell', [map(lv.down[0], d0, lv.down[1], d1)]);
+    const down = p.add('room', 'Stairwell', [map(lv.down[0], d0, lv.down[1], d1)], { shape: 'rect' });
     p.link(hallSp, down, dw(o, cw));
   }
   if (deepest && !g.hall) {
@@ -1802,7 +1819,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   const warnings = [];
   // symmetric plans: a doorway sits exactly in the middle of its wall, so it is one wider (or narrower) when
   // its width and the wall's length differ in odd and even
-  const fitW = (w, span) => !o.sym || (span - w) % 2 === 0 ? w : w + 1 <= span ? w + 1 : Math.max(1, w - 1);
+  const fitW = (w, span) => !(o.sym || o.necro?.axes.length) || (span - w) % 2 === 0 ? w : w + 1 <= span ? w + 1 : Math.max(1, w - 1);
   for (const s of plan.spaces) {
     let area = 0;
     for (const r of s.rects) {

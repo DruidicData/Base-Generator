@@ -438,7 +438,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: pyramid (${name}): each floor stands in from the one below, nothing pokes out through the faces, and it passes every check -->
 <!-- test: pyramid chambers: a core in the middle, a corridor round it and passages along the centre lines, chambers in the four quarters, mirrored both ways -->
 <!-- test: pyramid: the floors stop before one is too small for stairs, a true pyramid's top floor is as high as the rest, and its plan is picked from the seed when not set -->
-<!-- test: pyramid settings show only for the Pyramid style; Randomize does not pick the style or the Desert tomb theme yet -->
+<!-- test: pyramid settings show only for the Pyramid style; Desert tomb is in the catalogue -->
+<!-- test: stairs up each side: a talus along the wall ends in a full block at the passage under the stair -->
+- With a stair up each side and a talus, a pyramid has no slope seams where the talus meets the passages under the stairs.
 *True pyramids (smooth faces, stepped faces, shapes off; chambers, Campus grid and Cross floors, mirrored and with odd room sizes) and step pyramids (chambers with an atrium, Spine floors).*
 - The base passes the in-app checks, with no slope seams.
 - The ground floor fills its footprint; each floor above fills its square, one inset further in on every side (a true pyramid's inset is one floor height, a step pyramid's the terrace depth).
@@ -446,7 +448,7 @@ Run them with `npm test` (Node 20 or newer).
 - Each floor above the ground has a doorway out onto the roof below on each side with pyramid chambers, on at least two sides with another room style. A mirrored plan stays mirrored.
 - Pyramid chambers: the core is centred, 4, 8 or 12 chambers by room count, every room reachable, an entrance on each side. A small upper floor is one chamber; a narrow ground floor takes the campus grid's rooms.
 - The floors stop before one would be too small for a flight of stairs; every floor is the same height; Random picks both plans across seeds; a pyramid has no service floors.
-- The Pyramid settings show only for the Pyramid style (terrace depth only for a step pyramid, faces only for a true one). Randomize never picks the Pyramid style or the Desert tomb theme, whose blocks are all in the catalogue.
+- The Pyramid settings show only for the Pyramid style (terrace depth only for a step pyramid, faces only for a true one). The Desert tomb theme's blocks are all in the catalogue.
 
 ### Pyramid extras
 <!-- test: pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks -->
@@ -463,7 +465,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: temple (${name}): a stair up the front to the temple room, talud-tablero on the terraces, every room reached on foot, passing every check -->
 <!-- test: temple with a perimeter wall (and a bent approach): the plot grows so the wall stands 6 out from the foot of the stair, and the temple room is walked to from inside the gate -->
 <!-- test: pyramid stairs up the sides (${name}): a stair up the middle of each side, walked up from its foot, the ground floor's doorways kept open, passing every check -->
-<!-- test: temple: picked only when set (old plans and Randomize as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere -->
+<!-- test: temple: picked only when set (old plans as before); its settings show only for it; the roof comb starts off and changes nothing elsewhere -->
 *Pyramid chambers with a roof comb; cross floors, 5 floors on a longer plot; narrow terraces, odd room sizes and the Castle theme; mirrored both ways with tall floors; shapes off with a roof comb; a roof comb with Pyramid roofs on, in the White lab theme.*
 - The temple passes the in-app checks, with no slope seams, and has 3 floors or more.
 - Its top floor is one room, the Temple, with one doorway, on the south side (and its mirror on the north side of a mirrored plan).
@@ -478,8 +480,10 @@ Run them with `npm test` (Node 20 or newer).
 ### Necropolis
 <!-- test: necropolis (${name}): its buildings round the pyramid, every room reached on foot from the gate, passing every check -->
 <!-- test: necropolis: what does not fit is left out, with a warning saying so -->
-<!-- test: necropolis: its settings show only for it, with the Pyramid settings for its pyramid; not in Randomize -->
+<!-- test: necropolis: its settings show only for it, with the Pyramid settings for its pyramid -->
 <!-- test: necropolis: the Pyramid style builds as before (its own square, no district round it) -->
+<!-- test: a mirrored necropolis is the same left and right: round rooms, doorways and the mortuary temple -->
+<!-- test: satellite pyramids are built smaller, down to 9 across, where the full size does not fit -->
 *A step pyramid with a stair up the front and everything on; a true pyramid with a double enclosure, obelisks and an entrance passage; a temple mirrored side to side with three satellites; Mirror both axes with stairs up each side; only the temples (an open causeway); a small plot with odd room sizes in the White lab theme.*
 - The base passes the in-app checks, with no slope seams. The pyramid stands on the middle line from west to east, with 3 floors or more, and nothing but the pyramid stands above the ground floor.
 - The mortuary temple stands south of the pyramid and the valley temple south of it. There are as many satellite pyramids as asked (twice that, mirrored), and mastabas only when Mastaba rows is on. Each satellite pyramid's roof rises at least 3 above its walls.
@@ -489,6 +493,8 @@ Run them with `npm test` (Node 20 or newer).
 - Each avenue spot holds a statue (4 high) or an obelisk (7 high), with nothing above it; there are none with the avenue off.
 - With the sacred lake on, it holds more than 20 blocks of water, water at its middle; off, there is none.
 - Mirrored, the ground floor's plan mirrors side to side.
+- Mirrored with square, round and mixed rooms and doorways 3 to 5 wide, every cell of the ground floor matches its mirror image.
+- Round a step pyramid or temple with outside stairs, both satellite pyramids asked for fit on three plots, all of one plan the same size, 9 or more across.
 - On a plot too small for 3 satellite pyramids, fewer are built, with a warning that says how many fit.
 - The Necropolis settings show only for the Necropolis, which shows the Pyramid and Outside entrances settings and hides the perimeter wall; they start with 2 satellites, a walled causeway, a single enclosure, statues, the lake and mastaba rows. The style is kept out of Randomize with the pyramids.
 - The Pyramid style builds as before: its own square, with no district round it.
@@ -534,7 +540,9 @@ Run them with `npm test` (Node 20 or newer).
 ### Tombs
 <!-- test: tomb (${name}): every level reached on foot from the door, buried in earth, passing every check -->
 <!-- test: tomb: as many levels as fit along the plot, stair halls any length, and a level 1 short plot still builds -->
-<!-- test: tomb settings show only for the Tomb style (tomb details for a pyramid too), start as before, and Randomize does not pick the style yet -->
+<!-- test: tomb settings show only for the Tomb style (tomb details for a pyramid too), start as before -->
+<!-- test: tomb stair halls have stairs on every level, whatever the room shape and plan shape -->
+- With stair halls, a tomb of 3 levels has a flight of stairs on every one, for square, round, mixed and eight-sided rooms and for each plan shape.
 *Descending corridors under a mastaba; stair halls 4 levels deep with crypt halls; a bent axis 3 levels deep under a pylon gateway; a cross-shaped burial chamber with wells and crypts under a rock-cut front; a pyramid entrance with tomb details on a plot running along x; low levels with wide passages and shapes off.*
 - The base passes the in-app checks, with no slope seams. It has one level below ground for each level asked, as many as fit, and only the building on the surface has a way in.
 - Every level lies below the ground. Walking in at the door reaches every room on every level, down the stairs between them.
@@ -542,7 +550,7 @@ Run them with `npm test` (Node 20 or newer).
 - With descending corridors, each level runs on further along the plot than the one above, and the way back climbs from the burial chamber, inside its shaft, to a doorway on the surface. With stair halls, every level's stair hall lies under the one above.
 - Crypt halls give each level 4 crypts or more, all one size. A cross plan's burial chamber is a cross. Wells leave a pit under the walkway on each level but the deepest. A pylon gateway's two pylons stand more than 4 above the chapel. A rock-cut front has earth heaped against its sides and its front open. A pyramid entrance is built of slopes.
 - Levels: 4 on a long plot, 3 on an 80-long plot, 2 on a 60-long one; stair halls fit 4 on any plot; a 40-long plot still builds.
-- The Tomb settings show only for the Tomb style (Tomb details for pyramids too; wells only with descending corridors; no service floors). The defaults are 2 levels, descending corridors, a mastaba, a straight axis, no wells or crypts. Randomize never picks the Tomb style.
+- The Tomb settings show only for the Tomb style (Tomb details for pyramids too; wells only with descending corridors; no service floors). The defaults are 2 levels, descending corridors, a mastaba, a straight axis, no wells or crypts.
 
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
@@ -765,7 +773,19 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: usability check catches bad bases: too many rooms for the footprint, and a build above the world -->
 <!-- test: "Allow slope seams": the randomizer can tell the slope seam warning from every other problem -->
 <!-- test: randomizer: about one base in five gets odd room sizes, picked from the seed so every other pick stays the same; a locked setting is kept -->
+<!-- test: Randomize picks pyramids, tombs and necropolises about as often as each other style; mirrored bases get no tombs -->
+<!-- test: Randomize: pyramid and tomb options vary on their own styles, keep the defaults on others, and locks hold -->
+<!-- test: Randomize: the pyramid features for any layout come up now and then, only where they can stand -->
+<!-- test: Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in the Desert tomb theme -->
 - Every pick stays in range, and a usable base is found within 15 tries.
+<!-- test: the Rooms list offers no room sizes on pyramids, tombs and necropolises, which keep their own -->
+<!-- test: machine pads in L-shaped rooms keep the walkway clear of the inner corner -->
+- Pyramids, tombs and necropolises keep their own room sizes, so the Rooms list has no size boxes for them; other styles have them as before.
+- On pyramids with L-shaped chambers, at three stages of progress, every machine pad has its border and a walkway 2 wide of plain floor all round it.
+- Over 6,000 random bases, pyramids, tombs and necropolises each come up about as often as any other style. Mirrored bases never get a tomb.
+- Their options vary on their own styles and stay at the defaults on every other; none gets service floors, overhangs, massing, machicolations or a pyramid roof. A necropolis's plot is at least 104 × 120. Locked settings are kept.
+- Each pyramid feature for any layout comes up now and then: the panelled wall only with a perimeter wall, crypt levels never on a tomb or with a hidden chamber, a talud-tablero never with a talus or on a castle.
+- With the style locked to each of the three, Randomize finds a usable base every time, some of them in the Desert tomb theme.
 - Locked settings are kept, and the other picks fit around them.
 - Each floor gets its own room shape unless the room shape is locked.
 - The usability check rejects bad bases, such as too many rooms for the footprint, or a build above the height limit.
@@ -814,9 +834,9 @@ Run them with `npm test` (Node 20 or newer).
   - slope seams;
   - floors joined only by a ladder;
   - lights auto-lighting has to add;
-  - overhanging cells far from a pillar;
+  - overhanging cells far from a pillar (not a tomb's levels, which stand in earth);
   - pillars left as plain cut columns;
-  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building, at light 7 or less (the highest roofs too, with the light above the model's top block);
+  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building (for a tomb, its building on the surface), at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
   - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off;
   - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow.

@@ -1,4 +1,4 @@
-import { STYLES, oddSize, MAX_PLOT } from './layout.js';
+import { STYLES, oddSize, MAX_PLOT, roomsSizable } from './layout.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { stairTowersOn } from './stairtowers.js';
 import { chunkSpan, isSeamWarning } from './check.js';
@@ -621,7 +621,7 @@ function renderRooms() {
   // the box being typed in keeps the focus through the redraw (a size typed, then Tab to the next box)
   const had = box.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
   box.textContent = '';
-  box.append(allRoomsRow());
+  if (roomsSizable(S)) box.append(allRoomsRow());
   for (const g of roomRows(S, { lays: LAYS, accs: FLOORACC })) {
     if (g.label) {
       const h = document.createElement('div');

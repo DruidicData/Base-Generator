@@ -224,6 +224,8 @@ Phase 6, as answered: **all nine** features in section 7 (Pyramid roofs was Phas
 
 Phase 4, as answered: the **Temple** plan first, on its own. Ziggurat, Nubian, the Tomb world plan and themes, and Randomize come later (section 12). When Randomize does pick pyramids and tombs, each comes up **about as often as each other style**.
 
+Phase 7, as answered: **everything in section 12**, in four batches, each previewed before it goes to main: (1) the step pyramid problems and Randomize; (2) new pyramid plans: Ziggurat with its triple stair, Nubian, the Top setting; (3) the tomb-world pyramid, decay, and the Tomb world and Jungle temple themes; (4) the other details and what is left of the Necropolis.
+
 ## 12. Saved for later
 
 Nothing in this plan is dropped. When a phase starts with only some of its parts picked, the rest stay listed here until a later release builds them; each moves out of this list when it is built.
@@ -233,7 +235,6 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 - **Nubian**: steep faces (2 up for each 1 in, stepped) and a pylon chapel at the front, for small plots.
 - **Tomb-world pyramid**: steep and dark, glowing channels up the corner ridges and across each terrace, a fin on each corner, a large recessed portal on the front, a crystal capstone, and most of the base below ground.
 - A **Top** setting: capstone, flat landing platform, temple room, or temple room with roof comb, on any pyramid plan.
-- **Levels below ground** under a pyramid (0 to 4), as a tomb has.
 - **Picked from the seed** choosing among every plan once they are built (today only True or Step, so old plans still build the same): a new choice, so old share links keep theirs.
 
 **Details** (6)
@@ -248,19 +249,20 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 **Themes** (8)
 - **Tomb world** (black metal, green glow from the Glowbrush) and **Jungle temple**.
 
-**Randomize** (9)
-- Randomize picks the Pyramid and Tomb styles (each about as often as each other style), their plans and options with chances, and the new themes.
+**Rooms**
+- Room sizes on pyramids, tombs and necropolises (hidden in the Rooms list until then).
+
+**Randomize** (9): built in 1.33.0 for the Pyramid, Tomb and Necropolis, their options, the Desert tomb theme and the Phase 6 features. New plans, options and themes join it as they are built.
 
 **Necropolis** (5.3; Phase 5 built all four batches; these are left)
 - The main pyramid **at the back** of the plot, as a choice beside the middle.
 - **Obelisks in threes** (Starsteles) along the avenue, for the tomb-world type.
 - The **Mostly decoration** choice: only the main pyramid with rooms, the other buildings solid landmarks.
-- Randomize picking the Necropolis (with the rest of Randomize above).
 
-**Features for other layouts** (7; Phase 6): all nine are built. Left: Randomize picking them.
+**Features for other layouts** (7; Phase 6): all nine are built, and Randomize picks them.
 
 **Problems found along the way** (they happen on step pyramids from before the Temple, not caused by it)
-- Some random step pyramids with a stair up the front have a ground floor room too small to use, rooms that cannot be reached, a ladder where stairs should join two floors, no room big enough for the atrium, or rooms an even number of blocks across.
+- Measured in Phase 7: random step pyramids are nearly all sound now. Left, each on a few bases in a hundred and skipped by Randomize: a ladder between two floors where a necropolis's pyramid has an atrium in a small core; a mirrored grid with a room too small to use; slopes that don't line up on a few temples in a necropolis.
 
 ## Sources
 

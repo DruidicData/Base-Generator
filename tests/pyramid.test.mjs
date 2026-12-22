@@ -2,12 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems, isSymmetric } from '../docs/js/check.js';
 import { generate, OUT, PYRAMID_ROOMS, pyramidPlanOf, STYLES } from '../docs/js/layout.js';
 import { pyramidInset, floorToFloor } from '../docs/js/plans.js';
-import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
@@ -136,7 +135,7 @@ test('pyramid: the floors stop before one is too small for stairs, a true pyrami
   assert.equal(formState({ ...S, floors: 3 }).hidden.serviceC, true);
 });
 
-test('pyramid settings show only for the Pyramid style; Randomize does not pick the style or the Desert tomb theme yet', () => {
+test('pyramid settings show only for the Pyramid style; Desert tomb is in the catalogue', () => {
   const st = s => formState({ ...DEFAULT(), floors: 3, ...s }).hidden;
   assert.equal(st({ style: 'cross' }).pyrF, true);
   assert.equal(st({ style: 'pyramid' }).pyrF, false);
@@ -144,10 +143,6 @@ test('pyramid settings show only for the Pyramid style; Randomize does not pick 
   assert.equal(st({ style: 'pyramid', pyramidPlan: 'step' }).pyramidFacesF, true);
   assert.equal(st({ style: 'pyramid' }).massingF, true);
   assert.ok(STYLES.pyramid.pyramid);
-  const rand = seeded(5);
-  for (let k = 0; k < 300; k++) assert.notEqual(randomSettings(rand, ['White lab']).style, 'pyramid');
-  const g = randomBase({ ...DEFAULT(), palette: { ...presets(cat)['White lab'] } }, cat, seeded(9));
-  assert.notEqual(g.S && g.S.preset, 'Desert tomb');
   // the theme's blocks are all in the catalogue
   const t = presets(cat)['Desert tomb'];
   for (const [k, b] of Object.entries(t)) assert.ok(cat.byKey.has(`${b.id}|${b.meta | 0}`), `${k}: ${b.id}:${b.meta}`);

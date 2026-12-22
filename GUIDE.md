@@ -59,6 +59,8 @@ It tries up to 15 times; about nine in ten pass. **Undo** steps back through up 
 
 About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans, one in six a talus, and one in ten pyramid roofs (one castle in four).
 
+About one base in sixteen each is a pyramid, a tomb or a necropolis, with its plan and options picked too, and about two in five of those take the Desert tomb theme. The pyramid features for any layout (corbelled ceilings, wall niches, obelisks, talud-tablero, roof combs, ridge lines, the panelled wall, the causeway and crypt levels) turn up now and then, more often on pyramids and tombs. Mirrored bases get pyramids and necropolises but no tombs. A necropolis needs a plot of at least 104 × 120, so a smaller locked width or length rules it out.
+
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
 
@@ -154,7 +156,7 @@ Several buildings with streets and open ground between them. Each building has i
 - **Satellite pyramids** (0 to 3): one-room squares under a pyramid roof, in a row east of the pyramid (west too if the east has no room). Mirrored side to side, each has a twin on the west.
 - **Enclosure wall**: none, single or double. A panelled wall 5 high a block in from the edge, a buttress every 4 blocks and a false door every 16 on its outside face; the valley temple stands in it as the gate.
 - **Avenue**: statues or obelisks every 4 blocks along both sides of the causeway. **Sacred lake**: a pool 2 deep behind the pyramid (beside the causeway when there is no room behind). **Mastaba rows**: one-room huts in rows wherever there is room, nearest the pyramid first, 40 at most.
-- When something doesn't fit, it is left out with a note saying so: make the plot longer or wider. **Mirror one axis** mirrors it side to side; **Mirror both axes** mirrors the pyramid both ways and the rest side to side. Not in Randomize yet.
+- When something doesn't fit, it is left out with a note saying so: make the plot longer or wider. **Mirror one axis** mirrors it side to side; **Mirror both axes** mirrors the pyramid both ways and the rest side to side.
 
 ### Castle
 A curtain wall round a bailey (the castle's courtyard), after real castles such as Harlech, Beaumaris and Bodiam.
