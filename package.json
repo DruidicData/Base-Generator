@@ -1,6 +1,6 @@
 {
   "name": "gtnh-base-planner",
-  "version": "1.33.0",
+  "version": "1.34.0",
   "private": true,
   "license": "MIT",
   "type": "module",

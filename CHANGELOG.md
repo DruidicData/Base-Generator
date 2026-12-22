@@ -11,6 +11,14 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.34.0 — 2026-12-21
+- **Ziggurat** pyramid plan: buttressed terraces, a triple stair to a gate on the first terrace, and a shrine on top.
+- **Nubian** pyramid plan: faces twice as steep, so more floors fit on a small plot, and a chapel behind a pylon at the front.
+- **A triple stair**, a new choice for Outside stairs on any pyramid with terraces: one flight straight out from the front and one along the wall from either side, meeting under a gate.
+- **Top**, a new pyramid setting: a capstone, a landing platform with a ladder up to it, a temple room, or a temple room with a roof comb, on any pyramid plan. Old plans keep the top they had.
+- A ceiling gradient that runs out from the middle of each room, or floor by floor, now follows the room under the ceiling; with floors above, it followed the floor above.
+- Randomize picks the new plans, stairs and tops. It no longer asks for a Grand Gallery in a necropolis, where its flights seldom fit.
+
 ## 1.33.0 — 2026-12-21
 - **Randomize picks pyramids, tombs and necropolises**, each about as often as any other style, with their plans and options, and often in the Desert tomb theme. Mirrored bases get no tombs, which can't be mirrored.
 - Randomize now and then adds the pyramid features to any layout: corbelled ceilings, wall niches, obelisks, talud-tablero, roof combs, ridge lines, the panelled wall, the causeway and crypt levels.

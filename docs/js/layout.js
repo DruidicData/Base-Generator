@@ -1351,7 +1351,7 @@ function genPyramid(W, L, n, o, rand) {
   if (!roomy && n > 1 && !o.upper) return genGrid(W, L, n, o, rand);
   // (a temple's top floor: the temple room, one room over the whole floor)
   if (!roomy || o.temple) {
-    p.add('hub', o.temple ? 'Temple' : 'Core', [R(1, 1, W - 2, L - 2)], o.temple ? { temple: true } : undefined);
+    p.add('hub', o.temple ? (o.shrine ? 'Shrine' : 'Temple') : 'Core', [R(1, 1, W - 2, L - 2)], o.temple ? { temple: true } : undefined);
     p.entranceSides = o.entrances;
     return p;
   }
@@ -1416,24 +1416,42 @@ export const roomsSizable = S => !STYLES[S.style]?.pyramid && !STYLES[S.style]?.
 // distance d in from the ground floor's south wall, from the top floor's doorway (n floors, each inset in, each
 // rise high) out to where it meets the ground: at each terrace it is the terrace or one step lower than the cell
 // inward from it. Returns the heights from d = -reach to the top floor's wall.
-export function frontStairProfile(n, inset, rise) {
-  const top = (n - 1) * inset, surf = d => d < 0 ? 0 : Math.min(n - 1, Math.floor(d / inset) + 1) * rise;
+// With land: the foot of the stair starts from a landing that deep in front of the wall, level with the first terrace
+// (a triple stair's, where its three flights meet).
+export function frontStairProfile(n, inset, rise, land = 0) {
+  const top = (n - 1) * inset, surf = d => d < 0 ? (d >= -land ? rise : 0) : Math.min(n - 1, Math.floor(d / inset) + 1) * rise;
   const h = new Map([[top, (n - 1) * rise]]);
   let d = top;
   while (h.get(d) > 0) { d--; h.set(d, Math.max(surf(d), h.get(d + 1) - 1)); }
   return { h, surf, top, from: d + 1 };
 }
 export const PYRAMID_ROOMS = ['chambers', 'spine', 'grid', 'cross'];
-// a stair up the front: a step pyramid's when asked for, a temple's always (pyramid phase 4)
-export const pyramidFront = (cfg, plan) => plan === 'temple' || (plan === 'step' && (cfg.pyramidStairs === 'front' || cfg.pyramidStairs === 'four'));
+// a stair up the front: a step pyramid's when asked for, a temple's and a ziggurat's always (pyramid phases 4 and 7)
+export const pyramidFront = (cfg, plan) => plan === 'temple' || plan === 'ziggurat' || (plan === 'step' && ['front', 'four', 'triple'].includes(cfg.pyramidStairs));
+// a triple stair (pyramid phase 7): one flight straight out and one along the wall from either side, meeting under a
+// gate on the first terrace; a ziggurat's unless another is set. Mirrored both ways, each side has one straight stair
+// instead: three flights on every side would close all the ground floor's doorways.
+export const pyramidTriple = (cfg, plan) => pyramidFront(cfg, plan) && !cfg.symmetric && (cfg.pyramidStairs === 'triple' || (plan === 'ziggurat' && !['front', 'four'].includes(cfg.pyramidStairs)));
+export const TRIPLE_LAND = 3;   // the landing's depth, and the width of the flights along the wall
 // the sides with an outside stair up them: the front (south); all four when set or when the plan is mirrored both
 // ways; the front and back when it is mirrored front to back
 export const pyramidStairSides = (cfg, plan) => !pyramidFront(cfg, plan) ? []
   : cfg.pyramidStairs === 'four' || cfg.symmetric ? ['S', 'N', 'E', 'W']
   : (symAxes(cfg) || []).includes('z') ? ['S', 'N'] : ['S'];
-// a pyramid's plan (True, Step or Temple), True or Step picked from the seed when it is not set
-export const pyramidPlanOf = cfg => ['true', 'step', 'temple'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
+// a pyramid's plan, True or Step picked from the seed when it is not set
+export const pyramidPlanOf = cfg => ['true', 'step', 'temple', 'ziggurat', 'nubian'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
   : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';
+// the plans whose faces rise over the whole building (the others have open terraces)
+export const pyramidFaced = plan => plan === 'true' || plan === 'nubian';
+// what stands on top (pyramid phase 7): 'capstone', 'platform' (a landing pad), 'temple' (the top floor one temple
+// room), 'comb' (that with a roof comb), or 'flat'. Left to the plan: a capstone on faces, a temple room on a temple
+// or ziggurat, a flat roof on a step pyramid.
+export const pyramidTopOf = (cfg, plan) => ['capstone', 'platform', 'temple', 'comb'].includes(cfg.pyramidTop) ? cfg.pyramidTop
+  : pyramidFaced(plan) ? 'capstone' : plan === 'temple' ? (cfg.roofComb ? 'comb' : 'temple') : plan === 'ziggurat' ? 'temple' : 'flat';
+// whether the top floor is one temple room (a temple's and a ziggurat's always is, under any top)
+export const pyramidTempleRoom = (cfg, plan) => plan === 'temple' || plan === 'ziggurat' || ['temple', 'comb'].includes(pyramidTopOf(cfg, plan));
+// the sides a Nubian pyramid has a chapel on: the front, and its mirror images
+export const chapelSides = cfg => cfg.symmetric ? ['S', 'N', 'E', 'W'] : (symAxes(cfg) || []).includes('z') ? ['S', 'N'] : ['S'];
 
 // ---------------------------------------------------------------- tombs (tomb phase 3)
 // A tomb: a small building on the surface and levels dug into the ground below it (tombLays in plans.js stacks
@@ -1606,6 +1624,7 @@ export function generate(cfg, mask = null, atrium = null) {
   o.odd = !!cfg.oddRooms && cfg.style !== 'tomb';
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.temple = !!cfg.templeRoom;       // a temple's top floor (pyramid phase 4)
+  o.shrine = cfg.templeRoom === 'shrine';   // a ziggurat's (pyramid phase 7)
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
   if (o.bsizes && !o.sizes) o.sizes = {};

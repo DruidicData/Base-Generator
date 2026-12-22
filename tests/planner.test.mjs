@@ -2797,7 +2797,8 @@ test('gradients in the build (random bases): every part gets its steps, the shap
           assert.ok(o.cut === 'slope' || roles.has(`${o.id}:${o.meta}`), `${where}: only slopes and the parts' own shapes follow, not ${o.cut} (${p.id})`);
           assert.ok(!/^grad:(floor|ceiling)$/.test(p.id), `${where}: floor and ceiling gradients leave shapes alone (${p.id})`);
           shapesFollowed++;
-        } else assert.ok(roles.has(`${o.id}:${o.meta}`), `${where}: only the parts' own blocks change, not ${o.id}:${o.meta} (${p.id})`);
+        // (a pyramid's faces are of the Slopes block, their capstone of the light bar block, where no Tower roofs block is set)
+        } else assert.ok(roles.has(`${o.id}:${o.meta}`) || (p.id === 'grad:spire' && m.wedges && STYLES[S.style].pyramid && [palette.slope, palette.base, palette.bar].some(b => b && b.id === o.id && (b.meta | 0) === (o.meta | 0))), `${where}: only the parts' own blocks change, not ${o.id}:${o.meta} (${p.id})`);
         const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
         for (const a of ax) {
           const j = a === 'x' ? (W - 1 - x) + W * (z + L * y) : x + W * ((L - 1 - z) + L * y);

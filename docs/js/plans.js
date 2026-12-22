@@ -1,7 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
-import { generate, generateUpper, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, frontStairProfile, tombGeom } from './layout.js';
+import { generate, generateUpper, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -89,8 +89,15 @@ function tombLays(S) {
 export const floorToFloor = S => Math.max(3, S.storeyH | 0 || 6) + 1
   + (S.service && (S.floors | 0) > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.pyramid ? Math.max(2, Math.min(6, S.serviceH | 0 || 2)) + 1 : 0);
 // how far each floor of a pyramid stands in from the one below: a true pyramid's floor to floor (so its 45° faces
-// pass just outside every floor's wall top), a step pyramid's terrace depth
-export const pyramidInset = S => pyramidPlanOf(S) === 'true' ? floorToFloor(S) : Math.max(3, Math.min(12, S.terraceDepth | 0 || 6));
+// pass just outside every floor's wall top), a Nubian pyramid's half that (its faces rise two blocks for each one in),
+// a step pyramid's terrace depth. A triple stair needs terraces deep enough for each flight to end on one, with a
+// walk 2 wide in front of the next.
+export const pyramidInset = S => {
+  const plan = pyramidPlanOf(S), rise = floorToFloor(S);
+  if (plan === 'true') return rise;
+  if (plan === 'nubian') return Math.max(3, Math.ceil(rise / 2));
+  return Math.max(3, Math.min(12, S.terraceDepth | 0 || 6), pyramidTriple(S, plan) ? rise + 2 : 0);
+};
 
 // A pyramid (pyramid phase 1): the ground floor fills its whole footprint, and each floor above is the square of
 // the floor below moved in on every side by the inset, with a plan of its own laid out on it (the pyramid
@@ -125,7 +132,8 @@ function pyramidLays(S, bump) {
     const need = pyramidStairSides(S, plan);
     // a temple's top floor is the temple room: one room, its doorway on the south side where the stair comes up
     const last = k + 1 >= (S.floors | 0) || Math.min(w, l) - 2 * inset < least;
-    if (plan === 'temple' && last) up = at({ pyramidRooms: 'chambers', templeRoom: true, entrances: need });
+    // (so is a ziggurat's, its shrine, and any pyramid's whose Top is a temple room)
+    if (pyramidTempleRoom(S, plan) && last) up = at({ pyramidRooms: 'chambers', templeRoom: plan === 'ziggurat' ? 'shrine' : true, entrances: need.length ? need : S.symmetric ? ['S', 'N', 'E', 'W'] : (symAxes(S, g.W, g.L) || []).includes('z') ? ['S', 'N'] : ['S'] });
     else if (!up.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || up.entrances.length < 2 || need.some(s => !up.entrances.some(e => e.side === s))) up = at({ pyramidRooms: 'chambers' });
     // its doorways out onto the roof below are not the building's entrances: the builder keeps them open
     up.sideDoors = up.entrances; up.entrances = [];
@@ -133,11 +141,12 @@ function pyramidLays(S, bump) {
     up.floor = k;
     lays.push(up);
   }
-  lays.pyramid = { plan, inset, box: { x0: 0, z0: 0, x1: g.W - 1, z1: g.L - 1 } };
+  lays.pyramid = { plan, inset, top: lays.length > 1 ? pyramidTopOf(S, plan) : pyramidFaced(plan) ? 'capstone' : 'flat', box: { x0: 0, z0: 0, x1: g.W - 1, z1: g.L - 1 } };
   // pyramid phase 2: a step pyramid's stair up the front reaches out past the ground floor (frontStairReach),
   // and an entrance passage stands 3 out from it: the plot grows all round to fit them
   const stair = pyramidFront(S, plan) && lays.length > 1;
-  const pad = stair ? frontStairReach(lays.length, inset, floorToFloor(S)) + 1 : S.pyramidEntrance ? 4 : 0;
+  // (a Nubian pyramid's chapel stands 7 out from it)
+  const pad = stair ? frontStairReach(lays.length, inset, floorToFloor(S), pyramidTriple(S, plan) ? TRIPLE_LAND : 0) + 1 : plan === 'nubian' ? 8 : S.pyramidEntrance ? 4 : 0;
   if (pad) {
     const out = lays.map(l => ({ ...padLay(l, pad), floor: l.floor }));
     out.pyramid = { ...lays.pyramid, pad, box: { x0: pad, z0: pad, x1: g.W - 1 + pad, z1: g.L - 1 + pad } };
@@ -172,8 +181,11 @@ function necropolisLays(S, bump) {
   if ((L - CL) % 2) L += L < MAX_PLOT ? 1 : -1;
   const ox = (W - CW) / 2, oz = Math.max(ring + 2, Math.round((L - CL) * 0.35));
   const axes = symAxes({ ...S, style: 'necropolis' }, W, L) || [];
+  // (a chapel or a triple stair stands on the front only: the ground kept for it at the pyramid's west and east sides,
+  // all but 2 blocks, is left to the satellite pyramids)
+  const plan = core.lays.pyramid.plan, side = !S.symmetric && pad > 2 && (plan === 'nubian' ? g0.entrances.some(e => e.side === 'S') : pyramidTriple(S, plan)) ? pad - 2 : 0;
   const D = generate({ ...S, width: W, length: L, symmetric: false, mirror: false, roomShape: 'rect',
-    necro: { core: { x0: ox, z0: oz, x1: ox + CW - 1, z1: oz + CL - 1 }, axes } });
+    necro: { core: { x0: ox + side, z0: oz, x1: ox + CW - 1 - side, z1: oz + CL - 1 }, axes } });
   const nD = D.spaces.length;
   const lays = core.lays.map((l, k) => {
     const m = offsetLay(l, W, L, ox, oz, k ? 0 : nD);
@@ -196,7 +208,7 @@ const offMask = (m, w, l, W, L, ox, oz) => { const out = new Uint8Array(W * L); 
 
 const padMask = (m, W, L, d) => { const W2 = W + 2 * d, out = new Uint8Array(W2 * (L + 2 * d)); for (let i = 0; i < m.length; i++) out[(i % W + d) + ((i / W | 0) + d) * W2] = m[i]; return out; };
 // how far it stands out past the ground floor
-export const frontStairReach = (n, inset, rise) => Math.max(0, -frontStairProfile(n, inset, rise).from);
+export const frontStairReach = (n, inset, rise, land = 0) => Math.max(0, -frontStairProfile(n, inset, rise, land).from);
 
 // how far the sized rooms of all floors are from their sizes (a sized room the plan no longer has counts
 // as far off)

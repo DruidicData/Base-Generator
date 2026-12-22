@@ -54,6 +54,9 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The top floor has no doorway on its ${NAME[s]} side, so the pyramid has no stair up that side. -->
 <!-- check: The stairs up the sides cover every doorway of the ground floor: add an outside entrance on a side without one (Plan, Outside entrances). -->
 <!-- check: The ground floor has no outside doorway, so it has no entrance passage. -->
+<!-- check: The ground floor has no outside doorway, so the pyramid has no chapel. -->
+<!-- check: There is no room in front of the pyramid for its chapel. -->
+<!-- check: The top floor had no room for a ladder up to the landing platform. -->
 <!-- check: The Grand Gallery fits ${made ?  -->
 <!-- check: There is no room for the temples south of the pyramid: make the plot longer. -->
 <!-- check: There is no room for the valley temple at the south edge: make the plot longer. -->
@@ -72,6 +75,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - Each service floor has a ladder up to it.
 - Each of a tomb's levels has a flight up from its stair hall (or a spiral, or else a ladder) to the level above, or to the building on the surface.
 - A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
+- A Nubian pyramid's chapel needs an outside doorway on the ground floor and open ground in front of it. A landing platform needs room on the top floor for a ladder up to it.
 - A necropolis says when part of it does not fit: the temples south of the pyramid, the valley temple at the south edge, every satellite pyramid asked for, or the sacred lake. It leaves that part out and names the way to fix it (a longer or wider plot).
 - With Obelisks on, a note says when none could be placed: no outside doorway with room for a pair before it, or no plaza, lawn, yard or open courtyard with open ground 3 across, clear of doorways.
 - With Roof comb on the core room, a note says when no building had a flat roof for one (round rooms and pyramid roofs get none).
@@ -450,6 +454,23 @@ Run them with `npm test` (Node 20 or newer).
 - The floors stop before one would be too small for a flight of stairs; every floor is the same height; Random picks both plans across seeds; a pyramid has no service floors.
 - The Pyramid settings show only for the Pyramid style (terrace depth only for a step pyramid, faces only for a true one). The Desert tomb theme's blocks are all in the catalogue.
 
+### Ziggurats, Nubian pyramids and pyramid tops
+<!-- test: triple stair (${name}): three flights meet under a gate on the first terrace, each walked up from its foot, passing every check -->
+<!-- test: ziggurat: the top floor is the shrine, buttresses stand along the walls below it, and mirrored both ways it has one straight stair up each side -->
+<!-- test: nubian (${name}): faces twice as steep, more floors on the plot, a chapel behind a pylon at the front, passing every check -->
+<!-- test: pyramid top (${p}): a capstone, a landing platform with a ladder up to it, a temple room, a roof comb, passing every check -->
+<!-- test: landing platform over round rooms: the ladder stands free where no straight wall takes it -->
+<!-- test: necropolis round a Nubian pyramid or a ziggurat: both satellite pyramids and the chapel or triple stair fit on the smallest plot Randomize gives one -->
+<!-- test: pyramid plans and tops: old plans build as before; the seed still picks only True or Step; settings show where they apply -->
+*Ziggurats with chambers, with low floors and cross floors on a longer plot, and mirrored front to back; a step pyramid with a triple stair and shapes off; Nubian pyramids with smooth and stepped faces, on a 40 × 40 plot, mirrored both ways, and with the lowest floors and odd room sizes; every plan with every top.*
+- Each base passes the in-app checks, with no slope seams.
+- A triple stair has three flights, each with a step at every block up to the landing, which is level with the first terrace and has 4 clear under the gate's roof. From the foot of the front flight the landing, the terrace and every room are walked to.
+- A ziggurat's top floor is one room, the Shrine. Each floor below it has buttresses along its walls, mirrored about the middle of each side. Mirrored both ways it has a straight stair up each side.
+- A Nubian pyramid's faces rise a floor height for each half floor height in, and nothing stands out through them. On a small plot it has more floors than a true pyramid. Its chapel is walked through to the ground floor, with two towers 4 wide taller than its roof (on every side, mirrored both ways).
+- A capstone rises to a glowing point over the top floor. A landing platform is flat from edge to edge, lit in the middle, and walked to from the ground floor; over round rooms its ladder stands on a free-standing pillar. Under a temple room the faces stop, so the temple stands on an open terrace with a doorway to the front; with a roof comb the crest is 7 high or more.
+- On a necropolis of 104 × 120 a Nubian pyramid or a ziggurat keeps its chapel or triple stair and both satellite pyramids (each with its twin, mirrored).
+- Old plans build as before: the Top setting starts as the plan has it, and Picked from the seed still picks only a true or a step pyramid.
+
 ### Pyramid extras
 <!-- test: pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks -->
 <!-- test: pyramid extras start off (old plans build as before), change nothing on other layout styles, and show only where they apply -->
@@ -735,11 +756,13 @@ Run them with `npm test` (Node 20 or newer).
 - A block repeats only right beside itself: a step with no close block widens its neighbour's band, and the gradient never jumps back.
 - Every step between is close to its own colour on the line from start to end.
 
+<!-- test: ceiling gradients follow the rooms under them, not the floor above -->
 <!-- test: gradients in the build (random bases): every part gets its steps, the shape never changes, bands rise steadily, mirrored plans stay mirrored, and no gradients changes nothing -->
 - Eight random bases, half of them mirrored, with a gradient on every part. Bands, dither and noise are used in turn.
 - Every wall, floor and ceiling gradient puts its steps in the build.
 - The build keeps exactly the same shape. Only each part's own plain blocks change, plus sloped shapes beside a wall or tower gradient, which keep their shape and direction; stripes, lights and trim stay. Floor and ceiling gradients never change shapes.
 - A mirrored plan stays mirrored: at most 16 cells disagree beyond those the plain build already has.
+- A ceiling gradient follows the rooms under the ceiling: floor by floor each floor's ceilings take its own step, and out from the middle it starts at the middle of the room below.
 - With no gradients set, the build is the same as before.
 - With bands running up the whole build, going up any wall the step never goes back.
 - The step picker uses every step. Dither and noise only mix neighbouring steps.
