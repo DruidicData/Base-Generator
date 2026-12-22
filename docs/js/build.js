@@ -2423,19 +2423,33 @@ export function build(layIn, cfg, palette, roomAccent) {
   // A perimeter wall (phase 5) on the plot's edge (lay.wall, from plans.js): 4 high with a coping, a post
   // every 8 blocks and at each corner standing 2 higher with a lamp on top, and the gate (lay.wall.gate,
   // left open) between two taller posts with lamps, joined by a lintel over a gate 9 or less across.
+  // Panelled (pyramid phase 6): the posts are buttresses every 4 blocks, every other one lit, with a false door
+  // (posts and a lintel of the frame block round an accent panel) every 16 blocks along each side.
   function perimeterWall() {
-    const gate = new Set(lay.wall.gate), lamp = noLights ? role('base') : role('light');
+    const gate = new Set(lay.wall.gate), lamp = noLights ? role('base') : role('light'), panels = !!cfg.panelledWall, doors = [];
     const edge = (x, z) => !x || !z || x === W - 1 || z === L - 1;
     const t = (x, z) => (!z || z === L - 1) ? x : z;
     const corner = (x, z) => (!x || x === W - 1) && (!z || z === L - 1);
-    const byGate = (x, z) => D4.some(([, dx, dz]) => gate.has(at(x + dx, z + dz)));
+    const byGate = (x, z) => D4.some(([, dx, dz]) => inb(x + dx, z + dz) && gate.has(at(x + dx, z + dz)));
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (!edge(x, z) || gate.has(at(x, z)) || plans[0].T(x, z) !== OUT) continue;
-      const gp = byGate(x, z), post = gp || corner(x, z) || t(x, z) % 8 === 0;
+      // (panelled: how far along the side from its middle, so the panels mirror)
+      const gp = byGate(x, z), n = (!z || z === L - 1 ? W : L) - 1, d = Math.floor(Math.abs(t(x, z) - n / 2));
+      const post = gp || corner(x, z) || (panels ? d % 4 === 0 : t(x, z) % 8 === 0);
       const top = F + (gp ? 7 : post ? 6 : 5);
       for (let y = F + 1; y < top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : role(post ? 'pillar' : 'wall'));
-      setAbs(x, top, z, post ? lamp : role('base'));
+      setAbs(x, top, z, post && !(panels && !gp && !corner(x, z) && d % 8) ? lamp : role('base'));
       if (gp) setAbs(x, top + 1, z, role('base'));
+      if (panels && !post && d % 16 > 8 && d % 16 < 12) doors.push([x, z, d]);
+    }
+    // the false doors: 3 wide between two buttresses, whole ones only (none cut short by the gate or a corner)
+    const plainAt = new Map(doors.map(c => [at(c[0], c[1]), c]));
+    for (const [x, z, d] of doors) {
+      if (d % 16 !== 10) continue;
+      const along = !z || z === L - 1 ? [1, 0] : [0, 1];
+      const cells = [-1, 0, 1].map(s => plainAt.get(at(x + s * along[0], z + s * along[1])));
+      if (!cells.every(Boolean)) continue;
+      cells.forEach(([cx, cz], j) => { for (let y = F + 2; y <= F + 4; y++) setAbs(cx, y, cz, role(j === 1 && y < F + 4 ? 'accent' : 'frame')); });
     }
     // the gate stays clear (a street-lamp pole on its walk goes), with a lintel over a narrow one, at the gate
     // posts' height

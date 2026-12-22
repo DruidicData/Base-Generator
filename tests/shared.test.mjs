@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems } from '../docs/js/check.js';
-import { CHKS, SELS } from '../docs/js/settings.js';
+import { CHKS, SELS, formState } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const base = (o = {}) => {
@@ -30,7 +30,7 @@ const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.mod
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
-  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines', 'panelledWall']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
@@ -193,4 +193,47 @@ for (const [name, o] of [['a cross, mirrored both ways', { style: 'cross', symme
 }
 test('glowing ridge lines: none with No light sources', () => {
   assert.equal(added(base({ style: 'cross', width: 81, length: 81, noLights: true }), { ridgeLines: true }).out.length, 0);
+});
+
+for (const [name, o] of [['a cross, mirrored both ways', { style: 'cross', symmetric: true, width: 81, length: 81 }], ['a spine, a bent approach', { style: 'spine', bentApproach: true, width: 96, length: 72 }], ['a town', { style: 'town', width: 104, length: 104 }], ['a village, an even plot', { style: 'village', width: 96, length: 88 }]]) {
+  test(`panelled perimeter wall (${name}): buttresses every 4 blocks and whole false doors between them, the gate left as it was, passing every check`, () => {
+    const r = added(base({ perimeterWall: true, ...o }), { panelledWall: true }), { b, S } = r, m = b.model, { W, L, vox, pal } = m, F = m.floorY;
+    assert.equal(r.a.model.W, W); assert.equal(r.a.model.L, L);
+    clean(r);
+    assert.equal(m.seams.length, r.a.model.seams.length);
+    const wall = b.plan.lays[0].wall, gate = new Set(wall.gate), P = S.palette;
+    const id = (x, y, z, M = m) => M.pal[M.vox[x + W * (z + L * (F + y))]] || null, is = (p, q) => !!p && p.id === q.id && (p.meta | 0) === (q.meta | 0);
+    assert.deepEqual(wall.gate, r.a.plan.lays[0].wall.gate);
+    let doors = 0, posts = 0;
+    for (const [n, cell] of [[W, t => [t, 0]], [W, t => [t, L - 1]], [L, t => [0, t]], [L, t => [W - 1, t]]]) {
+      const byGate = t => [t - 1, t, t + 1].some(u => { const [x, z] = cell(u); return gate.has(x + z * W); });
+      for (let t = 1; t < n - 1; t++) {
+        const [x, z] = cell(t), d = Math.floor(Math.abs(t - (n - 1) / 2));
+        if (gate.has(x + z * W)) { assert.ok(!id(x, 1, z) && !id(x, 2, z), 'the gate is open'); continue; }
+        if (byGate(t)) continue;
+        for (let y = 1; y <= 5; y++) assert.ok(id(x, y, z), `the wall is whole at ${x},${y},${z}`);
+        assert.equal(!!id(x, 6, z), d % 4 === 0, `a buttress stands a block higher at ${x},${z}`);
+        if (d % 4 === 0) posts++;
+        // the middle of a false door: an accent panel with frame posts and a frame lintel
+        if (d % 16 === 10 && is(id(x, 4, z), P.frame)) {
+          doors++;
+          for (const u of [t - 1, t + 1]) { const [a, c] = cell(u); for (let y = 2; y <= 4; y++) assert.ok(is(id(a, y, c), P.frame), 'a whole false door'); }
+          assert.ok(!is(id(x, 2, z), P.frame) && !is(id(x, 3, z), P.frame), 'a panel between its posts');
+        }
+      }
+    }
+    assert.ok(doors >= 4 && posts > 20, `${doors} false doors, ${posts} buttresses`);
+    if (S.symmetric) for (let y = 1; y <= 4; y++) for (let x = 0; x < W; x++) if (!gate.has(x + (L - 1) * W) && !gate.has(W - 1 - x + (L - 1) * W)) assert.equal(is(id(x, y, L - 1), P.frame), is(id(W - 1 - x, y, L - 1), P.frame), 'the panels mirror');
+  });
+}
+test('perimeter wall: gate posts only beside the gate, not on the wall across from it', () => {
+  const m = compute(base({ style: 'spine', bentApproach: true, perimeterWall: true, width: 96, length: 72 }), cat).model, { W, L, vox } = m;
+  // (a gate post is the only part of the wall 7 high; the gate is on the east side, the west has none)
+  const high = x => Array.from({ length: L }, (_, z) => z).filter(z => vox[x + W * (z + L * (m.floorY + 7))]).length;
+  assert.ok(high(W - 1) >= 2); assert.equal(high(0), 0);
+});
+test('panelled perimeter wall: only with a perimeter wall, and the setting shows only then', () => {
+  assert.equal(added(base({ style: 'cross', width: 81, length: 81 }), { panelledWall: true }).out.length, 0);
+  const hid = o => formState({ ...base(o) }).hidden.panelledWallF;
+  assert.ok(hid({ style: 'cross' })); assert.ok(!hid({ style: 'cross', perimeterWall: true })); assert.ok(hid({ style: 'castle', perimeterWall: true })); assert.ok(hid({ style: 'necropolis', perimeterWall: true }));
 });

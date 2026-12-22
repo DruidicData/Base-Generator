@@ -11,7 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
-## Unreleased
+## 1.30.0 — 2026-12-21
+- **Panelled wall with false doors** (Details, Roof and defences, with the perimeter wall) for every layout style with one: a buttress every 4 blocks, every other one lit, and a false door every 16 blocks along each side. Off by default.
+- A perimeter wall with its gate on the east side no longer has a second set of gate posts on the west wall.
 - Bases build about 30% faster, block for block the same as before.
 - The 3D view draws faster, most of all on large bases, and rooms no longer show faintly through the seams between roof blocks.
 - The cut and layer sliders redraw at most once a frame, so they keep up better on large bases.
