@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.36.1 — 2026-12-21
+- Free view: no more shimmer and moiré when zoomed out. Far blocks show the average of their texture, and a block's edge no longer picks up the colours of another block's texture. Up close it looks as before.
+
 ## 1.36.0 — 2026-12-21
 - Pyramid faces: **bands** of the Accent block every 3, 5 or 8 courses, **corner ridges** in the frame block, and a **capstone** glowing or in gold, glass or the accent block, 3, 5 or 7 across.
 - **Light slot**: a glazed slot over a pyramid's front doorway, open through to the core, with a lamp in the core's far wall.

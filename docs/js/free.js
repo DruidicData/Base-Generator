@@ -136,21 +136,61 @@ const mul = (a, b) => {
 };
 
 // ---------------------------------------------------------------- view
+// Smaller copies of the texture atlas, each half the size of the one before, for blocks drawn small: a pixel of a
+// far block then shows the average of what it covers, not one texel picked at random (which shimmers). The atlas is
+// 16 x 16 tiles on a grid of 16, so four halvings (16 to 1) never mix two tiles. Colours are averaged by their
+// alpha, so clear texels don't darken the rest. px: RGBA bytes; returns [{ px, w, h }] from half size down.
+export function atlasMips(px, w, h, levels = 4) {
+  const out = [];
+  for (let l = 0; l < levels; l++) {
+    const w2 = w >> 1, h2 = h >> 1, q = new Uint8Array(w2 * h2 * 4);
+    for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) {
+      const o = (y * 2 * w + x * 2) * 4, p = [o, o + 4, o + w * 4, o + w * 4 + 4], a = px[p[0] + 3] + px[p[1] + 3] + px[p[2] + 3] + px[p[3] + 3], t = (y * w2 + x) * 4;
+      if (a) for (let c = 0; c < 3; c++) q[t + c] = Math.round((px[p[0] + c] * px[p[0] + 3] + px[p[1] + c] * px[p[1] + 3] + px[p[2] + c] * px[p[2] + 3] + px[p[3] + c] * px[p[3] + 3]) / a);
+      q[t + 3] = Math.round(a / 4);
+    }
+    out.push({ px: q, w: w2, h: h2 });
+    px = q; w = w2; h = h2;
+  }
+  return out;
+}
+
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aUv; in vec4 aCol;
-uniform mat4 uMvp;
-out vec2 vUv; out vec4 vCol;
-void main() { vUv = aUv; vCol = aCol; gl_Position = uMvp * vec4(aPos, 1.0); }`;
-const FS = `#version 300 es
-precision mediump float;
-in vec2 vUv; in vec4 vCol;
-uniform sampler2D uTex; uniform float uCutout;
-out vec4 o;
+uniform mat4 uMvp; uniform vec2 uSize;
+out highp vec2 vPx; flat out highp vec2 vTile; out vec4 vCol;
 void main() {
-  if (vUv.x < 0.0) { o = vCol; return; }
-  vec4 t = texture(uTex, vUv);
-  if (t.a < uCutout) discard;
-  o = vec4(t.rgb * vCol.rgb, uCutout > 0.0 ? 1.0 : clamp(max(t.a, 0.3) * vCol.a * 1.3, 0.0, 1.0));
+  vPx = aUv * uSize;                                     // in texels
+  vTile = aUv.x < 0.0 ? vec2(-1.0) : floor(vPx / 16.0) * 16.0;   // the tile's corner (every corner of a face is in its tile)
+  vCol = aCol; gl_Position = uMvp * vec4(aPos, 1.0);
+}`;
+// The texture's size on screen picks the smaller copy of the atlas (its level); a face seen at a slant takes up to 4
+// samples along its longer way, so it is neither blurred nor shimmering. Every sample is held inside its own tile:
+// at a face's edge the pixel's middle can lie outside the face, where the next tile of the atlas would show.
+const FS = `#version 300 es
+precision highp float;
+in vec2 vPx; flat in vec2 vTile; in vec4 vCol;
+uniform sampler2D uTex; uniform float uCutout; uniform vec2 uSize;
+out vec4 o;
+vec4 tap(vec2 p, float lod) {
+  float h = 0.5 * exp2(ceil(lod));
+  return textureLod(uTex, (vTile + clamp(p - vTile, h, 16.0 - h)) / uSize, lod);
+}
+void main() {
+  vec2 dx = dFdx(vPx), dy = dFdy(vPx);
+  if (vTile.x < 0.0) { o = vCol; return; }
+  float a = length(dx), b = length(dy), hi = max(max(a, b), 1e-4), lo = max(min(a, b), hi / 4.0);
+  float lod = clamp(log2(lo), 0.0, 4.0), n = lod >= 4.0 || hi <= 1.0 ? 1.0 : ceil(hi / max(lo, 1.0));
+  vec2 along = a > b ? dx : dy;
+  vec4 t = vec4(0.0);
+  for (float i = 0.0; i < n; i++) { vec4 s = tap(vPx + along * ((i + 0.5) / n - 0.5), lod); t += vec4(s.rgb * s.a, s.a); }
+  t = vec4(t.rgb / max(t.a, 1e-4), t.a / n);
+  if (uCutout > 0.0) {
+    // holes: sharp up close; far off, the share of the pixel that is filled (alpha to coverage)
+    float c = mix(step(uCutout, t.a), t.a, clamp(log2(hi), 0.0, 1.0));
+    if (c < 0.02) discard;
+    o = vec4(t.rgb * vCol.rgb, c);
+  } else o = vec4(t.rgb * vCol.rgb, clamp(max(t.a, 0.3) * vCol.a * 1.3, 0.0, 1.0));
 }`;
 
 // canvas: the <canvas> to draw in. Returns null without WebGL 2.
@@ -163,13 +203,14 @@ export function createFreeView(canvas) {
   gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aUv'); gl.bindAttribLocation(prog, 2, 'aCol');
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uTex = gl.getUniformLocation(prog, 'uTex'), uCut = gl.getUniformLocation(prog, 'uCutout');
+  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uTex = gl.getUniformLocation(prog, 'uTex'), uCut = gl.getUniformLocation(prog, 'uCutout'), uSize = gl.getUniformLocation(prog, 'uSize');
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  let atlasImg = null;
+  let atlasImg = null, atlasSize = [1, 1];
   const parts = { solid: null, glass: null, ground: null };
   const upload = (old, m) => {
     if (old) { gl.deleteVertexArray(old.vao); old.bufs.forEach(b => gl.deleteBuffer(b)); }
@@ -204,14 +245,14 @@ export function createFreeView(canvas) {
     const mvp = mul(persp(0.75, w / h, Math.max(0.05, cam.dist * 0.01), cam.dist + span * 2), look(eye, cam.tgt, [0, 1, 0]));
     gl.useProgram(prog);
     gl.uniformMatrix4fv(uMvp, false, mvp);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0); gl.uniform2f(uSize, ...atlasSize);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     if (parts.ground) {
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
       gl.uniform1f(uCut, 0.5); gl.bindVertexArray(parts.ground.vao); gl.drawElements(gl.TRIANGLES, parts.ground.count, gl.UNSIGNED_INT, 0);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    if (parts.solid) { gl.uniform1f(uCut, 0.5); gl.bindVertexArray(parts.solid.vao); gl.drawElements(gl.TRIANGLES, parts.solid.count, gl.UNSIGNED_INT, 0); }
+    if (parts.solid) { gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.uniform1f(uCut, 0.5); gl.bindVertexArray(parts.solid.vao); gl.drawElements(gl.TRIANGLES, parts.solid.count, gl.UNSIGNED_INT, 0); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
     if (parts.glass) {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.uniform1f(uCut, 0.0); gl.bindVertexArray(parts.glass.vao); gl.drawElements(gl.TRIANGLES, parts.glass.count, gl.UNSIGNED_INT, 0);
@@ -282,6 +323,10 @@ export function createFreeView(canvas) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      atlasSize = [img.width, img.height];
+      const mips = atlasMips(img.getContext('2d').getImageData(0, 0, img.width, img.height).data, img.width, img.height);
+      mips.forEach((m, i) => gl.texImage2D(gl.TEXTURE_2D, i + 1, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.px));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length);
       draw();
     },
     atlasReady: () => !!atlasImg,

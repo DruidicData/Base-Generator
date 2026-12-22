@@ -1,7 +1,7 @@
 // The free view's mesh: buildMesh turns a model into triangles. Runs without a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMesh } from '../docs/js/free.js';
+import { buildMesh, atlasMips } from '../docs/js/free.js';
 import { generate, STYLES } from '../docs/js/layout.js';
 import { build } from '../docs/js/build.js';
 
@@ -80,4 +80,20 @@ test('free view lighting: a face is as bright as the light in front of it, glowi
   // a face opened by the cut (solid block above it, past the cut) is shown at full light
   const cutm = tiny([[1, 1, 1, 1], [1, 2, 1, 1]]); cutm.light = new Uint8Array(cutm.vox.length);
   assert.deepEqual(top(buildMesh(cutm, { light: true, cut: 2 })), top(buildMesh(cutm, { cut: 2 })));
+});
+
+test('free view textures: the smaller copies for far blocks average each tile on its own, clear texels not darkening the rest', () => {
+  // 3 x 2 tiles of 16: a tile of one colour each, but the second a checkerboard and the third half clear
+  const w = 48, h = 32, px = new Uint8Array(w * h * 4);
+  const flat = { 0: [200, 10, 20, 255], 3: [1, 2, 3, 255], 4: [90, 80, 70, 255], 5: [0, 255, 0, 255] };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const t = (x >> 4) + 3 * (y >> 4);
+    px.set(flat[t] || (t === 1 ? ((x + y) % 2 ? [255, 255, 255, 255] : [0, 0, 0, 255]) : x % 2 ? [40, 120, 200, 255] : [0, 0, 0, 0]), (y * w + x) * 4);
+  }
+  const mips = atlasMips(px, w, h);
+  assert.deepEqual(mips.map(m => [m.w, m.h]), [[24, 16], [12, 8], [6, 4], [3, 2]]);
+  for (const m of mips) for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+    const s = m.w / 3, t = Math.floor(x / s) + 3 * Math.floor(y / s), got = [...m.px.subarray((y * m.w + x) * 4, (y * m.w + x) * 4 + 4)];
+    assert.deepEqual(got, flat[t] || (t === 1 ? [128, 128, 128, 255] : [40, 120, 200, 128]), `tile ${t}, ${m.w} wide`);
+  }
 });
