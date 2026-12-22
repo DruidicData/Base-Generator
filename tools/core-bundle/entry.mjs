@@ -41,7 +41,7 @@ import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
 import { GRADIENT_PARTS, GRADIENT_DIRS } from '../../docs/js/build.js';
 import { FILTERS, SCHEMES, setProgress } from '../../docs/js/colour.js';
-import { blockInfo, progressIndex } from '../../docs/js/pipeline.js';
+import { blockInfo, progressIndex, roomKey } from '../../docs/js/pipeline.js';
 import TILE_CONTRAST from './gen/contrast.js';
 
 let CAT = null;
@@ -107,15 +107,17 @@ export function adapt(settingsJson) {
 
 // the Rooms section's changes: {do: rename|block|floor|size|bsize|allsize|recolor|reset, f, name, orig, value, which, ref, rot, w, l}
 // (size: a room's width × length inside; bsize: a district building's, named by its first room; allsize: the least
-// size for all rooms; both 0 clears it)
+// size for all rooms; both 0 clears it; w or l left out keeps that side as it is set)
 export function room(settingsJson, opJson) {
   const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
+  const own = S.roomOverrides[roomKey(op.f | 0, op.name)] || {};
+  const size = now => [op.w ?? now?.w, op.l ?? now?.l];
   if (op.do === 'rename') renameRoom(S, op.f | 0, op.name, op.orig, op.value);
   else if (op.do === 'block' && (op.which === 'accent' || op.which === 'bar') && op.ref?.id) setRoomBlock(S, op.f | 0, op.name, op.which, op.ref);
   else if (op.do === 'floor') setRoomFloor(S, op.f | 0, op.name, op.value || '');
-  else if (op.do === 'size') setRoomSize(S, op.f | 0, op.name, op.w, op.l);
-  else if (op.do === 'bsize') setBuildingSize(S, op.f | 0, op.name, op.w, op.l);
-  else if (op.do === 'allsize') setAllRoomSize(S, op.w, op.l);
+  else if (op.do === 'size') setRoomSize(S, op.f | 0, op.name, ...size(own.size));
+  else if (op.do === 'bsize') setBuildingSize(S, op.f | 0, op.name, ...size(own.bsize));
+  else if (op.do === 'allsize') setAllRoomSize(S, ...size(S.allRoomSize));
   else if (op.do === 'recolor') recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns));
   else if (op.do === 'reset') resetRooms(S);
   else return null;

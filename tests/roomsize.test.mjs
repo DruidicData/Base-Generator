@@ -7,7 +7,7 @@ import { floorLays, roomSizes, buildingSizes } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { STYLES, roomsSizable, usable, symAxes, FLOOR, GROUND, MAX_PLOT, generate } from '../docs/js/layout.js';
 import { isMirrored } from '../docs/js/check.js';
-import { roomRows, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize, setAllRoomSize } from '../docs/js/rooms.js';
+import { roomRows, roomsForm, setRoomSize, fitMachine, FIT_MACHINES, setBuildingSize, setAllRoomSize } from '../docs/js/rooms.js';
 import { setSetting } from '../docs/js/settings.js';
 import { stretchRooms } from '../docs/js/roomsize.js';
 
@@ -483,6 +483,26 @@ test('the mod\'s Rooms changes set and clear a room\'s size', async () => {
   assert.deepEqual(JSON.parse(all).allRoomSize, { w: 30, l: 30 }, 'the size for all rooms is set');
   const off = room(all, JSON.stringify({ do: 'allsize', w: 0, l: 0 }));
   assert.equal(JSON.parse(off).allRoomSize, null, '0 and 0 clears it');
+  // one side alone keeps the other (two boxes typed in quickly, before the rooms list is built again)
+  const w = room(set, JSON.stringify({ do: 'size', f: 0, name: 'Core', w: 24 }));
+  assert.deepEqual(JSON.parse(w).roomOverrides.Core.size, { w: 24, l: 15 }, 'a room\'s length is kept');
+  assert.deepEqual(JSON.parse(room(b, JSON.stringify({ do: 'bsize', f: 0, name: 'Core', l: 40 }))).roomOverrides.Core.bsize, { w: 30, l: 40 }, 'a building\'s width is kept');
+  assert.deepEqual(JSON.parse(room(all, JSON.stringify({ do: 'allsize', l: 12 }))).allRoomSize, { w: 30, l: 12 }, 'the width for all rooms is kept');
+  assert.deepEqual(JSON.parse(room(S, JSON.stringify({ do: 'size', f: 1, name: 'Core', w: 24 }))).roomOverrides['F2|Core'].size, { w: 24, l: 0 }, 'upstairs, one side alone');
+});
+
+test('the mod\'s rooms list has the machines to fit, the size for all rooms and its note', async () => {
+  const { compute, catalogFrom } = await import('../docs/js/pipeline.js');
+  const { pageSettings, catalogJson } = await import('../tools/parity/plans.mjs');
+  const cat = catalogFrom(catalogJson()), { adopt } = pageSettings(catalogJson());
+  const of = S => { const A = adopt({ width: 120, length: 100, rooms: 10, seed: 4242, floors: 1, ...S }); return roomsForm(A, cat, compute(A, cat, false).plan); };
+  const f = of({ style: 'cross', allRoomSize: { w: 120, l: 120 } });
+  assert.deepEqual(f.fits[0], ['3 × 3 (Coke Oven, EBF): 11 × 11', 11]);
+  assert.equal(f.maxSize, MAX_PLOT);
+  assert.deepEqual(f.all.want, { w: 120, l: 120 });
+  assert.match(f.all.note, /^\d+ rooms? couldn't reach it, so grew as far as (they|it) could: see the notes under the figures$/);
+  assert.deepEqual(of({ style: 'cross' }).all, { want: null, note: null });
+  assert.equal(of({ style: 'pyramid' }).all, null, 'a pyramid\'s rooms can\'t be sized');
 });
 
 test('room sizes: a size for all rooms brings every smaller room up to it, and larger rooms keep their size', () => {

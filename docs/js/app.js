@@ -14,7 +14,7 @@ import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPr
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine } from './rooms.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine, fitLabel, allRoomsNote } from './rooms.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -676,7 +676,7 @@ function renderRooms() {
         fit.className = 'rszfit'; fit.title = 'Fit a machine: a size that holds the multiblock with room for hatches and walkways';
         fit.setAttribute('aria-label', `Fit a machine in ${s.name}`);
         fit.append(new Option('Fit a machine…', ''));
-        for (const [n, ex] of FIT_MACHINES) fit.append(new Option(`${n} × ${n} (${ex}): ${fitMachine(n)} × ${fitMachine(n)}`, String(n)));
+        for (const m of FIT_MACHINES) fit.append(new Option(fitLabel(m), String(m[0])));
         fit.addEventListener('change', () => { if (!fit.value) return; const v = fitMachine(fit.value); setRoomSize(S, f, s.name, v, v); changed(); });
         sz.append(iw, x, il, fit);
         if (rm.want) {
@@ -736,8 +736,8 @@ function allRoomsRow() {
   }
   row.append(h, sm, sz);
   // how many rooms fell short of it (the notes under the figures list them)
-  const short = [...new Set(LAYS)].reduce((n, l) => n + (l.sizeShort || []).filter(e => e.all).length, 0);
-  if (S.allRoomSize && short) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = `${short} room${short > 1 ? 's' : ''} couldn\'t reach it, so grew as far as ${short > 1 ? 'they' : 'it'} could: see the notes under the figures`; row.append(n); }
+  const short = allRoomsNote(S, LAYS);
+  if (short) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = short; row.append(n); }
   return row;
 }
 // a district building's row in the Rooms list: its inside size, wall to wall, and boxes to set it (kept on its

@@ -927,11 +927,13 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 <!-- test: share codes: written and read back, read from a whole link, and the same as raw DEFLATE made elsewhere -->
 <!-- test: schematic strings: UTF-8 exactly as TextEncoder writes it -->
 <!-- test: the mod's Rooms changes set and clear a room's size -->
+<!-- test: the mod's rooms list has the machines to fit, the size for all rooms and its note -->
 - Building a plan outside the page gives the same .schematic file, byte for byte, as pressing the download button in the page (recorded from 1.14.1), for 40 random plans (with themes, castles, cross buildings, all four facings, with and without a progress tier). The page's files are fingerprinted in `tools/parity/page-schematics.jsonl`; `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` checks them again in a real browser.
 - The scripts the mod runs use no browser features (the page, storage, the network, the browser's text and compression tools).
 - A share code reads back to the same settings, also from a whole link, and a code made by another DEFLATE (as the mod's Java will make) reads the same. Text that isn't a code is turned down.
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
-- The mod's Rooms changes set and clear a room's size (`size`) and a district building's (`bsize`), through the same `room` call the page's Rooms list uses.
+- The mod's Rooms changes set and clear a room's size (`size`) and a district building's (`bsize`), through the same `room` call the page's Rooms list uses. A change to the width alone keeps the length, and the other way round.
+- The mod's rooms list carries what its size boxes need: the machine sizes to fit, the size for all rooms with its note, and none of it on layouts whose rooms can't be sized.
 - Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
 
 ### The in-game mod, on the page

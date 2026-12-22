@@ -92,6 +92,13 @@ export function setRoomFloor(S, f, name, design) {
 // holds it with a one-block border for hatches and walkways 3 wide round it, as Machine pads lays them
 export const FIT_MACHINES = [[3, 'Coke Oven, EBF'], [5, 'Pyrolyse Oven'], [7, 'Chemical Plant'], [9, 'Mega Chemical Reactor'], [11, 'Coolant Tower'], [15, 'Fusion Reactor']];
 export const fitMachine = n => (n | 0) + 8;
+export const fitLabel = ([n, ex]) => `${n} × ${n} (${ex}): ${fitMachine(n)} × ${fitMachine(n)}`;
+// the All rooms row's note: how many rooms fell short of the size for all rooms (the notes under the figures list
+// them), or null
+export function allRoomsNote(S, lays) {
+  const short = [...new Set(lays)].reduce((n, l) => n + (l.sizeShort || []).filter(e => e.all).length, 0);
+  return S.allRoomSize && short ? `${short} room${short > 1 ? 's' : ''} couldn't reach it, so grew as far as ${short > 1 ? 'they' : 'it'} could: see the notes under the figures` : null;
+}
 // a room's own size, width × length inside (0 or blank: that way as laid out); both blank clears it
 export function setRoomSize(S, f, name, w, l) {
   const v = x => Math.max(0, Math.min(MAX_PLOT, Math.round(+x) || 0));
@@ -121,9 +128,13 @@ export const recolorTurns = ACCENT_SEQ.length;
 // Reset names and colours
 export function resetRooms(S) { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; }
 
-// the rooms ready to draw in the mod: each room's blocks with their names and colours
+// the rooms ready to draw in the mod: each room's blocks with their names and colours, and what the size boxes
+// need: the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
+// [label, inside size], and the largest size
 export function roomsForm(S, cat, plan) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, perRoom: !!S.perRoom,
+  return { floors: ROOM_FLOORS, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+    fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
+    all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
     groups: roomRows(S, plan).map(g => ({ label: g.label, rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
 }
