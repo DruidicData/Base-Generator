@@ -56,6 +56,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The ground floor has no outside doorway, so it has no entrance passage. -->
 <!-- check: The ground floor has no outside doorway, so the pyramid has no chapel. -->
 <!-- check: There is no room in front of the pyramid for its chapel. -->
+<!-- check: The ground floor has no outside doorway, so the pyramid has no portal. -->
+<!-- check: There is no room in front of the pyramid for its portal. -->
 <!-- check: The top floor had no room for a ladder up to the landing platform. -->
 <!-- check: The Grand Gallery fits ${made ?  -->
 <!-- check: There is no room for the temples south of the pyramid: make the plot longer. -->
@@ -75,7 +77,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - Each service floor has a ladder up to it.
 - Each of a tomb's levels has a flight up from its stair hall (or a spiral, or else a ladder) to the level above, or to the building on the surface.
 - A pyramid's hidden chamber has a way down from the core. A stair up the front of a step pyramid needs a doorway on the top floor's south side, and does not cover the ground floor's only way in. An entrance passage needs an outside doorway on the ground floor. The Grand Gallery says how many of its flights it could not fit, where a floor has no passage running in from the middle of its south wall.
-- A Nubian pyramid's chapel needs an outside doorway on the ground floor and open ground in front of it. A landing platform needs room on the top floor for a ladder up to it.
+- A Nubian pyramid's chapel, or a tomb-world pyramid's portal, needs an outside doorway on the ground floor and open ground in front of it. A landing platform needs room on the top floor for a ladder up to it.
 - A necropolis says when part of it does not fit: the temples south of the pyramid, the valley temple at the south edge, every satellite pyramid asked for, or the sacred lake. It leaves that part out and names the way to fix it (a longer or wider plot).
 - With Obelisks on, a note says when none could be placed: no outside doorway with room for a pair before it, or no plaza, lawn, yard or open courtyard with open ground 3 across, clear of doorways.
 - With Roof comb on the core room, a note says when no building had a flat roof for one (round rooms and pyramid roofs get none).
@@ -471,6 +473,19 @@ Run them with `npm test` (Node 20 or newer).
 - On a necropolis of 104 × 120 a Nubian pyramid or a ziggurat keeps its chapel or triple stair and both satellite pyramids (each with its twin, mirrored).
 - Old plans build as before: the Top setting starts as the plan has it, and Picked from the seed still picks only a true or a step pyramid.
 
+### The tomb-world pyramid, Decay and their themes
+<!-- test: tomb-world pyramid (${name}): steep faces with glowing ridges and channels, a portal, corner fins and a crystal, passing every check -->
+<!-- test: tomb-world pyramid: every top, a necropolis on the smallest plot, and no lights -->
+<!-- test: Decay: worn blocks and missing slopes on the faces and outside walls only, no hole, the same each time, mirrored on a mirrored plan -->
+<!-- test: Tomb world and Jungle temple themes: every block in the catalogue, made by MV; the settings and parts show where they apply -->
+*Tomb-world pyramids with smooth and stepped faces, with shapes off and low floors, mirrored both ways, and on a longer plot, some with Decay.*
+- Each base passes the in-app checks, with no slope seams, under every Top, without lights, and as the main pyramid of a 104 × 120 necropolis.
+- The faces are as steep as a Nubian pyramid's. They glow only along the corner ridges and in a channel at each floor. The crystal glows, is widest in the middle and stands on a dark neck.
+- Each corner has a fin that starts above the wall and steps down outwards. The portal is open from the front to the doorway, 6 wider at the front than at the wall, with a glowing edge; mirrored both ways there is one on every side.
+- Decay changes only plain blocks of the faces and outside walls. It adds nothing, takes away only slopes with a full block behind them, builds the same each time, and stays mirrored on a mirrored plan. On other layouts it does nothing.
+- Slopes that end beside a missing one don't count as slope seams.
+- Every block of the two themes is in the catalogue and can be made by MV. The Worn blocks part shows only on a pyramid with Decay, the Tower roofs part on every pyramid.
+
 ### Pyramid extras
 <!-- test: pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks -->
 <!-- test: pyramid extras start off (old plans build as before), change nothing on other layout styles, and show only where they apply -->
@@ -719,10 +734,10 @@ Run them with `npm test` (Node 20 or newer).
 - With it off, there are none.
 
 ### Themes
-<!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy; the classic and magical themes are there -->
-- Every theme sets a block for every part, and every block is in the pack.
+<!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy but in Jungle temple; the classic and magical themes are there -->
+- Every theme sets a block for every part (Tower roofs and Worn blocks may be left unset), and every block is in the pack.
 - Every solid block shows its real texture. Glass and partial blocks such as fences are exempt.
-- No theme uses a mossy block.
+- No theme uses a mossy block, except the Jungle temple.
 - The classic themes (Timber hall, Stone keep, Nether fortress, End city) and the magical ones (Arcane sanctum, Alchemist's tower, Brass observatory, Tidecaller) are there. Stone and quartz, and Reactor, are gone.
 
 <!-- test: themes: PLAN_KEYS names every setting the planner stores in a plan -->
@@ -799,7 +814,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: Randomize picks pyramids, tombs and necropolises about as often as each other style; mirrored bases get no tombs -->
 <!-- test: Randomize: pyramid and tomb options vary on their own styles, keep the defaults on others, and locks hold -->
 <!-- test: Randomize: the pyramid features for any layout come up now and then, only where they can stand -->
-<!-- test: Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in the Desert tomb theme -->
+<!-- test: Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in their own themes -->
 - Every pick stays in range, and a usable base is found within 15 tries.
 <!-- test: the Rooms list offers no room sizes on pyramids, tombs and necropolises, which keep their own -->
 <!-- test: machine pads in L-shaped rooms keep the walkway clear of the inner corner -->

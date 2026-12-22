@@ -1439,10 +1439,12 @@ export const pyramidStairSides = (cfg, plan) => !pyramidFront(cfg, plan) ? []
   : cfg.pyramidStairs === 'four' || cfg.symmetric ? ['S', 'N', 'E', 'W']
   : (symAxes(cfg) || []).includes('z') ? ['S', 'N'] : ['S'];
 // a pyramid's plan, True or Step picked from the seed when it is not set
-export const pyramidPlanOf = cfg => ['true', 'step', 'temple', 'ziggurat', 'nubian'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
+export const pyramidPlanOf = cfg => ['true', 'step', 'temple', 'ziggurat', 'nubian', 'tombworld'].includes(cfg.pyramidPlan) ? cfg.pyramidPlan
   : (Math.imul((cfg.seed | 0) ^ 0x2f6b1c4d, 2654435761) >>> 0) % 2 ? 'step' : 'true';
 // the plans whose faces rise over the whole building (the others have open terraces)
-export const pyramidFaced = plan => plan === 'true' || plan === 'nubian';
+export const pyramidFaced = plan => plan === 'true' || pyramidSteep(plan);
+// and of those the steep ones, their faces rising two blocks for each one in
+export const pyramidSteep = plan => plan === 'nubian' || plan === 'tombworld';
 // what stands on top (pyramid phase 7): 'capstone', 'platform' (a landing pad), 'temple' (the top floor one temple
 // room), 'comb' (that with a roof comb), or 'flat'. Left to the plan: a capstone on faces, a temple room on a temple
 // or ziggurat, a flat roof on a step pyramid.
@@ -1450,7 +1452,7 @@ export const pyramidTopOf = (cfg, plan) => ['capstone', 'platform', 'temple', 'c
   : pyramidFaced(plan) ? 'capstone' : plan === 'temple' ? (cfg.roofComb ? 'comb' : 'temple') : plan === 'ziggurat' ? 'temple' : 'flat';
 // whether the top floor is one temple room (a temple's and a ziggurat's always is, under any top)
 export const pyramidTempleRoom = (cfg, plan) => plan === 'temple' || plan === 'ziggurat' || ['temple', 'comb'].includes(pyramidTopOf(cfg, plan));
-// the sides a Nubian pyramid has a chapel on: the front, and its mirror images
+// the sides a Nubian pyramid has a chapel on, or a tomb-world pyramid a portal: the front, and its mirror images
 export const chapelSides = cfg => cfg.symmetric ? ['S', 'N', 'E', 'W'] : (symAxes(cfg) || []).includes('z') ? ['S', 'N'] : ['S'];
 
 // ---------------------------------------------------------------- tombs (tomb phase 3)

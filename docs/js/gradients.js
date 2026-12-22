@@ -6,7 +6,7 @@
 import { GRADIENT_PARTS, GRADIENT_DIRS, gradientStep, ROLES } from './build.js';
 import { gradient, nearest, hexLab, defaultFilters, makePalette, gradientEnd, PALETTE_ROLES, SCHEMES } from './colour.js';
 import { blockInfo, B } from './pipeline.js';
-import { roleShown, gradientShown } from './parts.js';
+import { roleShown, gradientShown, unsetText } from './parts.js';
 
 export const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
 // the gradient's extra filter: other variants of the chosen blocks only
@@ -151,7 +151,7 @@ export function paletteRows(S, cat, pg) {
     const r = pg.res[pr.key], on = !pg.skip.has(pr.key) && !!r;
     const shown = on ? r : blockInfo(cat, S.palette[pr.key]);
     parts.push({ key: pr.key, label: role.label, on, can: !!r, block: on ? r : blockInfo(cat, S.palette[pr.key] || null),
-      text: shown ? shown.label : (pr.key === 'spire' ? 'Each room\'s accent colour' : 'No close block'), picked: on && !!pg.pins[pr.key] });
+      text: shown ? shown.label : (pr.key === 'spire' ? unsetText(S, roleOf('spire')) : 'No close block'), picked: on && !!pg.pins[pr.key] });
   }
   for (const p of GRADIENT_PARTS) {
     if (!gradientShown(S, p) || pg.skip.has(p.role) || !pg.gsteps[p.key]) continue;

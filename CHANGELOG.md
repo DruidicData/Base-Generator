@@ -11,6 +11,13 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.35.0 — 2026-12-21
+- **Tomb world** pyramid plan: steep dark faces with glowing channels up the corner ridges and round each floor, a blade on every corner, a deep portal at the front and a glowing crystal on top.
+- **Decay**, a new pyramid option: patches of worn blocks on the faces and outside walls, and a slope missing here and there on the steep plans, picked from the seed. The new **Worn blocks** part sets the block.
+- **Tomb world** (black metal and obsidian with green light) and **Jungle temple** (limestone, mazestone, mossy stone brick, jungle wood and gold) themes.
+- The Blocks list shows the Tower roofs part on pyramids and necropolises, whose faces and capstone use it, and its gradient.
+- Randomize picks the new plan, Decay and the themes; a tomb world mostly wears its own theme, with crypt levels under it.
+
 ## 1.34.0 — 2026-12-21
 - **Ziggurat** pyramid plan: buttressed terraces, a triple stair to a gate on the first terrace, and a shrine on top.
 - **Nubian** pyramid plan: faces twice as steep, so more floors fit on a small plot, and a chapel behind a pylon at the front.

@@ -111,16 +111,16 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const oneOf = (k, on, list, d) => { out[k] = has(k) ? fixed[k] : on ? list[roll(k, list.length)] : d; };
   // (their own themes, on about two in five of them, and now and then on another base)
   if (!has('preset') && opts.later?.length && roll('theme', 100) < (pyr || tomb ? 40 : 4)) out.preset = opts.later[roll('which theme', opts.later.length)];
-  // (a Nubian pyramid is twice as steep: only where it stays about as tall as the others get)
+  // (a Nubian or tomb-world pyramid is twice as steep: only where it stays about as tall as the others get)
   const across = necro ? 0 : Math.min(out.width, out.length);
-  oneOf('pyramidPlan', pyr, ['true', 'step', 'temple', 'ziggurat', ...(across <= 112 ? ['nubian'] : [])], 'random');
+  oneOf('pyramidPlan', pyr, ['true', 'step', 'temple', 'ziggurat', ...(across <= 112 ? ['nubian', 'tombworld'] : [])], 'random');
   oneOf('pyramidTop', pyr, ['auto', 'auto', 'auto', 'capstone', 'platform', 'temple', 'comb'], 'auto');
   // (a mirrored grid leaves rooms too small to use on a necropolis's pyramid)
   oneOf('pyramidRooms', pyr, ['chambers', 'chambers', 'chambers', 'spine', 'cross', necro && (opts.symmetric || opts.mirror) ? 'chambers' : 'grid'], 'chambers');
   oneOf('pyramidFaces', pyr, ['smooth', 'stepped'], 'smooth');
   oneOf('terraceDepth', pyr, [4, 5, 6, 7, 8], 6);
   oneOf('pyramidStairs', pyr, ['inside', 'front', 'four', 'triple'], 'inside');
-  const plan = out.pyramidPlan, truly = pyr && plan === 'true', faced = truly || (pyr && plan === 'nubian'), top = out.pyramidTop;
+  const plan = out.pyramidPlan, truly = pyr && plan === 'true', tw = pyr && plan === 'tombworld', faced = truly || tw || (pyr && plan === 'nubian'), top = out.pyramidTop;
   // (most ziggurats have the triple stair they are known for)
   if (pyr && plan === 'ziggurat' && !has('pyramidStairs') && roll('triple', 3)) out.pyramidStairs = 'triple';
   some('pyramidEntrance', truly || (pyr && plan === 'step' && out.pyramidStairs === 'inside'), 50);
@@ -128,7 +128,10 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('pyramidShafts', faced && !['temple', 'comb'].includes(top), 40);
   some('relievingChambers', faced && (top === 'auto' || top === 'capstone'), 40);
   some('roofComb', pyr && plan === 'temple' && top === 'auto', 60);
-  some('hiddenChamber', pyr && !out.basement, 25);
+  // (a tomb world wears its own theme more often than not, most of it lies below ground, and it is often worn)
+  if (tw && !has('preset') && opts.later?.includes('Tomb world') && roll('tomb world theme', 100) < 60) out.preset = 'Tomb world';
+  some('decay', pyr, tw ? 60 : 15);
+  some('hiddenChamber', pyr && !out.basement, tw ? 0 : 25);
   some('tombDetails', pyr || tomb, 50);
   oneOf('tombLevels', tomb, [1, 2, 2, 3, 3, 4], 2);
   oneOf('tombDescent', tomb, ['corridor', 'hall'], 'corridor');
@@ -203,7 +206,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('corbelCeilings', true, own ? 30 : 8);
   some('wallNiches', true, own ? 30 : 8);
   // (a stair up the outside of a pyramid takes the ground a pair of obelisks would stand on)
-  const steps = pyr && (plan === 'temple' || plan === 'ziggurat' || plan === 'nubian' || (plan === 'step' && out.pyramidStairs !== 'inside'));
+  const steps = pyr && (plan === 'temple' || plan === 'ziggurat' || plan === 'nubian' || tw || (plan === 'step' && out.pyramidStairs !== 'inside'));
   const open = !necro && !tomb && (dist || out.perimeterWall);
   out.obelisks = has('obelisks') ? fixed.obelisks : !steps && roll('obelisks', 100) < (own ? 25 : 7) ? (open ? ['single', 'pairs', 'threes'][roll('obelisk kind', 3)] : 'pairs') : 'off';   // (one alone or threes only where there is open ground for them)
   some('taludTablero', !own && !castle && !out.talus, 6);
@@ -211,7 +214,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('ridgeLines', !own, 7);
   some('panelledWall', out.perimeterWall, 40);
   some('districtCauseway', dist && !castle && !necro, 12);
-  out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
+  out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (tw ? 70 : own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
   // style, say), the usability check decides whether the base still works
   for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;

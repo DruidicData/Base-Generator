@@ -232,17 +232,41 @@ function themes(byLabel) {
       slope: B('minecraft:sandstone', 2), trim: B('minecraft:gold_block', 0, true), support: B('chisel:sandstone', 4), supportCap: B('chisel:sandstone', 5),
       road: B('minecraft:sandstone', 0), roadLine: B('chisel:sandstone', 3), sidewalk: B('minecraft:sandstone', 2), yard: B('minecraft:sandstone', 0), green: B('minecraft:grass', 0), path: B('chisel:sandstone', 8), plaza: B('chisel:sandstone', 14), lampPost: B('minecraft:fence', 0), streetLight: B('chisel:lantern', 0),
     },
+    // (pyramid phase 7) black metal and obsidian, with green light running through it: the channels, bars and
+    // capstone of a tomb-world pyramid glow green
+    'Tomb world': {
+      wall: B('chisel:tyrian', 14), base: B('chisel:tyrian', 12), pillar: B('chisel:obsidian', 2), skirting: B('chisel:tyrian', 13),
+      accent: B('chisel:factoryblock', 8), frame: B('chisel:tyrian', 1), floor: B('etfuturum:deepslate_bricks', 0),
+      aisle: B('chisel:factoryblock', 4), ceiling: B('etfuturum:deepslate_bricks', 2), light: B('chisel:froglight', 5),
+      bar: B('chisel:neonite', 5, true), glass: B('ExtraUtilities:decorativeBlock2', 4), window: B('ExtraUtilities:decorativeBlock2', 4),
+      subFloor: B('etfuturum:deepslate_bricks', 2), subWall: B('chisel:tyrian', 12), stairs: B('etfuturum:deepslate_tile_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      slope: B('chisel:tyrian', 12), trim: B('chisel:neonite', 5, true), support: B('chisel:obsidian', 2), supportCap: B('chisel:tyrian', 12),
+      road: B('chisel:obsidian', 12), roadLine: B('chisel:neonite', 5), sidewalk: B('etfuturum:deepslate_bricks', 2), yard: B('minecraft:gravel', 0), green: B('etfuturum:soul_soil', 0), path: B('etfuturum:coarse_dirt', 0), plaza: B('etfuturum:deepslate_bricks', 0), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('chisel:froglight', 5),
+      spire: B('minecraft:obsidian', 0), worn: B('etfuturum:deepslate_bricks', 3),
+    },
+    // (pyramid phase 7) a ruin in the jungle: pale limestone, carved mazestone, jungle wood and gold, with mossy stone
+    // brick along its foot, stairs and slopes (the one theme with mossy blocks)
+    'Jungle temple': {
+      wall: B('chisel:limestone', 5), base: B('minecraft:stonebrick', 1), pillar: B('chisel:limestone', 14), skirting: B('TwilightForest:tile.TFMazestone', 1),
+      accent: B('TwilightForest:tile.TFMazestone', 3), frame: B('minecraft:log', 3), floor: B('chisel:limestone', 13),
+      aisle: B('TwilightForest:tile.TFMazestone', 1), ceiling: B('minecraft:planks', 3), light: B('minecraft:glowstone', 0),
+      bar: B('minecraft:gold_block', 0, true), glass: B('minecraft:glass', 0), window: B('minecraft:glass', 0),
+      subFloor: B('minecraft:stonebrick', 0), subWall: B('TwilightForest:tile.TFMazestone', 1), stairs: B('etfuturum:mossy_stone_brick_stairs', 0), rail: B('minecraft:cobblestone_wall', 0),
+      slope: B('minecraft:stonebrick', 1), trim: B('minecraft:gold_block', 0, true), support: B('minecraft:log', 3), supportCap: B('chisel:limestone', 14),
+      road: B('minecraft:cobblestone', 0), roadLine: B('chisel:limestone', 14), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:limestone', 13), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('minecraft:glowstone', 0),
+      worn: B('chisel:moss', 0),
+    },
   };
 }
 
 // themes Randomize gives mostly to pyramids, tombs and necropolises, picked from the seed (randomize.js), apart from
 // the themes it picks for every base
-export const RANDOM_LATER = ['Desert tomb'];
+export const RANDOM_LATER = ['Desert tomb', 'Tomb world', 'Jungle temple'];
 
 export const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', pyramidPlan: 'random', pyramidTop: 'auto', pyramidRooms: 'chambers', pyramidFaces: 'smooth', terraceDepth: 6, pyramidStairs: 'inside', pyramidEntrance: false, pyramidGallery: false, roofComb: false, tombDetails: false, corbelCeilings: false, wallNiches: false, obelisks: 'off', taludTablero: false, roofCombs: false, ridgeLines: false, panelledWall: false, districtCauseway: false, cryptLevels: 0, hiddenChamber: false, pyramidShafts: false, relievingChambers: false, tombLevels: 2, tombDescent: 'corridor', tombEntrance: 'mastaba', tombAxis: 'straight', tombWell: false, cryptHalls: false, necroSats: 2, causeway: true, enclosure: 'single', avenue: 'statues', sacredLake: true, mastabas: true, crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', pyramidPlan: 'random', pyramidTop: 'auto', pyramidRooms: 'chambers', pyramidFaces: 'smooth', terraceDepth: 6, pyramidStairs: 'inside', pyramidEntrance: false, pyramidGallery: false, roofComb: false, decay: false, tombDetails: false, corbelCeilings: false, wallNiches: false, obelisks: 'off', taludTablero: false, roofCombs: false, ridgeLines: false, panelledWall: false, districtCauseway: false, cryptLevels: 0, hiddenChamber: false, pyramidShafts: false, relievingChambers: false, tombLevels: 2, tombDescent: 'corridor', tombEntrance: 'mastaba', tombAxis: 'straight', tombWell: false, cryptHalls: false, necroSats: 2, causeway: true, enclosure: 'single', avenue: 'statues', sacredLake: true, mastabas: true, crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, allRoomSize: null, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,

@@ -1,5 +1,5 @@
-{"k":0,"start":{},"seed":5000,"found":true,"tried":4,"sha256":"fd12747bd59f55be72b1ddaa6556e46fde2093ddc93d9f40ddaed4383d5ae021","errors":[]}
-{"k":1,"start":{"progress":"LuV"},"seed":5001,"found":true,"tried":1,"sha256":"a7a073509f5d8673c9e03227b7eb9d976490863e7883146fa0cf574da8ee6357","errors":[]}
+{"k":0,"start":{},"seed":5000,"found":true,"tried":2,"sha256":"63040d31eff8a3ef8decfffe285827c30f2c5fb441d365e8fc8d34b8acd95e19","errors":[]}
+{"k":1,"start":{"progress":"LuV"},"seed":5001,"found":true,"tried":1,"sha256":"f44abdca34766e77ab8d6e03c82879724aef96c1f97a4e378d8553322539d417","errors":[]}
 {"k":2,"start":{"progress":"MV"},"seed":5002,"found":true,"tried":1,"sha256":"17787a21dcaf95f3b9dee810d2bd0b67eeb26616709730a344c0893a23962a4b","errors":[]}
 {"k":3,"start":{},"seed":5003,"found":true,"tried":1,"sha256":"de002faef20e1fd31c5f1642b271879a46936a22d59127c999eb706d8acd1f6d","errors":[]}
 {"k":4,"start":{"progress":"IV"},"seed":5004,"found":true,"tried":1,"sha256":"2b928f66e57c9e4d670a7cdc862f4299b6351d036df2c7cbb659f25b71773736","errors":[]}

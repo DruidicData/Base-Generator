@@ -40,11 +40,12 @@ export const ROLES = [
   { key: 'bridgeFrame', label: 'Drawbridge frame', hint: 'The beams along the drawbridge\'s sides', castle: 'drawbridge' },
   { key: 'chain', label: 'Drawbridge chains', hint: 'The chains from the drawbridge\'s far end up to the gate\'s wall', castle: 'drawbridge' },
   { key: 'spire', label: 'Tower roofs', hint: 'The spires over circular rooms with wizard tower roofs, and pyramid roofs; left unset, each tower takes its room\'s accent colour', spire: true },
+  { key: 'worn', label: 'Worn blocks', hint: 'The worn blocks Decay sets into a pyramid\'s faces and outside walls; left unset, the Base block', worn: true },
 ];
 // a palette saved before a role existed falls back to a similar role
 const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'glass', slope: 'wall', trim: 'bar', support: 'pillar', supportCap: 'base',
   road: 'base', roadLine: 'wall', sidewalk: 'floor', yard: 'subFloor', green: 'aisle', path: 'floor', plaza: 'floor', lampPost: 'frame', streetLight: 'light',
-  portcullis: 'rail', bridgeDeck: 'floor', bridgeFrame: 'frame', chain: 'rail' };
+  worn: 'base', portcullis: 'rail', bridgeDeck: 'floor', bridgeFrame: 'frame', chain: 'rail' };
 
 // the earth round a basement (the app passes the catalogue's own entries as palette.fillDirt and fillGrass)
 const SOIL = {
@@ -201,6 +202,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // the distance from the middle that is the same all round its square or octagon, rad its half-width.
   const castleStyle = !!STYLES[cfg.style]?.castle;
   const roofSlopes = [];                        // the 45° cuts on the outside walls' tops (fixRoofEdges)
+  const faceCells = new Set();                  // the blocks of a pyramid's faces, for decay()
   const pyrLaid = [];                           // the slopes of pyramid roofs, with their full block (fixPyramids)
   const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
@@ -229,7 +231,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     PT === 'comb' || cfg.roofCombs ? 9 : 0,   // a temple's roof comb, or any roof's
     capped ? Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2 - (N - 1) * pyrBody.inset) + 2 : 0);   // a capstone over the top floor
   const H = Math.max(storeys[N - 1].y + maxTop + 4 + maxRise,   // walls, roof, parapet and a merlon above it
-    shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) : 0);   // a true pyramid's faces
+    shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
   const idx = (x, y, z) => x + W * (z + L * y);
@@ -481,6 +483,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
+  // (before the gradients, which leave the worn blocks as they are)
+  const chips = cfg.decay && pyrBody ? decay() : null;
   if (grads.length) gradients();
   const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
   if (WD && cfg.water) waterFeatures(water);
@@ -503,7 +507,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
   // warning and marked in the layer view; the randomizer prefers bases without any)
-  model.seams = AC ? slopeSeams(model) : [];
+  // (the slopes beside one that Decay took away are meant to end there)
+  const chipped = s => [[0, 0, 0], ...D4.map(([, dx, dz]) => [dx, 0, dz]), [0, 1, 0], [0, -1, 0]].some(([dx, dy, dz]) => chips.has(idx(s.x + dx, s.y + dy, s.z + dz)));
+  model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   return model;
 
@@ -1077,24 +1083,29 @@ export function build(layIn, cfg, palette, roomAccent) {
     const up = capped ? c => c : faceUp, stop = !shell || PT === 'capstone' ? Infinity : KF * pyrBody.inset;
     const smooth = cfg.pyramidFaces !== 'stepped' && AC;
     const caseB = palette.spire || palette.slope || palette.base, capB = palette.bar || caseB;
+    // a tomb-world pyramid (pyramid phase 7): the corner ridges glow, and so does a channel round the faces at each
+    // floor; its capstone is a crystal on a short neck, over a flat top four courses down
+    const channels = shell && pyrBody.plan === 'tombworld';
     const courses = [];
     let course = new Set();
     for (let i = 0; i < W * L; i++) if (P0.type[i] !== OUT && inPB(i % W, (i / W) | 0)) course.add(i);
     const has = (x, z, c) => inb(x, z) && c.has(at(x, z));
     const inner = c => new Set([...c].filter(i => D4.every(([, dx, dz]) => has(i % W + dx, ((i / W) | 0) + dz, c))));
     while (course.size && B + up(courses.length) < H) { courses.push(course); course = inner(course); }
+    const flat = channels && stop === Infinity && courses.length > 6 ? courses.length - 4 : Infinity;
     courses.forEach((c, k0) => {
-      if (k0 > stop) return;
-      const blk = stop === Infinity && k0 >= courses.length - 3 ? capB : caseB, full = ref(blk), core = k0 + 1 < courses.length ? courses[k0 + 1] : new Set();
+      if (k0 > stop || k0 > flat) return;
+      const face = stop === Infinity && k0 >= courses.length - 3 && flat === Infinity ? capB : caseB, ring = channels && k0 > 0 && k0 < flat && k0 % pyrBody.inset === 0,        core = k0 + 1 < courses.length ? courses[k0 + 1] : new Set();
       // (a course's layers: the last of them sloped)
       const ka = up(k0), kb = k0 === stop ? ka : Math.max(ka, up(k0 + 1) - 1);
       for (const i of c) {
-        if (core.has(i)) continue;
-        for (let k = ka; k < kb; k++) { setAbs(i % W, B + k, (i / W) | 0, full); mark(i % W, B + k, (i / W) | 0, 'spire', -1); }
-        const k = kb;
-        const x = i % W, z = (i / W) | 0;
+        const k = kb, x = i % W, z = (i / W) | 0;
+        if (core.has(i)) { if (k0 === flat) { setAbs(x, B + k, z, ref(face)); mark(x, B + k, z, 'spire', -1); } continue; }
         const outs = D4.filter(([, dx, dz]) => !has(x + dx, z + dz, c)).map(([d]) => d);
-        const corner = outs.length === 2 && OPP[outs[0]] !== outs[1];
+        const corner = outs.length === 2 && OPP[outs[0]] !== outs[1], ridge = channels && corner;
+        const blk = ridge || ring ? capB : face, full = ref(blk), under = ref(ridge ? capB : face);
+        for (let q = ka; q < kb; q++) { setAbs(x, B + q, z, under); mark(x, B + q, z, 'spire', -1); faceCells.add(idx(x, B + q, z)); }
+        faceCells.add(idx(x, B + k, z));
         // over a floor's outside corner cut on the diagonal, the corner takes the cap that meets the slopes either side
         const below = vox[idx(x, B + k - 1, z)] ? pal[vox[idx(x, B + k - 1, z)]] : null;
         const sh = !smooth ? null : outs.length === 1 ? wedgeUp(OPP[outs[0]])
@@ -1103,6 +1114,11 @@ export function build(layIn, cfg, palette, roomAccent) {
         else { setAbs(x, B + k, z, full); mark(x, B + k, z, 'spire', -1); }
       }
     });
+    // the crystal: a neck in the face block, then full glowing blocks widening from the neck and closing to a point
+    if (flat < Infinity) {
+      const n = courses.length, y0 = B + Math.max(up(flat), up(flat + 1) - 1) + 1;
+      [n - 2, n - 2, n - 3, n - 3, n - 2, n - 2, n - 1, n - 1].forEach((q, j) => { for (const i of courses[q]) setAbs(i % W, y0 + j, (i / W) | 0, ref(j ? capB : caseB)); });
+    }
     // the lights of the space under the faces: in the roof of the floor below, just outside each floor's outer
     // walls, every light spacing from the middle of each side (so a mirrored plan stays mirrored)
     if (noLights || capped) return;
@@ -1159,6 +1175,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
     }
     else if (pyrBody.plan === 'nubian') pylonChapels();
+    else if (pyrBody.plan === 'tombworld') { portals(); cornerFins(); }
     else if (cfg.pyramidEntrance) entrancePassage();
     if (pyrBody.plan === 'temple') taludTablero();
     if (pyrBody.plan === 'ziggurat') buttresses();
@@ -1516,6 +1533,84 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
       }
     }
+  }
+
+  // A tomb-world pyramid's portal (pyramid phase 7): a frame 4 deep built out from the ground floor's doorway on the
+  // front (and on its mirror images), its opening as wide as the doorway at the wall and a block wider and higher
+  // at each step outwards, so the doorway stands deep in it. A glowing channel runs round the outer edge, and a
+  // horn rises 3 above the frame on either side.
+  function portals() {
+    const ents = pyrEnts(), done = chapelSides(cfg).map(s => ents.find(f => f.side === s)).filter(Boolean);
+    if (!done.length && ents.length) done.push(ents[0]);
+    if (!done.length) warnings.push('The ground floor has no outside doorway, so the pyramid has no portal.');
+    for (const e of done) {
+      const [ox, oz] = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
+      const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0], y0 = storeys[0].y;
+      const cell = (t, j) => [tx ? t : wx + ox * j, tz ? t : wz + oz * j];
+      const dh = Math.max(2, Math.min(cfg.doorH | 0 || 7, lowH - 1)), roof = y0 + dh + 4;
+      let ok = true;
+      for (let j = 1; j <= 4; j++) for (let t = t0 - 5; t <= t1 + 5; t++) { const [x, z] = cell(t, j); if (!inb(x, z) || plans[0].T(x, z) !== OUT) ok = false; }
+      if (!ok) { warnings.push('There is no room in front of the pyramid for its portal.'); continue; }
+      const body = role('base'), glow = noLights ? body : role('bar');
+      for (let j = 1; j <= 4; j++) for (let t = t0 - 5; t <= t1 + 5; t++) {
+        const [x, z] = cell(t, j), off = t < t0 ? t0 - t : t > t1 ? t - t1 : 0, wide = j - 1, high = y0 + dh + Math.min(2, j - 1);
+        const open = off <= wide, horn = off >= 4;
+        setAbs(x, y0, z, open ? role('floor') : body);
+        const top = j === 1 ? Math.min(roof, y0 + lowH + 1) : horn && j < 4 ? roof + 3 : roof;
+        for (let y = y0 + 1; y <= roof + 3; y++) {
+          if (open && y <= high) setAbs(x, y, z, 0);
+          else if (y <= top) setAbs(x, y, z, j === 4 && (off === 4 && y < roof || y === high + 1 && off < 4) || horn && y === top && top > roof ? glow : body);
+        }
+      }
+    }
+  }
+
+  // Its corner fins (pyramid phase 7): on each corner of the ground floor a blade in the base block, reaching 3 out
+  // on the diagonal and stepping down outwards from above the walls, with a glowing edge.
+  function cornerFins() {
+    const y0 = storeys[0].y, body = role('base'), glow = noLights ? body : role('bar'), h = [0, lowH + 5, lowH + 2, Math.max(2, lowH - 2)];
+    for (const [x0, sx] of [[PB.x0, -1], [PB.x1, 1]]) for (const [z0, sz] of [[PB.z0, -1], [PB.z1, 1]]) {
+      const cells = [];
+      for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) if (a + b && Math.abs(a - b) <= 1) cells.push([x0 + sx * a, z0 + sz * b, Math.max(a, b), a === b]);
+      if (cells.some(([x, z]) => !inb(x, z) || plans[0].T(x, z) !== OUT || !airAt(x, y0 + 1, z))) continue;
+      for (const [x, z, d, edge] of cells) for (let y = y0; y <= y0 + h[d]; y++) setAbs(x, y, z, edge && y > y0 + (h[d + 1] || 0) ? glow : body);
+      // (the corner it grows from is square, whatever was cut from it)
+      for (let y = y0 + 1; y <= y0 + lowH + 1; y++) { const v = vox[idx(x0, y, z0)]; if (v && pal[v].shape != null) setAbs(x0, y, z0, body); }
+    }
+  }
+
+  // Decay (pyramid phase 7): from the seed, blocks of a pyramid's faces and of its outside walls swapped for the worn
+  // block, in patches, and here and there a slope of the faces missing where a full block of the face stands under
+  // it, so no hole opens. Never on anything walked on, a corner ridge or a glowing block. Returns the missing blocks.
+  function decay() {
+    const ax = symAxes(cfg, W, L) || [], gone = new Set();
+    const fx = x => ax.includes('x') ? Math.min(x, W - 1 - x) : x, fz = z => ax.includes('z') ? Math.min(z, L - 1 - z) : z;
+    const hash = (x, y, z, n) => { let v = Math.imul(cfg.seed | 0, 2654435761) ^ Math.imul(n, 0x27d4eb2f); for (const c of [x, y, z]) { v = Math.imul(v ^ c, 0x5bd1e995); v ^= v >>> 15; } return ((v ^ (v >>> 13)) >>> 0) % 1000; };
+    const wear = (x, y, z) => hash(fx(x) >> 2, y >> 1, fz(z) >> 2, 1) < 260 ? 380 : 40;
+    // (the first that differs from the block it replaces)
+    const picks = ['worn', 'pillar', 'frame', 'wall'].map(n => roleBlock(n)).filter(Boolean);
+    const old = i => { const p = pal[vox[i]], worn = picks.find(b => matKey(b) !== matKey(p)) || picks[0]; vox[i] = p.shape == null ? ref(worn) : ref(worn, { shape: p.shape, side: p.side, turn: p.turn, cut: p.cut }); };
+    const plain = p => p && !p.glow && !p.light && (p.shape != null || (!p.fixed && !(p.flags & 1)));
+    const caseK = matKey(palette.spire || palette.slope || palette.base), wallK = matKey(palette.wall);
+    for (const i of faceCells) {
+      const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0, p = pal[vox[i]];
+      if (!plain(p) || matKey(p) !== caseK) continue;
+      const lower = pal[vox[i - W * L]], r = hash(fx(x), y, fz(z), 2), w = wear(x, y, z);
+      if (p.shape != null && r < w / 6 && lower && lower.shape == null && matKey(lower) === caseK && faceCells.has(i - W * L)) { vox[i] = 0; gone.add(i); }
+      else if (r < w) old(i);
+    }
+    for (const st of storeys) {
+      if (shell && st.k > 0 && st.k <= KF) continue;   // (under the faces)
+      const P = plans[st.k];
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        if (P.T(x, z) !== WALL || !inPB(x, z) || !D4.some(([, dx, dz]) => P.T(x + dx, z + dz) === OUT)) continue;
+        for (let y = st.y + 1; y <= st.y + (st.top ? maxTop : lowH); y++) {
+          const i = idx(x, y, z), p = pal[vox[i]];
+          if (plain(p) && p.shape == null && matKey(p) === wallK && hash(fx(x), y, fz(z), 3) < wear(x, y, z)) old(i);
+        }
+      }
+    }
+    return gone;
   }
 
   // An entrance passage: 3 deep out from the ground floor's south doorway (or its first outside doorway), as wide as it, with a wall either

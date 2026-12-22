@@ -57,14 +57,14 @@ test('Randomize: the pyramid features for any layout come up now and then, only 
   for (const k of [...KEYS, 'obelisks', 'cryptLevels']) assert.ok(n[k] > 40 && n[k] < 800, `${k}: ${n[k]} of 4000`);
 });
 
-test('Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in the Desert tomb theme', () => {
+test('Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in their own themes', () => {
   const themes = new Set();
   for (const style of NEW) for (let i = 0; i < 4; i++) {
     const g = randomBase({ ...DEFAULT(), style, locks: ['style'], palette: { ...presets(cat)['White lab'] } }, cat, seeded(900 + i * 31 + style.length * 977));
     assert.ok(g.S && g.S.style === style, `${style} ${i}: ${g.last.join('; ')}`);
     themes.add(g.S.preset);
   }
-  assert.ok(themes.has('Desert tomb'), [...themes].join());
+  assert.ok(['Desert tomb', 'Tomb world', 'Jungle temple'].some(t => themes.has(t)), [...themes].join());
 });
 
 test('tomb stair halls have stairs on every level, whatever the room shape and plan shape', () => {

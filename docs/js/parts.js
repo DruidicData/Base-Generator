@@ -12,7 +12,7 @@ import { blockInfo, blockKey, progressIndex } from './pipeline.js';
 export const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
 // the parts in groups, as the Blocks panel lists them; parts in no group go under Other
 export const PART_GROUPS = [
-  ['Walls', ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame']],
+  ['Walls', ['wall', 'base', 'pillar', 'skirting', 'accent', 'frame', 'worn']],
   ['Floors and ceilings', ['floor', 'aisle', 'ceiling', 'spire']],
   ['Lights and glass', ['light', 'bar', 'trim', 'window', 'glass']],
   ['Stairs and basement', ['stairs', 'rail', 'subFloor', 'subWall']],
@@ -30,10 +30,14 @@ export function roleShown(S, r) {
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
   if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
-  if (r.spire && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire') && !['smooth', 'stepped'].includes(S.pyramidRoof)) return false;
+  if (r.worn) return !!S.decay && !!STYLES[S.style]?.pyramid;
+  if (r.spire && !STYLES[S.style]?.pyramid && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire') && !['smooth', 'stepped'].includes(S.pyramidRoof)) return false;
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;
   return true;
 }
+
+// what a part without a block of its own is built in
+export const unsetText = (S, r) => r.worn ? 'The Base block' : !r.spire ? '—' : STYLES[S.style]?.pyramid ? 'The Slopes block' : 'Each room\'s accent colour';
 
 // the shown parts in their groups: [[group name, [role, ...]], ...], empty groups left out
 export function partGroups(S) {
@@ -72,7 +76,7 @@ export function gradientShown(S, p) {
   const round = anyRoundRooms(S);
   if (p.key === 'towerWall') return round;
   if (p.key === 'dome') return round && S.roundRoof === 'dome';
-  if (p.key === 'spire') return (round && S.roundRoof === 'spire') || ['smooth', 'stepped'].includes(S.pyramidRoof);
+  if (p.key === 'spire') return !!STYLES[S.style]?.pyramid || (round && S.roundRoof === 'spire') || ['smooth', 'stepped'].includes(S.pyramidRoof);
   return true;
 }
 // the blocks of the current choice (the parts' blocks, the gradients' steps, the rooms' colours) the player can't
@@ -152,7 +156,7 @@ export function blocksForm(S, cat) {
     adapt: (above => above.length ? { blocks: new Set(above.map(a => `${a.row.id}:${a.row.meta}`)).size,
       labels: [...new Set(above.map(a => `${a.row.label} (${cat.tiers[a.row.tier] || '?'})`))] } : null)(aboveTier(S, cat)),
     groups: partGroups(S).map(([label, rs]) => ({ label, parts: rs.map(r => ({ key: r.key, label: r.label, hint: r.hint,
-      block: shown(cat, S.palette[r.key], prog), none: r.spire ? 'Each room\'s accent colour' : '—' })) })),
+      block: shown(cat, S.palette[r.key], prog), none: unsetText(S, r) })) })),
   };
 }
 
