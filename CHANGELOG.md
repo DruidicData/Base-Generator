@@ -11,6 +11,11 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+- Bases build about 30% faster, block for block the same as before.
+- The 3D view draws faster, most of all on large bases, and rooms no longer show faintly through the seams between roof blocks.
+- The cut and layer sliders redraw at most once a frame, so they keep up better on large bases.
+
 ## 1.29.0 — 2026-12-20
 - **Glowing ridge lines** (Lighting) for every layout style: each outside corner of a building glows from the ground to the roof, and the top of every outside wall glows along the roof edge, glowbrushed in their own blocks. Off by default.
 

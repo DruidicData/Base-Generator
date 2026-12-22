@@ -1242,7 +1242,12 @@ function drawFree() {
   FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
 }
 
+// for the sliders: draw once on the next frame, however many steps the slider takes before it. Drawing at once
+// (drawView) takes the place of a draw that is waiting.
+let drawQ = 0;
+function drawSoon() { if (!drawQ) drawQ = requestAnimationFrame(drawView); }
 function drawView() {
+  cancelAnimationFrame(drawQ); drawQ = 0;
   if (!MODEL) return;
   $('free').hidden = view.tab !== 'free'; $('noGL').hidden = true;
   if (view.tab === 'free') { drawFree(); return; }
@@ -1364,8 +1369,8 @@ function bindView() {
   $('zIn').addEventListener('click', () => zoomTo(Math.min(16, view.scale ? view.scale + 1 : Math.floor(view.fit) + 1)));
   $('zOut').addEventListener('click', () => { if (view.scale ? view.scale > 1 : view.fit > 1) zoomTo(Math.max(1, view.scale ? view.scale - 1 : Math.ceil(view.fit) - 1)); });
   $('zFit').addEventListener('click', () => { view.scale = 0; drawView(); });
-  for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawView(); });
-  const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawView(); };
+  for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawSoon(); });
+  const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawSoon(); };
   $('lv').addEventListener('input', () => setLv(+$('lv').value));
   $('lvUp').addEventListener('click', () => setLv(view.level + 1));
   $('lvDn').addEventListener('click', () => setLv(view.level - 1));

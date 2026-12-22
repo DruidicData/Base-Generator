@@ -248,6 +248,19 @@ export function shapeFaces(p, rot) {
   });
 }
 
+// The cells of the isometric view that can't be seen. The block one across, one towards the viewer and one up is
+// drawn over exactly the same outline on screen, so a full, solid block there, or further along that line, hides
+// all of this one. get(x, z, y): the block in a cell as turned for the view; solid[v]: block v is full and
+// opaque. Returns 1 for each hidden cell, by x + W * (z + L * y).
+export function hiddenCells(get, solid, W, L, H) {
+  const hid = new Uint8Array(W * L * H), next = 1 + W + W * L;
+  for (let y = H - 2; y >= 0; y--) for (let z = L - 2; z >= 0; z--) for (let x = W - 2; x >= 0; x--) {
+    const i = x + W * (z + L * y);
+    if (hid[i + next] || solid[get(x + 1, z + 1, y + 1)]) hid[i] = 1;
+  }
+  return hid;
+}
+
 export function drawIso(cv, model, opt = {}) {
   const { W, L, H, vox, pal } = model;
   const rot = ((opt.rot | 0) % 4 + 4) % 4;
@@ -331,13 +344,14 @@ export function drawIso(cv, model, opt = {}) {
     const p0 = P(0, 0, g), p1 = P(Wr, 0, g), p2 = P(Wr, Lr, g), p3 = P(0, Lr, g);
     ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
   }
+  const hid = hiddenCells(get, pal.map((p, v) => !open(v)), Wr, Lr, cut);
   for (let s = 0; s < Wr + Lr - 1; s++) {
     for (let y = 0; y < cut; y++) {
       const x0 = Math.max(0, s - Lr + 1), x1 = Math.min(Wr - 1, s);
       for (let x = x0; x <= x1; x++) {
         const z = s - x;
         const v = get(x, z, y);
-        if (!v) continue;
+        if (!v || hid[x + Wr * (z + Lr * y)]) continue;
         if (facesOf[v] && tex[v] >= 0) {
           blit(() => shapeSprite(v), x, z, y);
           continue;

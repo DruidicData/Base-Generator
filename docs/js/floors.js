@@ -128,8 +128,8 @@ export function designFor(style, override, seed, floor, sid) {
 export function axes(box, x, z, S) {
   const ax = Math.abs(2 * x - (box.x0 + box.x1)), bz = Math.abs(2 * z - (box.z0 + box.z1));
   const n = box.x1 - box.x0 + 1, m = box.z1 - box.z0 + 1;
-  const i = x - box.x0, j = z - box.z0, Lx = lines(n, S), Lz = lines(m, S);
-  const da = Math.min(...[...Lx].map(p => Math.abs(p - i))), db = Math.min(...[...Lz].map(p => Math.abs(p - j)));
+  const i = x - box.x0, j = z - box.z0, Lx = lineDist(n, S), Lz = lineDist(m, S);
+  const da = Lx[i] ?? toLine(n, S, i), db = Lz[j] ?? toLine(m, S, j);     // (a cell outside the box is worked out on its own)
   return { a: ax >> 1, b: bz >> 1, A: (n - 1) >> 1, B: (m - 1) >> 1, ea: n % 2 === 0, eb: m % 2 === 0, long: n >= m ? 'x' : 'z',
     u: i - ((n - 1) >> 1), v: j - ((m - 1) >> 1), n, m, la: da === 0, lb: db === 0, da, db };
 }
@@ -149,6 +149,15 @@ export function lines(n, S) {
   }
   LINES.set(k, out);
   return out;
+}
+// how far cell i of a wall of n is from the nearest light grid line, and that for every cell of the wall (kept)
+const toLine = (n, S, i) => Math.min(...[...lines(n, S)].map(p => Math.abs(p - i)));
+const DISTS = new Map();
+function lineDist(n, S) {
+  const k = `${n}|${S}`;
+  let d = DISTS.get(k);
+  if (!d) DISTS.set(k, d = Array.from({ length: n }, (_, i) => toLine(n, S, i)));
+  return d;
 }
 export function isSlot(ax) { return ax.la && ax.lb; }
 

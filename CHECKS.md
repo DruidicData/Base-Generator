@@ -772,6 +772,11 @@ Run them with `npm test` (Node 20 or newer).
 - Glowing blocks stay bright, and faces opened by the cut are shown at full light.
 - At full light, or with Lighting off, faces look exactly as before.
 
+### 3D view
+<!-- test: 3D view: a block is left out only where nothing of it could be seen, so the picture stays the same (random bases, all four sides) -->
+
+- The 3D view skips blocks that are completely behind others. On 4 random bases, from all four sides (one of them cut), every spot of the picture shows the same block and face as with every block drawn, and at least 3 in 10 blocks are skipped.
+
 ### Facing (turned exports)
 <!-- test: facing: every ArchitectureCraft shape, in every orientation, is solid in the same places once turned, and a slope rising north rises east after a clockwise turn -->
 <!-- test: facing: stairs, ladders, logs and quartz pillars turn with the build; other blocks are left alone -->

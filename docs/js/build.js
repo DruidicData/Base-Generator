@@ -249,8 +249,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   const matKey = p => `${p.id}|${p.meta | 0}`;          // a block, whatever its shape
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
+  const plainRef = new Map();                      // palette block -> its index, for uncut blocks (asked for once per block placed)
   const ref = (r, sh) => {
     if (!r) return 0;
+    if (!sh) { const c = plainRef.get(r); if (c !== undefined) return c; }
     const shape = sh ? sh.shape : null;
     const glow = !noLights && !!r.glow && (shape == null || GLOW_OF[shape] != null);   // corners and pillars have no glowing version
     const k = `${r.id}|${r.meta | 0}|${glow ? 1 : 0}|${shape ?? ''}|${sh ? sh.side : ''}|${sh ? sh.turn : ''}|${sh && sh.cut || ''}`;
@@ -264,6 +266,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       pal.push(p);
     }
+    if (!sh) plainRef.set(r, palKey.get(k));
     return palKey.get(k);
   };
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
@@ -480,7 +483,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
     crest, sym: symAxes(cfg, W, L) || [], water, wedges: shell ? wedges() : [] };
   model.counts = new Uint32Array(pal.length);
-  for (const v of model.vox) model.counts[v]++;
+  { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
   // warning and marked in the layer view; the randomizer prefers bases without any)
   model.seams = AC ? slopeSeams(model) : [];
@@ -3333,15 +3336,11 @@ export function computeLight(model) {
     for (let k = 0; k < b.length; k++) {
       const i = b[k];
       if (light[i] !== lv) continue;
-      const x = i % W, z = ((i / W) | 0) % L, y = (i / WL) | 0;
-      const nb = [];
-      if (x > 0) nb.push(i - 1); if (x < W - 1) nb.push(i + 1);
-      if (z > 0) nb.push(i - W); if (z < L - 1) nb.push(i + W);
-      if (y > 0) nb.push(i - WL); if (y < Hl - 1) nb.push(i + WL);
-      for (const j of nb) {
-        if (j < NV && !passes[vox[j]]) continue;
-        if (light[j] < lv - 1) { light[j] = lv - 1; buckets[lv - 1].push(j); }
-      }
+      const x = i % W, c = i % WL, nl = lv - 1, q = buckets[nl];
+      const go = j => { if (light[j] < nl && (j >= NV || passes[vox[j]])) { light[j] = nl; q.push(j); } };
+      if (x > 0) go(i - 1); if (x < W - 1) go(i + 1);
+      if (c >= W) go(i - W); if (c < WL - W) go(i + W);
+      if (i >= WL) go(i - WL); if (i < N - WL) go(i + WL);
     }
   }
   model.light = light;
@@ -3597,6 +3596,8 @@ export function lightStats(model, lay) {
   // share of open air at light >= 8 by height above the floor
   // (all floors together, counted from each floor's own floor)
   const byHeight = [];
+  const topOf = new Int16Array(W * L).fill(-1);    // each column's highest block: air below it is inside
+  for (let c = 0; c < W * L; c++) for (let y = H - 1; y >= 0; y--) if (vox[c + W * L * y]) { topOf[c] = y; break; }
   const floors = model.storeys || [{ y: F, lay }];
   const tally = new Map();
   floors.forEach((st, k) => {
@@ -3608,10 +3609,8 @@ export function lightStats(model, lay) {
         if (type[x + z * W] !== FLOOR) continue;
         const i = x + W * (z + L * (st.y + y));
         if (vox[i]) continue;
-        // only count air that is inside (below this column's ceiling)
-        let roofed = false;
-        for (let yy = st.y + y + 1; yy < H; yy++) if (vox[x + W * (z + L * yy)]) { roofed = true; break; }
-        if (!roofed) continue;
+        // only count air that is inside (below this column's top block)
+        if (topOf[x + z * W] <= st.y + y) continue;
         e[0]++; if (light[i] >= 8) e[1]++;
       }
       tally.set(y, e);
