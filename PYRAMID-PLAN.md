@@ -1,6 +1,6 @@
 # Plan: Pyramid and Tomb layout styles
 
-Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. Phase 2's entrances and front stair, Grand Gallery, tomb details, hidden chamber, shafts and relieving chambers are built: release 1.19.0. Phase 3, the Tomb style (levels below ground, descending corridors or stair halls, wells, pillared halls, the burial chamber, crypt halls, the way back, four surface entrances, straight, bent and cross plans), is built: release 1.20.0. Phase 4's Temple plan (talud-tablero, a stair up the front with serpent heads, the temple room, the roof comb) is built: release 1.21.0. Stairs up all four sides (set, or with Mirror both axes) are built: release 1.22.0. Phase 5, the Necropolis (the main pyramid, satellite pyramids, the mortuary and valley temples, the causeway, the enclosure wall, the avenue, the sacred lake, mastaba rows), is built: release 1.23.0. Phase 6, the nine features for other layouts, is built: releases 1.24.0 to 1.32.0. Phase 7 is being built in four batches: the first (fixes, Randomize) is release 1.33.0, the second (Ziggurat and its triple stair, Nubian, the Top setting) release 1.34.0, the third (the tomb-world pyramid, Decay, the Tomb world and Jungle temple themes) release 1.35.0. The rest is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
+Status: Phase 0 (pyramid roofs) is built: release 1.16.0. Phase 1 (true and step pyramids, pyramid chambers, the Floor plan setting, the Desert tomb theme) is built: release 1.18.0. Phase 2's entrances and front stair, Grand Gallery, tomb details, hidden chamber, shafts and relieving chambers are built: release 1.19.0. Phase 3, the Tomb style (levels below ground, descending corridors or stair halls, wells, pillared halls, the burial chamber, crypt halls, the way back, four surface entrances, straight, bent and cross plans), is built: release 1.20.0. Phase 4's Temple plan (talud-tablero, a stair up the front with serpent heads, the temple room, the roof comb) is built: release 1.21.0. Stairs up all four sides (set, or with Mirror both axes) are built: release 1.22.0. Phase 5, the Necropolis (the main pyramid, satellite pyramids, the mortuary and valley temples, the causeway, the enclosure wall, the avenue, the sacred lake, mastaba rows), is built: release 1.23.0. Phase 6, the nine features for other layouts, is built: releases 1.24.0 to 1.32.0. Phase 7 was built in four batches: the first (fixes, Randomize) is release 1.33.0, the second (Ziggurat and its triple stair, Nubian, the Top setting) release 1.34.0, the third (the tomb-world pyramid, Decay, the Tomb world and Jungle temple themes) release 1.35.0, the fourth (bands, capstones, corner ridges, the light slot, sarcophagus and serdab, and the Necropolis choices) release 1.36.0. What is in section 12 is plan only. New layout styles are a MINOR release: old share links and project files build as before. Every new option starts **off**. Randomize may switch an option on, using its own hash of the seed so that every other random pick stays the same.
 
 ## 1. What real pyramids and tombs do
 
@@ -233,23 +233,15 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 **Pyramid plans and tops** (5.1, 9)
 - **Picked from the seed** choosing among every plan once they are built (today only True or Step, so old plans still build the same): a new choice, so old share links keep theirs.
 
-**Details** (6)
-- Coloured **bands** every few courses of the faces.
-- **Capstone** choices: a contrasting block (gold, glass or glowing), 3 × 3 or 5 × 5 (the tomb world's crystal is built).
-- **Corner ridges** in a frame block, on the other plans (the tomb world's glow already).
-- **Serdab**: a sealed closet with a one-block slit, for a statue or a display.
-- **Light slot** (Newgrange roof-box) over the entrance, lined up with the far wall of the main chamber.
-- A centred **sarcophagus** (or the base's biggest multiblock) in the burial chamber.
+**Details** (6): all built (bands, capstones, corner ridges, the light slot, sarcophagus and serdab in 1.36.0).
+- Left from the sarcophagus: the base's **biggest multiblock** in its place, as a choice.
 
 **Rooms**
 - Room sizes on pyramids, tombs and necropolises (hidden in the Rooms list until then).
 
 **Randomize** (9): built in 1.33.0 for the Pyramid, Tomb and Necropolis, their options, the Desert tomb theme and the Phase 6 features. New plans, options and themes join it as they are built.
 
-**Necropolis** (5.3; Phase 5 built all four batches; these are left)
-- The main pyramid **at the back** of the plot, as a choice beside the middle.
-- **Obelisks in threes** (Starsteles) along the avenue, for the tomb-world type.
-- The **Mostly decoration** choice: only the main pyramid with rooms, the other buildings solid landmarks.
+**Necropolis** (5.3): all built (the pyramid at the back, obelisks in threes and Mostly decoration in 1.36.0).
 
 **Features for other layouts** (7; Phase 6): all nine are built, and Randomize picks them.
 

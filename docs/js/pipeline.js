@@ -127,6 +127,7 @@ export function buildGradients(S, cat) {
 export function paletteInfo(S, cat) {
   const pal = {};
   for (const r of ROLES) pal[r.key] = blockInfo(cat, S.palette[r.key]);
+  pal.gold = blockInfo(cat, { id: 'minecraft:gold_block', meta: 0 });
   pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
   return pal;
 }

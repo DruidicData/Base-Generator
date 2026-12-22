@@ -1214,7 +1214,15 @@ function genNecropolis(W, L, n, o, rand) {
   // the pyramid's court: paved, kept clear
   paint(p, C, G.PLAZA); occ(C);
   if (hall) { const h = p.add('hub', 'Pyramid', [R(C.x0 + 2, C.z0 + 2, C.x1 - 2, C.z1 - 2)], { bld: ++p.bld, door: ['S'] }); void h; }
-  p.necro = { enclosure: enc.length ? { rings: enc } : null, causeway: null, causewayWalls: !!g.causeway, avenue: [], avenueKind: g.avenue, lake: null };
+  p.necro = { enclosure: enc.length ? { rings: enc } : null, causeway: null, causewayWalls: !!g.causeway, avenue: [], avenueKind: g.avenue, lake: null, solids: [] };
+  // a building; mostly decoration, a solid landmark in its place, laid by the builder (p.necro.solids)
+  const put = (kind, r, front, opt, gate) => {
+    if (!g.decor) return building(p, r, front, rand, o, opt);
+    if (!canBuild(p, r, 0)) return null;
+    const s = R(r.x0 - 1, r.z0 - 1, r.x1 + 1, r.z1 + 1);
+    occ(s); p.necro.solids.push({ kind, ...s, ...(gate ? { gate } : {}) });
+    return { rects: [r] };
+  };
   const dwT = cw => ({ doorWidth: cw });
   // the temples and the causeway, on the middle line south of the pyramid
   const cw = sameAs(CW, clamp(o.door + 2, 3, 7));
@@ -1227,10 +1235,10 @@ function genNecropolis(W, L, n, o, rand) {
     // the valley temple too, with a causeway of at least 4 between them
     const vz1 = L - 3, vz0 = vz1 - vd + 1;
     if (vz0 - 1 - (mz0 + md) - 1 >= 4) {
-      valley = building(p, R(mid(vw), vz0, mid(vw) + vw - 1, vz1), 'S', rand, o, { parts: 1, names: ['Valley Temple'], ...dwT(cw) });
+      valley = put('valley', R(mid(vw), vz0, mid(vw) + vw - 1, vz1), 'S', { parts: 1, names: ['Valley Temple'], ...dwT(cw) }, [mid(cw), mid(cw) + cw - 1]);
       if (valley) { valley.door = ['S', 'N']; valley.doorAll = true; }
     }
-    mort = building(p, R(mid(mw), mz0, mid(mw) + mw - 1, mz0 + md - 1), 'N', rand, o, { parts: 3, names: ['Mortuary Temple', 'Offering Hall', 'Store'], mirrored: (g.axes || []).includes('x'), ...dwT(cw) });
+    mort = put('mortuary', R(mid(mw), mz0, mid(mw) + mw - 1, mz0 + md - 1), 'N', { parts: 3, names: ['Mortuary Temple', 'Offering Hall', 'Store'], mirrored: (g.axes || []).includes('x'), ...dwT(cw) }, [mid(cw), mid(cw) + cw - 1]);
     if (mort) { mort.door = ['N', 'S']; mort.doorAll = true; }
   }
   if (mort) {
@@ -1247,10 +1255,11 @@ function genNecropolis(W, L, n, o, rand) {
   // the avenue: a statue or obelisk every 4 cells along both sides of the causeway, 2 out from its walls
   if (path && g.avenue && g.avenue !== 'off') {
     const off = g.causeway ? 3 : 2;
-    for (let z = path.z0 + 1; z <= path.z1 - 1; z += 4) for (const x of [path.x0 - off, path.x1 + off]) {
-      if (!gIn(p, x, z)) continue;
-      p.necro.avenue.push([x, z]);
-    }
+    // (in threes: groups of three 3 apart, the middle one taller, every 12, centred along the causeway)
+    const len = path.z1 - path.z0 - 1, threes = g.avenue === 'threes' ? Math.floor((len + 5) / 12) : 0, spots = [];
+    if (threes) { const z0 = path.z0 + 1 + ((len - (threes * 12 - 5)) >> 1); for (let k = 0; k < threes; k++) spots.push([z0 + 12 * k, 7], [z0 + 12 * k + 3, 9], [z0 + 12 * k + 6, 7]); }
+    else for (let z = path.z0 + 1; z <= path.z1 - 1; z += 4) spots.push([z]);
+    for (const [z, h] of spots) for (const x of [path.x0 - off, path.x1 + off]) if (gIn(p, x, z)) p.necro.avenue.push(h ? [x, z, h] : [x, z]);
     for (const x of [path.x0 - off, path.x1 + off]) { paint(p, R(x - 1, path.z0, x + 1, path.z1), G.PLAZA); occ(R(x - 1, path.z0, x + 1, path.z1)); }
   }
   // satellite pyramids: east of the pyramid, from the line of its south side northwards; mirrored, a twin on the west
@@ -1275,10 +1284,10 @@ function genNecropolis(W, L, n, o, rand) {
       for (let z0 = C.z1 - sw + 1; z0 >= m0 + 1 && sats < g.sats; z0 -= sw + 4) {
         const r = satAt(x0, z0), t = R(cxs - r.x1, r.z0, cxs - r.x0, r.z1);
         if (!canBuild(p, r, 1) || (twin && !canBuild(p, t, 1))) continue;
-        const s = building(p, r, x0 > C.x1 ? 'W' : 'E', rand, o, { parts: 1, names: ['Satellite Pyramid'] });
+        const s = put('satellite', r, x0 > C.x1 ? 'W' : 'E', { parts: 1, names: ['Satellite Pyramid'] });
         if (!s) continue;
         s.satellite = true; sats++;
-        if (twin) { const u = building(p, t, 'E', rand, o, { parts: 1, names: ['Satellite Pyramid'] }); if (u) u.satellite = true; }
+        if (twin) { const u = put('satellite', t, 'E', { parts: 1, names: ['Satellite Pyramid'] }); if (u) u.satellite = true; }
       }
     };
     if (room >= 0) tryCol(ex0, mirX);
@@ -1296,6 +1305,8 @@ function genNecropolis(W, L, n, o, rand) {
       const x0 = path.x1 + (g.avenue && g.avenue !== 'off' ? 7 : 4), w = clamp(Math.round(CW * 0.3), 5, 21), l = clamp(path.z1 - path.z0 - 3, 5, 21);
       const r = R(x0, path.z0 + 1, x0 + w - 1, path.z0 + l);
       if (free(r)) lake = r;
+      // (with the pyramid at the back it always lies here, a block clear of the temples at either end)
+      else if (g.back) { const q = R(x0, path.z0 + 2, x0 + w - 1, path.z0 + 1 + clamp(path.z1 - path.z0 - 3, 5, 21)); if (free(q)) lake = q; }
     }
     if (lake) { paint(p, R(lake.x0 - 1, lake.z0 - 1, lake.x1 + 1, lake.z1 + 1), G.PLAZA); occ(R(lake.x0 - 2, lake.z0 - 2, lake.x1 + 2, lake.z1 + 2)); p.necro.lake = lake; }
   }
@@ -1320,7 +1331,7 @@ function genNecropolis(W, L, n, o, rand) {
       if (set.some(q => !canBuild(p, q, 1))) continue;
       // the cell in front of its doorway stays open ground
       if (r.z1 + 2 > L - 1 - m0) continue;
-      for (const q of set) if (building(p, q, 'S', rand, o, { parts: 1, names: ['Mastaba'] })) made++;
+      for (const q of set) if (put('mastaba', q, 'S', { parts: 1, names: ['Mastaba'] })) made++;
     }
   }
   return p;
@@ -1648,7 +1659,7 @@ export function generate(cfg, mask = null, atrium = null) {
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
   // (laid out on its own, without its pyramid from plans.js: the pyramid's block is one square hall)
-  if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas };
+  if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), decor: !!cfg.necroDecor, back: cfg.necroPlace === 'back', causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas };
   if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   return rasterize(plan, o, mask, atrium);

@@ -11,6 +11,13 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.36.0 — 2026-12-21
+- Pyramid faces: **bands** of the Accent block every 3, 5 or 8 courses, **corner ridges** in the frame block, and a **capstone** glowing or in gold, glass or the accent block, 3, 5 or 7 across.
+- **Light slot**: a glazed slot over a pyramid's front doorway, open through to the core, with a lamp in the core's far wall.
+- **Sarcophagus** in a tomb's burial chamber or a pyramid's core, and a **serdab**: a closed cell with a statue looking out through a slit.
+- Necropolis: the main pyramid **at the back of the plot**, **obelisks in threes** along the avenue, and **Mostly decoration**, where only the main pyramid has rooms and the other buildings are solid landmarks.
+- Randomize picks all of these. They start switched off.
+
 ## 1.35.0 — 2026-12-21
 - **Tomb world** pyramid plan: steep dark faces with glowing channels up the corner ridges and round each floor, a blade on every corner, a deep portal at the front and a glowing crystal on top.
 - **Decay**, a new pyramid option: patches of worn blocks on the faces and outside walls, and a slope missing here and there on the steep plans, picked from the seed. The new **Worn blocks** part sets the block.

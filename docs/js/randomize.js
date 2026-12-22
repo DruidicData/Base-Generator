@@ -131,6 +131,15 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // (a tomb world wears its own theme more often than not, most of it lies below ground, and it is often worn)
   if (tw && !has('preset') && opts.later?.includes('Tomb world') && roll('tomb world theme', 100) < 60) out.preset = 'Tomb world';
   some('decay', pyr, tw ? 60 : 15);
+  // (phase 7's details: bands and ridges on the faces, a capstone where there is one, the chambers' features)
+  const faces = faced || top === 'capstone', capped = pyr && !tw && (top === 'capstone' || (faced && top === 'auto'));
+  oneOf('faceBands', pyr && faces, ['off', 'off', 'off', '3', '5', '8'], 'off');
+  some('cornerRidges', pyr && faces && !tw, 25);
+  oneOf('capstoneBlock', capped, ['auto', 'auto', 'gold', 'gold', 'glass', 'accent'], 'auto');
+  oneOf('capstoneSize', capped, ['3', '5', '5', '7'], '5');
+  some('lightSlot', (truly || tw || (pyr && plan === 'step' && out.pyramidStairs === 'inside')) && out.pyramidRooms === 'chambers' && !out.pyramidGallery, 35);   // (a gallery's flight would block it)
+  some('sarcophagus', tomb || (pyr && out.pyramidRooms === 'chambers'), tomb ? 60 : 30);
+  some('serdab', tomb || pyr, 25);
   some('hiddenChamber', pyr && !out.basement, tw ? 0 : 25);
   some('tombDetails', pyr || tomb, 50);
   oneOf('tombLevels', tomb, [1, 2, 2, 3, 3, 4], 2);
@@ -141,7 +150,9 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('cryptHalls', tomb, 40);
   oneOf('necroSats', necro, [0, 1, 1, 2], 2);
   oneOf('enclosure', necro, ['off', 'single', 'single', 'double'], 'single');
-  oneOf('avenue', necro, ['off', 'statues', 'obelisks'], 'statues');
+  oneOf('avenue', necro, ['off', 'statues', 'obelisks', 'threes'], 'statues');
+  oneOf('necroPlace', necro, ['middle', 'middle', 'back'], 'middle');
+  some('necroDecor', necro, 20);
   for (const [k, p] of [['causeway', 80], ['sacredLake', 60], ['mastabas', 75]]) if (necro) some(k, true, p); else out[k] = has(k) ? fixed[k] : true;
   out.castlePlan = has('castlePlan') ? fixed.castlePlan : 'random';
   out.castleTowers = has('castleTowers') ? fixed.castleTowers : 'random';

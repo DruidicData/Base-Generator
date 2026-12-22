@@ -64,6 +64,9 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: There is no room for the valley temple at the south edge: make the plot longer. -->
 <!-- check: There is room for only ${g.sats | 0} of the ${cfg.necroSats | 0} satellite pyramids: make the plot wider. -->
 <!-- check: There is no room for the sacred lake: make the plot longer. -->
+<!-- check: No core of the pyramid has room for a sarcophagus: make the core larger, or its floor plain. -->
+<!-- check: The burial chamber has no room for a sarcophagus: make the plot larger, or its floor plain. -->
+<!-- check: The way from the front doorway to the core is not clear, so there is no light slot: use the pyramid chambers floor plan, or try another seed. -->
 <!-- check: No outside doorway had room for a pair of obelisks before it. -->
 <!-- check: No plaza, lawn, yard or open courtyard had room for an obelisk: it needs open ground 3 across, clear of doorways. -->
 <!-- check: No building had a flat roof over its core or largest room for a roof comb (round rooms and pyramid roofs get none). -->
@@ -485,6 +488,21 @@ Run them with `npm test` (Node 20 or newer).
 - Decay changes only plain blocks of the faces and outside walls. It adds nothing, takes away only slopes with a full block behind them, builds the same each time, and stays mirrored on a mirrored plan. On other layouts it does nothing.
 - Slopes that end beside a missing one don't count as slope seams.
 - Every block of the two themes is in the catalogue and can be made by MV. The Worn blocks part shows only on a pyramid with Decay, the Tower roofs part on every pyramid.
+
+### Pyramid details and the necropolis's choices
+<!-- test: pyramid details: all are off by default and are settings of the page -->
+<!-- test: face bands, corner ridges and the capstone: each in its own block, with the shape unchanged -->
+<!-- test: light slot: an unbroken line from the front face, over the doorway, to a lamp in the far wall of the core -->
+<!-- test: sarcophagus and serdab: in the burial chamber or core and against a chamber wall, the floor still all reachable -->
+<!-- test: necropolis: the main pyramid at the back, and obelisks in threes along the avenue -->
+<!-- test: mostly decoration: only the pyramid has rooms, and the way in leads through the solid temples to its door -->
+*True pyramids (smooth and stepped), Nubian, step and tomb-world pyramids, mirrored and not; two tombs; necropolises with the pyramid in the middle and at the back, some mirrored, some with shapes off.*
+- Every option starts off, so old plans build as before, and shows only where it does something.
+- Bands, ridges and the capstone change blocks only, never the shape: a band every 5 courses, the frame block up every corner, a gold capstone.
+- The light slot is glazed in the outside wall, open (or glazed where a ceiling's edge crosses it) through every wall behind, and ends at a lamp. A plan with no clear way gets a note instead. A sarcophagus with no room gets a note too.
+- With a sarcophagus or a serdab the base passes the same in-app checks as without. A serdab's slit is one block with a wall either side and the statue's glowing head behind it; mirrored plans get mirrored serdabs.
+- At the back, the pyramid stands 8 blocks or less from the north edge, with a longer causeway and the lake south of it. Obelisks in threes stand 3 apart, the middle one 9 high, the others 7.
+- Mostly decoration leaves rooms only inside the pyramid. The other buildings are solid, except for a way through both temples, and the pyramid's front door can be reached on foot from the south edge.
 
 ### Pyramid extras
 <!-- test: pyramid extras (${name}): built where they belong, with no seams, warnings or failed checks -->

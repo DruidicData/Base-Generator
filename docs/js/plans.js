@@ -179,7 +179,7 @@ function necropolisLays(S, bump) {
   // (an odd and an even width cannot share a middle line: the plot grows a block)
   if ((W - CW) % 2) W += W < MAX_PLOT ? 1 : -1;
   if ((L - CL) % 2) L += L < MAX_PLOT ? 1 : -1;
-  const ox = (W - CW) / 2, oz = Math.max(ring + 2, Math.round((L - CL) * 0.35));
+  const ox = (W - CW) / 2, oz = S.necroPlace === 'back' ? ring + 2 : Math.max(ring + 2, Math.round((L - CL) * 0.35));
   const axes = symAxes({ ...S, style: 'necropolis' }, W, L) || [];
   // (a chapel or a triple stair stands on the front only: the ground kept for it at the pyramid's west and east sides,
   // all but 2 blocks, is left to the satellite pyramids; a tomb-world pyramid keeps the ground its corner fins stand on)
