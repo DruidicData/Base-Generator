@@ -442,6 +442,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
+  const joined = cfg.districtCauseway && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
@@ -481,7 +482,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
-    crest, sym: symAxes(cfg, W, L) || [], water, wedges: shell ? wedges() : [] };
+    crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, wedges: shell ? wedges() : [] };
   model.counts = new Uint32Array(pal.length);
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -2457,6 +2458,158 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const [x, z] of cells) for (let y = F + 1; y <= F + 6; y++) setAbs(x, y, z, 0);
     if (outdoor) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !gate.has(at(x, z)) && !edge(x, z)); if (outdoor.poles) outdoor.poles = outdoor.poleSpots.length; }
     if (cells.length && cells.length <= 9) for (const [x, z] of cells) { setAbs(x, F + 7, z, role('frame')); setAbs(x, F + 8, z, role('base')); }
+  }
+
+  // A causeway between two buildings (districts, pyramid phase 6): a paved way as wide as the doorways it joins
+  // (3 to 5), raised a block, from one building's outside doorway to another's, with a wall 2 high along each side
+  // and a lamp in it every 6 blocks. The first two rows before each doorway stay level with the ground and open at
+  // the sides, then a row of steps goes up. Where a street or a walk crosses it the walls stop, with steps up on
+  // each side, so the streets stay joined. Of all the pairs of doorways it can join, it takes the largest buildings
+  // that are not far apart, where most of its sides can be walled (or else the most walled one, along a street); it
+  // never cuts any ground off from the rest. A mirrored plan gets the mirror image too.
+  function districtCauseway() {
+    const P0 = plans[0], g = lay.ground, G = GROUND, V = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
+    const none = () => { warnings.push('No two buildings had open ground between their doorways for a causeway.'); return null; };
+    const street = i => g[i] === G.ROAD || g[i] === G.LINE || g[i] === G.WALK || g[i] === G.PATH;
+    const areaOf = new Map();
+    const bld = e => { const s = lay.spaces.find(q => q.id === e.space); return !s ? `s${e.space}` : s.bld != null ? `b${s.bld}` : `s${s.id}`; };
+    for (const s of lay.spaces) if (s.area > 0) { const b = s.bld != null ? `b${s.bld}` : `s${s.id}`; areaOf.set(b, (areaOf.get(b) || 0) + s.area); }
+    // ground to build on: open, and clear above but for a street-lamp pole, which gives way to the causeway's lamps
+    const poles = new Set((outdoor ? outdoor.poleSpots : []).map(([x, z]) => at(x, z)));
+    const free = new Uint8Array(W * L);
+    if (g) for (let z = 2; z < L - 2; z++) for (let x = 2; x < W - 2; x++) {
+      const i = at(x, z);
+      if (!g[i] || g[i] === G.MOAT || P0.T(x, z) !== OUT || !vox[idx(x, F, z)]) continue;
+      let ok = true;
+      if (!poles.has(i)) for (let y = F + 1; y <= F + 6 && ok; y++) if (vox[idx(x, y, z)]) ok = false;
+      if (ok) free[i] = 1;
+    }
+    const ends = (lay.entrances || []).map(e => {
+      const [ox, oz] = V[e.side], tx = oz ? 1 : 0, ts = e.cells.map(([x, z]) => tx ? x : z), t0 = Math.min(...ts), n = ts.length;
+      const w = Math.max(3, Math.min(5, n)), a = t0 + ((n - w) >> 1), [wx, wz] = e.cells[0];
+      // the square before the doorway, w each way: its corner nearest 0, 0
+      return { e, b: bld(e), w, ox, oz, x: tx ? a : ox > 0 ? wx + 1 : wx - w, z: tx ? (oz > 0 ? wz + 1 : wz - w) : a, t0, t1: t0 + n - 1 };
+    });
+    // (each doorway keeps the ground 3 out from it clear of a causeway that is not its own)
+    const front = new Int16Array(W * L).fill(-1);
+    ends.forEach((q, k) => { for (const [cx, cz] of q.e.cells) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (inb(cx + dx, cz + dz)) front[at(cx + dx, cz + dz)] = k; });
+    const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    // the cheapest way for a w by w square from one doorway to another: short, with few turns
+    const route = (p, q, pi, qi) => {
+      const w = p.w, okAt = new Int8Array(W * L).fill(-1);
+      const fits = (x, z) => {
+        if (x < 2 || z < 2 || x + w > W - 2 || z + w > L - 2) return false;
+        const i = at(x, z);
+        if (okAt[i] < 0) {
+          okAt[i] = 1;
+          for (let dz = -1; dz <= w && okAt[i]; dz++) for (let dx = -1; dx <= w; dx++) {
+            const j = at(x + dx, z + dz), f = front[j], deck = dx >= 0 && dz >= 0 && dx < w && dz < w;
+            if ((f >= 0 && f !== pi && f !== qi) || (deck && !free[j])) { okAt[i] = 0; break; }
+          }
+        }
+        return okAt[i] === 1;
+      };
+      const d0 = DIR.findIndex(d => d[0] === p.ox && d[1] === p.oz), d1 = DIR.findIndex(d => d[0] === -q.ox && d[1] === -q.oz);
+      const MAX = 130, cost = new Map(), from = new Map(), B = Array.from({ length: MAX + 1 }, () => []);
+      const s = at(p.x, p.z) * 4 + d0, goal = at(q.x, q.z) * 4 + d1;
+      if (!fits(p.x, p.z) || !fits(q.x, q.z)) return null;
+      cost.set(s, 0); B[0].push(s);
+      for (let c = 0; c <= MAX; c++) for (let k = 0; k < B[c].length; k++) {
+        const u = B[c][k];
+        if (cost.get(u) !== c) continue;
+        if (u === goal) { const out = [u >> 2]; for (let v = u; from.has(v);) { v = from.get(v); out.push(v >> 2); } return { cells: [...new Set(out)].reverse(), c }; }
+        const d = u % 4, x = (u >> 2) % W, z = ((u >> 2) / W) | 0;
+        for (let n = 0; n < 4; n++) {
+          if (n === (d ^ 1)) continue;
+          const nx = x + DIR[n][0], nz = z + DIR[n][1], nc = c + 1 + (n !== d ? 4 : 0) + (inb(nx, nz) && street(at(nx, nz)) ? 1 : 0);
+          if (nc > MAX || !fits(nx, nz)) continue;
+          const v = at(nx, nz) * 4 + n;
+          if (cost.has(v) && cost.get(v) <= nc) continue;
+          cost.set(v, nc); from.set(v, u); B[nc].push(v);
+        }
+      }
+      return null;
+    };
+    const pairs = [];
+    for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+      const p = ends[i], q = ends[j], far = Math.abs(p.x - q.x) + Math.abs(p.z - q.z);
+      if (p.b === q.b || p.w !== q.w || far < 7 || far > 60) continue;
+      pairs.push({ i, j, s: areaOf.get(p.b) + areaOf.get(q.b) - 6 * far });
+    }
+    pairs.sort((a, b) => b.s - a.s || a.i - b.i || a.j - b.j);
+    // which ground can be walked to from the plot's edge, with some cells walled off
+    const reach = wall => {
+      const seen = new Uint8Array(W * L), q = [];
+      const go = (x, z) => { if (!inb(x, z)) return; const i = at(x, z); if (seen[i] || wall[i] || P0.T(x, z) !== OUT || (vox[idx(x, F + 1, z)] && vox[idx(x, F + 2, z)])) return; seen[i] = 1; q.push(i); };
+      for (let x = 0; x < W; x++) { go(x, 0); go(x, L - 1); } for (let z = 0; z < L; z++) { go(0, z); go(W - 1, z); }
+      if (lay.wall) for (const i of lay.wall.gate) go(i % W, (i / W) | 0);
+      while (q.length) { const i = q.pop(), x = i % W, z = (i / W) | 0; for (const [dx, dz] of DIR) go(x + dx, z + dz); }
+      return seen;
+    };
+    const before = pairs.length ? reach(new Uint8Array(W * L)) : null;
+    const axes = symAxes(cfg, W, L) || [];
+    let best = null;
+    for (const { i, j } of pairs.slice(0, 40)) {
+      const p = ends[i], q = ends[j], r = route(p, q, i, j);
+      if (!r) continue;
+      const w = p.w, kind = new Uint8Array(W * L), up = new Map();   // 1 deck, 2 level ground, 3 steps up to the deck
+      for (const c of r.cells) for (let dz = 0; dz < w; dz++) for (let dx = 0; dx < w; dx++) kind[c + dx + dz * W] = 1;
+      for (const e of [p, q]) for (let d = 0; d < 3; d++) for (let t = 0; t < w; t++) {
+        const x = e.ox ? (e.ox > 0 ? e.x + d : e.x + w - 1 - d) : e.x + t, z = e.oz ? (e.oz > 0 ? e.z + d : e.z + w - 1 - d) : e.z + t;
+        kind[at(x, z)] = d < 2 ? 2 : 3;
+        if (d === 2) up.set(at(x, z), e.ox ? (e.ox > 0 ? 'E' : 'W') : e.oz > 0 ? 'S' : 'N');
+      }
+      const list = () => { const o = []; for (let c = 0; c < W * L; c++) if (kind[c]) o.push([c, kind[c], up.get(c)]); return o; };
+      for (const ax of axes) for (const [c, k, u] of list()) {
+        const x = c % W, z = (c / W) | 0, m = ax === 'x' ? at(W - 1 - x, z) : at(x, L - 1 - z);
+        if (kind[m] !== 1) kind[m] = k;
+        if (u && !up.has(m)) up.set(m, (ax === 'x' ? { E: 'W', W: 'E' } : { N: 'S', S: 'N' })[u] || u);
+      }
+      const all = list();
+      if (all.some(([c]) => !free[c]) || all.filter(([, k]) => k === 1).length < 2 * w) continue;
+      // beside the deck and its steps: a wall, or a step up where a street crosses
+      const side = new Map(), wall = new Uint8Array(W * L);
+      for (const [c, k] of all) {
+        if (k === 2) continue;
+        const x = c % W, z = (c / W) | 0;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const n = at(x + dx, z + dz);
+          if (kind[n] || side.has(n) || P0.T(x + dx, z + dz) !== OUT) continue;
+          const to = DIR.findIndex(([ax, az]) => kind[at(x + dx + ax, z + dz + az)] === 1);
+          const cross = street(n) && to >= 0 && k === 1;
+          side.set(n, cross ? 'EWSN'[to] : '');
+        }
+      }
+      // (what stands beside it already, such as a talus, stays)
+      for (const [n, s] of side) if (!free[n]) side.delete(n); else if (!s) wall[n] = 1;
+      const after = reach(wall);
+      let ok = true;
+      for (let c = 0; c < W * L && ok; c++) if (before[c] && !after[c] && !wall[c]) ok = false;
+      if (!ok) continue;
+      const steps = [...side.values()].filter(Boolean).length, open = steps / side.size;
+      if (!best || open < best.open) best = { open, p, q, r, w, kind, up, all, side };
+      if (open <= 0.5) break;
+    }
+    if (!best) return none();
+    {
+      const { p, q, r, w, kind, up, all, side } = best;
+      const deck = role('plaza'), lamp = noLights ? role('base') : role('light');
+      const order = [...r.cells];
+      const step = c => { let best = 0, bd = 1e9; const x = c % W, z = (c / W) | 0; order.forEach((o, n) => { const d = Math.abs(o % W + (w >> 1) - x) + Math.abs(((o / W) | 0) + (w >> 1) - z); if (d < bd) { bd = d; best = n; } }); return best; };
+      const img = c => { const x = c % W, z = (c / W) | 0, o = [c]; for (const ax of axes) for (const m of o.slice()) o.push(ax === 'x' ? at(W - 1 - m % W, (m / W) | 0) : at(m % W, L - 1 - ((m / W) | 0))); return o; };
+      const gone = i => side.has(i) || kind[i] > 0;
+      for (const i of poles) if (gone(i)) for (let y = F + 1; y <= F + 8; y++) setAbs(i % W, y, (i / W) | 0, 0);
+      if (outdoor) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !gone(at(x, z))); if (outdoor.poles) outdoor.poles = outdoor.poleSpots.length; }
+      const lampAt = new Set();
+      for (const [n, s] of side) if (!s && step(n) % 6 === 3) for (const m of img(n)) lampAt.add(m);
+      for (const [c, k] of all) if (k === 1) setAbs(c % W, F + 1, (c / W) | 0, deck); else if (k === 3) setAbs(c % W, F + 1, (c / W) | 0, stairRef(ascOf(up.get(c)), false));
+      for (const [n, s] of side) {
+        const x = n % W, z = (n / W) | 0;
+        if (s) { setAbs(x, F + 1, z, stairRef(ascOf(s), false)); continue; }
+        setAbs(x, F + 1, z, role('skirting')); setAbs(x, F + 2, z, lampAt.has(n) ? lamp : role('wall')); setAbs(x, F + 3, z, role('base'));
+      }
+      return { from: p.e.cells[0], to: q.e.cells[0], width: w, deck: all.filter(([, k]) => k === 1).map(([c]) => c), walls: [...side].filter(([, s]) => !s).map(([n]) => n), steps: [...side].filter(([, s]) => s).map(([n]) => n) };
+    }
   }
 
   // A necropolis's grounds (pyramid phase 5, lay.necro from layout.js genNecropolis), round its buildings:

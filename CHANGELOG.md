@@ -11,6 +11,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.31.0 — 2026-12-21
+- **Causeway between two buildings** (Details) for the district layout styles other than castles and the Necropolis: a paved way raised a block, with a wall and lamps along each side, from one building's outside doorway to another's. Where it crosses a street the walls stop and steps go up on both sides. Off by default.
+
 ## 1.30.0 — 2026-12-21
 - **Panelled wall with false doors** (Details, Roof and defences, with the perimeter wall) for every layout style with one: a buttress every 4 blocks, every other one lit, and a false door every 16 blocks along each side. Off by default.
 - A perimeter wall with its gate on the east side no longer has a second set of gate posts on the west wall.

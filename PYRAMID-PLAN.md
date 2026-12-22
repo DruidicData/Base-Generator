@@ -258,7 +258,6 @@ Nothing in this plan is dropped. When a phase starts with only some of its parts
 - Randomize picking the Necropolis (with the rest of Randomize above).
 
 **Features for other layouts** (7; Phase 6, one release each, every one off by default; all nine were picked, and each leaves this list when its release is built)
-- A causeway: a raised, walled path joining two buildings in a district.
 - Levels below ground (crypt halls) under any building, more than one basement level.
 
 **Problems found along the way** (they happen on step pyramids from before the Temple, not caused by it)

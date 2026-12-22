@@ -30,7 +30,7 @@ const clean = ({ a, b, S }) => { const was = new Set(problems(a.plan.lays, a.mod
 
 test('shared features: each is a setting, off by default, so old plans and share links build as before', () => {
   const D = DEFAULT();
-  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines', 'panelledWall']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
+  for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines', 'panelledWall', 'districtCauseway']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
 });
 
@@ -236,4 +236,43 @@ test('panelled perimeter wall: only with a perimeter wall, and the setting shows
   assert.equal(added(base({ style: 'cross', width: 81, length: 81 }), { panelledWall: true }).out.length, 0);
   const hid = o => formState({ ...base(o) }).hidden.panelledWallF;
   assert.ok(hid({ style: 'cross' })); assert.ok(!hid({ style: 'cross', perimeterWall: true })); assert.ok(hid({ style: 'castle', perimeterWall: true })); assert.ok(hid({ style: 'necropolis', perimeterWall: true }));
+});
+
+for (const [name, o] of [['a village', { style: 'village', width: 104, length: 104 }], ['a suburb in a perimeter wall', { style: 'suburb', perimeterWall: true, width: 112, length: 112 }], ['warehouses', { style: 'warehouse', width: 112, length: 112 }], ['an industrial estate, mirrored both ways', { style: 'industrial', symmetric: true, width: 101, length: 125 }], ['a city', { style: 'city', width: 112, length: 112 }]]) {
+  test(`district causeway (${name}): a raised, walled way from one building's doorway to another's, mirrored with the plan, passing every check`, () => {
+    const r = added(base({ rooms: 14, ...o }), { districtCauseway: true }), { a, b, S } = r, m = b.model, { W, L, vox } = m, F = m.floorY, c = m.causeway;
+    assert.ok(c, 'there is a causeway');
+    assert.equal(a.model.W, W); assert.equal(a.model.L, L);
+    clean(r);
+    assert.equal(m.seams.length, a.model.seams.length);
+    const lay = b.plan.lays[0], at = (x, y, z) => vox[x + W * (z + L * (F + y))], deck = new Set(c.deck), walls = new Set(c.walls);
+    for (const i of deck) { const x = i % W, z = (i / W) | 0; assert.ok(at(x, 1, z), 'the deck is a block up'); for (let y = 2; y <= 4; y++) assert.ok(!at(x, y, z), `clear over the deck at ${x},${z}`); }
+    for (const i of walls) { const x = i % W, z = (i / W) | 0; for (let y = 1; y <= 3; y++) assert.ok(at(x, y, z), `the wall is 3 high at ${x},${z}`); assert.ok(!deck.has(i)); }
+    // walk from the first doorway to the other: over the deck, or the level ground and steps just before a doorway
+    const key = ([x, z]) => x + z * W, ends = [c.from, c.to].map(key), ent = i => lay.entrances.find(e => e.cells.some(p => key(p) === i));
+    assert.ok(ent(ends[0]) && ent(ends[1]));
+    const bld = i => { const s = lay.spaces.find(q => q.id === ent(i).space); return s.bld ?? `s${s.id}`; };
+    assert.notEqual(bld(ends[0]), bld(ends[1]), 'two buildings');
+    const near = (x, z) => ends.some(e => ent(e).cells.some(([p, q]) => Math.abs(p - x) + Math.abs(q - z) <= 3));
+    const seen = new Set([ends[0]]), q = [ends[0]];
+    while (q.length) {
+      const i = q.pop(), x = i % W, z = (i / W) | 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = i + dx + dz * W;
+        if (seen.has(j) || walls.has(j) || !(deck.has(j) || (near(x + dx, z + dz) && lay.ground[j] && !at(x + dx, 2, z + dz)) || j === ends[1])) continue;
+        seen.add(j); q.push(j);
+      }
+    }
+    assert.ok(seen.has(ends[1]), 'the way joins the two doorways');
+    assert.ok(c.walls.length >= 4);
+    if (!S.noLights) assert.ok(c.walls.some(i => (m.pal[at(i % W, 2, (i / W) | 0)] || {}).light > 0 || (m.pal[at(i % W, 2, (i / W) | 0)] || {}).glow), 'a lamp in the walls');
+    if (S.symmetric) for (const set of [deck, walls]) for (const i of set) {
+      const x = i % W, z = (i / W) | 0;
+      assert.ok(set.has(W - 1 - x + z * W) && set.has(x + (L - 1 - z) * W), 'it mirrors');
+    }
+  });
+}
+test('district causeway: only on districts other than castles and the Necropolis, and the setting shows only there', () => {
+  for (const [style, on] of [['cross', false], ['castle', false], ['necropolis', false], ['village', true], ['city', true]]) assert.equal(!formState(base({ style })).hidden.districtCausewayF, on, style);
+  for (const o of [{ style: 'cross', width: 81, length: 81 }, { style: 'castle', width: 136, length: 120 }]) assert.ok(!compute(base({ ...o, districtCauseway: true }), cat).model.causeway);
 });
