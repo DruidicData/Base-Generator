@@ -183,8 +183,8 @@ export function slopeSeams(model) {
     const v = vox[x + W * (z + L * y)];
     if (!v || pal[v].shape == null) continue;
     for (const d of FACE) {
-      if (y === 0 && d[1] < 0) continue;                    // standing on the ground
       const n = at(x + d[0], y + d[1], z + d[2]);
+      if (d[1] < 0 && (y === 0 || (y === model.floorY && !n))) continue;   // standing on the ground (with a basement, the model goes on below it)
       if (n && pal[n].shape != null && d[0] + d[1] + d[2] < 0) continue;   // a pair of shapes: once
       if (!faceSeam(P, x, y, z, d)) continue;
       out.push({ x, y, z, d, kind: n ? 'mismatch' : 'open' });

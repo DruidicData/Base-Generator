@@ -62,7 +62,7 @@ export const PANELS = [
       { type: "check", key: "pyramidEntrance", id: "pyramidEntranceC", label: "Entrance passage", help: "A passage 3 deep built out from the ground floor's south doorway, with a corbelled roof (each course stepping in, on upside-down stairs) and two plug blocks hung half-lowered in it. The plot grows to fit it. Not with a stair up the front." },
       { type: "check", key: "pyramidGallery", id: "pyramidGalleryC", label: "Grand Gallery", help: "A true pyramid's stair up the middle of its south side: in each floor a flight runs up the passage from the south doorway and out through the ceiling, coming up at the next floor's doorway, so one straight stair joins every floor." },
       { type: "check", key: "roofComb", id: "roofCombC", label: "Roof comb", help: "A temple's crest: a pierced wall along the middle of the temple room's roof, in three tiers, each narrower than the one below, their top courses glowing." },
-      { type: "check", key: "hiddenChamber", id: "hiddenChamberC", label: "Hidden chamber", help: "A low room under the core of the ground floor, reached by a flight of stairs down from the core. Not with a basement." },
+      { type: "check", key: "hiddenChamber", id: "hiddenChamberC", label: "Hidden chamber", help: "A low room under the core of the ground floor, reached by a flight of stairs down from the core. Not with a basement or crypt levels." },
       { type: "check", key: "pyramidShafts", id: "pyramidShaftsC", label: "Shafts", help: "A true pyramid's shafts: from the middle of the top floor's north and south walls, a 1 × 1 channel lined in the face block runs out to the face, where it ends in a light." },
       { type: "check", key: "relievingChambers", id: "relievingChambersC", label: "Relieving chambers", help: "A true pyramid's relieving chambers: over the top floor's core, under the faces, three low gaps between beams of the pillar block, with a pent roof of slopes over them (a stepped one with slopes off). Closed in, seen with the Cut slider." },
       { type: "hint", id: "pyrHint", for: "pyramidPlan", fold: true, text: "Each floor above the ground is a smaller square in the middle of the one below, with its own plan and a doorway in the middle of each side out onto the roof below: a step pyramid's terrace, or a true pyramid's space under the faces (lit, for cables, pipes and machines). The floors stop before one would be under 9 across. A temple's stair up the front and talud-tablero use the Base block, its mouldings the Frame block. The faces and capstone use the Tower roofs block (the Slopes block while that is unset) and the wall light bar block. Not in Randomize yet." },
@@ -113,7 +113,9 @@ export const PANELS = [
     { label: "Below and between", id: "serviceG", items: [
       { type: "check", key: "basement", label: "Service basement under the building" },
       { type: "range", key: "basementH", id: "basementF", label: "Basement height (clear blocks)", slider: [2, 12], min: 2, max: 16 },
-      { type: "check", key: "groundFill", id: "groundFillL", label: "Fill around the basement with earth", help: "Dirt below the ground and grass at it, outside the building, so a pasted schematic meets the terrain instead of leaving a pit" },
+      { type: "range", key: "cryptLevels", id: "cryptLevelsF", label: "Crypt levels below ground", slider: [0, 4], min: 0, max: 4 },
+      { type: "hint", id: "cryptLevelsHint", for: "cryptLevels", fold: true, text: "Levels below the ground floor, or below the basement: long galleries with rows of small crypts either side, for single machines or storage, with a flight of stairs down to each level. Separate buildings each get their own where there is room for the stairs." },
+      { type: "check", key: "groundFill", id: "groundFillL", label: "Fill around the basement and crypts with earth", help: "Dirt below the ground and grass at it, outside the building, so a pasted schematic meets the terrain instead of leaving a pit" },
       { type: "hint", id: "basementHint", for: "basement", fold: true, text: "An open level under the whole building, with pillars under the walls, walkways under the corridors and stairs down from the core or largest room. The main floor is its ceiling." },
       { type: "check", key: "service", id: "serviceC", label: "Service floor between floors for cables and pipes" },
       { type: "range", key: "serviceH", id: "serviceF", label: "Service floor height (clear blocks)", slider: [2, 6], min: 2, max: 6 },
@@ -250,7 +252,7 @@ export const WINDOWS = {
 };
 
 // the settings of each kind, as the page lists them
-export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
+export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidRooms', 'pyramidFaces', 'pyramidStairs', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
 export const CHKS = ['basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
@@ -280,7 +282,9 @@ export function formState(S) {
   h.entrF = district && !STYLES[S.style]?.necropolis;                     // every building has its own front door
   h.floatBridgesF = S.style !== 'pavilion' || !multi;
   h.skybridgeF = h.hallF = !(S.style === 'pavilion' || ownPlans(S).some(f => f.style === 'pavilion'));
-  h.basementF = h.basementHint = h.groundFillL = !S.basement;
+  h.basementF = h.basementHint = !S.basement;
+  h.cryptLevelsF = h.cryptLevelsHint = S.style === 'tomb';
+  h.groundFillL = !S.basement && (h.cryptLevelsF || !(S.cryptLevels > 0));
   h.pavF = h.hallF && h.floatBridgesF;
   h.hangTurretsF = S.style !== 'tower' || !multi;
   h.castleF = !castle;
@@ -300,7 +304,7 @@ export function formState(S) {
   h.pyramidGalleryC = h.pyramidShaftsC = h.relievingChambersC = S.pyramidPlan === 'step' || temple;
   h.pyramidEntranceC = (S.pyramidPlan === 'step' && S.pyramidStairs !== 'inside') || temple;
   h.roofCombC = !temple;
-  h.hiddenChamberC = !!S.basement;
+  h.hiddenChamberC = !!S.basement || S.cryptLevels > 0;
   // a tomb (tomb phase 3): its own options; tomb details for a pyramid too. Its levels replace the floors.
   const tomb = S.style === 'tomb';
   h.tombF = !tomb && !pyramid;

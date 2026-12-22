@@ -178,7 +178,7 @@ function summarize() {
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
     sumLayout: `${style}, ${footprintText()}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
-    sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
+    sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.cryptLevels > 0 && S.style !== 'tomb' ? [`${S.cryptLevels} crypt level${S.cryptLevels > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),
     sumAngles: S.shapes ? [...on('chamfer', 'chamfers'), ...on('bevel', 'corners'), ...on('roofSlope', 'roof edges')].join(', ') || 'on' : 'off',
@@ -293,7 +293,7 @@ function bindControls() {
   addLocks();
   for (const k of NUMS) {
     const n = $(k), r = $(k + 'R');
-    const set = v => { if (!setSetting(S, k, v)) return; n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang') syncControls(); changed(); };
+    const set = v => { if (!setSetting(S, k, v)) return; n.value = S[k]; if (r) r.value = S[k]; if (k === 'floors' || k === 'overhang' || k === 'cryptLevels') syncControls(); changed(); };
     n.addEventListener('change', () => set(n.value));
     if (r) r.addEventListener('input', () => set(r.value));
   }
@@ -1293,7 +1293,9 @@ function focusBox() {
 const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;
 function layerName(y) {
   const F = MODEL.floorY;
-  if (y === 0 && F) return 'basement floor';
+  const cr = (MODEL.crypts || []).findIndex(c => y >= c.y && y <= c.y + c.h);
+  if (cr >= 0) return `crypt level ${cr + 1}${y === MODEL.crypts[cr].y ? ' floor' : ''}`;
+  if (y === (MODEL.subY | 0) && F) return 'basement floor';
   if (y < F) return 'basement';
   const sts = MODEL.storeys, many = sts.length > 1;
   let k = sts.length - 1;
@@ -1312,7 +1314,7 @@ function layerName(y) {
 function renderResults() {
   const m = MODEL, st = STATS;
   $('cornerNote').hidden = !m.floorY;
-  $('cornerNote').textContent = m.floorY ? `With the ${m.tomb ? 'tomb\'s levels below ground' : S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
+  $('cornerNote').textContent = m.floorY ? `With the ${m.tomb ? 'tomb\'s levels below ground' : m.crypts?.length ? `${S.basement ? 'basement and ' : ''}crypt levels` : S.basement ? 'basement' : m.moat ? 'moat' : 'pools'}, the schematic's bottom corner is ${m.floorY} blocks lower, at Y ${worldY(0)}. Place it there in Schematica. WorldEdit's //paste allows for this already.` : '';
   const total = m.counts.reduce((a, b, i) => a + (i ? b : 0), 0);
   const allRooms = LAYS.reduce((n, l) => n + roomsOf(l), 0);
   const fig = (n, l, tip, cls) => `<div${cls ? ` class="${cls}"` : ''}${tip ? ` title="${tip}"` : ''}><span class="fig-n">${n}</span><small>${l}</small></div>`;

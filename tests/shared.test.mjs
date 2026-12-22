@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems } from '../docs/js/check.js';
-import { CHKS, SELS, formState } from '../docs/js/settings.js';
+import { CHKS, NUMS, SELS, formState } from '../docs/js/settings.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const base = (o = {}) => {
@@ -32,6 +32,7 @@ test('shared features: each is a setting, off by default, so old plans and share
   const D = DEFAULT();
   for (const k of ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines', 'panelledWall', 'districtCauseway']) { assert.ok(CHKS.includes(k), k); assert.equal(D[k], false, k); }
   assert.ok(SELS.includes('obelisks')); assert.equal(D.obelisks, 'off');
+  assert.ok(NUMS.includes('cryptLevels')); assert.equal(D.cryptLevels, 0);
 });
 
 for (const [name, o] of [['ring', { style: 'ring', width: 121, length: 145 }], ['grid, 3 floors', { style: 'grid', floors: 3 }], ['castle', { style: 'castle', width: 136, length: 120 }], ['pavilions, low floors', { style: 'pavilion', storeyH: 4 }]]) {
@@ -275,4 +276,76 @@ for (const [name, o] of [['a village', { style: 'village', width: 104, length: 1
 test('district causeway: only on districts other than castles and the Necropolis, and the setting shows only there', () => {
   for (const [style, on] of [['cross', false], ['castle', false], ['necropolis', false], ['village', true], ['city', true]]) assert.equal(!formState(base({ style })).hidden.districtCausewayF, on, style);
   for (const o of [{ style: 'cross', width: 81, length: 81 }, { style: 'castle', width: 136, length: 120 }]) assert.ok(!compute(base({ ...o, districtCauseway: true }), cat).model.causeway);
+});
+
+// every spot a player can walk to from a spot, one block up or down at a time, never onto a railing
+function walkFrom(m, S, start) {
+  const { W, L, H, vox, pal } = m, WL = W * L, rail = S.palette.rail || S.palette.glass;
+  const stand = i => i >= WL && i + WL < WL * H && !vox[i] && !vox[i + WL] && vox[i - WL] && pal[vox[i - WL]].id !== rail.id;
+  const seen = new Set([start]), q = [start];
+  while (q.length) {
+    const i = q.pop(), x = i % W, z = ((i / W) | 0) % L;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L) continue;
+      const j = i + dx + dz * W;
+      for (const k of [j, j + WL, j - WL]) if (!seen.has(k) && stand(k) && !(k > j && vox[i + 2 * WL]) && !(k < j && vox[j + WL])) { seen.add(k); q.push(k); }
+    }
+  }
+  return seen;
+}
+for (const [name, o, levels] of [['a cross, mirrored both ways', { style: 'cross', symmetric: true, width: 81, length: 81 }, 2], ['a ring over a basement', { style: 'ring', basement: true, basementH: 4, floors: 2, width: 88, length: 80 }, 3], ['a pyramid', { style: 'pyramid', width: 81, length: 81, floors: 2 }, 1], ['a castle with a moat', { style: 'castle', moat: true, width: 136, length: 120 }, 2]]) {
+  test(`crypt levels (${name}): ${levels} below ground, every one reached by stairs, lit, with rows of small crypts, passing every check`, () => {
+    const S = base({ ...o, cryptLevels: levels }), a = compute({ ...S, cryptLevels: 0 }, cat), b = compute(S, cat), m = b.model, { W, L, vox } = m, WL = W * L;
+    const was = new Set(problems(a.plan.lays, a.model, a.stats, S.origin, {}));
+    assert.deepEqual(problems(b.plan.lays, m, b.stats, S.origin, {}).filter(p => !was.has(p)), []);
+    assert.equal(m.seams.length, a.model.seams.length);
+    assert.equal(m.crypts.length, levels);
+    assert.equal(m.floorY, levels * 6 + (S.basement ? S.basementH + 1 : 0));
+    assert.deepEqual(m.crypts.map(c => c.y), m.crypts.map((_, k) => (levels - 1 - k) * 6), 'the levels lie one under another');
+    const lay = b.plan.lays[0];
+    // from a stretch of open floor on the ground floor
+    let start = -1;
+    for (let i = 0; i < WL && start < 0; i++) if (lay.type[i] === 1 && [0, 1, 2].every(y => (y ? !vox[i + WL * (m.floorY + y)] : vox[i + WL * m.floorY]))) start = i + WL * (m.floorY + 1);
+    const seen = walkFrom(m, S, start);
+    for (const c of m.crypts) {
+      let n = 0;
+      for (let i = 0; i < WL; i++) if (c.walk[i] && !vox[i + WL * (c.y + 1)]) { n++; if (lay.noHalls) continue; assert.ok(seen.has(i + WL * (c.y + 1)), `level at ${c.y}: ${i % W},${(i / W) | 0} can be walked to`); }
+      assert.ok(n > 100 && c.cells >= 8, `${n} cells, ${c.cells} crypts`);
+      if (lay.noHalls) assert.ok([...seen].some(i => i >= WL * (c.y + 1) && i < WL * (c.y + 2)), 'reached');
+      // nothing open at the sides: every open cell has a solid block or another open cell beside it, up to the ceiling
+      for (let i = 0; i < WL; i++) if (c.walk[i]) for (let y = 1; y <= c.h; y++) for (const d of [1, -1, W, -W]) if (!vox[i + WL * (c.y + y)] && !vox[i + d + WL * (c.y + y)]) assert.ok([1, 2, 3].includes(lay.type[i + d]), 'closed in under the building');
+    }
+  });
+}
+test('crypt levels: earth fills round them and under buildings without them, and the basement stairs of a castle with a moat are not buried', () => {
+  const S = base({ style: 'town', width: 104, length: 104, cryptLevels: 2, groundFill: true }), m = compute(S, cat).model, { W, L, vox } = m, WL = W * L;
+  const lay = compute(S, cat).plan.lays[0];
+  assert.ok(m.crypts.length && m.earth !== 0);
+  for (let i = 0; i < WL; i++) if (!lay.type[i]) for (let y = 0; y < m.floorY; y++) assert.ok(vox[i + WL * y], 'no air below the open ground');
+  for (const moat of [false, true]) {
+    const C = base({ style: 'castle', moat, basement: true, basementH: 5, width: 120, length: 120 }), c = compute(C, cat).model;
+    let steps = 0;
+    for (let y = 1; y < c.floorY; y++) for (let i = 0; i < c.W * c.L; i++) {
+      const p = c.pal[c.vox[i + c.W * c.L * y]];
+      if (p && p.fixed && p.id === C.palette.stairs.id) { steps++; for (const u of [1, 2]) if (y + u < c.floorY) assert.ok(!c.vox[i + c.W * c.L * (y + u)], 'headroom over the basement stairs'); }
+    }
+    assert.ok(steps >= 10);
+  }
+});
+test('crypt levels: pillars standing on the ground are no slope seams, and a dark step by the way down is lit from the floor beside it', () => {
+  for (const under of [{ cryptLevels: 2 }, { basement: true, basementH: 4 }]) for (const style of ['pavilion', 'ring', 'spine']) {
+    const o = { style, floors: 2, overhang: 2, width: 96, length: 88 }, was = compute(base(o), cat).model, m = compute(base({ ...o, ...under }), cat).model;
+    assert.ok(m.pal.some(p => p && p.shape != null) && m.floorY > 0);
+    assert.equal(m.seams.length, was.seams.length, `${style}: the same seams as on the ground`);
+  }
+  for (const seed of [1, 2, 3, 4]) for (const cryptLevels of [1, 2]) assert.equal(compute(base({ style: 'warehouse', width: 112, length: 104, floors: 2, seed, lightSpacing: 6, floorLights: false, cryptLevels }), cat).stats.dark, 0);
+});
+test('crypt levels: none on a tomb, a note when no stairs fit, and the settings that go with them', () => {
+  assert.equal(compute(base({ style: 'tomb', cryptLevels: 3 }), cat).model.crypts.length, 0);
+  const r = compute(base({ style: 'village', width: 88, length: 80, floors: 1, cryptLevels: 4 }), cat).model;
+  assert.ok(r.crypts.length === 4 || r.warnings.some(w => /crypt levels/.test(w)));
+  const h = o => formState(base(o)).hidden;
+  assert.ok(h({ style: 'tomb' }).cryptLevelsF); assert.ok(!h({ style: 'cross' }).cryptLevelsF);
+  assert.ok(h({ style: 'cross' }).groundFillL); assert.ok(!h({ style: 'cross', cryptLevels: 1 }).groundFillL);
+  assert.ok(h({ style: 'pyramid', cryptLevels: 1 }).hiddenChamberC);
 });

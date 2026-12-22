@@ -297,6 +297,8 @@ An open level under the whole building for cables, pipes and ducts.
 - It has its own floor, wall and pillar blocks.
 - **Fill around the basement with earth** (off by default): fills the plot outside the building with dirt below ground level and grass at it, so the paste meets your terrain without a pit. Only air outside the building is filled.
 
+**Crypt levels below ground** (0 to 4; none until you add them; every layout style but the Tomb, which has its own levels): levels 5 high under the ground floor, or under the basement if there is one. Long galleries run between rows of small crypts, 3 by 3 each with a framed doorway and a lamp in the back wall, for single machines or storage; more crypts line the outer walls. A two-wide staircase leads down to each level. Separate buildings (in a town, say) each get their own where a room has space for the stairs; the others get none, and the page says so when fewer levels fit than you asked for. The earth fill goes round them, and under the buildings without them. A pyramid's hidden chamber gives way to them.
+
 ---
 
 ## Service floors

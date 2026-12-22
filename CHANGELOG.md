@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## 1.32.0 — 2026-12-21
+- **Crypt levels below ground** (Floors), up to 4, for every layout style but the Tomb: under the building, or under its basement, long galleries with rows of small crypts either side, for single machines or storage, with a flight of stairs down to each level. Off by default.
+- The earth fill works with crypt levels too.
+- Pillars standing on the ground beside a building with a basement no longer count as slopes that stop short, and in districts a dark stair step is now lit from the floor beside it.
+- A castle with a moat and a basement no longer has its basement stairs buried in earth.
+
 ## 1.31.0 — 2026-12-21
 - **Causeway between two buildings** (Details) for the district layout styles other than castles and the Necropolis: a paved way raised a block, with a wall and lamps along each side, from one building's outside doorway to another's. Where it crosses a street the walls stop and steps go up on both sides. Off by default.
 

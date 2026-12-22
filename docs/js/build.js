@@ -163,6 +163,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const BF = cfg.basement && !tomb ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
+  // crypt levels (pyramid phase 6), below the basement if there is one: CN of them, each CR layers (its floor and 5
+  // of air); CY: the layer the basement's floor, or the ground floor, stands on
+  const CN = tomb ? 0 : Math.max(0, Math.min(4, cfg.cryptLevels | 0)), CR = 6, CY = CN * CR;
   // a castle's dry moat is dug MD deep below the ground, into earth laid below the whole plot
   const MD = lay.moat && STYLES[cfg.style]?.castle ? 3 : 0;
   // water features (phase 5) are pools 2 deep, sunk into the ground: 2 layers below it, on a base with
@@ -170,8 +173,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (and a necropolis's sacred lake, pyramid phase 5)
   const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake ? 2 : 0;
   // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
-  const HC = cfg.hiddenChamber && pyrBody && !cfg.basement ? 5 : 0;
-  const F = Math.max(BF, MD, WD, HC);                                  // layers below the ground floor
+  const HC = cfg.hiddenChamber && pyrBody && !cfg.basement && !CN ? 5 : 0;
+  const F = Math.max(BF + CY, MD, WD, HC);                                  // layers below the ground floor
   // service floors: a crawl space for cables and pipes between each floor and the next, G layers
   // (its floor, which is the ceiling below, and its clear height; the floor above is its ceiling)
   const G = cfg.service && N > 1 && !STYLES[cfg.style]?.castle && !STYLES[cfg.style]?.pyramid && !tomb ? Math.max(2, Math.min(6, cfg.serviceH | 0 || 2)) + 1 : 0;
@@ -366,13 +369,15 @@ export function build(layIn, cfg, palette, roomAccent) {
   const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
   curAcc = accs[0];
   const sub = BF ? basement() : null;
+  // the lowest open layer under each cell of a building: the ground floor's, the basement's or its deepest crypt level's
+  const under = new Int16Array(W * L).fill(BF ? CY : F);
   const crypt = HC ? hiddenChamber() : null;
   if (crypt && !flight(0, F, plans[0], plans[0], () => role('wall'), crypt, crypt.core) && !ladder(0, F, plans[0], plans[0], crypt, crypt.core))
     warnings.push('The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger.');
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   const unjoined = [];                             // floor pairs (k) not joined at all
-  if (BF && !flight(0, F, plans[0], plans[0], () => role('subWall'), sub)) {
-    if (ladder(0, F, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
+  if (BF && !flight(CY, F - CY, plans[0], plans[0], () => role('subWall'), sub)) {
+    if (ladder(CY, F - CY, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
     else warnings.push('There is no way into the basement. Make rooms larger or lower the basement.');
   }
   if (tomb) tombStairs();
@@ -413,6 +418,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     else { unjoined.push(k); warnings.push(`Floor ${k + 1} and floor ${k + 2} could not be joined: they share no open floor. Try another variation for floor ${k + 2}.`); }
   }
   curAcc = accs[0];
+  // (after the stairs between floors, which come first in small rooms)
+  const crypts = CN ? digCrypts() : [];
   for (const sv of services) {
     // where a stairwell cuts through the service floor, rail its edge
     const rail = ref(palette.rail || palette.glass);
@@ -472,7 +479,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (lay.necro?.lake) sacredLake(water);
   if (cfg.obelisks && cfg.obelisks !== 'off') obelisks();
   if (cfg.ridgeLines && !noLights) ridgeLines();
-  const earth = tomb ? tombEarth() + tombSurface() : cfg.groundFill && BF > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
+  const earth = tomb ? tombEarth() + tombSurface() : cfg.groundFill && BF + CY > 0 && !MD ? fillEarth() : moat ? moat.earth : 0;
   if (noLights) unlight();
 
   // trim empty top layers
@@ -482,7 +489,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const H2 = topY + 1;
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
-    crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, wedges: shell ? wedges() : [] };
+    crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, subY: CY, crypts, wedges: shell ? wedges() : [] };
   model.counts = new Uint32Array(pal.length);
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -2840,7 +2847,6 @@ export function build(layIn, cfg, palette, roomAccent) {
     let earth = 0;
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const i = at(x, z);
-      if (sub && sub[i]) continue;
       if (ditch(i)) {
         // lights down the middle of the bed, every 8 blocks, so nothing spawns in the ditch while it is dry
         const mid = Math.min(x, z, W - 1 - x, L - 1 - z) === 1 + (lay.moat.width >> 1);
@@ -2848,7 +2854,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         continue;
       }
       const bank = D4.some(([, dx, dz]) => inb(x + dx, z + dz) && ditch(at(x + dx, z + dz)));
-      for (let y = 0; y < F; y++) if (!vox[idx(x, y, z)]) { if (bank && y > yb) setAbs(x, y, z, role('base')); else { setAbs(x, y, z, dirt); earth++; } }
+      const top = isB(P0.T(x, z)) ? under[i] : F;     // (the basement, the crypts and the stairs down to them stay open)
+      for (let y = 0; y < top; y++) if (!vox[idx(x, y, z)]) { if (bank && y > yb) setAbs(x, y, z, role('base')); else { setAbs(x, y, z, dirt); earth++; } }
       if (bank && P0.T(x, z) === OUT && !onBridge(x) && g[i] !== GROUND.PATH) setAbs(x, F, z, role('base'));   // a stone kerb along the ditch (a causeway keeps its path)
     }
     const b = lay.bridge;
@@ -3101,8 +3108,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     const dirt = ref(palette.fillDirt || SOIL.dirt), grass = ref(palette.fillGrass || SOIL.grass);
     let n = 0;
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      if (isB(plans[0].T(x, z)) || (sub && sub[at(x, z)])) continue;
-      for (let y = 0; y <= F; y++) if (!vox[idx(x, y, z)]) { vox[idx(x, y, z)] = y === F ? grass : dirt; n++; }
+      // (under a building: only below its lowest level)
+      const top = isB(plans[0].T(x, z)) ? under[at(x, z)] - 1 : F;
+      for (let y = 0; y <= top; y++) if (!vox[idx(x, y, z)]) { vox[idx(x, y, z)] = y === F ? grass : dirt; n++; }
     }
     return n;
   }
@@ -3111,7 +3119,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // An open level under the whole building for cables and pipes: outer walls, pillars under wall
   // junctions, walkways under the corridors, lights on the floor grid and in the outer walls.
   function basement() {
-    const bh = F - 1;
+    const bh = F - 1, y0 = CY;
     const sub = new Uint8Array(W * L);
     const isB = (x, z) => { const t = T(x, z); return t === FLOOR || t === WALL || t === DOOR; };
     const wl = t => t === WALL || t === DOOR;
@@ -3121,19 +3129,135 @@ export function build(layIn, cfg, palette, roomAccent) {
       const t = T(x, z);
       if (out) {
         const lamp = out === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
-        for (let y = 0; y <= bh; y++) setAbs(x, y, z, lamp && y === bh ? role('light') : role('subWall'));
+        for (let y = y0; y <= bh; y++) setAbs(x, y, z, lamp && y === bh ? role('light') : role('subWall'));
         continue;
       }
       if (t === WALL && (wl(T(x + 1, z)) || wl(T(x - 1, z))) && (wl(T(x, z + 1)) || wl(T(x, z - 1)))) {
-        for (let y = 0; y <= bh; y++) setAbs(x, y, z, role('subWall'));    // pillar under a wall junction
+        for (let y = y0; y <= bh; y++) setAbs(x, y, z, role('subWall'));    // pillar under a wall junction
         continue;
       }
       const s = SID(x, z);
       const corr = t === FLOOR && s >= 0 && spaces[s].kind === 'corridor';
-      setAbs(x, 0, z, cfg.floorLights && onGrid(x, z) ? role('light') : role(corr ? 'aisle' : 'subFloor'));
+      setAbs(x, y0, z, cfg.floorLights && onGrid(x, z) ? role('light') : role(corr ? 'aisle' : 'subFloor'));
       sub[at(x, z)] = 1;
     }
     return sub;
+  }
+
+  // ------------------------------------------------ crypt levels
+  // Levels below the ground floor (or below the basement) on any layout style but a tomb (pyramid phase 6), each
+  // 5 high: outer walls under the building's own, long galleries 3 wide with cross ways, and between them rows of
+  // small crypts, 3 by 3 with a doorway on the gallery, and more along the outer walls, a frame round it and a lamp in the back wall. A flight of
+  // stairs leads down to each level. The rows are laid out from the middle of the plot, so they mirror with the
+  // plan; a crypt that would stand in the way of a flight, or close off part of the level, is left out. Separate
+  // buildings each get their own, where there is room for the stairs; the rest stand on solid ground.
+  function digCrypts() {
+    const { T, SID } = plans[0], isB0 = (x, z) => isB(T(x, z)), out = [];
+    const comp = new Int32Array(W * L).fill(-1), comps = [];
+    for (let s = 0; s < W * L; s++) {
+      if (comp[s] >= 0 || !isB0(s % W, (s / W) | 0)) continue;
+      const cells = [s]; comp[s] = comps.length;
+      for (let k = 0; k < cells.length; k++) for (const [, dx, dz] of D4) {
+        const x = cells[k] % W + dx, z = ((cells[k] / W) | 0) + dz;
+        if (inb(x, z) && isB0(x, z) && comp[at(x, z)] < 0) { comp[at(x, z)] = comps.length; cells.push(at(x, z)); }
+      }
+      comps.push(cells);
+    }
+    const lvl = Array.from({ length: CN }, (_, k) => ({ y: CY - (k + 1) * CR, h: CR - 1, walk: new Uint8Array(W * L), cells: 0 }));
+    let deepest = 0;
+    for (const cells of comps) {
+      // (below a basement: only where its own stairs come down)
+      if (BF && !(used.get(CY) && cells.some(i => used.get(CY)[i]))) continue;
+      const ids = new Set(cells.map(i => SID(i % W, (i / W) | 0)));
+      const order = spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor' && ids.has(s.id)).sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
+      for (let k = 0; k < CN; k++) {
+        const { y, walk } = lvl[k];
+        for (const i of cells) {
+          const x = i % W, z = (i / W) | 0, edge = D4.filter(([, dx, dz]) => !isB0(x + dx, z + dz)).length;
+          if (!edge) { walk[i] = 1; setAbs(x, y, z, role('subFloor')); continue; }
+          const lamp = edge === 1 && (((x - cx) % S + S) % S === 0 || ((z - cz) % S + S) % S === 0);
+          for (let yy = y; yy < y + CR; yy++) setAbs(x, yy, z, lamp && yy === y + 4 ? role('light') : role('subWall'));
+        }
+        if (!order.some(s => flight(y, CR, plans[0], plans[0], () => role('subWall'), walk, s.id))) {
+          for (const i of cells) { walk[i] = 0; for (let yy = y; yy < y + CR; yy++) setAbs(i % W, yy, (i / W) | 0, 0); }
+          break;
+        }
+        for (const i of cells) under[i] = y;
+        deepest = Math.max(deepest, k + 1);
+      }
+    }
+    if (deepest < CN) warnings.push(deepest ? `There was room for the stairs of only ${deepest} of the ${CN} crypt levels: make the rooms larger.` : 'There was no room for stairs down to the crypt levels: make the rooms larger.');
+    for (const v of lvl) if (v.walk.some(Boolean)) { cryptRows(v); out.push(v); }
+    return out;
+  }
+  // the crypts of one level: first rows back to back along the longer way of the plot, then crypts along the outer
+  // walls wherever there is still room. Each keeps 2 cells clear before its front; a wall between two is shared.
+  function cryptRows(v) {
+    const { y, walk } = v, occ = used.get(y), alongX = W >= L, N1 = alongX ? W : L, N2 = alongX ? L : W;
+    const free = i => walk[i] && !(occ && occ[i]);
+    const outer = i => { const x = i % W, z = (i / W) | 0; return !walk[i] && under[i] <= y && isB(plans[0].T(x, z)) && D4.some(([, dx, dz]) => !isB(plans[0].T(x + dx, z + dz))); };
+    const taken = new Uint8Array(W * L);             // 1 a wall, 2 a crypt or its doorway, 3 the way before one
+    // a crypt whose front wall starts at (x, z), 5 cells along (ax, az), 5 deep along (dx, dz); null if it doesn't fit
+    const fit = (x, z, ax, az, dx, dz) => {
+      const walls = [], room = [], lane = [];
+      for (let j = -2; j < 5; j++) for (let i = 0; i < 5; i++) {
+        const px = x + ax * i + dx * j, pz = z + az * i + dz * j, c = at(px, pz);
+        if (!inb(px, pz)) return null;
+        if (j < 0) { if (!walk[c] || taken[c] === 1 || taken[c] === 2) return null; lane.push(c); continue; }
+        const kind = j === 0 ? (i === 2 ? 'door' : i === 1 || i === 3 ? 'jamb' : 'wall') : j === 4 ? (i === 2 ? 'lamp' : 'wall') : i === 0 || i === 4 ? 'wall' : null;
+        const solid = kind && kind !== 'door';
+        if (solid ? taken[c] > 1 || !(free(c) || (j === 4 || i === 0 || i === 4) && outer(c)) : taken[c] || !free(c)) return null;
+        if (kind) walls.push([c, kind]); else room.push(c);
+      }
+      return { walls, room, lane, on: true };
+    };
+    const mods = [];
+    const take = m => { for (const c of m.lane) taken[c] = 3; for (const [c, k] of m.walls) taken[c] = k === 'door' ? 2 : 1; for (const c of m.room) taken[c] = 2; mods.push(m); };
+    // the rows: from the middle out, so they mirror: 4 crypts and a cross way (16) along, two rows and a gallery (12) across
+    const from = (n, s, d) => s > 0 ? Math.ceil((n - 1) / 2) + d : Math.floor((n - 1) / 2) - d;
+    for (let a = 2; a < N1 / 2; a += 16) for (let q = 0; q < 3; q++) for (let b = 2; b < N2 / 2; b += 12) for (const row of [0, 1]) for (const su of [1, -1]) for (const sw of [1, -1]) {
+      const u = from(N1, su, a + q * 4), w = from(N2, sw, row ? b + 8 : b), d = row ? -sw : sw;
+      const m = alongX ? fit(u, w, su, 0, 0, d) : fit(w, u, 0, su, d, 0);
+      if (m) take(m);
+    }
+    // along the outer walls, from the middle of the plot out, each with its mirror images
+    const back = m => m.walls.slice(-5).every(([c]) => outer(c));
+    for (const [ax, az] of [[1, 0], [0, 1]]) for (let e = 0; e < Math.max(W, L); e++) for (let f = 0; f < Math.max(W, L); f++) for (const dd of [1, -1]) for (const sx of [1, -1]) for (const sz of [1, -1]) {
+      const x = from(W, sx, ax ? e : f), z = from(L, sz, az ? e : f);
+      if (!inb(x, z) || !walk[at(x, z)]) continue;
+      const m = fit(x, z, ax * sx, az * sz, az ? dd * sx : 0, ax ? dd * sz : 0);
+      if (m && back(m)) take(m);
+    }
+    // leave out crypts until every part of the level can be walked to
+    let solid;
+    for (;;) {
+      solid = new Map();
+      for (const m of mods) if (m.on) for (const [c, k] of m.walls) if (!solid.has(c) || k !== 'wall') solid.set(c, k);
+      const clear = i => walk[i] && !vox[idx(i % W, y + 1, (i / W) | 0)], open = i => clear(i) && (!solid.has(i) || solid.get(i) === 'door');
+      const seen = new Uint8Array(W * L), whole = new Uint8Array(W * L);
+      const fill = (i0, ok, mark) => { const q = [i0]; mark[i0] = 1; for (let n = 0; n < q.length; n++) { const i = q[n], x = i % W, z = (i / W) | 0; for (const [, dx, dz] of D4) { const j = at(x + dx, z + dz); if (inb(x + dx, z + dz) && !mark[j] && ok(j)) { mark[j] = 1; q.push(j); } } } return q; };
+      // of each part that was one before the crypts, all but its largest piece is cut off
+      const lost = new Set();
+      for (let i = 0; i < W * L; i++) if (clear(i) && !whole[i]) {
+        const parts = fill(i, clear, whole).filter(j => open(j)).map(j => seen[j] ? null : fill(j, open, seen)).filter(Boolean).sort((p, q) => q.length - p.length);
+        for (const p of parts.slice(1)) for (const j of p) for (const c of [j - 1, j + 1, j - W, j + W]) lost.add(c);
+      }
+      let cut = false;
+      for (const m of mods) if (m.on && m.walls.some(([c]) => lost.has(c))) { m.on = false; cut = true; }
+      if (!cut) break;
+    }
+    const kept = mods.filter(m => m.on), rooms = new Set(kept.flatMap(m => m.room)), lamp = noLights ? role('subWall') : role('light');
+    v.cells = kept.length;
+    for (let i = 0; i < W * L; i++) {
+      const x = i % W, z = (i / W) | 0, k = solid.get(i);
+      if (!walk[i]) { if (k === 'lamp') setAbs(x, y + 3, z, lamp); continue; }
+      const at0 = vox[idx(x, y, z)];
+      if (!at0 || pal[at0].fixed) { if (!at0) walk[i] = 0; continue; }   // the opening of a flight down, or its top step
+      if (!k || k === 'door') setAbs(x, y, z, cfg.floorLights && onGrid(x, z) ? role('light') : role(rooms.has(i) ? 'subFloor' : 'aisle'));
+      if (!k) continue;
+      for (let h = k === 'door' ? 4 : 1; h < CR; h++) setAbs(x, y + h, z, h < 5 && (k === 'door' || k === 'jamb') ? role('frame') : k === 'lamp' && h === 3 ? lamp : role('subWall'));
+      if (k !== 'door') walk[i] = 0;
+    }
   }
 
   // ------------------------------------------------ service floors
@@ -3673,7 +3797,9 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   }
   // A dark spot that can't take a light itself (a stair step or other fixed block) is lit from the nearest
   // floor beside it on its level that can: within 3 blocks, open above, nearest first.
-  const okAt = new Map(levels.map(l => [l.y, l.ok]));
+  // (the ground floor and the ground outside share a level: either will do)
+  const okAt = new Map();
+  for (const l of levels) { const was = okAt.get(l.y); okAt.set(l.y, was ? i => was(i) || l.ok(i) : l.ok); }
   const stuck = [];
   for (const { y, ok } of levels) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const f = x + W * (z + L * y);
@@ -3728,7 +3854,8 @@ export function roofTops(model, lay) {
 function walkLevels(model, lay, doors) {
   const floors = model.storeys || [{ y: model.floorY | 0, lay }];
   const lv = floors.map(st => { const t = (st.lay || lay).type; return { y: st.y, main: st.k === 0 || st.k == null, sub: false, ok: i => t[i] === FLOOR || (doors && t[i] === DOOR) }; });
-  if (model.sub) lv.push({ y: 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
+  if (model.sub) lv.push({ y: model.subY | 0, main: false, sub: true, ok: i => model.sub[i] === 1 });
+  for (const c of model.crypts || []) lv.push({ y: c.y, main: false, sub: false, ok: i => c.walk[i] === 1 });
   for (const sv of model.services || []) lv.push({ y: sv.y, main: false, sub: false, ok: i => sv.walk[i] === 1 });
   for (const w of model.wedges || []) lv.push({ y: w.y, main: false, sub: false, ok: i => w.walk[i] === 1 });
   if (model.outdoor) lv.push({ y: model.floorY | 0, main: false, sub: false, outdoor: true, ok: i => model.outdoor[i] === 1 });

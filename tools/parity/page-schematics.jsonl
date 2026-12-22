@@ -11,7 +11,7 @@
 {"i":10,"style":"village","seed":460,"theme":"End city","facing":2,"progress":"LuV","nbtBytes":783345,"sha256":"c8c07533cdef5bc7b9bcfde3f212dc442382127aba65184ad80bfd909d1e787d","errors":[]}
 {"i":11,"style":"suburb","seed":24184,"theme":"Steam era","facing":3,"progress":"IV","nbtBytes":308621,"sha256":"bce1813b022ff848a9dcdd39897953c2b8372031389a3b0964394b6bde336b35","errors":[]}
 {"i":12,"style":"warehouse","seed":18432,"theme":"Arcane sanctum","facing":0,"progress":null,"nbtBytes":1539328,"sha256":"edb77083a0854211ab1d30bf6be076dad6f0e0a441af15646f3ccb399aadfb39","errors":[]}
-{"i":13,"style":"castle","seed":78099,"theme":"Arcane sanctum","facing":1,"progress":"Stone Age","nbtBytes":2349082,"sha256":"491819c816066ae210066dbea1c253a2e31859af0c99f5b00614b8c9a89fc184","errors":[]}
+{"i":13,"style":"castle","seed":78099,"theme":"Arcane sanctum","facing":1,"progress":"Stone Age","nbtBytes":2349082,"sha256":"9a0e25ab0db23ffadefa68c311080a0a5ad0c4919792719c9a37d20dddefabab","errors":[]}
 {"i":14,"style":"castle","seed":86195,"theme":"Space station","facing":2,"progress":"MV","nbtBytes":2300609,"sha256":"a838c8e8baeb79ff1a4bcc1fed5a2c7843a0e825acdae8d8ff107ad7b83b820b","errors":[]}
 {"i":15,"style":"warehouse","seed":83682,"theme":"Warehouse","facing":3,"progress":null,"nbtBytes":373660,"sha256":"4d6a2a7f9ed97b454d8bc843e6d1aa65651febe7a04404ad8184c0c2ddccee89","errors":[]}
 {"i":16,"style":"industrial","seed":89572,"theme":"Castle","facing":0,"progress":"MV","nbtBytes":826218,"sha256":"14fd7a33d3fa4871b2d6e18ff2cb6e779730b214e74a4759436a317769d74e03","errors":[]}

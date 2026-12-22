@@ -24,8 +24,9 @@ const ROLE = Object.fromEntries(ROLES.map(r => [r.key, r]));
 
 // whether a part's block matters for the current settings (the Blocks list shows only those)
 export function roleShown(S, r) {
-  if (r.sub && !S.basement) return false;
-  if (r.stairs && !S.basement && S.floors < 2) return false;
+  const below = S.basement || (S.cryptLevels | 0) > 0 && S.style !== 'tomb';
+  if (r.sub && !below) return false;
+  if (r.stairs && !below && S.floors < 2) return false;
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
   if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
