@@ -318,7 +318,14 @@ export function build(layIn, cfg, palette, roomAccent) {
   const role = (name, s) => ref(roleBlock(name, s));
   // the block a part of the wall is made of, cut to an ArchitectureCraft shape
   const shapedRole = (name, s, sh) => ref(roleBlock(name, s), sh && { ...sh, cut: name });
-  const setAbs = (x, y, z, v) => { if (y >= 0 && y < H) vox[idx(x, y, z)] = v; };
+  // (a wall block laid again after its slim bar was planned takes the bar away, even where it is the same block:
+  // something is built in front of the wall or in its place there)
+  const setAbs = (x, y, z, v) => {
+    if (y < 0 || y >= H) return;
+    const i = idx(x, y, z), q = thin.size ? thin.get(i) : null;
+    if (q && q.was && q.kind === 'bar') { if (q.laid) thin.delete(i); else q.laid = true; }
+    vox[i] = v;
+  };
   const cx = gridOffset(W, S), cz = gridOffset(L, S);
   const onGrid = (x, z) => ((x - cx) % S + S) % S === 0 && ((z - cz) % S + S) % S === 0;
   // lights of a room: an even grid from the middle of the room (see floors.js), not the building's grid
@@ -837,7 +844,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         else if (y === h - 1 && cfg.bands && h >= 6) r = role('accent', own);
         else if (isBar && y <= h - 1) {
-          r = barStyle !== 'thin' ? role('bar', own) : role('wall', own);
+          // (a slim bar is cut into the block of its row, so the wall's stripes run right up to its frame)
+          const stripe = y === 1 ? 'skirting' : cfg.bands && h >= 6 && y === 2 ? 'accent' : null;
+          r = barStyle !== 'thin' ? role('bar', own) : role(stripe || 'wall', own);
           if (barStyle === 'thin') thinAt(x, Y + y, z, 'bar', 'bar', own, r);
           else if (barStyle === 'both') for (const d of [-1, 1]) if (Tk(x + (horiz ? d : 0), z + (horiz ? 0 : d)) === WALL) thinAt(x + (horiz ? d : 0), Y + y, z + (horiz ? 0 : d), 'bar', 'bar', own, 0);
         }

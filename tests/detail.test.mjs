@@ -178,9 +178,16 @@ test('fine detail: on a base mirrored both ways the lines are mirrored too', () 
   const S = { ...DEFAULT(), style: 'ring', width: 65, length: 57, symmetric: true, fineDetail: 'tiles' };
   S.palette = { ...presets(cat)[S.preset] };
   const { W, L, H, vox, pal } = compute(S, cat).model;
-  const dt = (x, y, z) => { const p = pal[vox[x + W * (z + L * y)]]; return p && p.detail ? p.detail.length : 0; };
+  // what is cut out of each detailed block, seen as it is and in the two mirrors. (Not its tiles: a room's stripe in the
+  // frame's own block takes fewer.)
+  const cutOf = pal.map(p => {
+    if (!p || !p.detail) return ['', '', ''];
+    const at = f => { let o = ''; for (const y of [0, 7, 8, 15]) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) o += boxAt(p, ...f(x, y, z)) ? 1 : 0; return o; };
+    return [at((x, y, z) => [x, y, z]), at((x, y, z) => [15 - x, y, z]), at((x, y, z) => [x, y, 15 - z])];
+  });
+  const dt = (x, y, z, k = 0) => cutOf[vox[x + W * (z + L * y)]][k];
   let n = 0, off = 0;
-  for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { const c = dt(x, y, z); if (c) n++; if (c !== dt(W - 1 - x, y, z) || c !== dt(x, y, L - 1 - z)) off++; }
+  for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { const c = dt(x, y, z); if (c) n++; if (c !== dt(W - 1 - x, y, z, 1) || c !== dt(x, y, L - 1 - z, 2)) off++; }
   assert.ok(n > 100); assert.equal(off, 0, `${off} of ${n}`);
 });
 
@@ -303,4 +310,26 @@ test('fine detail: window and roof edge lines show only outdoors, over each wind
   assert.deepEqual(h({}), [true, true, true]);
   assert.deepEqual(h({ fineDetail: 'tiles' }), [false, false, false]);
   assert.deepEqual(h({ fineDetail: 'tiles', windows: 'none', ceilingLights: false }), [true, true, false]);
+});
+
+test('fine detail: a slim light bar is cut into the wall\'s skirting and accent stripes, which run right up to its frame', () => {
+  const seen = { skirting: 0, accent: 0 };
+  for (const n of ['Neo lab', 'White lab', 'Cityscape', 'Nether fortress']) for (const barStyle of ['thin', 'both']) {
+    const S = { ...DEFAULT(), preset: n, palette: { ...presets(cat)[n] }, fineDetail: 'tiles', barStyle, bands: true, width: 40, length: 40, rooms: 4, floors: 1, gradients: [] };
+    const frameOf = f => typeof f === 'string' ? { id: f.slice(0, f.lastIndexOf(':')), meta: +f.slice(f.lastIndexOf(':') + 1) } : f;
+    const { model: m } = compute(S, cat), Y = m.storeys[0].y, plain = p => p.detail.find(d => boxAt({ detail: [d] }, 8, 8, 8)).block;
+    for (const [row, name] of [[1, 'skirting'], [2, 'accent']]) for (let z = 1; z < m.L - 1; z++) for (let x = 1; x < m.W - 1; x++) {
+      const i = x + m.W * (z + m.L * (Y + row)), p = m.pal[m.vox[i]];
+      if (!p || !p.detail || !/slim light bar/.test(p.label)) continue;
+      // the row's own block, met on one side at least by a whole block of it or another bar's
+      const b = plain(p), key = q => q && (q.detail ? plain(q) : q), like = q => q && key(q).id === b.id && (key(q).meta | 0) === (b.meta | 0);
+      assert.ok([1, -1, m.W, -m.W].some(d => like(m.pal[m.vox[i + d]])), `${n}: ${name} at ${x} ${z}`);
+      // on a face with the light, that block up to the frame, and the frame either side of the light
+      const f = S.palette.frame, id = q => `${q.id}|${q.meta | 0}`, faces = [u => [u, 0], u => [u, 15], u => [0, u], u => [15, u]].filter(at => !boxAt(p, at(7)[0], 8, at(7)[1]));
+      assert.ok(faces.length);
+      for (const at of faces) for (let y = 0; y < 16; y++) for (let u = 0; u < 16; u++) if (u !== 7 && u !== 8) assert.equal(id(boxAt(p, at(u)[0], y, at(u)[1]).block), id(u >= 5 && u <= 10 ? frameOf(f) : b));
+      seen[name]++;
+    }
+  }
+  assert.ok(seen.skirting > 50 && seen.accent > 50, JSON.stringify(seen));
 });

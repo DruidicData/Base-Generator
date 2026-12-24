@@ -762,6 +762,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: fine detail: on a base mirrored both ways the lines are mirrored too -->
 <!-- test: fine detail: materials count the blocks tiles are cut from by their volume, not the mods' own blocks -->
 <!-- test: fine detail: the trim line goes on round corner pillars and across angled corners, in slanted tiles that fill the slope exactly -->
+<!-- test: fine detail: a slim light bar is cut into the wall's skirting and accent stripes, which run right up to its frame -->
 <!-- test: fine detail: slanted tiles are saved as LittleTiles' deformed boxes, whose corners give back their outline -->
 <!-- test: fine detail: framed ceiling lights take the place of the ceiling's light blocks, and light as much -->
 <!-- test: fine detail: window and roof edge lines show only outdoors, over each window and along the open edge -->
@@ -774,6 +775,7 @@ Run them with `npm test` (Node 20 or newer).
 - In every theme, both the trim and the bars get their lines, and each gives light 15.
 - No floor is dark. With thin lines alone, auto-lighting adds as many floor lights as with full blocks, give or take 3; with the other details too, never more than 3 above. With No light sources, nothing gives light.
 - On a mirrored base the lines mirror too.
+- Where a slim bar crosses the skirting or an accent stripe, its block is the stripe's own, right up to the bar's frame, and the frame goes on through the stripe.
 - Across an angled corner the tiles fill exactly the space of the slope they stand in for, never overlap, and give light 15.
 - A slanted tile's eight corners span its box, as LittleTiles needs, and give back its outline.
 - A framed ceiling light takes the place of a light block, over open space, and is level on top. It has at most 12 boxes, or 20 with slats.
