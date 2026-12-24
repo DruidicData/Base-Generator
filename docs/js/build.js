@@ -293,11 +293,14 @@ export function build(layIn, cfg, palette, roomAccent) {
   // line, which goes in last of all.
   const fine = cfg.fineDetail === 'tiles';
   const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : 'full';
+  // (the other details, in detail.js too: framed ceiling lights, a line over each outside window, one round the roof edge)
+  const ceilStyle = fine && ['framed', 'slats'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
   const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
   // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
   // something else is built in later loses its line (dropLines).
-  const thinAt = (x, y, z, kind, name, s, was) => {
-    if (inb(x, z) && y >= 0 && y < H && (was || !thin.has(idx(x, y, z)))) thin.set(idx(x, y, z), { kind, line: roleBlock(name, s), full: was ? role(name, s) : 0, was });
+  // more: { up, sides, what } as addLines has them; with it no full block takes the line's place where it can't go.
+  const thinAt = (x, y, z, kind, name, s, was, more) => {
+    if (inb(x, z) && y >= 0 && y < H && (was || !thin.has(idx(x, y, z)))) thin.set(idx(x, y, z), { kind, line: roleBlock(name, s), full: was && !more ? role(name, s) : 0, was, ...more });
   };
   const dropLines = () => { for (const [i, q] of thin) if (q.was && vox[i] !== q.was) thin.delete(i); };
   // crenellated parapets (battlements): [merlon, crenel] lengths; a castle has them unless set to plain
@@ -738,6 +741,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (!(up && up.type[at(x, z)] === VOID)) {
           const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
           set(x, h + 1, z, c);
+          if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ceilStyle === 'slats' ? 'slats' : 'panel', 'light', s, c, {});
           if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
         }
         continue;
@@ -759,6 +763,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
       // stand on a square top edge instead)
       const cut = AC && cfg.roofSlope !== false ? outline(x, z) : null;
+      // the sides that face outdoors, for the lines only seen from there
+      const outs = D4.filter(([, dx, dz]) => Tk(x + dx, z + dz) === OUT).map(([d]) => d);
       const topCut = cut && open && !cren && !(!castleStyle && roofEdge && exterior && machi(ownM)) ? cut.top : null;
       if (!castleStyle && cfg.bartizans && roofEdge && exterior && t === WALL) bartCorners.push({ x, z, h, own: ownM });
       if (t === DOOR) {
@@ -783,6 +789,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+        if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut, outs);
         if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
         if (exterior) outMark(x, Y + h + 1, z, own);
         if (exterior && roofEdge && !topCut) { if (!castleStyle && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, true); }
@@ -817,8 +824,9 @@ export function build(layIn, cfg, palette, roomAccent) {
           const band = y === 1 ? 'skirting' : trimOn && h >= 5 && y === h - 1 ? (trimStyle === 'thin' ? null : 'trim')
             : cfg.bands && h >= 6 && (y === 2 || y === h - 1) ? 'accent' : null;
           r = band ? shapedRole(band, band === 'trim' ? null : own, cut.side) : shaped('slope', cut.side);
+          trimRound(x, y, z, h, r);
         }
-        else if (corner) r = role('pillar', own);
+        else if (corner) { r = role('pillar', own); trimRound(x, y, z, h, r); }
         else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
         // the top band row (neon trim or accent band) runs unbroken across the light bars; the bars stop below it
@@ -843,11 +851,15 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (lookOut && winCol && (cfg.windows === 'arrow' || cfg.windows === 'cross') && y >= mid - 1 && y <= mid + 1) r = role('window', own);
         else if (lookOut && crossArm && y === mid) r = role('window', own);
         else r = role('wall', own);
+        // a line under the lintel of each window, outside
+        if (headLines && lookOut && winCol && r !== role('window', own) && y > 3 && vox[idx(x, Y + y - 1, z)] === role('window', own) && !thin.has(idx(x, Y + y, z)))
+          thinAt(x, Y + y, z, 'line', 'trim', null, r, { up: -5, sides: outs, what: 'window head line' });
         set(x, y, z, r);
         if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
+      if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut, outs);
       if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
       if (exterior) outMark(x, Y + h + 1, z, own);
       if ((exterior || court) && roofEdge && !topCut) {
@@ -861,6 +873,17 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const sp of pyramids) pyramid(sp);
     if (st.k > 0) for (const sp of spaces) if (sp.hanging && sp.round && sp.area) corbel(sp);
     return wallTop;
+
+    // the thin trim line carried on round a corner, over the block r that stands there (a pillar, or a slope on end)
+    function trimRound(x, y, z, h, r) {
+      if (!trimOn || h < 5 || y !== h - (trimStyle === 'both' ? 2 : 1) || trimStyle === 'full') return;
+      thinAt(x, Y + y, z, 'line', 'trim', null, r, {});
+    }
+    // the line along the roof's edge, outside: in the course on top of the wall, or, where that is cut at 45°, right under it
+    function fasciaAt(x, h, z, under, sides) {
+      const y = Y + h + (under ? 0 : 1);
+      if (!thin.has(idx(x, y, z))) thinAt(x, y, z, 'line', 'trim', null, vox[idx(x, y, z)], { up: under ? 5 : 0, sides, what: 'fascia line' });
+    }
 
     // Machicolations (castle phase 3): on a tower or gatehouse with an open battlemented top, the parapet
     // stands one block out from the wall, on a row of corbels every other block, with a floor over them,
@@ -2406,6 +2429,9 @@ export function build(layIn, cfg, palette, roomAccent) {
           // the walls' stripes (skirting, trim, accent bands) run on round the cut, as on the outside corners
           const band = vox[i + wa] === vox[i + wb] && bands.get(vox[i + wa]);
           setAbs(x, y, z, band ? shapedRole(band.name, band.s, sh) : v);
+          // the walls' thin trim line runs on round it too
+          const [la, lb] = [thin.get(i + wa), thin.get(i + wb)];
+          if (la && lb && la.kind === 'line' && lb.kind === 'line' && !la.up && !lb.up) thinAt(x, y, z, 'line', 'trim', null, vox[i], { inner: true });
         }
         continue;
       }

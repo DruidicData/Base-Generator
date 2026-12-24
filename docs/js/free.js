@@ -100,7 +100,7 @@ export function buildMesh(model, opt = {}) {
     if (fine[v]) {
       for (const { pts, n, block, edge } of fine[v]) {
         if (edge && !open(at(x + n[0], y + n[1], z + n[2]))) continue;
-        const ax = n[0] ? 0 : n[1] ? 1 : 2, k = CUBE.find(f => f.d.every((d, i) => d === n[i])).k;
+        const ax = Math.abs(n[0]) > 0.8 ? 0 : n[1] ? 1 : 2, k = CUBE.find(f => f.d.every((d, i) => d === n[i]))?.k ?? 0.62 + 0.1 * n[0] - 0.06 * n[2];
         const ft = opt.tex && block.tile >= 0 ? (n[1] > 0 && block.top >= 0 ? block.top : block.tile) : -1;
         const uv = ft >= 0 ? pts.map(q => tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
         solid.poly(pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, fineColour(block, k, !LV ? 15 : edge ? lightAt(x, y, z, ...n) : LV[x + W * (z + L * y)]));

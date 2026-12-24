@@ -2,8 +2,12 @@
 // A palette entry with `detail` is one such block: a list of { box: [x0, y0, z0, x1, y1, z1], block }, the boxes in
 // sixteenths of a block and never overlapping, `block` the full block each is cut from ({ id, meta, label, color,
 // tile, ... }). Its id is LittleTiles' own block, and it is marked see-through and partial, so light passes it and nothing takes it for a full block.
+// A tile may be slanted: `foot` holds the four corners [x, z] of its outline seen from above (two may meet, for a
+// triangle), in order west-north, east-north, west-south, east-south, and `box` its bounds.
 // The build puts its details in last of all (addLines, from build.js), so every other rule still sees full blocks.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
+
+import { SHAPE, solidAt } from './shapes.js';
 
 export const TILES_BLOCK = 'littletiles:BlockLittleTiles';
 
@@ -61,12 +65,17 @@ export function boxesOf(at) {
 }
 const overlap = (a, c) => [0, 1, 2].every(i => a[i] < c[i + 3] && c[i] < a[i + 3]);
 export const volume = q => (q[3] - q[0]) * (q[4] - q[1]) * (q[5] - q[2]);
-// which box holds the voxel at (x, y, z), or null
-export const boxAt = (p, x, y, z) => p.detail.find(({ box: q }) => x >= q[0] && x < q[3] && y >= q[1] && y < q[4] && z >= q[2] && z < q[5]) || null;
+// a slanted tile's outline as a ring of its different corners
+const ring = f => [f[0], f[1], f[3], f[2]].filter((p, i, a) => { const q = a[(i + 3) % 4]; return p[0] !== q[0] || p[1] !== q[1]; });
+const area2 = r => r.reduce((n, p, i) => { const q = r[(i + 1) % r.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0);
+const inRing = (r, x, z) => { const s = Math.sign(area2(r)); return r.every((p, i) => { const q = r[(i + 1) % r.length]; return s * ((q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0])) >= 0; }); };
+export const tileVolume = d => d.foot ? Math.abs(area2(ring(d.foot))) / 2 * (d.box[4] - d.box[1]) : volume(d.box);
+// which tile holds the voxel at (x, y, z), or null (a slanted one, if it holds the voxel's middle)
+export const boxAt = (p, x, y, z) => p.detail.find(({ box: q, foot }) => x >= q[0] && x < q[3] && y >= q[1] && y < q[4] && z >= q[2] && z < q[5] && (!foot || inRing(ring(foot), x + 0.5, z + 0.5))) || null;
 
 // one clockwise quarter turn seen from above, as turn.js turns the build: (x, z) goes to (16 - z, x)
 const turnBox = ([x0, y0, z0, x1, y1, z1]) => [16 - z1, y0, x0, 16 - z0, y1, x1];
-export const turnDetail = (p, turnBlock) => ({ ...p, detail: p.detail.map(d => ({ box: turnBox(d.box), block: turnBlock(d.block) })) });
+export const turnDetail = (p, turnBlock) => ({ ...p, detail: p.detail.map(d => ({ box: turnBox(d.box), block: turnBlock(d.block), ...(d.foot && { foot: d.foot.map(([x, z]) => [16 - z, x]) }) })) });
 
 // ---------------------------------------------------------------- patterns
 const SIDES = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
@@ -77,12 +86,14 @@ const CUT = 4;                                     // how deep a line is cut: a 
 
 // A wall block with a line of light across the faces in `sides`: 2 high, in a channel 1 deep, a frame 2 wide above and
 // below, and the lamp right behind the line. It runs round an outside corner. `bars`: the faces a slim bar comes up
-// to from below, which the line then meets.
-function lineAt(sides, bars, m) {
-  return (x, y, z) => {
+// to from below, which the line then meets. up: how much higher or lower than the middle of the block it runs.
+// ends: [side, how far along it] where the line meets one across an angled room corner: it comes out level there.
+function lineAt(sides, bars, m, up = 0, ends = []) {
+  return (x, h, z) => {
+    const y = h - up;
     const d = Math.min(...sides.map(s => depth(s, x, z)));
     if (d >= CUT || y > 10) return m.body;
-    if (y === 7 || y === 8) return d === 0 ? null : d === 3 ? m.lamp : m.line;
+    if (y === 7 || y === 8) return d === 0 ? (ends.some(([s, u]) => depth(s, x, z) === 0 && along(s, x, z) === u) ? m.line : null) : d === 3 ? m.lamp : m.line;
     if (y < 7) for (const s of bars) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), m); if (q !== m.body) return q; }
     return y >= 5 ? m.frame : m.body;
   };
@@ -95,9 +106,47 @@ function barAt(sides, m) {
     return m.body;
   };
 }
+// The same line across a block cut on the diagonal (an angled corner), solid towards the corner c ([x, z], each 0 or
+// 16): slanted tiles, so its face is as smooth as the slopes above and below it.
+// inner: a room's corner, where the line is level with the slope and so meets the walls' lines.
+function wedgeLine(c, m, up = 0, inner = false) {
+  const pt = (u, v) => [Math.abs(c[0] - u), Math.abs(c[1] - v)], out = [];
+  // the part from `a` to `b` of the way out from the corner to the diagonal, from y0 to y1
+  const add = (y0, y1, a, b, block) => {
+    if (y0 + up < 0) y0 = -up; if (y1 + up > 16) y1 = 16 - up;
+    if (y1 <= y0) return;
+    const last = out[out.length - 1];
+    if (!a && last && !last.in && last.block === block && last.box[4] === y0 + up) { last.box[4] = y1 + up; return; }
+    const foot = a ? [pt(0, a), pt(a, 0), pt(0, b), pt(b, 0)] : [pt(0, 0), pt(b, 0), pt(0, b), pt(b, 0)];
+    const xs = foot.map(p => p[0]), zs = foot.map(p => p[1]);
+    out.push({ box: [Math.min(...xs), y0 + up, Math.min(...zs), Math.max(...xs), y1 + up, Math.max(...zs)], block, foot, in: b < 16 });
+  };
+  add(-16, 5, 0, 16, m.body); add(5, 7, 0, 16, m.frame);
+  add(7, 9, 0, 12, m.lamp); add(7, 9, 12, inner ? 16 : 15, m.line);
+  add(9, 11, 0, 16, m.frame); add(11, 32, 0, 16, m.body);
+  return out.map(({ box, block, foot }) => ({ box, block, foot }));
+}
+// the solid corner of a slope standing on end, or null for any other block
+function wedgeCorner(p) {
+  if (!p || p.shape !== SHAPE.roof) return null;
+  const at = (x, z) => [-0.4, 0.4].filter(y => solidAt(p, x, y, z)).length;
+  const full = [[0, 0], [16, 0], [0, 16], [16, 16]].filter(([x, z]) => at(x / 20 - 0.4, z / 20 - 0.4) === 2);
+  // (the two corners on the diagonal may count as solid or not: the one opposite an empty corner is meant)
+  return full.find(([x, z]) => at((16 - x) / 20 - 0.4, (16 - z) / 20 - 0.4) === 0) || null;
+}
+// A ceiling light: a panel of light in a frame 2 wide, sunk 1 into the ceiling, level with the floor above. slats: two
+// bars of the frame across it. Light of its own under 14 gets a lamp in the middle.
+function panelAt(slats, m) {
+  return (x, y, z) => x < 2 || x > 13 || z < 2 || z > 13 ? m.frame
+    : y === 0 ? (slats && (z === 5 || z === 10) ? m.frame : null)
+    : y > 3 && y < 12 && x > 2 && x < 13 && z > 2 && z < 13 ? m.lamp : m.line;
+}
+
 // ---------------------------------------------------------------- putting them in
 const HUNG = /ladder|torch|sign|vine|lever|button|tripwire/i;    // blocks that hang on the block beside them
-// lines: cell index -> { kind: 'line' (across the wall) or 'bar' (upright), line: the block of the line,
+// lines: cell index -> { kind: 'line' (across the wall), 'bar' (upright), 'panel' or 'slats' (a ceiling light, in place of
+// the light block there), line: the block of the line, up: a line's height off the middle, sides: the only sides it may
+// show on, inner: across the angled corner of a room, what: its name for the materials,
 // full: the palette index of the full glowing block it stands in for, or 0 where it is an addition }.
 // o: { noLights, frame, blocks (DETAIL_BLOCKS as the catalogue has them) }. Changes model.vox and adds to model.pal;
 // gives the number of blocks with detail.
@@ -118,25 +167,45 @@ export function addLines(model, lines, o) {
     return made.get(key);
   };
   // the open sides of each block a line goes on, before any is changed (the line itself may be see-through)
-  const open = new Map();
+  const open = new Map(), meets = new Map();
   for (const [i, q] of lines) {
     const p = pal[vox[i]], near = SIDES.map(([s, dx, dz]) => [s, next(i, dx, dz)]);
-    const ok = dull(p) && !near.some(([, j]) => j >= 0 && vox[j] && HUNG.test(pal[vox[j]].id)) && !!q.line && !((q.line.flags | 0) & (4 | 16));
-    if (ok) open.set(i, near.filter(([, j]) => j < 0 || !vox[j]));
+    const free = !near.some(([, j]) => j >= 0 && vox[j] && HUNG.test(pal[vox[j]].id)) && !!q.line && !((q.line.flags | 0) & (4 | 16));
+    if (q.kind === 'panel' || q.kind === 'slats') {
+      // open below, and nothing on top but air or a full block
+      const over = vox[i + WL], under = vox[i - WL];
+      if (free && whole(p) && !under && (!over || whole(pal[over]))) open.set(i, near);
+      continue;
+    }
+    const c = q.kind === 'line' && wedgeCorner(p);
+    if (c) {
+      // an angled corner: its line shows if either cell in front of the cut is open
+      if (free && !p.glow && !p.light && near.some(([s, j]) => (s === (c[0] ? 'W' : 'E') || s === (c[1] ? 'N' : 'S')) && (j < 0 || !vox[j]))) {
+        open.set(i, near);
+        // the wall blocks beside it whose lines it meets: one step towards one wall, one away from the other
+        const dx = c[0] ? 1 : -1, dz = c[1] ? 1 : -1;
+        if (q.inner) for (const [j, end] of [[next(i, dx, -dz), [dx > 0 ? 'W' : 'E', dz > 0 ? 15 : 0]], [next(i, -dx, dz), [dz > 0 ? 'N' : 'S', dx > 0 ? 15 : 0]]]) meets.set(j, [...(meets.get(j) || []), end]);
+      }
+      continue;
+    }
+    if (dull(p) && free) open.set(i, near.filter(([s, j]) => (j < 0 || !vox[j]) && (!q.sides || q.sides.includes(s))));
     else if (q.full && p && !p.glow && !p.light && p.shape == null) vox[i] = q.full;
   }
   let n = 0;
   for (const [i, near] of open) {
     if (!near.length) continue;
-    const q = lines.get(i), sides = near.map(([s]) => s), v = vox[i], neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
+    const q = lines.get(i), v = vox[i], up = q.up || 0, panel = q.kind === 'panel' || q.kind === 'slats', corner = panel ? null : wedgeCorner(pal[v]);
+    const sides = panel || corner ? [] : near.map(([s]) => s), neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
     const line = one(neon ? blocks[neon] : q.line), below = i - WL;
-    const bars = q.kind === 'line' && lines.get(below)?.kind === 'bar' && open.has(below) ? sides.filter(s => open.get(below).some(e => e[0] === s)) : [];
-    vox[i] = entry(`${q.kind}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
+    const bars = q.kind === 'line' && !corner && !up && lines.get(below)?.kind === 'bar' && open.has(below) ? sides.filter(s => open.get(below).some(e => e[0] === s)) : [];
+    const ends = up ? [] : (meets.get(i) || []).filter(([s]) => sides.includes(s)).sort();
+    vox[i] = entry(`${q.kind}|${ends}|${!!q.inner}|${up}|${q.what}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
       const body = one(pal[v]), frame = o.frame && dull(o.frame) ? one(o.frame) : body;
       // (a line of a lamp block needs none behind it, nor does an unlit one, with no light sources)
       const m = { body, frame, line, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) };
-      return { label: `${pal[v].label || body.id} with a ${q.kind === 'line' ? 'thin neon line' : 'slim light bar'}`, color: q.kind === 'line' ? body.color : line.color,
-        detail: boxesOf(q.kind === 'line' ? lineAt(sides, bars, m) : barAt(sides, m)) };
+      if (panel) return { label: `${line.label || line.id} in a frame`, color: line.color, detail: boxesOf(panelAt(q.kind === 'slats', m)) };
+      return { label: `${body.label || body.id} with a ${q.what || (q.kind === 'line' ? 'thin neon line' : 'slim light bar')}`, color: q.kind === 'line' ? body.color : line.color,
+        detail: corner ? wedgeLine(corner, m, up, q.inner) : boxesOf(q.kind === 'line' ? lineAt(sides, bars, m, up, ends) : barAt(sides, m)) };
     });
     n++;
   }
@@ -147,10 +216,16 @@ export function addLines(model, lines, o) {
 // the tile entity of a detailed block, in schematic.js's typed NBT, without its place
 export function detailTag(p) {
   const t = { id: ['string', 'LittleTilesTileEntity'], tilesCount: ['int', p.detail.length] };
-  p.detail.forEach(({ box, block }, i) => {
+  p.detail.forEach(({ box, block, foot }, i) => {
     const c = { tID: ['string', 'BlockTileBlock'], bSize: ['int', 1] };
     ['minX', 'minY', 'minZ', 'maxX', 'maxY', 'maxZ'].forEach((k, j) => { c['bBox0' + k] = ['int', box[j]]; });
     ['x', 'y', 'z'].forEach((k, j) => { c['cVec' + k] = ['int', box[j]]; });
+    // a slanted tile is LittleTiles' "deformed box": its eight corners from the box's lowest one, x first, then y, then z
+    if (foot) {
+      c.cutoutType = ['byte', 12]; c.cutoutOrientation = ['byte', 0];
+      ['X', 'Y', 'Z'].forEach((k, j) => { c['cutoutSize' + k] = ['int', box[j + 3] - box[j]]; c['cutoutPos' + k] = ['int', 0]; });
+      for (let j = 0; j < 8; j++) { const [x, z] = foot[j & 1 | j >> 1 & 2], n = 'cutoutCorner' + j; c[n + 'X'] = ['int', x - box[0]]; c[n + 'Y'] = ['int', j & 2 ? box[4] - box[1] : 0]; c[n + 'Z'] = ['int', z - box[2]]; }
+    }
     c.block = ['string', block.id]; c.meta = ['int', block.meta | 0];
     t['t' + i] = ['compound', c];
   });
@@ -166,13 +241,24 @@ const FACE = [                                     // normal, and the corners, o
   [[0, 0, 1], q => [[q[0], q[4], q[5]], [q[3], q[4], q[5]], [q[3], q[1], q[5]], [q[0], q[1], q[5]]]],
   [[0, 0, -1], q => [[q[3], q[4], q[2]], [q[0], q[4], q[2]], [q[0], q[1], q[2]], [q[3], q[1], q[2]]]],
 ];
+// the faces of a slanted tile, as FACE has them: its top and bottom, and one for each side of its outline
+function slanted(r, q) {
+  if (area2(r) < 0) r = r.slice().reverse();         // clockwise seen from above
+  const out = [[[0, 1, 0], () => r.map(([x, z]) => [x, q[4], z])], [[0, -1, 0], () => r.slice().reverse().map(([x, z]) => [x, q[1], z])]];
+  r.forEach((p, i) => {
+    const o = r[(i + 1) % r.length], dx = o[0] - p[0], dz = o[1] - p[1], l = Math.hypot(dx, dz);
+    out.push([[dz / l || 0, 0, -dx / l || 0], () => [[o[0], q[4], o[1]], [p[0], q[4], p[1]], [p[0], q[1], p[1]], [o[0], q[1], o[1]]]]);
+  });
+  return out;
+}
 // The faces of a detailed block, each { pts (0..1), n, block, edge }: edge: on the outside of the block, where a full
 // block beside it hides it. Faces wholly against another box are left out. rot: quarter turns of the view, as
 // render.js turns it. In the order to paint them from the isometric view's corner, what is behind first.
 export function detailFaces(p, rot = 0) {
+  const turned = ([x, z]) => rot === 0 ? [x, z] : rot === 1 ? [16 - z, x] : rot === 2 ? [16 - x, 16 - z] : [z, 16 - x];
   const view = q => { const c = [q[0], q[2], q[3], q[5]], [x0, z0, x1, z1] = rot === 0 ? c : rot === 1 ? [16 - c[3], c[0], 16 - c[1], c[2]] : rot === 2 ? [16 - c[2], 16 - c[3], 16 - c[0], 16 - c[1]] : [c[1], 16 - c[2], c[3], 16 - c[0]]; return [x0, q[1], z0, x1, q[4], z1]; };
-  const left = p.detail.map(d => ({ q: view(d.box), block: d.block })), order = [], fill = new Uint8Array(4096);
-  for (const { q } of left) for (let y = q[1]; y < q[4]; y++) for (let z = q[2]; z < q[5]; z++) for (let x = q[0]; x < q[3]; x++) fill[x + 16 * z + 256 * y] = 1;
+  const left = p.detail.map(d => ({ q: view(d.box), block: d.block, r: d.foot && ring(d.foot.map(turned)) })), order = [], fill = new Uint8Array(4096);
+  for (const { q, r } of left) for (let y = q[1]; y < q[4]; y++) for (let z = q[2]; z < q[5]; z++) for (let x = q[0]; x < q[3]; x++) if (!r || inRing(r, x + 0.5, z + 0.5)) fill[x + 16 * z + 256 * y] = 1;
   while (left.length) {
     // one with nothing left behind it: no other box lies wholly to its west, north or below while reaching beside it
     const behind = (a, c) => [0, 1, 2].some(i => c[i + 3] <= a[i]) && ![0, 1, 2].some(i => a[i + 3] <= c[i]);
@@ -181,12 +267,17 @@ export function detailFaces(p, rot = 0) {
     order.push(...left.splice(k, 1));
   }
   const out = [];
-  for (const { q, block } of order) for (const [n, pts] of FACE) {
+  for (const { q, block, r } of order) for (const [n, pts] of r ? slanted(r, q) : FACE) {
+    if (n.filter(v => v).length > 1) {               // a slanted face: hidden where another tile lies against all of it
+      const e = pts(q), hid = [0.1, 0.5, 0.9].every(t => order.some(o => o.q[1] <= q[1] && o.q[4] >= q[4] && o.r && inRing(o.r, e[0][0] + (e[1][0] - e[0][0]) * t + n[0] * 0.2, e[0][2] + (e[1][2] - e[0][2]) * t + n[2] * 0.2)));
+      if (!hid) out.push({ pts: e.map(c => c.map(v => v / 16)), n, block, edge: false });
+      continue;
+    }
     const ax = n.findIndex(v => v), at = n[ax] > 0 ? q[ax + 3] : q[ax] - 1, edge = at < 0 || at > 15;
     let shown = edge;
     if (!edge) {
       const lo = [q[0], q[1], q[2]], hi = [q[3], q[4], q[5]]; lo[ax] = at; hi[ax] = at + 1;
-      for (let y = lo[1]; y < hi[1]; y++) for (let z = lo[2]; z < hi[2]; z++) for (let x = lo[0]; x < hi[0]; x++) if (!fill[x + 16 * z + 256 * y]) shown = true;
+      for (let y = lo[1]; y < hi[1]; y++) for (let z = lo[2]; z < hi[2]; z++) for (let x = lo[0]; x < hi[0]; x++) if ((!r || !n[1] || inRing(r, x + 0.5, z + 0.5)) && !fill[x + 16 * z + 256 * y]) shown = true;
     }
     if (shown) out.push({ pts: pts(q).map(c => c.map(v => v / 16)), n, block, edge });
   }

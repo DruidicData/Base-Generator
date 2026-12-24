@@ -8,9 +8,10 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { schematicNBT, setblockCommands } from '../docs/js/schematic.js';
 import { materials } from '../docs/js/parts.js';
+import { solidAt } from '../docs/js/shapes.js';
 import { turnModel } from '../docs/js/turn.js';
 import { buildMesh } from '../docs/js/free.js';
-import { TILES_BLOCK, boxesOf, boxAt, volume, detailFaces, addLines } from '../docs/js/detail.js';
+import { TILES_BLOCK, boxesOf, boxAt, volume, tileVolume, detailTag, detailFaces, addLines } from '../docs/js/detail.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -23,6 +24,9 @@ while (plans.length < 5) {
 }
 const make = (k, o) => { const key = k + JSON.stringify(o); if (!done.has(key)) done.set(key, compute({ ...plans[k], ...o }, cat)); return done.get(key); };
 const each = (o, f) => plans.forEach((S, k) => f(make(k, o), S, k));
+// Fine detail with only the lines asked for: the other details are left out
+const ONLY = { ceilStyle: 'full', windowLines: false, fasciaLines: false };
+const same = (a, b) => assert.ok(Buffer.from(schematicNBT(a)).equals(Buffer.from(schematicNBT(b))));
 const details = m => m.pal.map((p, v) => [p, v]).filter(([p, v]) => p && p.detail && m.counts[v]);
 const overlap = (a, b) => [0, 1, 2].every(i => a[i] < b[i + 3] && b[i] < a[i + 3]);
 
@@ -50,9 +54,9 @@ test('fine detail: off by default, and while it is off its styles change nothing
   assert.equal(d.fineDetail, 'off');
   each({}, (r, S, k) => {
     assert.equal(r.model.details, 0);
-    if (k < 2) assert.deepEqual(schematicNBT(make(k, { trimStyle: 'both', barStyle: 'full' }).model), schematicNBT(r.model));
-    // nor with full blocks chosen for both
-    if (k < 2) assert.deepEqual(schematicNBT(make(k, { fineDetail: 'tiles', trimStyle: 'full', barStyle: 'full' }).model), schematicNBT(r.model));
+    if (k < 2) same(make(k, { trimStyle: 'both', barStyle: 'full', ceilStyle: 'slats' }).model, r.model);
+    // nor with full blocks chosen for each and the other lines off
+    if (k < 2) same(make(k, { fineDetail: 'tiles', trimStyle: 'full', barStyle: 'full', ...ONLY }).model, r.model);
   });
   const h = o => { const q = formState({ ...d, ...o }).hidden; return [q.trimStyleF, q.barStyleF]; };
   assert.deepEqual(h({}), [true, true]);
@@ -61,8 +65,8 @@ test('fine detail: off by default, and while it is off its styles change nothing
 });
 
 test('fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block', () => {
-  for (const style of ['thin', 'both']) each({ fineDetail: 'tiles', trimStyle: style, barStyle: style }, ({ model: m }, S) => {
-    const list = details(m);
+  for (const style of ['thin', 'both']) each({ fineDetail: 'tiles', trimStyle: style, barStyle: style, ...ONLY }, ({ model: m }, S) => {
+    const list = details(m).filter(([p]) => !p.detail.some(d => d.foot));
     assert.ok(m.details > 100 && list.length, `${S.style}: ${m.details}`);
     for (const [p] of list) {
       assert.equal(p.id, TILES_BLOCK);
@@ -79,13 +83,14 @@ test('fine detail: LittleTiles lines are cut into the walls: boxes that never ov
 });
 
 test('fine detail: thin lines stand where the full blocks did, and open space, doorways and what hangs on a wall stay as they were', () => {
-  each({ fineDetail: 'tiles' }, ({ model: m }, S, k) => {
+  each({ fineDetail: 'tiles', ...ONLY }, ({ model: m }, S, k) => {
     const o = make(k, {}).model, WL = m.W * m.L;
     assert.equal(m.vox.length, o.vox.length);
     for (let i = 0; i < m.vox.length; i++) {
       assert.equal(!m.vox[i], !o.vox[i], 'a block came or went');
       const p = m.pal[m.vox[i]], q = o.pal[o.vox[i]];
-      if (p && p.detail) assert.ok(q.glow || q.light, `${S.style}: ${p.label} in place of ${q.label}`);
+      // (or go on round a corner, over its pillar or its slope)
+      if (p && p.detail) assert.ok(q.glow || q.light || p.detail.some(d => d.foot) === (q.shape != null) && /neon line/.test(p.label), `${S.style}: ${p.label} in place of ${q.label}`);
     }
     m.pal.forEach((p, v) => { if (p && p.id === 'minecraft:ladder') for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === v) {
       const [dx, dz] = { 2: [0, 1], 3: [0, -1], 4: [1, 0], 5: [-1, 0] }[p.meta];
@@ -129,11 +134,12 @@ test('fine detail: a turned build turns every line with its wall, still exports,
   for (const q of [1, 2, 3]) {
     const t = turnModel(m, q);
     assert.ok(schematicNBT(t).length > 1000);
-    for (const [p, v] of details(m)) for (const { box, block } of p.detail) {
+    for (const [p, v] of details(m)) for (const { box, block, foot } of p.detail) {
       // the middle of each box, turned about the middle of the block, is in a box of the same block
-      let x = (box[0] + box[3]) / 2, z = (box[2] + box[5]) / 2;
+      const mid = j => foot.reduce((n, q) => n + q[j], 0) / 4;
+      let x = foot ? mid(0) : (box[0] + box[3]) / 2, z = foot ? mid(1) : (box[2] + box[5]) / 2;
       for (let i = 0; i < q; i++) [x, z] = [16 - z, x];
-      assert.equal(boxAt(t.pal[v], x, (box[1] + box[4]) / 2, z)?.block.id, block.id);
+      assert.equal(boxAt(t.pal[v], x - (foot ? 0.5 : 0), (box[1] + box[4]) / 2, z - (foot ? 0.5 : 0))?.block.id, block.id);
     }
   }
   const full = turnModel(turnModel(m, 1), 3);
@@ -147,7 +153,7 @@ test('fine detail: thin lights light the base as full blocks do, and no light so
   each({ fineDetail: 'tiles' }, ({ model: m, stats }, S, k) => {
     const o = make(k, {});
     assert.equal(stats.dark, 0);
-    assert.ok(Math.abs(m.autoLights - o.model.autoLights) <= 3, `${m.autoLights} floor lights, ${o.model.autoLights} with full blocks`);
+    assert.ok(m.autoLights - o.model.autoLights <= 3 && Math.abs(make(k, { fineDetail: 'tiles', ...ONLY }).model.autoLights - o.model.autoLights) <= 3, `${m.autoLights} floor lights, ${o.model.autoLights} with full blocks`);
     for (const [p] of details(m)) {
       assert.equal(p.light, 15);
       // the lamp is behind the line: seen from outside the block, none of it shows
@@ -183,7 +189,7 @@ test('fine detail: materials count the blocks tiles are cut from by their volume
   m.pal.forEach((p, v) => {
     if (!p || !m.counts[v]) return;
     if (!p.detail) { if (p.shape == null && !p.glow) want.set(`${p.id}|${p.meta}`, (want.get(`${p.id}|${p.meta}`) || 0) + m.counts[v]); return; }
-    for (const { box, block } of p.detail) want.set(`${block.id}|${block.meta}`, (want.get(`${block.id}|${block.meta}`) || 0) + m.counts[v] * volume(box) / 4096);
+    for (const { block, ...d } of p.detail) want.set(`${block.id}|${block.meta}`, (want.get(`${block.id}|${block.meta}`) || 0) + m.counts[v] * tileVolume({ block, ...d }) / 4096);
   });
   assert.ok(!rows.some(([p]) => p.id === TILES_BLOCK || p.detail));
   for (const [p, n] of rows) if (p.shape == null && !p.glow) assert.equal(n, Math.ceil(want.get(`${p.id}|${p.meta}`) - 1e-6), p.label);
@@ -211,4 +217,90 @@ test('fine detail: a painted block comes out as few boxes with the same shape, a
   const tris = (pal, ...v) => buildMesh({ W: v.length, L: 1, H: 1, vox: Uint16Array.from(v), pal: [null, ...pal] }, { ground: false }).solid.tris;
   assert.equal(tris([fine], 1), 20);
   assert.equal(tris([fine, full], 1, 2), 20 - 4 + 12);
+});
+
+test('fine detail: the trim line goes on round corner pillars and across angled corners, in slanted tiles that fill the slope exactly', () => {
+  let wedges = 0, pillars = 0;
+  each({ fineDetail: 'tiles', ...ONLY, wallBars: false }, ({ model: m }, S, k) => {
+    const o = make(k, { wallBars: false }).model;
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]], q = o.pal[o.vox[i]];
+      if (!p || !p.detail) continue;
+      if (q.shape == null) { if (!q.glow && !q.light) pillars++; continue; }
+      wedges++;
+      assert.equal(p.light, 15);
+      assert.ok([2048, 2017].includes(p.detail.reduce((n, d) => n + tileVolume(d), 0)));   // half a block, outdoors less the channel, 2 high
+      // each point well inside the slope is in one tile, but for the channel, and none outside it is
+      for (let y = 0; y < 16; y += 3) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
+        const n = p.detail.filter(d => boxAt({ detail: [d] }, x, y, z)).length, c = [x + 0.5 - 8, z + 0.5 - 8];
+        if (Math.abs(Math.abs(c[0]) - Math.abs(c[1])) < 3) continue;   // near the diagonals
+        const solid = solidAt(q, c[0] / 16, 0, c[1] / 16);
+        assert.equal(n, solid ? 1 : 0, `${x} ${y} ${z}`);
+      }
+    }
+  });
+  assert.ok(wedges > 20 && pillars > 20, `${wedges} slopes, ${pillars} pillars`);
+});
+
+test('fine detail: slanted tiles are saved as LittleTiles\' deformed boxes, whose corners give back their outline', () => {
+  const m = make(0, { fineDetail: 'tiles' }).model;
+  let n = 0;
+  for (const [p] of details(m)) {
+    const t = detailTag(p);
+    p.detail.forEach((d, i) => {
+      const c = t[`t${i}`][1], v = k => c[k] && c[k][1];
+      if (!d.foot) { assert.equal(c.cutoutType, undefined); return; }
+      n++;
+      assert.deepEqual([v('cutoutType'), v('cutoutOrientation'), v('cutoutPosX'), v('cutoutPosY'), v('cutoutPosZ')], [12, 0, 0, 0, 0]);
+      const cs = Array.from({ length: 8 }, (_, j) => ['X', 'Y', 'Z'].map(a => v(`cutoutCorner${j}${a}`)));
+      // the corners span the tile's box, as LittleTiles needs to size them, and each one's lower and upper ends match
+      for (const a of [0, 1, 2]) assert.deepEqual([Math.min(...cs.map(q => q[a])), Math.max(...cs.map(q => q[a]))], [0, d.box[a + 3] - d.box[a]]);
+      for (const j of [0, 1, 4, 5]) { assert.deepEqual([cs[j][0], cs[j][2]], [cs[j + 2][0], cs[j + 2][2]]); assert.ok(cs[j][1] === 0 && cs[j + 2][1] > 0); }
+      d.foot.forEach(([x, z], j) => assert.deepEqual([cs[j & 1 | (j & 2) << 1][0] + d.box[0], cs[j & 1 | (j & 2) << 1][2] + d.box[2]], [x, z]));
+    });
+  }
+  assert.ok(n > 5, String(n));
+});
+
+test('fine detail: framed ceiling lights take the place of the ceiling\'s light blocks, and light as much', () => {
+  for (const ceilStyle of ['framed', 'slats']) each({ fineDetail: 'tiles', ...ONLY, trimStyle: 'full', barStyle: 'full', ceilStyle, ceilingLights: true }, ({ model: m, stats }, S, k) => {
+    const o = make(k, { ceilingLights: true }).model, WL = m.W * m.L;
+    assert.equal(stats.dark, 0);
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]];
+      if (!p || !p.detail) continue;
+      const q = o.pal[o.vox[i]], over = m.pal[m.vox[i + WL]];
+      assert.ok(q.glow || q.light); assert.equal(m.vox[i - WL], 0); assert.equal(p.light, 15);
+      assert.ok(!over || over.shape == null && !(over.flags & 1), over && over.label);
+      // level on top, so the floor over it stays flat
+      for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) assert.ok(boxAt(p, x, 15, z));
+      assert.ok(p.detail.length <= (ceilStyle === 'slats' ? 20 : 12), String(p.detail.length));
+    }
+  });
+  assert.ok(plans.some((S, k) => make(k, { fineDetail: 'tiles', ...ONLY, trimStyle: 'full', barStyle: 'full', ceilStyle: 'framed', ceilingLights: true }).model.details > 20));
+});
+
+test('fine detail: window and roof edge lines show only outdoors, over each window and along the open edge', () => {
+  const lit = (p, s) => { for (let u = 4; u < 12; u++) for (let y = 0; y < 16; y++) { const [x, z] = { E: [15, u], W: [0, u], S: [u, 15], N: [u, 0] }[s]; if (!boxAt(p, x, y, z)) return true; } return false; };
+  let heads = 0, edges = 0;
+  const o = { fineDetail: 'tiles', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full', trim: false, windows: 'slots' };
+  each({ ...o, fasciaLines: false }, ({ model: m }) => {
+    const WL = m.W * m.L;
+    for (let i = 0; i < m.vox.length; i++) { const p = m.pal[m.vox[i]]; if (!p || !p.detail) continue; heads++; assert.match(p.label, /window head line/); const u = m.pal[m.vox[i - WL]]; assert.ok(u && u.shape == null, 'no window under it'); }
+  });
+  each({ ...o, windowLines: false }, ({ model: m }) => {
+    for (const [p, v] of details(m)) { edges += m.counts[v]; assert.match(p.label, /fascia line/); }
+    // each side that is cut has open air in front of it
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]];
+      if (!p || !p.detail || p.detail.some(d => d.foot)) continue;
+      const x = i % m.W, z = ((i / m.W) | 0) % m.L;
+      for (const [s, dx, dz] of [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]]) if (lit(p, s)) assert.ok(x + dx < 0 || z + dz < 0 || x + dx >= m.W || z + dz >= m.L || !m.vox[i + dx + dz * m.W]);
+    }
+  });
+  assert.ok(heads > 20 && edges > 200, `${heads} ${edges}`);
+  const h = q => { const f = formState({ ...DEFAULT(), ...q }).hidden; return [f.ceilStyleF, f.windowLinesF, f.fasciaLinesF]; };
+  assert.deepEqual(h({}), [true, true, true]);
+  assert.deepEqual(h({ fineDetail: 'tiles' }), [false, false, false]);
+  assert.deepEqual(h({ fineDetail: 'tiles', windows: 'none', ceilingLights: false }), [true, true, false]);
 });

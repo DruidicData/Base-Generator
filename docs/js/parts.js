@@ -7,7 +7,7 @@ import { anyRoundRooms } from './settings.js';
 import { presets, presetTier, adaptToTier } from './themes.js';
 import { setProgress, canMake, nearest, FILTERS } from './colour.js';
 import { blockInfo, blockKey, progressIndex } from './pipeline.js';
-import { volume } from './detail.js';
+import { tileVolume } from './detail.js';
 
 // the eight parts a theme's strip shows
 export const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
@@ -115,7 +115,7 @@ export function adaptNote(swaps, cat) {
     (none.length ? ` Nothing you can make yet stands in for ${none.map(w => w.from.label).join(', ')}.` : '') + ' Undo goes back.';
 }
 // the blocks a detailed block is cut from, with the share of a full block each takes (a block cuts into 4,096 tiles)
-const cutFrom = p => p.detail.map(({ box, block }) => [block, volume(box) / 4096]);
+const cutFrom = p => p.detail.map(d => [d.block, tileVolume(d) / 4096]);
 // one row per block and shape, most first: slopes facing different ways count together, and the blocks that
 // LittleTiles are cut from by their volume, added to the whole blocks and rounded up
 export function materials(m) {

@@ -268,9 +268,8 @@ Each phase ends in something usable.
 - **Phase 0: proof in game.** The block dump gets the pack's list of microblock materials. A small script writes test schematics: every microblock part, LittleTiles boxes, mixed materials and glass, each beside a sign saying what it should be. **A light test:** strips of each light block, neonite with and without a hidden light, and a dark room lit by one thin line. A stress test of 1,000, 5,000 and 20,000 detailed blocks, plus one floor medallion and one lettered sign. You load them in GTNH-Visual-Lab with WorldEdit, and in Schematica 1.12.9. No planner changes. *Goes ahead only if WorldEdit pastes LittleTiles correctly.*
 - **Phase 1: the plumbing and thin neon.** The `detail` palette entries, both exporters, turning, the views, materials, light and checks. The first details are the **thin neon line** and the **slim light bar**. In the mod: the Build now fix.
 - **Phase 2: the rest of the lighting.** Framed ceiling lights, window head lines and fascia lines first, as the reference pictures lean on them most. Then double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns. The limit and the Amount setting.
-  - **To work out: the trim line carried on across the corners** (your note, 23 December 2026). It stops at two kinds of corner:
-    - *Angled room corners.* The corner is an ArchitectureCraft slope, which can't share its block with tiles. At the line's height, build that one block wholly from tiles instead, the slope and the line together. Two ways to try: LittleTiles' own slanted cut-outs, which are smooth but whose format is untested; or steps of 1/16, which work today but look slightly jagged and use more boxes.
-    - *Corner pillars* on square outside corners. The line can be cut into the pillar block, as it already wraps round an outside corner.
+  - **Built, first part** (section 15): the trim line round corners, framed ceiling lights, window head lines, fascia lines.
+  - **Still to do:** double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns, the limit and the Amount setting.
 - **Phase 3: richer ArchitectureCraft shapes.** Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
 - **Phase 4: carved and standing-out detail.** Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
@@ -321,6 +320,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
+- **Ceiling light panels of 1 × 2 blocks.**
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
@@ -358,6 +358,12 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 - **Forge microblocks** were built too, first standing out from the wall and then level with it, and worked in game. They were then dropped (section 11).
 - The walls are built plain, and the lines go in last. A wall block that something else was built into loses its line, and one with a ladder on it gets its full glowing block back.
 - **Tried in game** in GTNH-Visual-Lab on 23 December 2026: LittleTiles, the flush microblocks and Build now with the fix all worked, with shaders on too: three small bases side by side, no missing textures seen, 158 FPS at the spot of the screenshot. **Not yet:** the commands export, and the frame rate in a large base.
+
+## 15. Phase 2, first part: what was built
+
+- **The trim line goes on round corners.** Corner pillars take the same line as the walls. An angled corner is built from slanted tiles, 5 or 6 of them, so it is as smooth as the slopes above and below it. LittleTiles saves such a tile as a "deformed box" with eight corners (`cutoutType` 12); the format was read from version 1.6.67's source. **Not yet tried in game.**
+- **Framed ceiling lights,** plain or with two slats: a panel sunk 1/16 in a frame 2/16 wide, level on top. One block each; the 1 × 2 panels are saved for later.
+- **Window head lines** and **fascia lines,** outside only, in the neon trim's block. The fascia line runs in the course on top of the wall, or right under the roof's 45° edge.
 
 ## Sources
 

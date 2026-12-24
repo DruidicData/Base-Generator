@@ -761,15 +761,23 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: fine detail: thin lights light the base as full blocks do, and no light sources leaves none lit -->
 <!-- test: fine detail: on a base mirrored both ways the lines are mirrored too -->
 <!-- test: fine detail: materials count the blocks tiles are cut from by their volume, not the mods' own blocks -->
+<!-- test: fine detail: the trim line goes on round corner pillars and across angled corners, in slanted tiles that fill the slope exactly -->
+<!-- test: fine detail: slanted tiles are saved as LittleTiles' deformed boxes, whose corners give back their outline -->
+<!-- test: fine detail: framed ceiling lights take the place of the ceiling's light blocks, and light as much -->
+<!-- test: fine detail: window and roof edge lines show only outdoors, over each window and along the open edge -->
 <!-- test: fine detail: a painted block comes out as few boxes with the same shape, and the views draw only the faces that can be seen -->
 - It is off by default. While it is off, or set to full blocks, the schematic is byte for byte the same.
 - LittleTiles: no box overlaps another or leaves its block, the middle half of each wall block stays solid, at most an eighth is cut away, and there are at most 40 boxes in a block.
-- A thin line only takes the place of a glowing block. No block appears or disappears, and no ladder hangs on tiles.
+- A thin trim line or light bar only takes the place of a glowing block, or carries the trim line round a corner. No block appears or disappears, and no ladder hangs on tiles.
 - Every tile entity in the schematic is read back and compared box for box. The commands export carries the same data.
 - Turned bases keep each line on its wall, and four turns give back the original.
 - In every theme, both the trim and the bars get their lines, and each gives light 15.
-- No floor is dark. Auto-lighting adds as many floor lights as with full blocks, give or take 3. With No light sources, nothing gives light.
+- No floor is dark. With thin lines alone, auto-lighting adds as many floor lights as with full blocks, give or take 3; with the other details too, never more than 3 above. With No light sources, nothing gives light.
 - On a mirrored base the lines mirror too.
+- Across an angled corner the tiles fill exactly the space of the slope they stand in for, never overlap, and give light 15.
+- A slanted tile's eight corners span its box, as LittleTiles needs, and give back its outline.
+- A framed ceiling light takes the place of a light block, over open space, and is level on top. It has at most 12 boxes, or 20 with slats.
+- Window lines sit right over a window, and window and roof edge lines are cut only on sides with open air in front.
 - The materials list adds up each block's share by volume and rounds up.
 - Twenty randomly painted blocks come back from their boxes unchanged. The free view leaves out faces between boxes and faces against a full block.
 

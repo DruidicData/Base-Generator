@@ -478,10 +478,12 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
+- **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, or **Full blocks**. A panel is level on top, so the floor over it stays flat.
+- **Lines over the windows** and **Line round the roof edge** add lines outside, in the Neon trim block. Both start on once Fine detail is on.
 - **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**.
 - Thin lights give as much light as full blocks do.
 - The darkest neonite colours look unlit as a thin line, so they become the nearest bright blue or purple.
-- A wall block with a ladder on it keeps its full block, and angled room corners keep a plain slope. With **No light sources at all**, the lines are there but unlit.
+- A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.
 - **Placing it:** WorldEdit's `//paste` keeps the tiles. Schematica's survival printer can't place LittleTiles.
 - **Materials** counts the blocks the tiles are cut from, by volume.
 - Randomize leaves Fine detail as you set it.

@@ -12,7 +12,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
-- **Fine detail**, a new group under Lighting (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them.
+- **Fine detail**, a new group under Lighting (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners.
+- With Fine detail on: **ceiling lights** as sunken panels in a frame, plain or with slats, a line **over each outside window** and a line **round the roof edge**.
 - The lines show in every view, turn with the build, and are in the schematic. The materials list counts the blocks they are cut from.
 
 ## 1.36.1 — 2026-12-21
