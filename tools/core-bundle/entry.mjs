@@ -36,7 +36,7 @@ import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
-import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, recolorTurns, setRoomSize, setBuildingSize, setAllRoomSize } from '../../docs/js/rooms.js';
+import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, setRoomPiece, recolorRooms, resetRooms, recolorTurns, setRoomSize, setBuildingSize, setAllRoomSize } from '../../docs/js/rooms.js';
 import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
 import { GRADIENT_PARTS, GRADIENT_DIRS } from '../../docs/js/build.js';
@@ -105,7 +105,7 @@ export function adapt(settingsJson) {
   return { settings: JSON.stringify(S), note };
 }
 
-// the Rooms section's changes: {do: rename|block|floor|size|bsize|allsize|recolor|reset, f, name, orig, value, which, ref, rot, w, l}
+// the Rooms section's changes: {do: rename|block|floor|piece|size|bsize|allsize|recolor|reset, f, name, orig, value, which, ref, rot, w, l}
 // (size: a room's width × length inside; bsize: a district building's, named by its first room; allsize: the least
 // size for all rooms; both 0 clears it; w or l left out keeps that side as it is set)
 export function room(settingsJson, opJson) {
@@ -115,6 +115,7 @@ export function room(settingsJson, opJson) {
   if (op.do === 'rename') renameRoom(S, op.f | 0, op.name, op.orig, op.value);
   else if (op.do === 'block' && (op.which === 'accent' || op.which === 'bar') && op.ref?.id) setRoomBlock(S, op.f | 0, op.name, op.which, op.ref);
   else if (op.do === 'floor') setRoomFloor(S, op.f | 0, op.name, op.value || '');
+  else if (op.do === 'piece') setRoomPiece(S, op.f | 0, op.name, op.value || '');
   else if (op.do === 'size') setRoomSize(S, op.f | 0, op.name, ...size(own.size));
   else if (op.do === 'bsize') setBuildingSize(S, op.f | 0, op.name, ...size(own.bsize));
   else if (op.do === 'allsize') setAllRoomSize(S, ...size(S.allRoomSize));

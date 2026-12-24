@@ -179,7 +179,7 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // c: what planLights works with: { model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
-export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf }) {
+export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '' }) {
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -780,7 +780,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     }
 
     // ---- what stands and hangs in the rooms
-    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')) });
+    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r) });
   });
 
   // ---- worn stone, on what is still plain

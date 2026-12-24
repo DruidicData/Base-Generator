@@ -466,7 +466,7 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 
 ## 21. Phase 5B: more centrepieces
 
-The six pieces made the rooms stand out, so this phase makes a large set of them. Nothing here is built yet.
+The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain and the GTNH emblem. Waiting for a look in game before batch 2.
 
 ### 21.1 Groundwork, first
 
@@ -475,7 +475,7 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 - **By a room's name.** With "To suit the theme", names with a clear meaning get a fitting piece: server or computer room, garden or greenhouse, library, vault, throne room, reactor.
 - **Glass and water.** Terrariums, tanks and domes need see-through tiles. LittleTiles can cut glass, but our tile code only takes solid blocks so far: the views have to draw it, and the materials list has to count it. Water tiles have to be tried in game. If they don't work, light blue glass over a pale base stands in for water. Real water is out: it would run.
 - **New blocks:** a few plain ones for leaves, wood, bark, soil, copper and gem colours, picked from what the pack has early on.
-- **Limits.** At 3 blocks across, 1,500 tiles for a piece and 300 in one block. The heaviest block in the test bases has 275.
+- **Limits.** At 3 blocks across, 1,700 tiles for a piece (a tipped ringed planet has 1,623) and 300 in one block. The heaviest block in the test bases has 275.
 
 ### 21.2 The designs
 
@@ -514,12 +514,25 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 
 **Each piece has to:** stand on its plinth and keep a clear way round, look at the main doorway if it has a front, read well in every theme's colours, keep to the limits, and be mirrored on a mirrored plan. Tests check all of these but the look.
 
+**What the groundwork found.** LittleTiles draws a glass tile with the block's own texture, see-through parts included, and leaves out the faces between tiles of the same glass, so panes have no seams. Glass in the pieces and in windows is Tinkers' Clear Glass (a thin edge, no streaks). Water is light blue stained glass a sixteenth thick over light blue concrete. LittleTiles only keeps a block's look, so a tile of real water should show the moving texture and never flow: the glass and water trial has one to look at. Leaves are moss and lime concrete, as real leaves take their colour from the biome.
+
 ### 21.5 Left for later
 
 - Racks, terrariums and tanks **along walls**, as furniture rather than centrepieces. They fit after this phase, with the desks.
 - More than one piece in very large rooms.
 - Pieces outside, in courtyards and on plazas. Phase 6 covers the courtyard fountain.
 - Pieces that move. LittleTiles can't do that by itself.
+
+## 22. Phase 5C: stained glass
+
+After the centrepieces. Glass can be cut into tiles now, so a window can hold a picture. Nothing here is built yet.
+
+- **Where:** outside windows, in the same place as the window frames: glass 2 sixteenths thick in the middle of the block, with dark lines (the leading) between the colours. One picture runs across the whole window, as the wall patterns do.
+- **Designs, by theme:** pointed church windows and a rose window (Castle, Stone keep), sun and lotus (tombs), runes and stars (Arcane sanctum, Alchemist's tower), waves (Tidecaller), circuits and hexagons (labs, Neo lab), gears (Steam era, Brass observatory), planets (Space station), and plain diamonds and borders for small windows.
+- **How much:** mostly clear glass with a coloured border and a motif in the middle, or full colour. A setting picks which; off stays the default.
+- **Colours:** the 16 stained glasses. LittleTiles can also dye a tile any colour, which needs a try in game first.
+- **Limits:** about 60 tiles in a block, the same picture on both sides, and light still comes through.
+- **Also worth trying:** glass domes and roof lights with a pattern, and a glass floor medallion lit from below.
 
 ## Sources
 

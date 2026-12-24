@@ -3,6 +3,7 @@
 // are kept by name; on a floor with its own plan the key carries the floor (pipeline.js roomKey).
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
+import { ROOM_PIECES } from './pieces.js';
 import { MAX_PLOT, roomsSizable } from './layout.js';
 
 // the floor designs a room can have instead of the building's
@@ -64,7 +65,7 @@ export function roomRows(S, plan) {
         building = { name: main.name, orig, size: `${w} × ${l} inside · ${br.length} rooms`, w, l, want: bwant, note: bn.length ? bn.join(' · ') : null };
       }
       rooms.push({ f, name: s.name, orig: s.origName || s.name, ...(building ? { building } : {}), size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
-        accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '',
+        accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '', ...(S.fineDetail === 'tiles' && { piece: ov.piece || '' }),
         w, l, want, sizable: !s.tower && !s.stairTower && roomsSizable(S), note: notes.length ? notes.join(' · ') : null });
     }
     out.push({ label, rooms });
@@ -86,6 +87,12 @@ export function setRoomBlock(S, f, name, which, ref) {
 export function setRoomFloor(S, f, name, design) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   if (design) ov.floor = design; else delete ov.floor;
+  if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
+}
+// a room's own centrepiece (LittleTiles only): a piece, a family's mix, 'none', or '' for the building's
+export function setRoomPiece(S, f, name, piece) {
+  const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
+  if (ROOM_PIECES.some(([v]) => v && v === piece)) ov.piece = piece; else delete ov.piece;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
 // "Fit a machine" in the Rooms list: a multiblock size (Machine pad size) and the inside size of a room that
@@ -133,7 +140,7 @@ export function resetRooms(S) { S.roomOverrides = {}; S.roomNames = {}; S.accent
 // [label, inside size], and the largest size
 export function roomsForm(S, cat, plan) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
     groups: roomRows(S, plan).map(g => ({ label: g.label, rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };

@@ -95,7 +95,7 @@ export function roomAccents(S, cat, lay, f = 0) {
       if (bar && !canMake(info(bar))) bar = null;
     }
     const ov = S.roomOverrides[roomKey(f, s.name)] || {};
-    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null };
+    out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null, ...(ov.piece && { piece: ov.piece }) };
   }
   // corridors share the core's accent
   for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
@@ -112,7 +112,7 @@ export function makeFloors(S, cat, bump) {
     for (const s of l.spaces) { s.origName = s.origName || s.name; const n = S.roomNames[roomKey(k, s.origName)]; if (n) s.name = n; }
     const acc = roomAccents(S, cat, l, k);
     accs.push(acc);
-    accInfo.push(acc.map(a => a ? { accent: blockInfo(cat, a.accent), bar: blockInfo(cat, a.bar) } : null));
+    accInfo.push(acc.map(a => a ? { accent: blockInfo(cat, a.accent), bar: blockInfo(cat, a.bar), ...(a.floor && { floor: a.floor }), ...(a.piece && { piece: a.piece }) } : null));
   });
   return { lays, accs, accInfo, noWell, atriumCut };
 }

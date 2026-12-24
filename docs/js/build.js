@@ -559,7 +559,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
+  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
   if (thin.size) {
     // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
     const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];

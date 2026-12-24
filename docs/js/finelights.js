@@ -87,7 +87,7 @@ const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
 const FOCAL = /throne|burial|treasur/i;
 // c: { model, thin (cell -> line, see addLines), cfg, palette, plans, roleBlock, onFloor(k): the accents of a floor,
 // heightOf(k, space), spacing, steps (the stair blocks of the flights), noLights }
-export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights }) {
+export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights, pieceOf }) {
   const { W, L, H, vox, pal, storeys } = model;
   const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < L;
   const idx = (x, y, z) => x + W * (z + L * y), v = (x, y, z) => inside(x, y, z) ? vox[idx(x, y, z)] : 0, p = (x, y, z) => pal[v(x, y, z)];
@@ -263,7 +263,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     add(x, y, z, 'stairs', 'lit edges', up, m => ({ at: step(up, m) }), { mat: palette.detail.step, any: true });
   }
 
-  planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf });
+  planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf });
 
   // ---- how much of it: the Amount setting
   const amount = cfg.detailAmount || 'all';

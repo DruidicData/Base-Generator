@@ -8,12 +8,13 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { schematicNBT } from '../docs/js/schematic.js';
 import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
-import { boxAt, volume, depth, along } from '../docs/js/detail.js';
+import { boxAt, volume, depth, along, boxesOf, detailFaces } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel, shorten, fillList, LIST_ROWS, serifFor } from '../docs/js/lettering.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
+import { setRoomPiece } from '../docs/js/rooms.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
-import { PIECES, figureAt, suited } from '../docs/js/standing.js';
+import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from '../docs/js/pieces.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -419,7 +420,48 @@ test('standing pieces: every figure stands on its foot, inside 3 by 3 blocks and
     }
     assert.ok(foot > 500 && top > 45, `${name}: ${foot}, ${top}`);
   }
-  assert.equal(suited('Castle', 'grid', 5), 'knight'); assert.ok(['jackal', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['planet', 'orrery', 'sentinel'].includes(suited('White lab', 'grid', 2)));
+  assert.equal(suited('Castle', 'grid', 4), 'knight'); assert.ok(['jackal', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
+});
+
+test('centrepieces: every piece in every look keeps to 1,700 tiles at 3 blocks across and 300 in one block, and none are the same twice', () => {
+  const looks = new Set();
+  for (const name of PIECES) for (let t = 0; t < Math.min(3, LOOKS[name] || 1); t++) {
+    let all = 0, most = 0, sum = '';
+    for (let Y = 0; Y < 4; Y++) for (let Z = 0; Z < 3; Z++) for (let X = 0; X < 3; X++) {
+      const b = boxesOf((x, y, z) => figureAt(name, 16 * X + x - 23.5, 16 * Y + y + 0.5, 16 * Z + z - 23.5, t) || null);
+      all += b.length; most = Math.max(most, b.length); sum += b.length + ',';
+    }
+    assert.ok(all <= 1700 && most <= 300, `${name} ${t}: ${all} tiles, ${most} in one block`); assert.ok(!looks.has(sum), name); looks.add(sum);
+  }
+});
+
+test('centrepieces: to suit the theme, a mix, a piece by name and a room\'s own choice', () => {
+  const at = { theme: 'White lab', style: 'grid', n: 0 };
+  // a room's name comes first, whole words only
+  for (const [name, piece] of [['Server room', 'racks'], ['Greenhouse 2', 'terrarium'], ['REACTOR', 'reactor'], ['Throne Room', 'knight'], ['Launch control', 'rocket']]) assert.equal(pieceFor('theme', { ...at, name }), piece, name);
+  assert.equal(pieceFor('theme', { ...at, name: 'Something' }), suited('White lab', 'grid', 0));
+  for (const theme of Object.keys(presets(cat))) { const some = new Set(); for (let n = 0; n < 12; n++) { const q = suited(theme, 'grid', n); assert.ok(PIECES.includes(q), `${theme}: ${q}`); some.add(q); } assert.ok(some.size > 1, theme); }
+  for (const [key] of FAMILIES) { const some = new Set(); for (let n = 0; n < 20; n++) some.add(pieceFor(`mix-${key}`, { ...at, name: 'Server room', n })); assert.ok(some.size > 1 && [...some].every(q => PIECES.includes(q)), key); }
+  assert.equal(pieceFor('jackal', { ...at, name: 'Server room' }), 'jackal'); for (const q of ['mix-nothing', 'toString', '', undefined]) assert.equal(pieceFor(q, at), null);
+  // the choices of the setting and of a room are the same pieces
+  const own = [...readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8').match(/<select id="centerpiece">(.*?)<\/select>/)[1].matchAll(/value="([^"]+)"/g)].map(q => q[1]), room = ROOM_PIECES.map(q => q[0]); assert.deepEqual(own.slice(2), room.slice(2)); for (const q of PIECES) assert.ok(room.includes(q), q);
+  // one room with its own piece, one without any, the others as the building
+  const plain = base({ ...STAND, centerpiece: 'planet', centerpieceAt: 'rooms' }), lay = plain.plan.lays[0], W = plain.model.W;
+  const cells = q => { const out = {}; for (const [x, y, z] of cellsOf(q.model, /^Centrepiece$/)) { const n = lay.spaces[lay.sid[x + W * z]].name; (out[n] ||= []).push(q.model.pal[q.model.vox[x + W * (z + q.model.L * y)]].detail.map(d => d.block.label).join()); } return out; };
+  const was = cells(plain), names = Object.keys(was); assert.ok(names.length > 4);
+  const S = { ...DEFAULT(), roomOverrides: {}, roomNames: {} }; setRoomPiece(S, 0, names[0], 'racks'); setRoomPiece(S, 0, names[1], 'none'); setRoomPiece(S, 0, names[2], 'no such piece');
+  assert.equal(Object.keys(S.roomOverrides).length, 2);
+  const now = cells(base({ ...STAND, centerpiece: 'planet', centerpieceAt: 'rooms', roomOverrides: S.roomOverrides }));
+  assert.ok(/Lime Concrete/.test(now[names[0]].join()) && !now[names[1]]); for (const n of names.slice(2)) assert.deepEqual(now[n], was[n]);
+  assert.deepEqual(Object.keys(cells(base({ ...STAND, roomOverrides: S.roomOverrides }))), [names[0]]);
+  setRoomPiece(S, 0, names[0], ''); setRoomPiece(S, 0, names[1], ''); assert.deepEqual(S.roomOverrides, {});
+});
+
+test('glass tiles: what is behind the glass shows, a pane has no seams between blocks, and no theme has streaked windows', () => {
+  const glass = { id: 'g', label: 'Clear Glass', color: 'ffffff', flags: 1 }, stone = { id: 's', label: 'Stone', color: '777777', flags: 0 };
+  const faces = detailFaces({ detail: [{ box: [0, 0, 0, 16, 16, 8], block: stone }, { box: [0, 0, 8, 16, 16, 10], block: glass }] });
+  assert.ok(faces.some(f => f.block === stone && f.n[2] === 1)); assert.ok(!faces.some(f => f.block === glass && (f.n[0] || f.n[1] || f.n[2] === -1))); assert.ok(faces.some(f => f.block === glass && f.n[2] === 1));
+  for (const [name, p] of Object.entries(presets(cat))) for (const k of ['glass', 'window']) assert.notEqual(p[k].id, 'minecraft:glass', name);
 });
 
 test('standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors', () => {
@@ -514,4 +556,11 @@ test('lettering: names on signs never take glowstone or a lantern, which breaks 
   const { model: m } = base({ preset: 'Castle', style: 'castle', width: 72, length: 72, roomSigns: 'lit', directory: 'both', buildingSign: 'lit' }); let n = 0;
   m.pal.forEach((p, v) => { if (p?.detail && m.counts[v] && /room sign|list of rooms|building sign/.test(p.label)) { n++; for (const d of p.detail) if (/glowstone|lantern/i.test(d.block.id)) assert.ok(/lightgem/.test(d.block.id), d.block.id); } });
   assert.ok(n > 10);
+});
+
+test('a floor design picked for one room in the Rooms list reaches the build', () => {
+  const S = { ...DEFAULT(), style: 'grid', width: 64, length: 50, floors: 1, rooms: 8 }; S.palette = { ...presets(cat)[S.preset] };
+  const a = compute(S, cat), room = a.plan.lays[0].spaces.find(s => s.kind === 'room'), b = compute({ ...S, roomOverrides: { [room.name]: { floor: 'pads' } } }, cat);
+  const other = [...a.model.vox].map((v, i) => a.model.pal[v]?.label === b.model.pal[b.model.vox[i]]?.label ? -1 : i).filter(i => i >= 0), { W, L } = a.model;
+  assert.ok(other.length > 5); for (const i of other) assert.equal(a.plan.lays[0].sid[i % (W * L)], room.id);
 });

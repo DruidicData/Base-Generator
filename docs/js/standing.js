@@ -4,120 +4,9 @@
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
+import { figureAt, LOOKS, pieceFor } from './pieces.js';
 
-// ---------------------------------------------------------------- centrepieces
-// Each is a figure in the round: (x, y, z) in sixteenths of a block from the middle of its foot gives what it is made of there, or
-// null. Drawn for a foot 3 blocks across and up to 4 blocks high, facing south; a larger room has it larger. On an eight-sided plinth.
-// The planets have no front: `turn` (0 to 15) turns them on their plinth and tips them more or less.
-const { abs, hypot, max, min, sin, cos, floor, atan2, PI } = Math;
-const box = (x, y, z, x0, x1, y0, y1, z0, z1) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1;
-const plinth = (x, y, z, r = 23.5) => {
-  const o = max(abs(x), abs(z), (abs(x) + abs(z)) * 0.7071);
-  if (y < 4) return o < r ? 'body' : null;
-  if (y < 6) return o < r - 2 ? o > r - 4 ? 'line' : o > r - 6 ? 'lamp' : 'body' : null;
-  return o < r - 1 ? o > r - 3 ? 'ink' : 'body' : null;
-};
-// a flat ring round (0, h, 0), tilted: how far a point is from its plane, and from its middle in the plane
-const tilted = (x, y, z, h, a, b) => { const n = [sin(a) * cos(b), cos(a), sin(a) * sin(b)], d = x * n[0] + (y - h) * n[1] + z * n[2]; return [abs(d), Math.sqrt(max(0, x * x + (y - h) * (y - h) + z * z - d * d)), d]; };
-const turned = (x, z, n) => { const a = n * PI / 8; return n ? [x * cos(a) + z * sin(a), z * cos(a) - x * sin(a)] : [x, z]; };
-const ROUND = ['planet', 'orrery'];
-const FIGURES = {
-  planet(x, y, z, turn = 0) {
-    if (y < 9) return plinth(x, y, z);
-    [x, z] = turned(x, z, turn);
-    const r = hypot(x, y - 38, z), [d, q, up] = tilted(x, y, z, 38, [0.36, 0.52, 0.2][turn % 3], 0);
-    if (r < 13) return r < 11 ? 'accent' : abs(up) < 1.5 ? 'pale' : up > 4.5 && up < 6.5 || up < -4 && up > -6.5 ? 'bar' : up > 11.4 || up < -11 ? 'pale' : 'accent';
-    if (d < 0.9 && q > 16.5 && q < 23.4) return q > 19.4 && q < 20.4 ? null : q > 22 ? 'line' : 'pale';
-    return y < 26 && hypot(x, z) < (y < 12 ? 5 : y < 14 ? 3.5 : 2) ? 'ink' : null;
-  },
-  orrery(x, y, z, turn = 0) {
-    if (y < 9) return plinth(x, y, z);
-    [x, z] = turned(x, z, turn);
-    const r = hypot(x, y - 39, z);
-    if (r < 7) return r < 5 ? 'lamp' : 'line';
-    for (const [q, a, b, s, w, c] of [[11.5, 0.25, 0.6, 2.4, 2.2, 'pale'], [16.5, 0.5, 2.4, 3.3, 4.4, 'accent'], [21, 0.18, 4.4, 2.8, 0.6, 'bar']]) {
-      const [d, p] = tilted(x, y, z, 39, a, b);
-      // (the planet, on its ring at angle w)
-      const n = [sin(a) * cos(b), cos(a), sin(a) * sin(b)], u = [cos(w), -(n[0] * cos(w) + n[2] * sin(w)) / n[1], sin(w)], l = hypot(...u) / q;
-      if (hypot(x - u[0] / l, y - 39 - u[1] / l, z - u[2] / l) < s) return c;
-      if (d < 0.8 && abs(p - q) < 0.8) return 'ink';
-    }
-    return y < 34 && hypot(x, z) < (y < 11 ? 6 : y < 13 ? 4 : y > 21 && y < 24 ? 3 : 1.8) ? 'ink' : null;
-  },
-  obelisk(x, y, z) {
-    if (y < 9) return plinth(x, y, z);
-    const a = max(abs(x), abs(z)), w = y < 12 ? 11 : y < 55 ? 8.5 - (y - 12) / 17 : (63 - y) * 0.75;
-    if (a >= w) return null;
-    if (y < 12) return 'ink';
-    if (y >= 55) return 'gold';
-    // (a column of signs down each side, level with the stone)
-    const n = floor((y - 13) / 10), v = 7 - floor(y - 13 - 10 * n), side = abs(x) > abs(z) ? x > 0 ? -z : z : z > 0 ? x : -x;
-    return a > w - 1.2 && n < 4 && v >= 0 && abs(side) < 4 && signAt((n * 7 + 3) % SIGN_COUNT, floor(side + 4), v) ? 'dark' : 'body';
-  },
-  jackal(x, y, z) {
-    const a = abs(x);
-    if (y < 3) return a < 17 && abs(z) < 23.5 ? 'body' : null;
-    if (y < 16) return a < 14 && abs(z) < 21 ? a > 12.8 && y > 6 && y < 13 && abs(z) < 18 && floor(abs(z)) % 6 < 2 || abs(z) > 19.8 && y > 6 && y < 13 && a < 11 && floor(a) % 5 < 2 ? 'gold' : 'body' : null;
-    if (y < 19) return a < 14 + (y - 15) / 2 && abs(z) < 21 + (y - 15) / 2 ? y > 17 ? 'gold' : 'ink' : null;
-    // the jackal lies on the shrine, looking ahead
-    if (z > 11 && z < 18 && a < 2.1 - (z - 11) * 0.09 && y > 38.5 && y < 42 - (z - 11) * 0.2) return 'dark';                    // nose
-    if (hypot(a / 4, (y - 41) / 4, (z - 8) / 5) < 1) return a > 2.2 && y > 41 && y < 43 && z > 9 && z < 12 ? 'gold' : 'dark';   // head
-    if (y > 43 && y < 53 && z > 4 && z < 7.5 && abs(a - 2.6) < 1.7 - (y - 43) * 0.13) return a < 2.6 && z > 6.4 && y < 50 ? 'gold' : 'dark';   // ears
-    const n = (y - 25) / 14;
-    if (n > 0 && n < 1.05 && hypot(x / 3.8, (z - 3 - 4 * n) / 4.2) < 1) return n > 0.35 && n < 0.62 ? 'gold' : 'dark';          // neck and collar
-    if (hypot(x / 5.6, (y - 23.5) / 5, (z + 3) / 12) < 1 || hypot(x / 6.8, (y - 23) / 5.5, (z + 10) / 6.5) < 1) return 'dark';   // body and haunches
-    if (a > 1.6 && a < 4.8 && y < 22 && z > 0 && z < 20 || a > 4 && a < 7.4 && y < 21.5 && z > -12 && z < -1) return 'dark';     // legs
-    return a < 1.1 && z > -21 && z < -14 && y < 22 - (abs(z + 14) * 0.3) ? 'dark' : null;                                       // tail
-  },
-  knight(x, y, z) {
-    if (y < 9) return plinth(x, y, z, 19.5);
-    const a = abs(x);
-    if (a < 1.1 && y > 9 && y < 31 && z > 6 && z < 8) return 'pale';                                                            // the sword, point down
-    if (a < 5 && y >= 31 && y < 33 && z > 6 && z < 8 || hypot(x, y - 38.5, z - 7) < 1.7) return 'gold';
-    if (a < 2.6 && y >= 33 && y < 37 && z > 4.8 && z < 9) return 'ink';                                                         // hands
-    if (a > 1.4 && a < 6 && y < 12 && z > -3.5 && z < 6) return 'ink';
-    if (a > 1.4 && a < 5.6 && y < 28 && abs(z) < 3) return y > 18 && y < 21 && z > 1.5 ? 'gold' : 'iron';                        // legs, with knee plates
-    if (y >= 20 && y < 31 && a < 6.5 && abs(z) < 3.8) return z > 2.6 && a < 3.2 || y >= 25 ? y > 29 ? 'gold' : 'accent' : null;
-    if (y >= 31 && y < 46 && a < 6 + (y - 31) * 0.16 && abs(z) < 4.4) return z > 3.2 && a < 3 ? 'accent' : y < 32.5 || y > 44.6 ? 'ink' : 'iron';               // chest and tabard
-    if (hypot((a - 9.5) / 4.4, (y - 43) / 4, z / 4.6) < 1) return y < 41 ? 'ink' : 'iron';                                                        // shoulders
-    const t = (y - 34.5) / 8;                                                                                                   // arms, bent to the sword
-    if (t > 0 && t < 1 && a > 8 && a < 12 && abs(z - 1) < 2.2 || a > 2 && a < 11.6 && y > 33.4 && y < 36.8 && abs(z - 7.4 + a * 0.55) < 2) return 'iron';
-    if (y >= 46 && y < 57 && hypot(x, z) < (y > 55 ? 3.6 : 4.8)) return z > 2 && a < 3.8 && y > 50.6 && y < 52.4 ? 'dark' : z > 3.6 && a < 0.7 ? 'gold' : y < 47.5 ? 'ink' : 'iron';   // helm
-    if (a < 0.9 && y >= 55 && y < 61 - abs(z + 1) * 0.5 && z > -7 && z < 4) return 'accent';                                    // crest
-    return a < 7.5 && y > 12 && y < 45 && z > -6 + (y - 45) * 0.06 && z < -4 ? 'accent' : null;                                 // cloak
-  },
-  sentinel(x, y, z) {
-    if (y < 9) return plinth(x, y, z, 19.5);
-    const a = abs(x), rib = floor(y) % 3 === 0;
-    if (hypot(x - 11, z - 6) < 1.2 && y < 58) return y > 46 && y < 50 ? 'line' : 'iron';                                        // staff
-    if (abs(z - 6) < 1 && y > 47 && y < 62 && abs(abs(x - 11) - 3.4 + (y > 56 ? (y - 56) * 0.5 : 0)) < 1.3 || abs(z - 6) < 1 && abs(x - 11) < 3.6 && y > 45.4 && y < 47.2) return abs(x - 11) < 2.8 && y > 48 ? 'line' : 'ink';
-    if (a > 2 && a < 7.4 && y < 11 && z > -4 && z < 6) return 'ink';
-    if (abs(a - 4.6) < 1.5 && y < 20 && abs(z + 1.5) < 1.6) return 'iron';                                                      // shins and thighs
-    if (hypot((a - 4.6) / 2.4, (y - 20.5) / 2.4, z / 2.8) < 1) return 'ink';
-    if (abs(a - 4.2) < 1.7 && y > 20 && y < 30 && abs(z + 0.4) < 1.7) return 'iron';
-    if (y > 28 && y < 32 && a < 6.2 - abs(y - 30) && abs(z) < 3) return 'ink';
-    if (a < 1.5 && y > 30 && y < 37 && abs(z + 1) < 1.5) return 'iron';                                                         // spine
-    if (y > 35 && y < 47) {
-      const w = 5 + (y - 35) * 0.3;
-      if (hypot(x, y - 41.5) < 2.6 && z > 2 && z < 5) return hypot(x, y - 41.5) < 1.7 ? 'line' : 'ink';                         // the light in its chest
-      if (a < w && abs(z) < 4) return rib && a > 1.4 ? (abs(z) > 3 || a > w - 1.2 ? null : 'dark') : 'ink';
-    }
-    if (hypot((a - 10.6) / 3.6, (y - 45.5) / 4, z / 4.2) < 1) return y > 47.6 ? 'line' : 'ink';                                 // shoulders
-    if (abs(a - 11) < 1.4 && y > 33 && y < 43 && abs(z) < 1.5) return 'iron';
-    if (abs(a - 11) < 1.7 && y > 31.5 && y < 35.5 && z > -1.5 && z < 8.2) return 'ink';                                         // forearms
-    if (a < 1.4 && y > 46 && y < 50 && abs(z) < 1.5) return 'iron';
-    if (y > 49 && y < 58 && a < (y < 52 ? 2.6 : 3.8) && z > -3.4 && z < (y > 56 ? 2.4 : 3.6)) return z > 2.2 && y > 53 && y < 55 && a > 0.9 && a < 3 ? 'line' : z > 2.6 && y < 51.4 && floor(x + 8) % 2 ? 'dark' : 'ink';   // skull
-    return null;
-  },
-};
-export const PIECES = Object.keys(FIGURES);
-// which suits a theme and a style: figures of stone and gold for tombs, knights for castles, machines and planets for the rest
-const STONE = /tomb|temple/i, OLD = /castle|keep|timber|nether|arcane/i;
-export const suited = (theme, style, n) => {
-  const list = STONE.test(theme) || /tomb|pyramid|necropolis/.test(style || '') ? theme === 'Tomb world' ? ['sentinel', 'obelisk'] : ['jackal', 'obelisk'] : OLD.test(theme) || style === 'castle' ? ['knight'] : ['planet', 'orrery', 'sentinel'];
-  return list[n % list.length];
-};
-export const figureAt = (name, x, y, z, turn = 0) => FIGURES[name](x, y, z, turn);
+const { abs, hypot, max, min, floor, sin } = Math;
 
 // ---------------------------------------------------------------- desks, banners, chains
 // A desk n blocks wide, its back to a wall: u along it from the left as you sit at it, d from its back, y up. screens: with displays
@@ -202,9 +91,10 @@ const inBlock = (key, at) => {
   if (!filled.has(key)) { if (filled.size > 20000) filled.clear(); let any = false; for (let i = 0; i < 4096 && !any; i++) any = !!at(i & 15, i >> 8, (i >> 4) & 15); filled.set(key, any); }
   return filled.get(key);
 };
-const inks = (m, lit) => ({ body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
+const PAINTS = ['red', 'orange', 'yellow', 'lime', 'green', 'moss', 'sky', 'blue', 'purple', 'brown', 'gray', 'copper', 'wood', 'sand', 'glass', 'water'];
+const inks = (m, lit) => ({ ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
-export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore }) {
+export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
@@ -253,11 +143,13 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const off = sp => [abs(sp.box.z0 + sp.box.z1 - L + 1), abs(sp.box.x0 + sp.box.x1 - W + 1)], places = [...new Set(rooms.map(({ sp }) => off(sp)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(String))], numberOf = sp => places.indexOf(String(off(sp))) + 3 * model.storeys.findIndex(q => q.y === Y);
 
   // ---- a centrepiece in the middle of the room, with a clear way round it
-  const kinds = ['theme', ...PIECES];
-  if (kinds.includes(cfg.centerpiece)) for (const { r, sp } of rooms) {
-    if (cfg.centerpieceAt !== 'rooms' && !core(sp)) continue;
+  // (a room's own choice comes before the building's)
+  for (const { r, sp } of rooms) {
+    const own = pieceOf(r) || '', choice = own || (cfg.centerpieceAt === 'rooms' || core(sp) ? cfg.centerpiece : 'off');
+    if (own === 'none' || !choice || choice === 'off') continue;
     const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, high = heightOf(sp) - 1;
-    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, name = cfg.centerpiece === 'theme' ? suited(cfg.preset || '', cfg.style, numberOf(sp)) : cfg.centerpiece;
+    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, n0 = numberOf(sp), name = pieceFor(choice, { theme: cfg.preset || '', style: cfg.style, name: sp.name, n: n0 });
+    if (!name) continue;
     for (let n = min(5, floor((min(w, l) - 3) / 2)); n > 1; n--) {
       const a = n + (n + w) % 2, b = n + (n + l) % 2, k = min(n / 3, high / 4), X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, rows = Math.ceil(4 * k - 1e-9);
       if (k < 0.6) break;
@@ -265,11 +157,11 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
       for (let i = -1; i <= b && ok; i++) for (let c = -1; c <= a && ok; c++) { const edge = i < 0 || c < 0 || i === b || c === a; ok = free(r, X + c, Z + i, Y + 1, Y + (edge ? 2 : rows)) && (edge || ground(X + c, Z + i)); }
       if (!ok) continue;
       // (on a mirrored plan its mirror image stands in the mirrored room: hand)
-      const s = looks(r, sp), hand = (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1), turn = ROUND.includes(name) ? numberOf(sp) * 7 % 16 : 0;
+      const s = looks(r, sp), hand = name === 'emblem' ? 1 : (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1), turn = LOOKS[name] ? n0 * (LOOKS[name] > 7 ? 7 : 1) % LOOKS[name] : 0;
       for (let i = 0; i < b; i++) for (let c = 0; c < a; c++) {
         taken.add(col(X + c, Z + i));
         for (let y = 0; y < rows; y++) put('pieces', 'Centrepiece', X + c, Y + 1 + y, Z + i, `piece|${name}|${a}|${b}|${k.toFixed(3)}|${c}|${i}|${y}|${s}|${hand}|${turn}`,
-          (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * a) / k, z = (16 * i + g + 0.5 - 8 * b) / k, [u, d] = s === 'S' ? [x, z] : s === 'N' ? [-x, -z] : s === 'E' ? [-z, x] : [z, -x]; return FIGURES[name](hand * u, (16 * y + f + 0.5) / k, d, turn); }, r);
+          (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * a) / k, z = (16 * i + g + 0.5 - 8 * b) / k, [u, d] = s === 'S' ? [x, z] : s === 'N' ? [-x, -z] : s === 'E' ? [-z, x] : [z, -x]; return figureAt(name, hand * u, (16 * y + f + 0.5) / k, d, turn); }, r);
       }
       break;
     }

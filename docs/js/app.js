@@ -14,7 +14,8 @@ import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPr
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine, fitLabel, allRoomsNote } from './rooms.js';
+import { ROOM_PIECES } from './pieces.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, setRoomPiece, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine, fitLabel, allRoomsNote } from './rooms.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, TEXTS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -654,6 +655,15 @@ function renderRooms() {
       for (const [v, l] of ROOM_FLOORS) fd.append(new Option(l, v));
       fd.value = rm.floor;
       fd.addEventListener('change', () => { setRoomFloor(S, f, s.name, fd.value); changed(); });
+      // its own centrepiece, with Fine detail on
+      let pc = null;
+      if (rm.piece !== undefined) {
+        pc = document.createElement('select');
+        pc.className = 'fdsel'; pc.title = 'Centrepiece'; pc.setAttribute('aria-label', `Centrepiece for ${s.name}`);
+        for (const [v, l] of ROOM_PIECES) pc.append(new Option(l, v));
+        pc.value = rm.piece;
+        pc.addEventListener('change', () => { setRoomPiece(S, f, s.name, pc.value); changed(); });
+      }
       // the room's own size, width × length inside; blank is as laid out. Typing in it outlines the room in
       // the plan view
       let sz = null, note = null;
@@ -690,7 +700,7 @@ function renderRooms() {
         }
         if (rm.note) { note = document.createElement('small'); note.className = 'rsznote'; note.textContent = rm.note; }
       }
-      row.append(name, mk('accent', rm.accent, 'Accent'), mk('bar', rm.bar, 'Light bars'), fd, sm);
+      row.append(name, mk('accent', rm.accent, 'Accent'), mk('bar', rm.bar, 'Light bars'), fd, ...(pc ? [pc] : []), sm);
       if (sz) row.append(sz);
       if (note) row.append(note);
       box.append(row);

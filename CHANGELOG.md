@@ -12,6 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
 - **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
 - **Fine detail**, a new tab, **Tiles** (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners, and the wall's coloured stripes run right up to a slim bar.
 - **Carved shapes**, in the same tab (off by default; ArchitectureCraft, not LittleTiles): **arched doorways**, free-standing pillars as **round columns** with a Doric, Ionic or Corinthian capital, and a **carved band** round the roof edge, plain or as a frieze.
@@ -19,6 +20,8 @@ The version shows at the foot of the planner page.
 - More lights in tiles: lines round doorways and windows, double light bars, cove lights, long ceiling slots, floor edge lines, lit pillars and stair edges, and wall and hanging lanterns. **Amount** sets where they go, and a limit keeps the number of detailed blocks down.
 - **Carved detail**, in the Tiles tab (each off at first): **room signs** with the room's name in pixel letters beside its door, on boards with cut corners, emblems and circuit lines, **floor borders**, **window frames**, grooved or fluted **pillars**, **wall panels**, lines along the skirting, **thin railings** and **roof vents**.
 - **Sign letters** on large signs are drawn properly at each size, with serifs for castles, tombs and other old themes. Lists show whole names, and nothing on a sign runs into its name.
+- **Many more centrepieces**: server racks, hologram globe, reactor core, plasma ring, robot arm, tesla coil, satellite dish, rocket, energy crystal, quantum computer, terrarium (three gardens), fountain and the GTNH emblem. The setting can give a mix from one family, **To suit the theme** also goes by the room's name (a Server room has racks), and each room can have its own in **Rooms**.
+- **Clear windows**: themes that had vanilla glass, with its white streaks, now have Tinkers' Construct's Clear Glass. Plans you already made keep theirs.
 - **Centrepieces** face their room's main doorway, and no two planets in a row sit the same way.
 - **Standing pieces**, in the Tiles tab (each off at first): six **centrepieces** for the middle of rooms (ringed planet, orrery, obelisk, jackal, knight, sentinel), **desks** with keyboards and displays, **banners**, **hanging chains** and **worn stone**.
 - **Showpieces**, in the Tiles tab (each off at first): six **floor medallions** set into the middle of rooms, **screens** on the walls, a **floor map** and a **list of rooms** with arrows inside the ways in of buildings with four rooms or more, **map signs** outside at crossroads and turns where a layout has roads, paths or open yards, and a **building sign** with a name you type. Wall panels can also have **hieroglyphs**.

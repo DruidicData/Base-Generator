@@ -79,6 +79,8 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/randomize.js` | Random settings for Randomize |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids and slope directions |
 | `docs/js/hud.js` | The futuristic patterns, drawn as pictures several blocks wide |
+| `docs/js/pieces.js`, `figures*.js` | The centrepieces: which there are, what suits which theme, and their shapes |
+| `docs/js/emblem.js` | The GTNH emblem as a centrepiece (CC BY-NC-SA 4.0, see Licence) |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |
 | `docs/js/carved.js` | The carved ArchitectureCraft pieces: arches, columns, the band round the roof edge |
 | `docs/js/acmodels.js` | ArchitectureCraft shape meshes (generated, MIT licence) |
@@ -235,7 +237,11 @@ If a tier is wrong, fix it in `data/tier-overrides.json`: `raw` for things found
 
 The planner's code is under the [MIT licence](LICENSE). It doesn't cover the block textures in `docs/textures.png` and `data/`, which belong to Mojang Studios and to each mod's authors (see Textures below), or ArchitectureCraft's shape models, which keep their own MIT licence.
 
+**One file is not under MIT:** `docs/js/emblem.js`, the GT New Horizons emblem, is adapted from the modpack's logo and so is under the logo's licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit it, don't sell it, and share changes under the same licence. The same goes for that emblem in the bases you build.
+
 ## Credits
+
+The GTNH emblem is adapted from the logo in the [GT New Horizons modpack](https://github.com/GTNewHorizons/GT-New-Horizons-Modpack) by the GT New Horizons team (CC BY-NC-SA 4.0), redrawn in small blocks.
 
 ArchitectureCraft's shape models and shape list come from [ArchitectureCraft](https://github.com/GTNewHorizons/ArchitectureCraft) by gcewing (MIT licence, © 2016 gcewing). The licence text is in `docs/js/acmodels.js`.
 

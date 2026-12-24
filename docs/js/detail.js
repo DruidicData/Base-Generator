@@ -27,6 +27,23 @@ export const DETAIL_BLOCKS = {
   // the trim and the blades of statues, banners and chains
   gold: b('minecraft:gold_block', 0, 'Block of Gold', 'f9ec4e'),
   iron: b('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'),
+  // what the centrepieces are painted with: earth, plants, metal and water (pieces.js)
+  red: b('etfuturum:concrete', 14, 'Red Concrete', '932828'),
+  orange: b('etfuturum:concrete', 1, 'Orange Concrete', 'db792e'),
+  yellow: b('etfuturum:concrete', 4, 'Yellow Concrete', 'b6a322'),
+  lime: b('etfuturum:concrete', 5, 'Lime Concrete', '45ae3d'),
+  green: b('etfuturum:concrete', 13, 'Green Concrete', '33441e'),
+  moss: b('chisel:moss', 8, 'Moss — Vivid', '2f8139'),
+  sky: b('etfuturum:concrete', 3, 'Light Blue Concrete', '5c77c5'),
+  blue: b('etfuturum:concrete', 11, 'Blue Concrete', '2c2e8f'),
+  purple: b('etfuturum:concrete', 10, 'Purple Concrete', '7548aa'),
+  brown: b('etfuturum:concrete', 12, 'Brown Concrete', '523321'),
+  gray: b('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'),
+  copper: b('etfuturum:copper_block', 0, 'Block of Copper', 'c06b4f'),
+  wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
+  sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),
+  glass: b('TConstruct:GlassBlock', 0, 'Clear Glass', 'd7ebee', { flags: 1 }),
+  water: b('minecraft:stained_glass', 3, 'Light Blue Stained Glass', '6699d8', { flags: 1 }),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
@@ -320,7 +337,8 @@ export function detailFaces(p, rot = 0) {
   const turned = ([x, z]) => rot === 0 ? [x, z] : rot === 1 ? [16 - z, x] : rot === 2 ? [16 - x, 16 - z] : [z, 16 - x];
   const view = q => { const c = [q[0], q[2], q[3], q[5]], [x0, z0, x1, z1] = rot === 0 ? c : rot === 1 ? [16 - c[3], c[0], 16 - c[1], c[2]] : rot === 2 ? [16 - c[2], 16 - c[3], 16 - c[0], 16 - c[1]] : [c[1], 16 - c[2], c[3], 16 - c[0]]; return [x0, q[1], z0, x1, q[4], z1]; };
   const left = p.detail.map(d => ({ q: view(d.box), block: d.block, r: d.foot && ring(d.foot.map(turned)) })), order = [], fill = new Uint8Array(4096);
-  for (const { q, r } of left) for (let y = q[1]; y < q[4]; y++) for (let z = q[2]; z < q[5]; z++) for (let x = q[0]; x < q[3]; x++) if (!r || inRing(r, x + 0.5, z + 0.5)) fill[x + 16 * z + 256 * y] = 1;
+  const clear = k => (k.flags | 0) & 1;               // (glass: what is behind it still shows)
+  for (const { q, r, block } of left) for (let y = q[1]; y < q[4]; y++) for (let z = q[2]; z < q[5]; z++) for (let x = q[0]; x < q[3]; x++) if (!r || inRing(r, x + 0.5, z + 0.5)) fill[x + 16 * z + 256 * y] = clear(block) ? 2 : 1;
   while (left.length) {
     // one with nothing left behind it: no other box lies wholly to its west, north or below while reaching beside it
     const behind = (a, c) => [0, 1, 2].some(i => c[i + 3] <= a[i]) && ![0, 1, 2].some(i => a[i + 3] <= c[i]);
@@ -339,8 +357,10 @@ export function detailFaces(p, rot = 0) {
     let shown = edge;
     if (!edge) {
       const lo = [q[0], q[1], q[2]], hi = [q[3], q[4], q[5]]; lo[ax] = at; hi[ax] = at + 1;
-      for (let y = lo[1]; y < hi[1]; y++) for (let z = lo[2]; z < hi[2]; z++) for (let x = lo[0]; x < hi[0]; x++) if ((!r || !n[1] || inRing(r, x + 0.5, z + 0.5)) && !fill[x + 16 * z + 256 * y]) shown = true;
+      for (let y = lo[1]; y < hi[1]; y++) for (let z = lo[2]; z < hi[2]; z++) for (let x = lo[0]; x < hi[0]; x++) if ((!r || !n[1] || inRing(r, x + 0.5, z + 0.5)) && (!fill[x + 16 * z + 256 * y] || fill[x + 16 * z + 256 * y] === 2 && !clear(block))) shown = true;
     }
+    // (the ends of a pane at the edge of the block, where the next block's goes on)
+    if (shown && edge && clear(block) && q[ax + 3] - q[ax] > 4) continue;
     if (shown) out.push({ pts: pts(q).map(c => c.map(v => v / 16)), n, block, edge });
   }
   return out;
