@@ -779,13 +779,15 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: showpieces: medallions lie in the middle of a room, whole, and the lights they cover still light the floor -->
 <!-- test: showpieces: screens turned the other way round are mirrored, and those for the middle of a wall are the same both ways -->
 <!-- test: showpieces: the floor map shows the rooms where they are, turned the way you look, and the arrows in the list point to them -->
+<!-- test: showpieces: small buildings get no floor map of their own -->
+<!-- test: showpieces: layouts with roads, paths or open yards have map signs outside, spaced out, off the roads and clear of the doors -->
 <!-- test: showpieces: the building sign spells the base's name over the ways in, larger when it is short, and a district has it only near its middle -->
 <!-- test: showpieces: hieroglyphs fill a panel's height, those of one half facing the other's, and never glow -->
 <!-- check: Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles). -->
 <!-- check: Fine detail is made of about ${String(Math.round(tiles / 1000)).replace(/\B(?=(\d{3})+$)/g, ',')},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
 <!-- test: tech patterns: their lines give light or not as asked, and a very heavy base gets a warning -->
 <!-- test: carved detail: off by default, and nothing is carved while Fine detail is off -->
-<!-- test: carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases) -->
+<!-- test: carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings, vents and map signs are more than a cut (random bases) -->
 <!-- test: carved detail: no floor turns dark and no slope seam is added, borders and tight corners included (random bases) -->
 <!-- test: carved detail: a room sign spells the room's name, from left to right, on every side of a wall -->
 <!-- test: carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor -->
@@ -799,6 +801,7 @@ Run them with `npm test` (Node 20 or newer).
 - Pillar carving leaves corners that are cut off at an angle plain, but for the middle step inside a room, and tech strips stay off the outside walls.
 - Floor medallions are the same from all four sides and lie whole in the middle of their room. A floor light one covers gives way to a lamp under it, and no floor turns dark.
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
+- Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
 - The floor map is turned the way you look at it: a room to your right is on its right, and one ahead of you is higher up.
 - The building sign spells the base's name. A district has it only over the ways in nearest its middle.
 - Hieroglyphs fill their panel and never glow.

@@ -433,6 +433,8 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 
 - **Pillar carving on angled corners** (24 December 2026): each step of a cut-off corner is a pillar block, and all of them were carved, outside too. On one city plan that was 107,000 to 198,000 tiles, well over half of the total. Now such corners are plain outside and have one carved step inside, and tech strips are for the inside only.
 
+- **Maps in small buildings** (24 December 2026): every one-room building had its own map of the whole site. Now only buildings with four rooms or more have one inside, of that building only. Layouts with roads, paths or open yards have map signs outside, at crossroads and turns, about a quarter of the plot apart.
+
 ## 19. Phase 5, first part: what was built
 
 A **Showpieces** group in the Tiles tab, each off at first. `hud.js` draws the pictures and `carving.js` places them.

@@ -2,7 +2,7 @@
 // wall panels, patterns in the accent bands, over doorways and on pillars (hud.js draws them), skirting lines, thin railings and roof vents. planCarving looks at
 // the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
-import { FLOOR, WALL, DOOR, OUT } from './layout.js';
+import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, LIST_ROWS, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 
@@ -66,6 +66,20 @@ function shown(s, c, r, q, m) {
     const d = depth(s, x, z);
     if (d > 6 && d < 9 && y > 6 && y < 9 && across(s, x, z) > 6 && across(s, x, z) < 9) return m.lamp === m.line ? m.body : m.lamp;
     return d ? m.body : ink[q.px[16 * c + across(s, x, z) + q.W * (16 * r + 15 - y)]];
+  };
+}
+// a map sign's block: column c from the west or north, row y from the ground: two posts under a thin board with a picture on each side
+function standing(faces, c, y, n, rows, m) {
+  const amber = m.lamp === m.line ? m.line : m.block('amber'), ink = [null, m.block('black'), m.line, m.block('white'), amber, m.ink, ...m.tints], one = Object.values(faces).find(Boolean);
+  return (x, h, z) => {
+    const ew = !!('E' in faces), d = ew ? x : z, u = 16 * c + (ew ? z : x), W = 16 * n, row = 16 * (rows - y) + 15 - h;
+    if (!y) return d > 5 && d < 10 && (u > 5 && u < 10 || u > W - 11 && u < W - 6) ? m.body : null;
+    if (d < 6 || d > 9) return null;
+    const flip = s => s === 'S' || s === 'W' ? u : W - 1 - u, at = s => faces[s].px[flip(s) + W * row], s = Object.keys(faces).find(q => faces[q] === one);
+    if (!at(s)) return null;                                             // (its corners are cut off)
+    const front = d === 9 ? (ew ? 'E' : 'S') : d === 6 ? (ew ? 'W' : 'N') : null;
+    if (front) return faces[front] ? ink[at(front)] : m.body;
+    return m.lamp !== m.line && u % 16 > 6 && u % 16 < 9 && h > 6 && h < 9 ? m.lamp : m.body;
   };
 }
 // a border in the top of a floor block, D from the walls round it: a thick line, a thin one, and a square in the corners
@@ -199,6 +213,59 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
   const openSides = (x, y, z) => SIDES.filter(([, dx, dz]) => inside(x + dx, y, z + dz) ? !v(x + dx, y, z + dz) : true).map(([s]) => s);
+  const rimOf = r => [roleBlock('accent', r), palette.pillar, palette.frame].find(q => dull(q) && bright(q) > 50) || palette.detail.white;
+  let signsOut = 0;
+  // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
+  // with the map or the list on both sides, or one on each. Returns how many there are.
+  const mapSigns = (guide, { Y, T, on, isRoad, isPath, buildings, drawMap, drawList }) => {
+    if (buildings.length < 2) return 0;
+    const clear = (x, z, high) => { if (!on(x, z) || on(x, z) === GROUND.MOAT || !inside(x, Y + high, z)) return false; for (let y = Y + 1; y <= Y + high; y++) if (v(x, y, z) || has(x, y, z)) return false; return true; };
+    const nearDoor = (x, z) => { for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
+    // the inside corners of the ways: open along two sides for a few blocks, so not the steps of a round path
+    const open = (x, z) => on(x, z) === GROUND.YARD, corners = [], D = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) for (const [dx, dz] of D) {
+      const arms = t => { if (t(x, z)) return false; for (let i = -1; i < 3; i++) if (!t(x + dx, z - dz * i) || !t(x - dx * i, z + dz)) return false; return true; };
+      if (arms(isRoad) || arms(isPath)) corners.push([x, z, 0]);
+      else if (T(x, z) === WALL && arms(open)) corners.push([x, z, 1]);
+    }
+    if (!corners.length) return 0;
+    // (a crossroads has four corners by it, a turn one: crossroads first, then those nearest the middle)
+    const far = ([a, b], [c, d]) => Math.max(Math.abs(a - c), Math.abs(b - d)), score = new Map(corners.map(c => [c, Math.min(4, corners.filter(q => far(c, q) < 12).length) - c[2] * 5]));
+    corners.sort((a, b) => score.get(b) - score.get(a) || Math.hypot(2 * a[0] - W, 2 * a[1] - L) - Math.hypot(2 * b[0] - W, 2 * b[1] - L) || a[1] - b[1] || a[0] - b[0]);
+    const apart = Math.max(26, Math.round(Math.max(W, L) / 4)), sizes = Math.max(W, L) > 90 ? [[5, 5], [5, 4], [4, 4], [4, 3]] : [[4, 3], [3, 3]], stood = [];
+    // (the map shows the buildings, a little ground round them and the sign itself)
+    const built = [W, L, 0, 0]; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (T(x, z) !== OUT) { built[0] = Math.min(built[0], x); built[1] = Math.min(built[1], z); built[2] = Math.max(built[2], x); built[3] = Math.max(built[3], z); }
+    const cost = { [GROUND.GREEN]: 0, [GROUND.YARD]: 0, [GROUND.PLAZA]: 3, [GROUND.WALK]: 4 };
+    for (const c of corners) {
+      if (stood.some(q => far(q, c) < apart)) continue;
+      let best = null;
+      for (const [n, rows] of sizes) {
+        for (const alongX of [true, false]) for (let b = -7; b <= 7; b++) for (let a = -7 - n; a <= 7; a++) {
+          const list = Array.from({ length: n }, (_, i) => alongX ? [c[0] + a + i, c[1] + b] : [c[0] + b, c[1] + a + i]);
+          if (!list.every(([x, z]) => cost[on(x, z)] !== undefined && clear(x, z, rows + 1) && solid(x, Y, z) && !p(x, Y, z).glow && !(p(x, Y, z).light > 0) && !nearDoor(x, z))) continue;
+          // which of its sides can be read: two blocks of open ground in front
+          const sides = (alongX ? ['S', 'N'] : ['E', 'W']).filter(s => { const [, dx, dz] = SIDES.find(q => q[0] === s); return list.every(([x, z]) => clear(x + dx, z + dz, 3) && clear(x + 2 * dx, z + 2 * dz, 2)); });
+          if (!sides.length) continue;
+          const mid = [(list[0][0] + list[n - 1][0]) / 2, (list[0][1] + list[n - 1][1]) / 2];
+          const d = Math.hypot(mid[0] - c[0], mid[1] - c[1]) + Math.max(...list.map(([x, z]) => cost[on(x, z)])) + (sides.length < 2 && !c[2] ? 2 : 0);
+          if (!best || d < best.d - 1e-9) best = { d, list, sides, n, rows, mid, alongX };
+        }
+        if (best) break;
+      }
+      if (!best) continue;
+      const { list, n, rows, mid, sides, alongX } = best, tints = [], ink = rimOf(null), faces = {}, about = [0, 1].map(j => Math.max(0, Math.min(built[j], Math.floor(mid[j])) - 2)).concat([0, 1].map(j => Math.min((j ? L : W) - 1, Math.max(built[j + 2], Math.ceil(mid[j])) + 2)));
+      for (const [i, s] of (alongX ? ['S', 'N'] : ['E', 'W']).entries()) {
+        const [, dx, dz] = SIDES.find(q => q[0] === s), right = s === 'S' ? [1, 0] : s === 'N' ? [-1, 0] : s === 'E' ? [0, -1] : [0, 1];
+        const what = guide === 'both' && sides.length > 1 ? ['map', 'list'][i] : guide === 'list' ? 'list' : 'map';
+        faces[s] = !sides.includes(s) ? null : what === 'map' ? drawMap(n, rows, right, dx, dz, mid, about, () => true, tints, true) : drawList(n, rows, right, dx, dz, mid, buildings, 'BUILDINGS', true);
+      }
+      const id = `site|${guide}|${list[0]}`;
+      list.forEach(([x, z], i) => { for (let y = 0; y <= rows; y++) if (y || i === 0 || i === n - 1) add(x, Y + 1 + y, z, 'guide', 'Map sign', `${id}|${i}|${y}|${lit}`, m => ({ at: standing(faces, i, y, n, rows, lit ? m : { ...m, lamp: m.line }) }), { outside: true, air: true, mat: palette.lampPost && dull(palette.lampPost) ? palette.lampPost : palette.pillar, ink, tints }); });
+      stood.push(c);
+    }
+    return stood.length;
+  };
+
   storeys.forEach((st, k) => {
     onFloor(k);
     const P = plans[k], Y = st.y, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, room = (x, z) => P.spaces[sid(x, z)] || null;
@@ -339,7 +406,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     // (over: a large sign takes the place of a light bar or a line of neon)
     const standsOn = (s, list, y, rows, over) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return list.every(([x, z]) => { for (let r = 0; r < rows; r++) if (!solid(x, y + r, z) || has(x, y + r, z) && !(over && ['bar', 'line'].includes(thin.get(x + W * (z + L * (y + r))).kind)) || v(x + dx, y + r, z + dz)) return false; return true; }); };
     // (the frame round a dark board: the room's accent, unless that is dark too)
-    const rim = r => [roleBlock('accent', r), palette.pillar, palette.frame].find(q => dull(q) && bright(q) > 50) || palette.detail.white;
+    const rim = rimOf;
     const mount = (grp, what, s, list, y, rows, q, key, more) => list.forEach(([x, z], c) => {
       for (let r = 0; r < rows; r++) add(x, y + rows - 1 - r, z, grp, what, `${s}|${c}|${r}|${list.length}|${rows}|${lit}|${key}`, m => ({ at: shown(s, c, r, q, lit ? m : { ...m, lamp: m.line }) }), more);
     });
@@ -379,7 +446,19 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     // ---- maps and lists of rooms: beside the ways in, and on other floors by the middle
     const guide = ['map', 'list', 'both'].includes(cfg.directory) ? cfg.directory : '';
     if (guide) {
-      const from = [];
+      // the buildings on this floor: rooms joined by doors
+      const part = new Int32Array(W * L).fill(-1), inside = (x, z) => { const t = T(x, z); return t !== OUT && t !== WALL; }, sizes = [];
+      const partOf = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? -1 : part[x + W * z];
+      cells((x, z) => {
+        if (!inside(x, z) || partOf(x, z) >= 0) return;
+        const id = sizes.length, todo = [[x, z]], met = new Set(); part[x + W * z] = id;
+        while (todo.length) {
+          const [a, b] = todo.pop(), sp = room(a, b); if (sp && sp.box && sp.kind !== 'corridor' && !sp.bridge) met.add(sp);
+          for (const [, dx, dz] of SIDES) { const c = a + dx, d = b + dz; if (inside(c, d) && c >= 0 && d >= 0 && c < W && d < L && part[c + W * d] < 0) { part[c + W * d] = id; todo.push([c, d]); } }
+        }
+        sizes.push(met.size);
+      });
+      let from = [];
       cells((x, z, t) => { if (t === DOOR) for (const [, dx, dz] of SIDES) if (T(x + dx, z + dz) === OUT && room(x - dx, z - dz) && !from.some(([a, b]) => Math.abs(a - x) + Math.abs(b - z) < 14)) from.push([x - dx, z - dz]); });
       if (!from.length) {
         // (where most people pass: the open floor of a corridor or hall nearest the plot's middle)
@@ -387,17 +466,46 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         cells((x, z) => { const sp = room(x, z); if (!sp || sp.bridge || sp.kind === 'room') return; const d = Math.hypot(2 * x - W + 1, 2 * z - L + 1); if (!best || d < best[0]) best = [d, x, z]; });
         if (best) from.push(best.slice(1));
       }
-      const rooms = P.spaces.map((sp, i) => ({ sp, i })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge && cleanName(sp.name));
-      let x0 = W, z0 = L, x1 = 0, z1 = 0; cells((x, z, t) => { if (t !== OUT) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } });
+      // (a small building needs no map: where none has four rooms, one building near the middle gets a map of them all)
+      const big = from.filter(([x, z]) => sizes[partOf(x, z)] >= 4), whole = !big.length, off = ([x, z]) => Math.hypot(2 * x - W + 1, 2 * z - L + 1);
+      from = whole ? from.sort((a, b) => off(a) - off(b)).slice(0, 1) : big;
+      const allRooms = P.spaces.map((sp, i) => ({ sp, i })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge && cleanName(sp.name));
+      const extent = own => { let x0 = W, z0 = L, x1 = 0, z1 = 0; cells((x, z, t) => { if (t !== OUT && (whole || partOf(x, z) === own || t === WALL && SIDES.some(([, dx, dz]) => partOf(x + dx, z + dz) === own))) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }); return [x0, z0, x1, z1]; };
       const short = (s, most) => { let t = s.replace(/\b(NORTH|SOUTH)[- ]?(EAST|WEST)\b/g, (_, a, b) => a[0] + b[0]); if (textWidth(t) > most) t = t.replace(/ ROOM\b/, ''); while (textWidth(t) > most) t = t.slice(0, -1).trim(); return t.length < s.length ? t.replace(/ [A-Z]$/, '') : t; };
+      // the plot's roads and paths: what is laid outside, where it has any
+      const laid = k ? null : P.lay.ground, on = (x, z) => laid && x >= 0 && z >= 0 && x < W && z < L && T(x, z) === OUT ? laid[x + W * z] : 0;
+      const isRoad = (x, z) => on(x, z) === GROUND.ROAD || on(x, z) === GROUND.LINE, isPath = (x, z) => on(x, z) === GROUND.PATH || on(x, z) === GROUND.PLAZA, isWay = (x, z) => isRoad(x, z) || isPath(x, z);
+      const drawList = (n, rows, right, dx, dz, mid, rooms, title, one) => {
+        const two = n > 4 && !one ? 2 : 1, wide = Math.floor((16 * n - 7) / two) - 8, near = rooms.map(({ sp }) => {
+          const a = (sp.box.x0 + sp.box.x1) / 2 - mid[0], b = (sp.box.z0 + sp.box.z1) / 2 - mid[1], f = -a * dx - b * dz, r = a * right[0] + b * right[1];
+          return { s: short(cleanName(sp.name), wide), d: Math.hypot(a, b), dir: Math.abs(f) >= Math.abs(r) ? f > 0 ? 0 : 2 : r > 0 ? 1 : 3 };
+        }).sort((a, b) => a.d - b.d).filter((q, i, l) => l.findIndex(o => o.s === q.s) === i).slice(0, one ? Math.floor((16 * rows - 20) / 7) : LIST_ROWS * two);
+        return directory(n, rows, title, near, two, pixel);
+      };
+      const drawMap = (n, rows, right, dx, dz, mid, box, shownIn, tints, ways) => {
+        const [x0, z0, x1, z1] = box, w = right[0] ? x1 - x0 + 1 : z1 - z0 + 1, l = right[0] ? z1 - z0 + 1 : x1 - x0 + 1, tint = i => { const b = roleBlock('bar', i); let j = tints.findIndex(q => is(q, b)); if (j < 0) j = tints.push(b) - 1; return TINTS + j; };
+        // across the map and down it, as cells of the plan and back
+        const cell = (a, b) => [right[0] ? right[0] > 0 ? x0 + a : x1 - a : dx > 0 ? x0 + b : x1 - b, right[0] ? dz > 0 ? z0 + b : z1 - b : right[1] > 0 ? z0 + a : z1 - a];
+        const at = (a, b) => { if (a < 0 || b < 0 || a >= w || b >= l) return null; const [x, z] = cell(a, b), sp = room(x, z); return sp && shownIn(sid(x, z)) ? { id: sid(x, z), k: sp.kind === 'corridor' || sp.bridge ? LETTER : tint(sid(x, z)) } : ways && isWay(x, z) ? { id: -2, k: LETTER } : null; };
+        const here = [right[0] ? (right[0] > 0 ? mid[0] - x0 : x1 - mid[0]) + 0.5 : (right[1] > 0 ? mid[1] - z0 : z1 - mid[1]) + 0.5, right[0] ? (dz > 0 ? mid[1] + dz - z0 : z1 - mid[1] - dz) + 0.5 : (dx > 0 ? mid[0] + dx - x0 : x1 - mid[0] - dx) + 0.5];
+        return floorMap(n, rows, w, l, at, here);
+      };
+      // (a building goes by its hall's name, or its largest room's)
+      const inPart = new Map(), named = new Map(); cells((x, z) => { if (sid(x, z) >= 0) inPart.set(sid(x, z), partOf(x, z)); });
+      for (const { sp, i } of allRooms) { const was = named.get(inPart.get(i)), w = q => (q.kind === 'hub' ? 1e6 : 0) + (q.area | 0); if (!was || w(sp) > w(was)) named.set(inPart.get(i), sp); }
+      const buildings = [...named.values()].map(sp => ({ sp: P.lay.necro && sp.kind === 'hub' ? { ...sp, name: 'Great Pyramid' } : sp }));
+      if (laid) signsOut = mapSigns(guide, { Y, T, on, isRoad, isPath, buildings, drawMap, drawList });
+      if (signsOut && whole) from = [];
       for (const [ax, az] of from) for (const what of guide === 'both' ? ['map', 'list'] : [guide]) {
+        const own = partOf(ax, az), shownIn = i => whole || mine.has(i), mine = new Set(); cells((x, z) => { if (partOf(x, z) === own) mine.add(sid(x, z)); });
+        const rooms = allRooms.filter(({ i }) => shownIn(i)); if (rooms.length < 2) continue;
         // the nearest stretch of wall it fits on, the largest first, and only then one with a light bar on it
         let best = null;
         for (const over of [false, true]) for (const [n, rows] of best ? [] : what === 'map' ? [[5, 4], [4, 4], [5, 3], [4, 3], [3, 3], [3, 2]] : rooms.length > LIST_ROWS ? [[5, 3], [4, 3], [3, 3]] : [[4, 3], [3, 3]]) {
           for (const [s, dx, dz] of SIDES) cells((x, z, t) => {
             if (t !== WALL || Math.abs(x - ax) + Math.abs(z - az) > 18) return;
             const list = Array.from({ length: n }, (_, i) => dx ? [x, z + i] : [x + i, z]), sp = room(x + dx, z + dz);
-            if (!sp || sp.bridge || sp.kind === 'room' && sp !== room(ax, az) || !list.every(([a, b]) => T(a, b) === WALL && room(a + dx, b + dz) === sp)) return;
+            if (!sp || sp.bridge || partOf(x + dx, z + dz) !== own || sp.kind === 'room' && sp !== room(ax, az) || !list.every(([a, b]) => T(a, b) === WALL && room(a + dx, b + dz) === sp)) return;
             const d = Math.hypot(x + (dx ? 0 : (n - 1) / 2) - ax, z + (dx ? (n - 1) / 2 : 0) - az);
             if (best && best.d <= d) return;
             for (const y of rows > 3 ? [Y + 1, Y + 2] : [Y + 2, Y + 1]) if (standsOn(s, list, y, rows, over)) { best = { d, s, dx, dz, n, rows, y, list: s === 'S' || s === 'W' ? list : list.reverse() }; break; }
@@ -409,19 +517,10 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         // as you look at it: right along the wall, and ahead through it
         const right = [list[1][0] - list[0][0], list[1][1] - list[0][1]], ink = rim(sid(list[0][0] + dx, list[0][1] + dz)), more = { entry: true, ink };
         if (what === 'list') {
-          const two = n > 4 ? 2 : 1, wide = Math.floor((16 * n - 7) / two) - 8, near = rooms.map(({ sp }) => {
-            const a = (sp.box.x0 + sp.box.x1) / 2 - mid[0], b = (sp.box.z0 + sp.box.z1) / 2 - mid[1], f = -a * dx - b * dz, r = a * right[0] + b * right[1];
-            return { s: short(cleanName(sp.name), wide), d: Math.hypot(a, b), dir: Math.abs(f) >= Math.abs(r) ? f > 0 ? 0 : 2 : r > 0 ? 1 : 3 };
-          }).sort((a, b) => a.d - b.d).filter((q, i, l) => l.findIndex(o => o.s === q.s) === i).slice(0, LIST_ROWS * two);
-          mount('guide', 'a list of rooms', s, list, y, rows, directory(n, rows, storeys.length > 1 ? `FLOOR ${k + 1}` : 'ROOMS', near, two, pixel), id, more);
+          mount('guide', 'a list of rooms', s, list, y, rows, drawList(n, rows, right, dx, dz, mid, rooms, storeys.length > 1 ? `FLOOR ${k + 1}` : 'ROOMS'), id, more);
           continue;
         }
-        const w = right[0] ? x1 - x0 + 1 : z1 - z0 + 1, l = right[0] ? z1 - z0 + 1 : x1 - x0 + 1, tints = [], tint = i => { const b = roleBlock('bar', i); let j = tints.findIndex(q => is(q, b)); if (j < 0) j = tints.push(b) - 1; return TINTS + j; };
-        // across the map and down it, as cells of the plan and back
-        const cell = (a, b) => [right[0] ? right[0] > 0 ? x0 + a : x1 - a : dx > 0 ? x0 + b : x1 - b, right[0] ? dz > 0 ? z0 + b : z1 - b : right[1] > 0 ? z0 + a : z1 - a];
-        const at = (a, b) => { if (a < 0 || b < 0 || a >= w || b >= l) return null; const [x, z] = cell(a, b), sp = room(x, z); return sp ? { id: sid(x, z), k: sp.kind === 'corridor' || sp.bridge ? LETTER : tint(sid(x, z)) } : null; };
-        const here = [right[0] ? (right[0] > 0 ? mid[0] - x0 : x1 - mid[0]) + 0.5 : (right[1] > 0 ? mid[1] - z0 : z1 - mid[1]) + 0.5, right[0] ? (dz > 0 ? mid[1] + dz - z0 : z1 - mid[1] - dz) + 0.5 : (dx > 0 ? mid[0] + dx - x0 : x1 - mid[0] - dx) + 0.5];
-        const q = floorMap(n, rows, w, l, at, here);
+        const tints = [], q = drawMap(n, rows, right, dx, dz, mid, extent(own), shownIn, tints);
         mount('guide', 'a floor map', s, list, y, rows, q, id, { ...more, tints });
       }
     }

@@ -12,14 +12,14 @@ import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, LIST_ROWS, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
-import { FLOOR, WALL, OUT } from '../docs/js/layout.js';
+import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const OFF = { medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
 const TECH = { ...ALL, medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
-const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign/;
+const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
   const S = { ...DEFAULT(), ...randomSettings(rand, names, {}), noLights: false, fineDetail: 'tiles', detailLimit: '0' };
@@ -41,7 +41,7 @@ test('carved detail: off by default, and nothing is carved while Fine detail is 
   assert.equal(formState({ ...d, fineDetail: 'tiles', pillarCarve: 'flutes' }).hidden.pillarLinesF, true);
 });
 
-test('carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases)', () => {
+test('carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings, vents and map signs are more than a cut (random bases)', () => {
   for (const set of [ALL, TECH]) plans.forEach((S, k) => {
     const a = make(k, set).model, b = make(k, OFF).model, WL = a.W * a.L;
     const list = carved(a);
@@ -51,14 +51,14 @@ test('carved detail: tiles stay inside their block without overlapping, walls ke
         assert.ok(q.every(v => Number.isInteger(v) && v >= 0 && v <= 16) && volume(q) > 0);
         for (const { box: r } of p.detail.slice(i + 1)) assert.ok(![0, 1, 2].every(j => q[j] < r[j + 3] && r[j] < q[j + 3]), p.label);
       }
-      if (!/Thin railing|Roof vent|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
+      if (!/Thin railing|Roof vent|Map sign|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
       if (/floor border|medallion|screen|floor map|list of rooms|building sign/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
     }
-    // open space stays open, but for the vents on the roofs, and what was there still is
-    const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v));
+    // open space stays open, but for the vents on the roofs and the map signs outside, and what was there still is
+    const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v)), post = new Set(list.filter(([p]) => p.label === 'Map sign').map(([, v]) => v));
     for (let i = 0; i < a.vox.length; i++) {
       const was = i < b.vox.length ? b.vox[i] : 0;
-      if (vent.has(a.vox[i])) assert.ok(!was && a.vox[i - WL]); else assert.equal(!a.vox[i], !was, `${S.style} at ${i}`);
+      if (vent.has(a.vox[i])) assert.ok(!was && a.vox[i - WL]); else if (post.has(a.vox[i])) assert.ok(!was); else assert.equal(!a.vox[i], !was, `${S.style} at ${i}`);
     }
   });
 });
@@ -377,4 +377,32 @@ test('carved detail: pillars in a corner cut off in steps are left plain but for
     }
     if (!shapes) assert.ok(seen > 20 && sideBySide < seen * 0.1, `${pillarCarve}: ${sideBySide} of ${seen}`);
   }
+});
+
+test('showpieces: small buildings get no floor map of their own', () => {
+  const count = o => { const { W, L, vox, pal } = base({ directory: 'map', floors: 1, ...o }).model, on = new Set(); let n = 0;
+    vox.forEach((v, i) => { if (/a floor map/.test(pal[v]?.label || '')) on.add(i); });
+    // (maps: groups of blocks that touch)
+    while (on.size) { n++; const todo = [on.values().next().value]; on.delete(todo[0]); while (todo.length) { const i = todo.pop(); for (const d of [1, -1, W, -W, W * L, -W * L]) if (on.delete(i + d)) todo.push(i + d); } }
+    return n; };
+  assert.ok(count({ style: 'necropolis', width: 128, length: 144 }) <= 4);
+  assert.equal(count({ style: 'city', width: 72, length: 80 }), 0);
+});
+
+test('showpieces: layouts with roads, paths or open yards have map signs outside, spaced out, off the roads and clear of the doors', () => {
+  for (const [style, width, length] of [['city', 72, 80], ['village', 72, 72], ['necropolis', 128, 144]]) for (const directory of ['map', 'list', 'both']) {
+    const { model: { W, L, vox, pal, storeys }, plan } = base({ style, width, length, floors: 1, directory }), lay = plan.lays[0], Y = storeys[0].y, on = new Set(), signs = [];
+    vox.forEach((v, i) => { if (pal[v]?.label === 'Map sign') { on.add(i); } });
+    for (const i of on) {
+      const c = i % (W * L), x = c % W, z = (c / W) | 0;
+      assert.equal(lay.type[c], OUT); assert.ok(![1, 2, 6, 8].includes(lay.ground[c]), `${style}: on a way at ${x}, ${z}`);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (x + a >= 0 && z + b >= 0 && x + a < W && z + b < L) assert.notEqual(lay.type[c + a + W * b], DOOR, style);
+      // (nothing hangs in the air: the board is on its posts)
+      if (((i / (W * L)) | 0) > Y + 2) assert.ok(on.has(i - W * L));
+    }
+    while (on.size) { const first = on.values().next().value, todo = [first]; on.delete(first); signs.push([first % W, ((first / W) | 0) % L]); while (todo.length) { const i = todo.pop(); for (const d of [1, -1, W, -W, W * L, -W * L]) if (on.delete(i + d)) todo.push(i + d); } }
+    assert.ok(signs.length > 0 && signs.length <= 16, `${style}: ${signs.length}`);
+    for (const a of signs) for (const b of signs) if (a !== b) assert.ok(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) > 8, style);
+  }
+  assert.ok(!carved(base({ style: 'grid', directory: 'both' }).model).some(([p]) => /Map sign/.test(p.label)));
 });

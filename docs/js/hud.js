@@ -587,10 +587,10 @@ const arrow = (q, x, y, dir) => { for (let v = 0; v < 5; v++) for (let u = 0; u 
 // The list of rooms: title, and `list` of { s (its name), dir (0 ahead, 1 right, 2 back, 3 left) } in `across` columns
 export const LIST_ROWS = 4;
 export function directory(cols, rows, title, list, across, dot) {
-  const q = display(pen(16 * cols, 16 * rows, true)), { W } = q, wide = Math.floor((W - 7) / across);
+  const q = display(pen(16 * cols, 16 * rows, true)), { W } = q, wide = Math.floor((W - 7) / across), down = Math.ceil(list.length / across) > LIST_ROWS ? list.length : LIST_ROWS;
   const write = (s, x, y, k) => { for (let r = 0; r < 5; r++) for (let u = 0; u < W - x - 2; u++) if (dot(s, u, r)) q.set(x + u, y + r, k); };
   write(title, 8, 5, LIT); q.rect(6, 12, W - 7, 12, LIT);
-  list.forEach(({ s, dir }, i) => { const x = 4 + wide * Math.floor(i / LIST_ROWS), y = 16 + 7 * (i % LIST_ROWS); arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
+  list.forEach(({ s, dir }, i) => { const x = 4 + wide * Math.floor(i / down), y = 16 + 7 * (i % down); arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
   return q;
 }
 // The map of a floor: at(x, y): what is there, x and y from 0 to 1 across the board's face: 0 nothing, else the pixel.
