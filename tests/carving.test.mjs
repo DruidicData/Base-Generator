@@ -10,14 +10,16 @@ import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
+import { picture, BAND_NAMES, PANEL_COUNT, LIT } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { roomSigns: 'off', floorBorder: false, windowFrames: 'off', pillarCarve: 'plain', wallPanels: false, keyPattern: false, skirtLines: false, thinRails: false, roofVents: false };
-const ALL = { roomSigns: 'white', floorBorder: true, windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: true, keyPattern: true, skirtLines: true, thinRails: true, roofVents: true };
-const NAMES = /room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent/;
+const OFF = { roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
+const TECH = { ...ALL, roomSigns: 'lit', floorBorder: 'hazard', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'rings', bandPattern: 'mix' };
+const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
   const S = { ...DEFAULT(), ...randomSettings(rand, names, {}), noLights: false, fineDetail: 'tiles', detailLimit: '0' };
@@ -40,8 +42,8 @@ test('carved detail: off by default, and nothing is carved while Fine detail is 
 });
 
 test('carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases)', () => {
-  plans.forEach((S, k) => {
-    const a = make(k, ALL).model, b = make(k, OFF).model, WL = a.W * a.L;
+  for (const set of [ALL, TECH]) plans.forEach((S, k) => {
+    const a = make(k, set).model, b = make(k, OFF).model, WL = a.W * a.L;
     const list = carved(a);
     assert.ok(list.length > 5, `${S.style}: ${list.length}`);
     for (const [p] of list) {
@@ -62,8 +64,8 @@ test('carved detail: tiles stay inside their block without overlapping, walls ke
 });
 
 test('carved detail: no floor turns dark and no slope seam is added, borders and tight corners included (random bases)', () => {
-  plans.forEach((S, k) => {
-    const a = make(k, ALL), b = make(k, OFF);
+  for (const set of [ALL, TECH]) plans.forEach((S, k) => {
+    const a = make(k, set), b = make(k, OFF);
     assert.ok(a.stats.dark <= b.stats.dark, S.style); assert.equal(a.model.seams.length, b.model.seams.length);
   });
   // where a fence shuts a strip of border off from every other floor, the border gives way to a light
@@ -71,7 +73,7 @@ test('carved detail: no floor turns dark and no slope seam is added, borders and
   let S;
   for (let n = 0; n < 94;) { S = { ...DEFAULT(), ...randomSettings(r, all, {}) }; if (S.width * S.length <= 8100) n++; }
   S.palette = { ...presets(cat)[S.preset] };
-  assert.equal(compute({ ...S, fineDetail: 'tiles', detailLimit: '0', floorBorder: true }, cat).stats.dark, 0);
+  assert.equal(compute({ ...S, fineDetail: 'tiles', detailLimit: '0', floorBorder: 'lines' }, cat).stats.dark, 0);
 });
 
 test('carved detail: a room sign spells the room\'s name, from left to right, on every side of a wall', () => {
@@ -107,7 +109,7 @@ test('carved detail: a room sign spells the room\'s name, from left to right, on
 });
 
 test('carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor', () => {
-  const { model: m, plan } = base({ floorBorder: true }), { W, L, vox, pal } = m, l = plan.lays[0], y = m.floorY | 0;
+  const { model: m, plan } = base({ floorBorder: 'lines' }), { W, L, vox, pal } = m, l = plan.lays[0], y = m.floorY | 0;
   let n = 0;
   for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
     const i = x + W * z, p = pal[vox[i + W * L * y]], sp = l.type[i] === FLOOR ? l.spaces[l.sid[i]] : null;
@@ -120,7 +122,7 @@ test('carved detail: a floor border runs along every wall of a room, in one colo
 });
 
 test('carved detail: four turns give the build back, letters and all', () => {
-  const { model: m } = base(ALL);
+  const { model: m } = base(TECH);
   let t = m;
   for (let i = 0; i < 4; i++) t = turnModel(t, 1);
   assert.ok(Buffer.from(schematicNBT(t)).equals(Buffer.from(schematicNBT(m))));
@@ -132,4 +134,42 @@ test('carved detail: Amount and the limit leave out whole kinds, wall details be
   assert.ok(few.details < all.details);
   assert.ok(some.details <= all.details - 50 && some.warnings.some(w => /left out: .*skirting lines/.test(w)));
   assert.ok(kinds(some).has('room sign') && !kinds(some).has('skirting line'));
+});
+
+test('tech patterns: every design is drawn at every size, the same from left and right, and keeps clear of its edges', () => {
+  const kinds = [...BAND_NAMES.map(b => ['band:' + b, [1, 2, 3, 4, 5], [1]]), ['crest', [3, 4, 5, 6, 8], [1]], ['column', [1], [2, 3, 5, 9, 14]],
+    ...Array.from({ length: PANEL_COUNT }, (_, i) => ['panel:' + i, [1, 2, 3, 4], [2, 3, 4, 7, 12]]), ...[0, 1, 2].map(i => ['panel:0:' + i, [3, 4], [3, 5, 8]])];
+  for (const [kind, cols, rows] of kinds) for (const c of cols) for (const r of rows) {
+    if (c === 1 && r === 2 && kind.startsWith('panel')) continue;                 // (too small for a panel: carving.js leaves it out)
+    const { W, H, px } = picture(kind, c, r);
+    assert.equal(px.length, W * H); assert.equal(W, 16 * c); assert.equal(H, 16 * r);
+    assert.ok(px.filter(Boolean).length > W * H * 0.02, `${kind} ${c}x${r}`);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { assert.equal(px[x + W * y], px[W - 1 - x + W * y]); if (px[x + W * y] === LIT) assert.ok(x > 0 && y > 0 && y < H - 1, `${kind} ${c}x${r}`); }
+  }
+});
+
+test('tech patterns: on a base mirrored both ways they are mirrored too', () => {
+  const { model: { W, L, H, vox, pal } } = base({ ...TECH, roomSigns: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
+  const cuts = pal.map(p => {
+    if (!p || !p.detail || !/tech|crest|border/.test(p.label)) return null;
+    const body = p.label.split(' with ')[0];           // (mirrored rooms may have colours of their own)
+    return [(x, z) => [x, z], (x, z) => [15 - x, z], (x, z) => [x, 15 - z]].map(f => { let s = ''; for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const [a, b] = f(x, z); if (x % 15 && z % 15 && y < 15) continue; s += boxAt(p, a, y, b).block.label === body ? '.' : '#'; } return s; });
+  });
+  let n = 0, off = 0;
+  for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const i = x + W * (z + L * y), c = cuts[vox[i]], a = cuts[vox[W - 1 - x + W * (z + L * y)]], b = cuts[vox[x + W * (L - 1 - z + L * y)]];
+    if (!c) continue;
+    n++;
+    if (c[0] !== a?.[1] || c[0] !== b?.[2]) off++;
+  }
+  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.04, `${off} of ${n}`);     // (the stairs stand on one side, and the middle row has no mirror of its own)
+});
+
+test('tech patterns: their lines give light or not as asked, and a very heavy base gets a warning', () => {
+  const light = o => carved(base({ ...OFF, wallPanels: 'tech', bandPattern: 'circuit', doorCrest: true, ...o }).model).some(([p]) => /tech|crest/.test(p.label) && p.light > 0);
+  assert.equal(light({}), true); assert.equal(light({ techLit: false }), false); assert.equal(light({ noLights: true }), false);
+  const h = q => formState({ ...DEFAULT(), fineDetail: 'tiles', ...q }).hidden.techLitF;
+  assert.equal(h({}), true); assert.equal(h({ bandPattern: 'key' }), true); assert.equal(h({ bandPattern: 'mix' }), false); assert.equal(h({ wallPanels: 'rings', noLights: true }), true);
+  const heavy = o => base({ ...TECH, width: 90, length: 90, ...o }).model.warnings.some(w => /made of about \d+,000 tiles/.test(w));
+  assert.equal(heavy({}), true); assert.equal(heavy(OFF), false);
 });

@@ -8,6 +8,8 @@ import { planLights } from './finelights.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
+const TILES_HEAVY = 200000;                       // more tiles than this get a warning
+
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
   { key: 'base', label: 'Base, roof edge and parapet', hint: 'Bottom row of walls, top trim, parapet' },
@@ -563,6 +565,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (thin.size || model.arches) {
     model.counts = new Uint32Array(pal.length);
     for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
+    // (Phase 0's test in game had about 100,000 tiles)
+    let tiles = 0;
+    pal.forEach((p, v) => { if (p && p.detail) tiles += p.detail.length * model.counts[v]; });
+    if (tiles > TILES_HEAVY) warnings.push(`Fine detail is made of about ${Math.round(tiles / 1000)},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles).`);
   }
   return model;
 

@@ -767,8 +767,12 @@ Run them with `npm test` (Node 20 or newer).
 - Each piece's faces look outwards, and the schematic holds its shape number.
 
 ### Carved detail
-*Room signs, floor borders, window frames, carved pillars, wall panels, the key pattern, skirting lines, thin railings and roof vents.*
+*Room signs, floor borders, window frames, carved pillars, wall panels, patterns in the accent bands, crests over doorways, skirting lines, thin railings and roof vents.*
 
+<!-- test: tech patterns: every design is drawn at every size, the same from left and right, and keeps clear of its edges -->
+<!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
+<!-- check: Fine detail is made of about ${Math.round(tiles / 1000)},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
+<!-- test: tech patterns: their lines give light or not as asked, and a very heavy base gets a warning -->
 <!-- test: carved detail: off by default, and nothing is carved while Fine detail is off -->
 <!-- test: carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases) -->
 <!-- test: carved detail: no floor turns dark and no slope seam is added, borders and tight corners included (random bases) -->
@@ -780,6 +784,9 @@ Run them with `npm test` (Node 20 or newer).
 - No tile leaves its block or overlaps another, and the middle of each wall and pillar stays solid. Floor borders are level with the floor. No open space is filled, except by the vents on the roofs, and nothing is taken away.
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
 - Every sign is read back pixel by pixel from the front: it spells its room's name, left to right, and follows a renamed room. Names too long for 3 blocks are cut short.
+- Every tech design is drawn at each size it can take, from 1 to 8 blocks wide: never empty, and the same from left and right. On a mirrored base the patterns mirror too.
+- With **Light up the tech patterns** off, or No light sources, no pattern gives light.
+- A base with more than 200,000 tiles gets a warning that it may slow the game down.
 - Four turns give back the original.
 - Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
 

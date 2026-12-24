@@ -28,7 +28,7 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 | **Heights and floors** | Ceiling and doorway heights, and 23 floor designs. |
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 19 themes; a colour per room; any block can glow. |
 | **Angles** | ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
-| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. Neon trim, light bars and roof edges as thin lines, framed ceiling lights, lit doorways, stairs and lanterns, room signs, panels and other carved detail, in LittleTiles. Arched doorways, round columns and a carved roof edge in ArchitectureCraft shapes. |
+| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. Neon trim, light bars and roof edges as thin lines, framed ceiling lights, lit doorways, stairs and lanterns, room signs, futuristic patterns, panels and other carved detail, in LittleTiles. Arched doorways, round columns and a carved roof edge in ArchitectureCraft shapes. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
 | **Export** | `.schematic`, `/setblock` commands, materials CSV, project files and share links. Turn the build to face any way. |
 
@@ -78,6 +78,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/check.js` | Usability check used by Randomize and the tests |
 | `docs/js/randomize.js` | Random settings for Randomize |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids and slope directions |
+| `docs/js/hud.js` | The futuristic patterns, drawn as pictures several blocks wide |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |
 | `docs/js/carved.js` | The carved ArchitectureCraft pieces: arches, columns, the band round the roof edge |
 | `docs/js/acmodels.js` | ArchitectureCraft shape meshes (generated, MIT licence) |

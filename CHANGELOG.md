@@ -17,7 +17,8 @@ The version shows at the foot of the planner page.
 - **Carved shapes**, in the same tab (off by default; ArchitectureCraft, not LittleTiles): **arched doorways**, free-standing pillars as **round columns** with a Doric, Ionic or Corinthian capital, and a **carved band** round the roof edge, plain or as a frieze.
 - With Fine detail on: **ceiling lights** as sunken panels in a frame, plain or with slats, a line **over each outside window** and a line **round the roof edge**.
 - More lights in tiles: lines round doorways and windows, double light bars, cove lights, long ceiling slots, floor edge lines, lit pillars and stair edges, and wall and hanging lanterns. **Amount** sets where they go, and a limit keeps the number of detailed blocks down.
-- **Carved detail**, in the Tiles tab (each off at first): **room signs** with the room's name in pixel letters beside its door, **floor borders**, **window frames**, grooved or fluted **pillars**, **wall panels**, a **key pattern** in the accent bands, lines along the skirting, **thin railings** and **roof vents**.
+- **Carved detail**, in the Tiles tab (each off at first): **room signs** with the room's name in pixel letters beside its door, **floor borders**, **window frames**, grooved or fluted **pillars**, **wall panels**, lines along the skirting, **thin railings** and **roof vents**.
+- **Tech patterns** (each off at first): futuristic line work that runs over several blocks at a time, with lines that can glow. Circuit lines, angled plates, hazard stripes, chevrons and gauges in the accent bands, five designs of **tech frames** for the wall panels, with rings in the large ones if you like, light strips on the pillars, **crests over doorways** and hazard stripes round the floors.
 - The lines show in every view, turn with the build, and are in the schematic. The materials list counts the blocks they are cut from.
 
 ## 1.36.1 — 2026-12-21
