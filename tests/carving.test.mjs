@@ -421,7 +421,7 @@ test('standing pieces: every figure stands on its foot, inside 3 by 3 blocks and
     }
     assert.ok(foot > 500 && top > 45, `${name}: ${foot}, ${top}`);
   }
-  assert.equal(suited('Castle', 'grid', 0), 'knight'); assert.ok(['jackal', 'pharaoh', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
+  assert.equal(suited('Castle', 'grid', 0), 'knight'); assert.ok(['jackal', 'sarcophagus', 'pharaoh', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
 });
 
 test('centrepieces: every piece in every look keeps to 5,000 tiles at 3 blocks across and 300 in one block, and none are the same twice', () => {
@@ -441,7 +441,7 @@ test('centrepieces: to suit the theme, a mix, a piece by name and a room\'s own 
   // a room's name comes first, whole words only
   for (const [name, piece] of [['Server room', 'racks'], ['Greenhouse 2', 'terrarium'], ['REACTOR', 'reactor'], ['Throne Room', 'knight'], ['Launch control', 'rocket']]) assert.equal(pieceFor('theme', { ...at, name }), piece, name);
   assert.equal(pieceFor('theme', { ...at, name: 'Something' }), suited('White lab', 'grid', 0));
-  for (const theme of Object.keys(presets(cat))) { const some = new Set(); for (let n = 0; n < 12; n++) { const q = suited(theme, 'grid', n); assert.ok(PIECES.includes(q), `${theme}: ${q}`); some.add(q); } assert.ok(some.size > 1, theme); }
+  for (const theme of Object.keys(presets(cat))) { const some = new Set(); for (let n = 0; n < 24; n++) { const q = suited(theme, 'grid', n); assert.ok(PIECES.includes(q), `${theme}: ${q}`); some.add(q); } assert.ok(some.size > 3, theme); }
   for (const [key] of FAMILIES) { const some = new Set(); for (let n = 0; n < 20; n++) some.add(pieceFor(`mix-${key}`, { ...at, name: 'Server room', n })); assert.ok(some.size > 1 && [...some].every(q => PIECES.includes(q)), key); }
   assert.equal(pieceFor('jackal', { ...at, name: 'Server room' }), 'jackal'); for (const q of ['mix-nothing', 'toString', '', undefined]) assert.equal(pieceFor(q, at), null);
   // the choices of the setting and of a room are the same pieces

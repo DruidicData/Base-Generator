@@ -11,7 +11,7 @@ const rock = (h, r) => block(-r, r, 9, 9 + h, -r, r, (x, y, z) => { const a = at
 const plumes = (sx, sy, n) => (x, y) => floor((atan2(y - sy, x - sx) + PI) * n) % 2;
 
 // ---------------------------------------------------------------- a king's striped headcloth and face, its middle at height h and depth c
-const king = (h, c) => [
+export const king = (h, c) => [
   both(ball(1.7, h + 0.8, c + 6.1, 1.1, 0.7, 0.8, 'dark')), ball(0, h - 0.6, c + 6.5, 0.8, 1.3, 0.9, 'sand'), block(-1.4, 1.4, h - 2.9, h - 2.1, c + 5, c + 6.4, 'copper'),
   limb([[0, h - 5, c + 5.2, 1], [0, h - 9, c + 6, 1.2]], 'blue'),                                                              // beard
   limb([[0, h + 4, c + 5.4, 0.9], [0, h + 7, c + 6.6, 1]], (x, y) => y > h + 6.6 ? 'redlight' : 'gold'),                       // the snake on its brow

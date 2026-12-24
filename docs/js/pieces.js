@@ -7,19 +7,20 @@ import { STATUES } from './figures-statues.js';
 import { ART } from './figures-art.js';
 import { GROWN } from './figures-grown.js';
 import { NATURE } from './figures-nature.js';
+import { THEMED } from './figures-themes.js';
 import { emblem } from './emblem.js';
 
-export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, ...GROWN, ...ART, emblem };
+export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, ...GROWN, ...ART, ...THEMED, emblem };
 // [name, family, label]
 const LIST = [
   ['racks', 'tech', 'Server racks'], ['globe', 'tech', 'Hologram globe'], ['reactor', 'tech', 'Reactor core'], ['plasma', 'tech', 'Plasma ring'], ['arm', 'tech', 'Robot arm'],
-  ['tesla', 'tech', 'Tesla coil'], ['dish', 'tech', 'Satellite dish'], ['rocket', 'tech', 'Rocket'], ['energy', 'tech', 'Energy crystal'], ['quantum', 'tech', 'Quantum computer'],
+  ['tesla', 'tech', 'Tesla coil'], ['dish', 'tech', 'Satellite dish'], ['rocket', 'tech', 'Rocket'], ['energy', 'tech', 'Energy crystal'], ['quantum', 'tech', 'Quantum computer'], ['engine', 'tech', 'Beam engine'],
   ['planet', 'space', 'Ringed planet'], ['orrery', 'space', 'Orrery'], ['giant', 'space', 'Gas giant'], ['moon', 'space', 'Moon with a lander'], ['earth', 'space', 'Living world'], ['lava', 'space', 'Lava world'],
   ['twins', 'space', 'Twin worlds'], ['hole', 'space', 'Black hole'], ['galaxy', 'space', 'Galaxy'], ['armillary', 'space', 'Armillary sphere'], ['station', 'space', 'Space station'],
   ['obelisk', 'statues', 'Obelisk'], ['jackal', 'statues', 'Jackal on a shrine'], ['knight', 'statues', 'Knight'], ['sentinel', 'statues', 'Sentinel'],
   ['dragon', 'statues', 'Dragon'], ['lion', 'statues', 'Lion'], ['owl', 'statues', 'Owl'], ['wolf', 'statues', 'Howling wolf'], ['phoenix', 'statues', 'Phoenix'], ['serpent', 'statues', 'Serpent'], ['whale', 'statues', 'Leaping whale'],
-  ['griffin', 'statues', 'Griffin'], ['wizard', 'statues', 'Wizard'], ['astronaut', 'statues', 'Astronaut'], ['pharaoh', 'statues', 'Pharaoh on a throne'], ['sphinx', 'statues', 'Sphinx'], ['cat', 'statues', 'Temple cat'],
-  ['terrarium', 'nature', 'Terrarium'], ['fountain', 'nature', 'Fountain'], ['reef', 'nature', 'Reef tank'], ['column', 'nature', 'Aquarium column'], ['jet', 'nature', 'Basin with a jet'], ['bonsai', 'nature', 'Bonsai'], ['lotus', 'nature', 'Great lotus'], ['tree', 'nature', 'Tree with a bench'], ['shrooms', 'nature', 'Giant mushrooms'],
+  ['griffin', 'statues', 'Griffin'], ['wizard', 'statues', 'Wizard'], ['astronaut', 'statues', 'Astronaut'], ['pharaoh', 'statues', 'Pharaoh on a throne'], ['sphinx', 'statues', 'Sphinx'], ['cat', 'statues', 'Temple cat'], ['sarcophagus', 'statues', 'Sarcophagus'], ['scarab', 'statues', 'Winged scarab'], ['idol', 'statues', 'Jungle idol'],
+  ['terrarium', 'nature', 'Terrarium'], ['fountain', 'nature', 'Fountain'], ['reef', 'nature', 'Reef tank'], ['column', 'nature', 'Aquarium column'], ['jet', 'nature', 'Basin with a jet'], ['bonsai', 'nature', 'Bonsai'], ['lotus', 'nature', 'Great lotus'], ['tree', 'nature', 'Tree with a bench'], ['shrooms', 'nature', 'Giant mushrooms'], ['anchor', 'nature', 'Anchor'], ['shell', 'nature', 'Shell with a pearl'],
   ['emblem', 'art', 'GTNH emblem'], ['crystals', 'art', 'Crystal cluster'], ['geode', 'art', 'Geode'], ['shards', 'art', 'Floating shards'], ['ore', 'art', 'Ore sample'], ['cubes', 'art', 'Turning cubes'],
   ['knot', 'art', 'Endless knot'], ['gears', 'art', 'Gears'], ['hourglass', 'art', 'Hourglass'], ['book', 'art', 'Open book'], ['chess', 'art', 'Chess piece'],
 ];
@@ -34,28 +35,28 @@ export const figureAt = (name, x, y, z, turn = 0) => FIGURES[name](x, y, z, turn
 
 // ---------------------------------------------------------------- what suits where
 const THEMES = [
-  [/tomb world/i, ['sentinel', 'pharaoh', 'obelisk', 'sphinx', 'cat']],
-  [/temple/i, ['serpent', 'jackal', 'lotus', 'cat', 'terrarium', 'tree', 'obelisk']],
-  [/tomb$/i, ['jackal', 'pharaoh', 'obelisk', 'sphinx', 'cat', 'serpent']],
+  [/tomb world/i, ['sentinel', 'sarcophagus', 'pharaoh', 'scarab', 'idol', 'obelisk', 'sphinx', 'cat']],
+  [/temple/i, ['idol', 'serpent', 'jackal', 'lotus', 'cat', 'terrarium', 'tree', 'obelisk']],
+  [/tomb$/i, ['jackal', 'sarcophagus', 'pharaoh', 'scarab', 'obelisk', 'sphinx', 'cat', 'serpent']],
   [/castle|keep|timber/i, ['knight', 'lion', 'dragon', 'griffin', 'tree', 'wolf', 'chess', 'fountain', 'book']],
   [/nether|end city/i, ['dragon', 'lava', 'phoenix', 'shards', 'energy', 'hole', 'knight', 'crystals']],
   [/arcane|alchemist/i, ['wizard', 'crystals', 'book', 'orrery', 'shards', 'owl', 'hourglass', 'shrooms', 'geode', 'terrarium', 'phoenix', 'armillary', 'energy', 'galaxy']],
-  [/steam|brass/i, ['gears', 'armillary', 'orrery', 'hourglass', 'tesla', 'globe']],
-  [/tidecaller/i, ['whale', 'reef', 'jet', 'column', 'serpent', 'fountain', 'lotus']],
+  [/steam|brass/i, ['engine', 'gears', 'armillary', 'orrery', 'hourglass', 'tesla', 'globe']],
+  [/tidecaller/i, ['whale', 'shell', 'reef', 'anchor', 'jet', 'column', 'serpent', 'fountain', 'lotus']],
   [/station/i, ['planet', 'astronaut', 'station', 'hole', 'rocket', 'giant', 'galaxy', 'earth', 'dish', 'moon', 'twins', 'globe', 'orrery', 'lava']],
   [/industrial|warehouse|bunker/i, ['reactor', 'gears', 'arm', 'ore', 'tesla', 'racks', 'plasma']],
   [/cityscape/i, ['fountain', 'tree', 'globe', 'jet', 'knot', 'column', 'emblem', 'cubes', 'bonsai']],
   [/./, ['planet', 'quantum', 'terrarium', 'racks', 'globe', 'bonsai', 'arm', 'earth', 'column', 'reactor', 'plasma', 'galaxy', 'reef', 'cubes', 'geode', 'knot', 'orrery']],
 ];
 export function suited(theme, style, n) {
-  const old = /tomb|pyramid|necropolis/.test(style || '') && !/tomb|temple/i.test(theme) ? ['jackal', 'pharaoh', 'obelisk', 'sphinx', 'cat'] : style === 'castle' && !/castle|keep|timber/i.test(theme) ? ['knight', 'lion', 'dragon', 'griffin'] : null;
+  const old = /tomb|pyramid|necropolis/.test(style || '') && !/tomb|temple/i.test(theme) ? ['jackal', 'sarcophagus', 'pharaoh', 'scarab', 'obelisk', 'sphinx', 'cat'] : style === 'castle' && !/castle|keep|timber/i.test(theme) ? ['knight', 'lion', 'dragon', 'griffin'] : null;
   const list = old || THEMES.find(([re]) => re.test(theme || ''))?.[1] || THEMES[THEMES.length - 1][1];
   return list[n % list.length];
 }
 // a room whose name says what it is for
 const NAMED = [
   [/\b(server|computer|data|network|me|storage system)s?\b/i, 'racks'], [/\b(garden|greenhouse|botan\w*|plant|farm|nursery|crops?)s?\b/i, 'terrarium'], [/\b(reactor|nuclear)\b/i, 'reactor'], [/\b(fusion|plasma)\b/i, 'plasma'],
-  [/\b(quantum|assembly line|research)\b/i, 'quantum'], [/\b(robot\w*|assembl\w*|workshop|factory)\b/i, 'arm'], [/\b(rocket|launch|hangar|space)\b/i, 'rocket'], [/\b(throne|armou?ry|guard)\b/i, 'knight'], [/\b(ores?|mines?|mining|macerat\w*|crush\w*)\b/i, 'ore'], [/\b(gems?|crystals?|jewel\w*)\b/i, 'crystals'], [/\b(study|archives?|books?)\b/i, 'book'], [/\b(machine shop|engineering|clockwork)\b/i, 'gears'], [/\b(gallery|museum|exhibit\w*)\b/i, 'geode'], [/\b(games?|chess)\b/i, 'chess'], [/\b(clock|time)\b/i, 'hourglass'], [/\blibrary\b/i, 'owl'], [/\b(enchant\w*|wizard|magic|thaum\w*)\b/i, 'wizard'], [/\b(vault|treasury|treasure)\b/i, 'dragon'], [/\b(forge|smeltery|foundry)\b/i, 'phoenix'], [/\b(astronaut|spacesuits?|airlock)\b/i, 'astronaut'], [/\b(aquarium|fish\w*)\b/i, 'reef'], [/\bocean\b/i, 'whale'], [/\b(lounge|break|living|meditation|zen)\b/i, 'bonsai'], [/\b(park|orchard)\b/i, 'tree'], [/\bmushrooms?\b/i, 'shrooms'], [/\b(pool|spa)\b/i, 'jet'],
+  [/\b(quantum|assembly line|research)\b/i, 'quantum'], [/\b(robot\w*|assembl\w*|workshop|factory)\b/i, 'arm'], [/\b(rocket|launch|hangar|space)\b/i, 'rocket'], [/\b(throne|armou?ry|guard)\b/i, 'knight'], [/\b(ores?|mines?|mining|macerat\w*|crush\w*)\b/i, 'ore'], [/\b(gems?|crystals?|jewel\w*)\b/i, 'crystals'], [/\b(study|archives?|books?)\b/i, 'book'], [/\b(machine shop|engineering|clockwork)\b/i, 'gears'], [/\b(gallery|museum|exhibit\w*)\b/i, 'geode'], [/\b(games?|chess)\b/i, 'chess'], [/\b(clock|time)\b/i, 'hourglass'], [/\b(boilers?|steam|engine room)\b/i, 'engine'], [/\b(crypt|burial|sarcophagus)\b/i, 'sarcophagus'], [/\b(harbou?r|docks?|boathouse)\b/i, 'anchor'], [/\blibrary\b/i, 'owl'], [/\b(enchant\w*|wizard|magic|thaum\w*)\b/i, 'wizard'], [/\b(vault|treasury|treasure)\b/i, 'dragon'], [/\b(forge|smeltery|foundry)\b/i, 'phoenix'], [/\b(astronaut|spacesuits?|airlock)\b/i, 'astronaut'], [/\b(aquarium|fish\w*)\b/i, 'reef'], [/\bocean\b/i, 'whale'], [/\b(lounge|break|living|meditation|zen)\b/i, 'bonsai'], [/\b(park|orchard)\b/i, 'tree'], [/\bmushrooms?\b/i, 'shrooms'], [/\b(pool|spa)\b/i, 'jet'],
   [/\b(observatory|astronomy)\b/i, 'armillary'], [/\bplanetarium\b/i, 'orrery'], [/\b(moon|lunar)\b/i, 'moon'], [/\b(portal|dimension\w*|teleport\w*)\b/i, 'hole'], [/\b(radio|communications?|comms)\b/i, 'dish'], [/\b(electric\w*|power|generators?)\b/i, 'tesla'], [/\b(courtyard|bath|plaza|atrium)\b/i, 'fountain'], [/\b(control|command|map|war)\b/i, 'globe'],
 ];
 // The piece for room number n: `choice` is a piece, a family's mix or 'theme'. A name in a mix or an old plan that is not known gives none.

@@ -466,7 +466,7 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 
 ## 21. Phase 5B: more centrepieces
 
-The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain the GTNH emblem, batch 2 (space), batch 3 (statues and animals), batch 4 (nature and water) and batch 5 (gems and art). Batches 1, 2 and 4 were looked at in game and are good, but for the bonsai's foot and the lotus pond, fixed since; batches 3 and 5 were seen in a gallery of every piece and are good.
+The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain the GTNH emblem, batch 2 (space), batch 3 (statues and animals), batch 4 (nature and water), batch 5 (gems and art) and batch 6 (beam engine, sarcophagus, winged scarab, jungle idol, anchor, shell with a pearl). Batches 1, 2 and 4 were looked at in game and are good, but for the bonsai's foot and the lotus pond, fixed since; batches 3 and 5 were seen in a gallery of every piece and are good.
 
 ### 21.1 Groundwork, first
 
@@ -522,6 +522,15 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 - More than one piece in very large rooms.
 - Pieces outside, in courtyards and on plazas. Phase 6 covers the courtyard fountain.
 - Pieces that move. LittleTiles can't do that by itself.
+
+### 21.6 To do: desks, banners and chains
+
+Asked for after batch 5, not built yet.
+
+- **Fewer desks.** They turn up too often. Not every room should have one: pick rooms by size and name (office, control, lab, study first), and leave a gap between rooms that have one.
+- **Desks to suit the theme.** Tombs, pyramids, temples, castles and the like get no screens or keyboard: a scribe's table with scrolls and a lamp, a writing desk with a book and candles, a workbench. Only modern themes keep the displays.
+- **Banners and corner chains that match the room's centrepiece,** if it has one: a crescent or planet beside a space piece, a paw or claw beside an animal, a gear beside the engine, an ankh in a tomb, a drop or shell by water, a crystal by gems. Without a centrepiece they follow the theme.
+- **More ends for the chains.** They all end in the same small ball now. Others: lantern, crystal, hook, gear, star, bell, anchor, cage; not the same one in every room.
 
 ## 22. Phase 5C: stained glass
 
