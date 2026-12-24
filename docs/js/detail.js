@@ -48,6 +48,7 @@ export const DETAIL_BLOCKS = {
   purple: b('etfuturum:concrete', 10, 'Purple Concrete', '7548aa'),
   brown: b('etfuturum:concrete', 12, 'Brown Concrete', '523321'),
   gray: b('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'),
+  ash: b('etfuturum:concrete', 8, 'Light Gray Concrete', '7d7d73'),
   copper: b('etfuturum:copper_block', 0, 'Block of Copper', 'c06b4f'),
   wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
   sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),

@@ -424,7 +424,7 @@ test('standing pieces: every figure stands on its foot, inside 3 by 3 blocks and
   assert.equal(suited('Castle', 'grid', 4), 'knight'); assert.ok(['jackal', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
 });
 
-test('centrepieces: every piece in every look keeps to 1,700 tiles at 3 blocks across and 300 in one block, and none are the same twice', () => {
+test('centrepieces: every piece in every look keeps to 5,000 tiles at 3 blocks across and 300 in one block, and none are the same twice', () => {
   const looks = new Set();
   for (const name of PIECES) for (let t = 0; t < Math.min(3, LOOKS[name] || 1); t++) {
     let all = 0, most = 0, sum = '';
@@ -432,7 +432,7 @@ test('centrepieces: every piece in every look keeps to 1,700 tiles at 3 blocks a
       const b = boxesOf((x, y, z) => figureAt(name, 16 * X + x - 23.5, 16 * Y + y + 0.5, 16 * Z + z - 23.5, t) || null);
       all += b.length; most = Math.max(most, b.length); sum += b.length + ',';
     }
-    assert.ok(all <= 1700 && most <= 300, `${name} ${t}: ${all} tiles, ${most} in one block`); assert.ok(!looks.has(sum), name); looks.add(sum);
+    assert.ok(all <= 5000 && most <= 300, `${name} ${t}: ${all} tiles, ${most} in one block`); assert.ok(!looks.has(sum), name); looks.add(sum);
   }
 });
 

@@ -91,7 +91,7 @@ const inBlock = (key, at) => {
   if (!filled.has(key)) { if (filled.size > 20000) filled.clear(); let any = false; for (let i = 0; i < 4096 && !any; i++) any = !!at(i & 15, i >> 8, (i >> 4) & 15); filled.set(key, any); }
   return filled.get(key);
 };
-const PAINTS = ['red', 'orange', 'yellow', 'lime', 'green', 'moss', 'sky', 'blue', 'purple', 'brown', 'gray', 'copper', 'wood', 'sand', 'water'];
+const PAINTS = ['red', 'orange', 'yellow', 'lime', 'green', 'moss', 'sky', 'blue', 'purple', 'brown', 'gray', 'ash', 'copper', 'wood', 'sand', 'water'];
 // The light nearest a colour by hue, and what stands in for each when the base has no lights of its own
 const HUES = [[7, 'shineRed'], [31, 'shineOrange'], [47, 'amber'], [106, 'shineGreen'], [163, 'shineTeal'], [205, 'shineBlue'], [251, 'shineIndigo'], [297, 'shinePurple'], [367, 'shineRed']];
 export function shineFor(color) {

@@ -466,7 +466,7 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 
 ## 21. Phase 5B: more centrepieces
 
-The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain and the GTNH emblem. Waiting for a look in game before batch 2.
+The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain the GTNH emblem, and batch 2 (space). Glass, lights and batch 1 were looked at in game and are good.
 
 ### 21.1 Groundwork, first
 
@@ -475,7 +475,7 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 - **By a room's name.** With "To suit the theme", names with a clear meaning get a fitting piece: server or computer room, garden or greenhouse, library, vault, throne room, reactor.
 - **Glass and water.** Terrariums, tanks and domes need see-through tiles. LittleTiles can cut glass, but our tile code only takes solid blocks so far: the views have to draw it, and the materials list has to count it. Water tiles have to be tried in game. If they don't work, light blue glass over a pale base stands in for water. Real water is out: it would run.
 - **New blocks:** a few plain ones for leaves, wood, bark, soil, copper and gem colours, picked from what the pack has early on.
-- **Limits.** At 3 blocks across, 1,700 tiles for a piece (a tipped ringed planet has 1,623) and 300 in one block. The heaviest block in the test bases has 275.
+- **Limits.** At 3 blocks across, 5,000 tiles for a piece (raised from 1,700; the largest, a lava world or gas giant, has about 3,200) and 300 in one block. The heaviest block in the test bases has 275.
 
 ### 21.2 The designs
 

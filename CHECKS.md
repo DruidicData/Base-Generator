@@ -783,7 +783,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: showpieces: small buildings get no floor map of their own -->
 <!-- test: showpieces: layouts with roads, paths or open yards have map signs outside, spaced out, off the roads and clear of the doors -->
 <!-- test: standing pieces: every figure stands on its foot, inside 3 by 3 blocks and 4 high, and suits its theme -->
-<!-- test: centrepieces: every piece in every look keeps to 1,700 tiles at 3 blocks across and 300 in one block, and none are the same twice -->
+<!-- test: centrepieces: every piece in every look keeps to 5,000 tiles at 3 blocks across and 300 in one block, and none are the same twice -->
 <!-- test: centrepieces: to suit the theme, a mix, a piece by name and a room's own choice -->
 <!-- test: centrepieces: their lights shine and take the room's colour, without lights they are plain, and their glass has no edge -->
 <!-- test: glass tiles: what is behind the glass shows, a pane has no seams between blocks, and no theme has streaked windows -->
@@ -817,7 +817,7 @@ Run them with `npm test` (Node 20 or newer).
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
 - Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor.
-- No centrepiece takes more than 1,700 tiles at 3 blocks across, or 300 in one block. Every theme and every mix has at least two to choose from, a room called "Server room" gets the racks, and a single room can have its own piece or none.
+- No centrepiece takes more than 5,000 tiles at 3 blocks across, or 300 in one block. Every theme and every mix has at least two to choose from, a room called "Server room" gets the racks, and a single room can have its own piece or none.
 - The small lights of centrepieces shine, in the colour nearest the room's, and are plain blocks when lights are off. The pieces have glass with no edge or streaks, a kind that gives no light when lights are off. Clear glass in window frames is the one with no edge; coloured glass stays as it is.
 - The views show what is behind glass tiles, without seams between the blocks of a pane. No theme's windows are the glass with the white streaks.
 - A statue looks at its room's main doorway: the one you come to first from outside. Planets have no front, so each is turned and tipped its own way.
