@@ -242,7 +242,7 @@ export const PANELS = [
       { type: "check", key: "techLit", id: "techLitF", label: "Light up the tech patterns", help: "The thin lines in tech patterns, panels, strips and crests glow in the room's light bar colour. Off: the same lines, unlit." },
       { type: "check", key: "skirtLines", id: "skirtLinesF", label: "Line along the skirting", help: "A sunken line along the top of the walls' bottom row." },
       { type: "check", key: "thinRails", id: "thinRailsF", label: "Thin railings", help: "Posts, thin bars and a handrail where the floor's railing blocks go." },
-      { type: "check", key: "roofVents", id: "roofVentsF", label: "Roof vents", help: "A few large units with slatted sides and fans, on roofs of 60 blocks or more: 3 to 6 blocks wide, a block high, up to 4 on a roof. They stand on the roof." },
+      { type: "check", key: "roofVents", id: "roofVentsF", label: "Roof vents", help: "A few large units with slatted sides and fans, on roofs of 60 blocks or more: 3 to 6 blocks wide, a block high, up to 4 on a roof. They stand on the roof. Not on tombs or a necropolis." },
     ] },
     { label: "Carved shapes", items: [
       { type: "check", key: "arches", id: "archesF", label: "Arched doorways", help: "An arch in the top of each doorway 3 or more high, cut from the Door frames block. 1, 2, 3 or 4 blocks across; a wider doorway gets rounded top corners. Every way through stays 2 blocks high or more." },
@@ -406,12 +406,13 @@ export function formState(S) {
   h.ceilStyleF = fineOff || !S.ceilingLights || S.noLights;
   h.windowLinesF = fineOff || S.windows === 'none' || tomb;
   h.fasciaLinesF = fineOff || tomb;
+  const noVents = tomb || S.style === 'necropolis';
   h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
   h.coveLightsF = fineOff || S.chamfer && S.shapes;
   h.floorLinesF = fineOff; h.pillarLinesF = fineOff || S.shapes && S.columns !== 'square' || S.pillarCarve !== 'plain';
   h.stairLinesF = fineOff || !multi && !S.basement;
   h.lanternsF = fineOff || S.noLights;
-  for (const k of ['roomSigns', 'floorBorder', 'windowFrames', 'pillarCarve', 'wallPanels', 'bandPattern', 'doorCrest', 'skirtLines', 'thinRails', 'roofVents']) h[k + 'F'] = fineOff;
+  for (const k of ['roomSigns', 'floorBorder', 'windowFrames', 'pillarCarve', 'wallPanels', 'bandPattern', 'doorCrest', 'skirtLines', 'thinRails', 'roofVents']) h[k + 'F'] = fineOff || k === 'roofVents' && noVents;
   h.wallAmountF = fineOff || ['off', 'plain'].includes(S.wallPanels) && ['off', 'key'].includes(S.bandPattern);
   h.techLitF = fineOff || S.noLights || !(S.doorCrest || S.pillarCarve === 'tech' || S.floorBorder === 'circuit' || !['off', 'plain'].includes(S.wallPanels) || !['off', 'key'].includes(S.bandPattern));
   h.shapesF = !S.shapes;

@@ -790,7 +790,7 @@ Run them with `npm test` (Node 20 or newer).
 - With **Light up the tech patterns** off, or No light sources, no pattern gives light.
 - A base with more than 200,000 tiles gets a warning that it may slow the game down.
 - **How much of the walls:** "Spread out" takes less than three quarters of the blocks that "The whole wall" does, and "One on each wall" fewer still, but never none.
-- Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base.
+- Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base. Tombs and necropolises have none.
 - Four turns give back the original.
 - Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
 

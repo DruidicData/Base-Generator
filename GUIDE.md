@@ -506,7 +506,7 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Light up the tech patterns** (on at first): their thin lines glow in the room's light bar colour.
   - **Line along the skirting.**
   - With everything on, a large base can have several hundred thousand tiles. Past 200,000 a note warns that it may slow the game down.
-  - **Thin railings** in place of the floors' railing blocks, and **Roof vents**: units 3 to 6 blocks wide and a block high, with slatted sides and one or two fans on top. A roof of 60 blocks or more gets 1 to 4 of them, by its size.
+  - **Thin railings** in place of the floors' railing blocks, and **Roof vents**: units 3 to 6 blocks wide and a block high, with slatted sides and one or two fans on top. A roof of 60 blocks or more gets 1 to 4 of them, by its size. Tombs and necropolises have none.
 - **Amount:** **Focal points** (the core, throne and burial rooms, and the ways in), **Rooms and fronts** (every room and the outside), or **Everywhere**. Elsewhere the full blocks stay.
 - **Most detailed blocks** (20,000 at first): past it, whole kinds of light are left out, so none stops halfway, and a note says which.
 - Thin lights give as much light as full blocks do.

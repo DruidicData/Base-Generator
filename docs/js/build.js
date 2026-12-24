@@ -5,6 +5,7 @@ const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral))
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
 import { addLines, whole } from './detail.js';
 import { planLights } from './finelights.js';
+import { hasVents } from './carving.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
@@ -539,7 +540,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   let topY = H - 1;
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
-  const H2 = Math.min(H, topY + (fine && cfg.roofVents ? 2 : 1));      // (room for a vent on the highest roof)
+  const H2 = Math.min(H, topY + (fine && hasVents(cfg) ? 2 : 1));      // (room for a vent on the highest roof)
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
     crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, subY: CY, crypts, wedges: shell ? wedges() : [] };

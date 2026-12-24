@@ -222,6 +222,11 @@ test('carved detail: roof units are whole, 3 blocks or more each way, few to a r
   assert.ok(some > 0);
   const one = units(base({ ...OFF, roofVents: true }).model);
   assert.ok(one.length >= 1 && one.length <= 4, String(one.length));
+  // none on tombs, and no setting for them there
+  for (const style of ['tomb', 'necropolis']) {
+    assert.equal(units(base({ ...OFF, roofVents: true, style, width: 60, length: 60 }).model).length, 0, style);
+    assert.equal(formState({ ...DEFAULT(), fineDetail: 'tiles', style }).hidden.roofVentsF, true, style);
+  }
   const m = base({ ...OFF, roofVents: true, style: 'ring', width: 65, length: 57, symmetric: true }).model, list = units(m), at = new Set(list.map(u => [u.x, u.z, u.w, u.d].join()));
   assert.ok(list.length);
   for (const u of list) assert.ok(at.has([m.W - u.w - u.x, u.z, u.w, u.d].join()) && at.has([u.x, m.L - u.d - u.z, u.w, u.d].join()));

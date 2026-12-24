@@ -182,6 +182,8 @@ const vent = (w, d, c, r, m) => {
 // ---------------------------------------------------------------- where they go
 const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); };
 // c: what planLights works with: { model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
+// (no fans on tombs)
+export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
 export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }) {
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
@@ -520,7 +522,7 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
   });
 
   // ---- roof units: a few on each large flat roof, at the same places on its mirror images
-  if (cfg.roofVents) {
+  if (hasVents(cfg)) {
     // the height of each column's roof, where a unit could stand on it, and which stretch of flat roof it is in
     const roof = new Int16Array(W * L).fill(-1), part = new Int32Array(W * L).fill(-1), areas = [], boxes = [];
     for (let i = 0; i < W * L; i++) {
