@@ -354,12 +354,35 @@ export function detailFaces(p, rot = 0) {
   const left = p.detail.map(d => ({ q: view(d.box), block: d.block, r: d.foot && ring(d.foot.map(turned)) })), order = [], fill = new Uint8Array(4096);
   const clear = k => (k.flags | 0) & 1;               // (glass: what is behind it still shows)
   for (const { q, r, block } of left) for (let y = q[1]; y < q[4]; y++) for (let z = q[2]; z < q[5]; z++) for (let x = q[0]; x < q[3]; x++) if (!r || inRing(r, x + 0.5, z + 0.5)) fill[x + 16 * z + 256 * y] = clear(block) ? 2 : 1;
-  while (left.length) {
-    // one with nothing left behind it: no other box lies wholly to its west, north or below while reaching beside it
-    const behind = (a, c) => [0, 1, 2].some(i => c[i + 3] <= a[i]) && ![0, 1, 2].some(i => a[i + 3] <= c[i]);
-    let k = left.findIndex(a => !left.some(c => c !== a && behind(a.q, c.q)));
-    if (k < 0) k = 0;
-    order.push(...left.splice(k, 1));
+  // Painted from the back: each after every box that lies wholly to its west, north or below while reaching beside it, and that it
+  // covers some of on the screen, where a sight line goes one up for each one south and east. Boxes in a ring each wait for the
+  // next: the longest of those is then cut in two, which opens it.
+  const across = q => [q[0] - q[5], q[3] - q[2], q[0] - q[4], q[3] - q[1], q[2] - q[4], q[5] - q[1]];
+  const waits = (a, c) => {
+    const p = a.q, o = c.q; if (!(o[3] <= p[0] || o[4] <= p[1] || o[5] <= p[2]) || p[3] <= o[0] || p[4] <= o[1] || p[5] <= o[2]) return false;
+    const s = a.s ||= across(p), t = c.s ||= across(o); return s[0] < t[1] && t[0] < s[1] && s[2] < t[3] && t[2] < s[3] && s[4] < t[5] && t[4] < s[5];
+  };
+  for (const a of left) { a.wait = 0; a.next = []; }
+  const link = (a, c) => { if (waits(a, c)) { c.next.push(a); a.wait++; } };
+  for (const a of left) for (const c of left) if (a !== c) link(a, c);
+  const open = new Set(left), ready = left.filter(a => !a.wait);
+  while (open.size) {
+    let a = ready.pop();
+    if (!a) {
+      // (one that is in the ring itself, not only behind it: go from one to what it waits for until one comes round again)
+      const been = new Set(); for (a = [...open][0]; !been.has(a);) { been.add(a); a = [...open].find(c => c.next.includes(a)); }
+      const ring = [a]; for (let c = [...open].find(b => b.next.includes(a)); c !== a; c = [...open].find(b => b.next.includes(c))) ring.push(c);
+      const long = c => Math.max(...[0, 1, 2].filter(k => k === 1 || !c.r).map(k => c.q[k + 3] - c.q[k])); a = ring.reduce((b, c) => long(c) > long(b) ? c : b);
+      const k = [0, 1, 2].find(k => (k === 1 || !a.r) && a.q[k + 3] - a.q[k] === long(a)), m = a.q[k] + (long(a) >> 1);
+      if (long(a) > 1) {
+        open.delete(a); for (const c of open) if (c.next.includes(a)) c.next.splice(c.next.indexOf(a), 1); for (const c of a.next) if (open.has(c) && !--c.wait) ready.push(c);
+        const parts = [0, 1].map(h => { const q = a.q.slice(); q[k + (h ? 0 : 3)] = m; return { q, block: a.block, r: a.r, wait: 0, next: [] }; });
+        for (const b of parts) { for (const c of open) { link(b, c); if (waits(c, b)) { b.next.push(c); c.wait++; const i = ready.indexOf(c); if (i >= 0) ready.splice(i, 1); } } }
+        link(parts[0], parts[1]); link(parts[1], parts[0]); for (const b of parts) { open.add(b); if (!b.wait) ready.push(b); }
+        continue;
+      }
+    }
+    open.delete(a); order.push(a); for (const c of a.next) if (open.has(c) && !--c.wait) ready.push(c);
   }
   const out = [];
   for (const { q, block, r } of order) for (const [n, pts] of r ? slanted(r, q) : FACE) {

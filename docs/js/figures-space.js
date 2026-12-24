@@ -9,7 +9,7 @@ const cradle = (x, y, z, h, r) => {
   return y < low + 1 && q < w && q > w - 3 - max(0, low - 1 - y) * 3 ? y > low ? 'line' : 'ink' : null;
 };
 // points spread evenly over a ball
-const spread = (n, k) => Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + 0.9 * (chance(i, k) - 0.5), r = Math.sqrt(1 - y * y); return [cos(a) * r, y, sin(a) * r]; });
+export const spread = (n, k) => Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + 0.9 * (chance(i, k) - 0.5), r = Math.sqrt(1 - y * y); return [cos(a) * r, y, sin(a) * r]; });
 const CRACKS = spread(26, 3), CRATERS = spread(24, 8).map((p, i) => [...p, 0.13 + 0.27 * chance(i, 4) ** 2]);
 const land = (u, y, w, r) => { const lon = atan2(w, u), lat = y / r; return sin(2 * lon + 0.4) * cos(2.4 * lat) + 0.8 * sin(3 * lon - 4 * lat + 1) + 0.45 * cos(5 * lon + 6 * lat) + 0.25 * sin(9 * lon - 8 * lat); };
 

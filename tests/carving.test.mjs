@@ -578,3 +578,19 @@ test('a floor design picked for one room in the Rooms list reaches the build', (
   const other = [...a.model.vox].map((v, i) => a.model.pal[v]?.label === b.model.pal[b.model.vox[i]]?.label ? -1 : i).filter(i => i >= 0), { W, L } = a.model;
   assert.ok(other.length > 5); for (const i of other) assert.equal(a.plan.lays[0].sid[i % (W * L)], room.id);
 });
+
+test('views: no tile is painted over by one behind it', () => {
+  let lines = 0;
+  for (const name of ['hourglass', 'cat', 'owl', 'giant', 'lotus']) for (let c = 0; c < 18; c++) {
+    const X = c % 3, Z = Math.floor(c / 3) % 3, Y = 2 * Math.floor(c / 9), at = (x, y, z) => figureAt(name, 16 * X + x - 23.5, 16 * Y + y + 0.5, 16 * Z + z - 23.5) || null;
+    const faces = detailFaces({ detail: boxesOf(at).map(b => ({ ...b, block: { id: b.block, flags: 0 } })) }, c % 4).filter(f => f.n[0] + f.n[1] + f.n[2] > 0)
+      .map(f => ({ ax: f.n.findIndex(v => v), lo: [0, 1, 2].map(i => 16 * Math.min(...f.pts.map(p => p[i]))), hi: [0, 1, 2].map(i => 16 * Math.max(...f.pts.map(p => p[i]))) }));
+    // along a sight line the face painted last is the one nearest the eye
+    for (let i = 0; i < 40; i++) {
+      const o = [(i * 7.31 + 0.37) % 16, (i * 3.77 + 0.61) % 16, (i * 11.13 + 0.23) % 16]; let last = null, near = null, best = -99;
+      for (const f of faces) { const s = f.lo[f.ax] - o[f.ax]; if ([0, 1, 2].every(k => k === f.ax || o[k] + s > f.lo[k] && o[k] + s < f.hi[k])) { last = f; if (s > best) { best = s; near = f; } } }
+      if (last) lines++; assert.equal(last, near, `${name}, block ${X}, ${Y}, ${Z}`);
+    }
+  }
+  assert.ok(lines > 1000, `${lines}`);
+});

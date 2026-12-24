@@ -20,6 +20,8 @@ The version shows at the foot of the planner page.
 - More lights in tiles: lines round doorways and windows, double light bars, cove lights, long ceiling slots, floor edge lines, lit pillars and stair edges, and wall and hanging lanterns. **Amount** sets where they go, and a limit keeps the number of detailed blocks down.
 - **Carved detail**, in the Tiles tab (each off at first): **room signs** with the room's name in pixel letters beside its door, on boards with cut corners, emblems and circuit lines, **floor borders**, **window frames**, grooved or fluted **pillars**, **wall panels**, lines along the skirting, **thin railings** and **roof vents**.
 - **Sign letters** on large signs are drawn properly at each size, with serifs for castles, tombs and other old themes. Lists show whole names, and nothing on a sign runs into its name.
+- **Gems and art** as centrepieces: crystal clusters, geode, floating shards, ore samples, turning cubes, an endless knot, gears, hourglass, open book and chess pieces, with a mix of their own.
+- **Fixed:** in the 3D view, corners of finely detailed blocks could be painted over by what lies behind them.
 - **Nature and water centrepieces**: reef tank, tall aquarium, basin with a jet, bonsai, great lotus in a still pond, tree with a bench round it and giant mushrooms with lit gills.
 - **Statues and animals** as centrepieces: dragon, lion, owl, howling wolf, phoenix, serpent, leaping whale, griffin, wizard, astronaut, pharaoh, sphinx and temple cat. A Library gets the owl, a Vault the dragon.
 - **Space centrepieces**: gas giant, moon with a lander, living world with town lights at night, lava world with its core showing, twin worlds, black hole, galaxy, armillary sphere and space station.

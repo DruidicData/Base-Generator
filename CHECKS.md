@@ -785,6 +785,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: standing pieces: every figure stands on its foot, inside 3 by 3 blocks and 4 high, and suits its theme -->
 <!-- test: centrepieces: every piece in every look keeps to 5,000 tiles at 3 blocks across and 300 in one block, and none are the same twice -->
 <!-- test: centrepieces: to suit the theme, a mix, a piece by name and a room's own choice -->
+<!-- test: views: no tile is painted over by one behind it -->
 <!-- test: centrepieces: their lights shine and take the room's colour, without lights they are plain, and their glass has no edge -->
 <!-- test: glass tiles: what is behind the glass shows, a pane has no seams between blocks, and no theme has streaked windows -->
 <!-- test: standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors -->
@@ -819,6 +820,7 @@ Run them with `npm test` (Node 20 or newer).
 - Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor.
 - No centrepiece takes more than 5,000 tiles at 3 blocks across, or 300 in one block. Every theme and every mix has at least two to choose from, a room called "Server room" gets the racks, and a single room can have its own piece or none.
 - The small lights of centrepieces shine, in the colour nearest the room's, and are plain blocks when lights are off. The pieces have glass with no edge or streaks, a kind that gives no light when lights are off. The pond of the great lotus has none of the glass that shows lines either. Clear glass in window frames is the one with no edge; coloured glass stays as it is.
+- In the 3D view a tile is never painted over by one that is behind it.
 - The views show what is behind glass tiles, without seams between the blocks of a pane. No theme's windows are the glass with the white streaks.
 - A statue looks at its room's main doorway: the one you come to first from outside. Planets have no front, so each is turned and tipped its own way.
 - Letters on signs can be told apart at every height, plain and with serifs. Nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners.
