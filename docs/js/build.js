@@ -3,8 +3,9 @@ import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, 
 import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
-import { addLines } from './detail.js';
+import { addLines, whole } from './detail.js';
 import { planLights } from './finelights.js';
+import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -294,6 +295,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   // line, which goes in last of all.
   const fine = cfg.fineDetail === 'tiles';
   const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : cfg[k] === 'double' && fine ? 'thin' : 'full';
+  // the carved ArchitectureCraft pieces (carved.js); the band takes the top course of the outside walls, which then keeps
+  // its edge and corners square, and the line round the roof edge goes right under it
+  const band = AC && BANDS.includes(cfg.carvedBand) ? cfg.carvedBand : null, bandAt = [];
   const steps = [];                                // the stair blocks of the flights, for their lit edges
   // (the other details, in detail.js too: framed ceiling lights, a line over each outside window, one round the roof edge)
   const ceilStyle = fine && ['framed', 'slats', 'slots'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
@@ -537,6 +541,12 @@ export function build(layIn, cfg, palette, roomAccent) {
   const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
     crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, subY: CY, crypts, wedges: shell ? wedges() : [] };
+  const carve = (p, sh) => ref({ ...p, glow: false }, sh);
+  if (bandAt.length) carvedBand(model, bandAt, band, carve);
+  if (AC && CAPITALS[cfg.columns]) {
+    const is = (p, r) => !!r && !!p && p.id === r.id && (p.meta | 0) === (r.meta | 0) && whole(p) && !p.glow, lampOf = accs.flatMap(a => (a || []).map(s => s && s.bar)).concat(palette.bar).filter(Boolean);
+    columns(model, CAPITALS[cfg.columns], p => is(p, palette.pillar) || is(p, palette.support), p => p.shape == null && (p.glow || p.light > 0) && lampOf.some(r => r.id === p.id && (r.meta | 0) === (p.meta | 0)), carve);
+  }
   model.counts = new Uint32Array(pal.length);
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -546,9 +556,11 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg, palette, plans, roleBlock, steps, noLights, warnings, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
-  if (thin.size) {
-    model.details = addLines(model, thin, { noLights, twin: cfg.barStyle === 'double', frame: palette.frame, blocks: palette.detail });
+  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, warnings, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
+  if (thin.size) model.details = addLines(model, thin, { noLights, twin: cfg.barStyle === 'double', frame: palette.frame, blocks: palette.detail });
+  // (after the lines, which go round the doorways as they were)
+  model.arches = AC && cfg.arches ? arches(model, plans, palette.frame, carve) : 0;
+  if (thin.size || model.arches) {
     model.counts = new Uint32Array(pal.length);
     for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
   }
@@ -764,7 +776,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const h = hs.length ? Math.max(...hs) : spaceH({ kind: 'room' });
       const own = near.length ? owner(near) : null;
       const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Tk(x + dx, z + dz));
-      const exterior = n4.includes(OUT), court = n4.includes(COURT), lookOut = exterior && !buried;   // no windows below ground
+      const exterior = n4.includes(OUT), banded = exterior || band && [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => Tk(x + dx, z + dz) === OUT), court = n4.includes(COURT), lookOut = exterior && !buried;   // no windows below ground
       wallTop[at(x, z)] = Y + h + 1;
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
       const open = !(shell && st.k <= KF) && !(capped && st.top) && !buried && (st.top || !isB(up.type[at(x, z)]));
@@ -772,7 +784,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const roofEdge = (cfg.parapet || cren || (!castleStyle && machi(ownM))) && open && !near.some(s => domed.has(s));
       // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
       // stand on a square top edge instead)
-      const cut = AC && cfg.roofSlope !== false ? outline(x, z) : null;
+      const cut = AC && cfg.roofSlope !== false && !band ? outline(x, z) : null;
       // the sides that face outdoors, for the lines only seen from there
       const outs = D4.filter(([, dx, dz]) => Tk(x + dx, z + dz) === OUT).map(([d]) => d);
       const topCut = cut && open && !cren && !(!castleStyle && roofEdge && exterior && machi(ownM)) ? cut.top : null;
@@ -799,7 +811,8 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         }
         set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
-        if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut, outs);
+        if (band && banded && open) bandAt.push([x, Y + h + 1, z]);
+        if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut || !!band, outs);
         if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
         if (exterior) outMark(x, Y + h + 1, z, own);
         if (exterior && roofEdge && !topCut) { if (!castleStyle && machi(own)) machiWalls.push({ x, z, h, own }); else parapet(x, z, h, own, true); }
@@ -871,7 +884,8 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
       set(x, h + 1, z, topCut ? shaped('slope', topCut) : role('base', own));
-      if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut, outs);
+      if (band && banded && open) bandAt.push([x, Y + h + 1, z]);
+      if (fascia && exterior && open) fasciaAt(x, h, z, !!topCut || !!band, outs);
       if (topCut) roofSlopes.push([x, Y + h + 1, z, own]);
       if (exterior) outMark(x, Y + h + 1, z, own);
       if ((exterior || court) && roofEdge && !topCut) {
@@ -2822,6 +2836,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // out to with slopes. Where that does not fit wholly under the floor above, the pillar stays a plain
   // 1×1 column (cut to match, under a cut corner).
   function dress({ x, z, k, top, low, cut }) {
+    if (AC && CAPITALS[cfg.columns] && !cut) return;   // (a round column has a base and a capital of its own: carved.js)
     if (!dressable(x, z, k, top, low, cut)) return;
     const { base, h } = pillarSpan(top, low);
     const slopes = AC && h >= 6;

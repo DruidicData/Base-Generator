@@ -474,6 +474,14 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 - **Lit niches in corridor walls** (off by default; any style): a lamp set into the walls of each corridor 5 or more blocks high, at the third block up with a frame block over it, every 4 blocks along a straight wall (counted from the middle, so a mirrored plan gets mirrored niches). Never beside a doorway, nor in a window, a light bar or an accent band. Tomb passages always have niches, and pyramids get them with Tomb details.
 - A chart shows how well lit the air is at each height.
 
+### Carved shapes
+
+In the **Tiles** tab, but made of ArchitectureCraft shapes, so they work without LittleTiles. They need **Use ArchitectureCraft slopes** (Details). All are off at first.
+
+- **Arched doorways:** an arch in the top of each doorway 3 or more high, in the **Door frames** block. It fits doorways 1, 2, 3 or 4 wide; a wider one gets rounded top corners. A doorway 3 high gets the smaller arch, so you can always walk through. The castle's stepped gate arches stay as they are.
+- **Free-standing pillars:** square, or round with a **Doric**, **Ionic** or **Corinthian** capital. They take the place of the pillars' square foot and head, their lamp band and the lit lines down them.
+- **Carved band round the roof edge:** a **Plain moulding** or a **Frieze** in the top course of the outside walls. The roof edge and outside corners stay square with it, and the line round the roof edge goes right under it.
+
 ### Fine detail
 
 In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.

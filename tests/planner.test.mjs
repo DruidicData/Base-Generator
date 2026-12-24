@@ -847,6 +847,7 @@ test('schematic works in Schematica and WorldEdit: both block mappings, shape ti
 test('shape geometry agrees with ArchitectureCraft\'s own models (generated acmodels.js)', async () => {
   const { MODELS } = await import('../docs/js/acmodels.js');
   for (const [id, m] of Object.entries(MODELS)) {
+    if (id >= 20) continue;                          // (the carved pieces are drawn from the models alone: carved.test.mjs)
     // inside a convex mesh: behind every face plane, with normals pointing away from the centroid
     const pts = m.tris.flat(), c = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length);
     const planes = m.tris.map(([a, b, d]) => {

@@ -751,6 +751,21 @@ Run them with `npm test` (Node 20 or newer).
 - With "Glowpainted lights in domes" on, each dome has glowbrushed blocks on an even lattice facing the room. The air under it is clearly brighter (more than 1.5 light on average).
 - With it off, there are none.
 
+### Carved shapes
+<!-- test: carved shapes: off by default, and nothing is cut while ArchitectureCraft slopes are off -->
+<!-- test: carved shapes: random bases have no dark spot with them, and no seam that was not there -->
+<!-- test: carved shapes: every arch stands against its wall and leaves each column of the doorway 2 blocks clear or more -->
+<!-- test: carved shapes: a round column has a base at its foot, a capital under what it carries, and only shaft between -->
+<!-- test: carved shapes: the band and the arches are mirrored on a base mirrored both ways -->
+<!-- test: carved shapes: their models turn the way the game turns them, with the solid side where the wall is -->
+<!-- test: carved shapes: four turns give the build back, and the schematic names each shape -->
+- Arches, round columns and the carved band are off at first, and only there while ArchitectureCraft slopes are on.
+- On random bases they leave no dark spot, and no broken slope that wasn't there without them.
+- An arch only stands in a doorway, under a whole block, its solid side on the wall. Every column of the way through keeps 2 blocks clear or more.
+- A round column has a base on solid ground, then only shaft (or its lamp), then a capital with something on it.
+- On a mirrored base the band and the arches are mirrored too. Four quarter turns give every piece back.
+- Each piece's faces look outwards, and the schematic holds its shape number.
+
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
 <!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->

@@ -88,9 +88,9 @@ export function drawLayer(cv, model, y, opt = {}) {
       }
       if (p.shape != null && p.shape !== SHAPE.pillar) {
         // a slope: show its cut at mid height, the open part as the layer below
-        const vb = y > 0 ? vox[x + W * (z + L * (y - 1))] : 0;
+        const vb = y > 0 ? vox[x + W * (z + L * (y - 1))] : 0, mid = WOUND(p.shape) ? midOf(p) : null;
         for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
-          const solid = solidAt(p, (px + 0.5) / cell - 0.5, 0, (py + 0.5) / cell - 0.5);
+          const solid = mid ? mid[(px * 16 / cell | 0) + 16 * (py * 16 / cell | 0)] : solidAt(p, (px + 0.5) / cell - 0.5, 0, (py + 0.5) / cell - 0.5);
           const o = ((z * cell + py) * W * cell + x * cell + px) * 4;
           const tq = solid && tex[v] >= 0 ? texel(tex[v], px * 16 / cell | 0, py * 16 / cell | 0) : null;
           const cc = solid ? (tq && tq[3] ? tq : rgb[v]) : vb ? [bg[0] * 0.72 + rgb[vb][0] * 0.28, bg[1] * 0.72 + rgb[vb][1] * 0.28, bg[2] * 0.72 + rgb[vb][2] * 0.28] : bg;
@@ -207,6 +207,28 @@ for (const [id, m] of Object.entries(MODELS)) {
   const pts = FACES[id].flat();                       // these models are convex: their centroid is inside
   CENTRE[id] = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length);
 }
+// whether the point (x, y, z), centred, is inside a carved piece as it is placed: the faces above it, counted by the way
+// they face
+const WOUND = s => s >= SHAPE.pillarBase && s < SHAPE.slab;
+const middles = new Map();
+function midOf(p) {
+  const k = `${p.shape}|${p.side}|${p.turn}`;
+  if (!middles.has(k)) {
+    const tris = shapeFaces(p, 0).map(f => f.pts), out = new Uint8Array(256);
+    for (let j = 0; j < 256; j++) {
+      const x = ((j & 15) + 0.5) / 16 + 0.0013, z = ((j >> 4) + 0.5) / 16 + 0.0017;
+      let n = 0;
+      for (const [a, b, c] of tris) {
+        const e = (u, w) => (w[0] - u[0]) * (z - u[2]) - (w[2] - u[2]) * (x - u[0]), q = e(a, b), r = e(b, c), s = e(c, a), t = q + r + s;
+        if (!(q > 0 && r > 0 && s > 0 || q < 0 && r < 0 && s < 0)) continue;
+        if ((r * a[1] + s * b[1] + q * c[1]) / t > 0.5) n += Math.sign(t);
+      }
+      out[j] = n ? 1 : 0;
+    }
+    middles.set(k, out);
+  }
+  return middles.get(k);
+}
 const sub3 = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 // a sprite: the faces of one palette entry drawn once at this zoom, every block of it is then one drawImage.
 // polys: [{pts: screen points relative to the block's P(0,0,0), uv: [[u,v]...] in 0..16, k: shade}]
@@ -245,10 +267,42 @@ function sprite(t, polys, alpha) {
   return { cv, x0, y0, alpha };
 }
 
+// a carved piece's sprite, drawn pixel by pixel with the nearest face kept (its hollows can't be drawn face after face):
+// polys as for sprite, with d: how near each corner is, rgb: its colour without a texture
+function carvedSprite(polys) {
+  const all = polys.flatMap(f => f.pts);
+  const x0 = Math.floor(Math.min(...all.map(q => q[0]))), y0 = Math.floor(Math.min(...all.map(q => q[1])));
+  const w = Math.max(1, Math.ceil(Math.max(...all.map(q => q[0]))) - x0), h = Math.max(1, Math.ceil(Math.max(...all.map(q => q[1]))) - y0);
+  const px = new Uint8ClampedArray(w * h * 4), near = new Float32Array(w * h).fill(-1e9);
+  for (const { pts: [a, b, c], uv, d, k, t, rgb } of polys) {
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-9) continue;
+    const xs = [a[0], b[0], c[0]], ys = [a[1], b[1], c[1]];
+    for (let y = Math.max(0, Math.floor(Math.min(...ys)) - y0); y < Math.min(h, Math.ceil(Math.max(...ys)) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(Math.min(...xs)) - x0); x < Math.min(w, Math.ceil(Math.max(...xs)) - x0 + 1); x++) {
+      const X = x + x0 + 0.5, Y = y + y0 + 0.5;
+      const e1 = ((X - a[0]) * (c[1] - a[1]) - (Y - a[1]) * (c[0] - a[0])) / area, e2 = ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) / area, e0 = 1 - e1 - e2;
+      if (e0 < -1e-6 || e1 < -1e-6 || e2 < -1e-6) continue;
+      const z = e0 * d[0] + e1 * d[1] + e2 * d[2], o = y * w + x;
+      if (z <= near[o]) continue;
+      near[o] = z;
+      const at = n => Math.max(0, Math.min(15, Math.floor(e0 * uv[0][n] + e1 * uv[1][n] + e2 * uv[2][n])));
+      const q = t >= 0 ? texel(t, at(0), at(1)) : null, col = q && q[3] ? q : rgb;
+      for (let n = 0; n < 3; n++) px[o * 4 + n] = col[n] * k;
+      px[o * 4 + 3] = 255;
+    }
+  }
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h);
+  img.data.set(px); ctx.putImageData(img, 0, 0);
+  return { cv, x0, y0, alpha: 1 };
+}
+
 const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 const dot3 = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
 
 // the faces of a placed shape, turned for the view: each {pts, n} in the cell's 0..1 frame
+// (the carved pieces, which are hollow in places, are drawn by the way their triangles wind: anticlockwise from outside)
 export function shapeFaces(p, rot) {
   const faces = FACES[p.shape];
   if (!faces) return null;
@@ -260,7 +314,7 @@ export function shapeFaces(p, rot) {
     const pts = f.map(tf);
     let n = cross(sub3(pts[1], pts[0]), sub3(pts[2], pts[0]));
     const fc = pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length, a[2] + q[2] / pts.length], [0, 0, 0]);
-    if (dot3(n, sub3(fc, ctr)) < 0) n = n.map(v => -v);
+    if (!WOUND(p.shape) && dot3(n, sub3(fc, ctr)) < 0) n = n.map(v => -v);
     const len = Math.hypot(...n) || 1;
     return { pts, n: n.map(v => v / len) };
   });
@@ -314,7 +368,7 @@ export function drawIso(cv, model, opt = {}) {
   const open = v => !v || transp[v] || shapedV[v];
   // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
   const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(f.block.color || '8a8f94'), br: isLit(f.block), t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
-  const EYE = [1, 1.15, 1];
+  const EYE = [1, 1.15, 1], carvedV = pal.map(p => !!p && WOUND(p.shape));
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
   // (a detailed block's texture is any of its blocks': each face brings its own)
   const tex = a >= 3 ? pal.map(p => p && p.detail ? texOf(p.detail.find(d => texOf(d.block) >= 0)?.block) : texOf(p)) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
@@ -345,9 +399,9 @@ export function drawIso(cv, model, opt = {}) {
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
         const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
       }
-      sprites.set(k, polys.length ? sprite(tex[v], polys, 1) : null);
+      sprites.set(k, !polys.length ? null : carvedV[v] ? carvedSprite(polys) : sprite(tex[v], polys, 1));
     }
     return sprites.get(k);
   };
@@ -373,7 +427,7 @@ export function drawIso(cv, model, opt = {}) {
         const z = s - x;
         const v = get(x, z, y);
         if (!v || hid[x + Wr * (z + Lr * y)]) continue;
-        if (facesOf[v] && tex[v] >= 0) {
+        if (facesOf[v] && (tex[v] >= 0 || carvedV[v])) {
           blit(() => shapeSprite(v), x, z, y);
           continue;
         }

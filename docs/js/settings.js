@@ -230,6 +230,12 @@ export const PANELS = [
       { type: "select", key: "detailLimit", id: "detailLimitF", label: "Most detailed blocks", options: [["5000", "5,000"], ["10000", "10,000"], ["20000", "20,000"], ["40000", "40,000"], ["0", "No limit"]], help: "Every detailed block takes some of the game's speed. Past this many, whole kinds of light are left out, the least important first, and a note says which." },
       { type: "hint", id: "fineHint", for: "fineDetail", fold: true, text: "Thin lights give as much light as full blocks. The blocks' tiles are stored in the schematic: WorldEdit's //paste keeps them, and so does Build now in the in-game mod. Schematica's survival printer can't place them. The frame round a line is the Door frames block." },
     ] },
+    { label: "Carved shapes", items: [
+      { type: "check", key: "arches", id: "archesF", label: "Arched doorways", help: "An arch in the top of each doorway 3 or more high, cut from the Door frames block. 1, 2, 3 or 4 blocks across; a wider doorway gets rounded top corners. Every way through stays 2 blocks high or more." },
+      { type: "select", key: "columns", id: "columnsF", label: "Free-standing pillars", options: [["square", "Square"], ["doric", "Round, Doric"], ["ionic", "Round, Ionic"], ["corinthian", "Round, Corinthian"]], help: "Pillars that stand free, 3 blocks high or more, as round columns with a base and a carved capital. Doric is the plainest, Ionic has scrolls, Corinthian has leaves. Takes the place of the lit lines down the pillars." },
+      { type: "select", key: "carvedBand", id: "carvedBandF", label: "Carved band round the roof edge", options: [["off", "Off"], ["plain", "Plain moulding"], ["frieze", "Frieze"]], help: "The top course of the outside walls, carved: a plain moulding, or a frieze of ribbed blocks and panels by turns. It keeps the roof edge and the outside corners square, and the line round the roof edge goes under it." },
+      { type: "hint", for: "arches", fold: true, text: "ArchitectureCraft pieces, cut on the Architect's Sawbench. They need \"Use ArchitectureCraft slopes\" (Details), not LittleTiles." },
+    ] },
     { label: "Lights in place of full blocks", items: [
       { type: "select", key: "trimStyle", id: "trimStyleF", label: "Neon trim", options: [["full", "Full blocks"], ["thin", "Thin lines"], ["both", "Both"]], help: "The strip under the ceiling chamfers and along atrium galleries. Both: the full blocks, with a thin line under them." },
       { type: "select", key: "barStyle", id: "barStyleF", label: "Wall light bars", options: [["full", "Full blocks"], ["thin", "Slim bars"], ["double", "Double slim bars"], ["both", "Both"]], help: "The vertical light bars on the walls. Both: the full bar, with a slim one either side." },
@@ -287,8 +293,8 @@ export const WINDOWS = {
 
 // the settings of each kind, as the page lists them
 export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
-export const CHKS = ['windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+export const SELS = ['columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
+export const CHKS = ['arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
 export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
@@ -379,6 +385,7 @@ export function formState(S) {
   h.serviceC = !multi || castle || pyramid || tomb;
   h.serviceF = h.serviceHint = !S.service || !multi || castle || pyramid || tomb;
   // fine detail: the styles of the lights the plan has
+  h.archesF = h.columnsF = h.carvedBandF = !S.shapes;
   const fineOff = S.fineDetail !== 'tiles';
   h.trimStyleF = fineOff || !S.shapes || !S.trim || !S.chamfer && !(multi && S.atrium > 1);
   h.barStyleF = fineOff || !S.wallBars;
@@ -387,7 +394,7 @@ export function formState(S) {
   h.fasciaLinesF = fineOff || tomb;
   h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
   h.coveLightsF = fineOff || S.chamfer && S.shapes;
-  h.floorLinesF = h.pillarLinesF = fineOff;
+  h.floorLinesF = fineOff; h.pillarLinesF = fineOff || S.shapes && S.columns !== 'square';
   h.stairLinesF = fineOff || !multi && !S.basement;
   h.lanternsF = fineOff || S.noLights;
   h.shapesF = !S.shapes;

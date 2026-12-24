@@ -442,7 +442,7 @@ test('fine detail: its settings have a tab of their own, and are hidden while it
   const tab = PANELS.find(s => s.key === 'tiles'), keys = tab.groups.flatMap(g => g.items).map(i => i.key).filter(Boolean);
   assert.equal(tab.label, 'Fine detail'); assert.equal(keys[0], 'fineDetail'); assert.ok(keys.includes('trimStyle') && keys.includes('lanterns') && keys.includes('detailLimit'));
   for (const s of PANELS) if (s !== tab) for (const g of s.groups) for (const i of g.items) assert.ok(!keys.includes(i.key), `${i.key} in ${s.key}`);
-  const shown = q => { const h = formState({ ...DEFAULT(), ...q }).hidden; return keys.filter(k => k !== 'fineDetail' && !h[k + 'F']); };
+  const shown = q => { const h = formState({ ...DEFAULT(), ...q }).hidden; return keys.filter(k => !['fineDetail', 'arches', 'columns', 'carvedBand'].includes(k) && !h[k + 'F']); };   // (the carved shapes work without it)
   assert.deepEqual(shown({}), []);
   const on = shown({ fineDetail: 'tiles' });
   assert.ok(on.includes('openLines') && on.includes('lanterns') && !on.includes('coveLights'));   // (the default has ceiling chamfers)

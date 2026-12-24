@@ -270,7 +270,7 @@ Each phase ends in something usable.
 - **Phase 2: the rest of the lighting.** Framed ceiling lights, window head lines and fascia lines first, as the reference pictures lean on them most. Then double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns. The limit and the Amount setting.
   - **Built, first part** (section 15): the trim line round corners, framed ceiling lights, window head lines, fascia lines.
   - **Built, second part** (section 16): double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns, the limit and the Amount setting.
-- **Phase 3: richer ArchitectureCraft shapes.** Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
+- **Phase 3: richer ArchitectureCraft shapes.** **Built** (section 17). Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
 - **Phase 4: carved and standing-out detail.** Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
 - **Phase 6: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
@@ -322,6 +322,9 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Ceiling light panels of 1 × 2 blocks.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
+- **Arched windows.** ArchitectureCraft's arches hold no glass, so an arched window would be open to the weather. The mod's own window shapes could do it, with their second material (`Name2`, `Data2`).
+- **Arches between columns, and ribs across corridors.**
+- **Balustrades and banisters** in ArchitectureCraft shapes, in place of the railings. They join their neighbours, so they need the sideways shift and `Disconnected`.
 - **Lit edges on other stairs:** spiral stairs, a tomb's and a pyramid's.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
@@ -382,6 +385,17 @@ The code is in `docs/js/finelights.js`. It looks at the finished build, so it ne
 - **Amount** starts at Everywhere, not Focal points as section 7 said, so that what you have seen and approved so far stays as it is.
 - **The limit** starts at 20,000 blocks, the most tried in Phase 0.
 - None of this part has been seen in game yet.
+
+## 17. Phase 3: what was built
+
+The code is in `docs/js/carved.js`. Like the lights, it changes single blocks of the finished build.
+
+- **Settings:** a **Carved shapes** group in the Tiles tab: **Arched doorways**, **Free-standing pillars** and **Carved band round the roof edge**. All start off, and they work with or without LittleTiles.
+- **17 new shapes** (numbers 20 to 28 and 61 to 68). Their models come from ArchitectureCraft 1.12.19, the version in the pack. None sticks out past its own block.
+- **Arches** go in after the lit lines, so a doorway can have both.
+- **Cornices became a carved band** set into the wall's top course: an architrave, or triglyphs and metopes. The mod's own cornice pieces are for the ends of sloping roofs, and stick out.
+- **The 3D view** draws these pieces pixel by pixel with a depth test, as they are hollow in places.
+- None of this has been seen in game yet.
 
 ## Sources
 

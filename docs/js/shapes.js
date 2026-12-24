@@ -13,6 +13,11 @@ export const SHAPE = {
   pillar: 15,         // Round Pillar
   bevelOuter: 18,     // Bevelled Outer Corner: a tetrahedron, where two edge slopes meet a cut corner
   bevelInner: 19,     // Bevelled Inner Corner: a cube with one corner cut off on the diagonal
+  // carved pieces (carved.js), each drawn from its model file
+  pillarBase: 20, doricCapital: 21, ionicCapital: 22, corinthianCapital: 23,
+  triglyph: 24, triglyphCorner: 25, metope: 26, architrave: 27, architraveCorner: 28,
+  // arches 1, 2, 3 and 4 blocks across: a and b stand at the sides (a the lower), c is the crown
+  arch1: 61, arch2: 62, arch3a: 63, arch3b: 64, arch3c: 65, arch4a: 66, arch4b: 67, arch4c: 68,
   slab: 90,
   roofGlow: 112,      // Roof Tile (Glow)
   squareGlow: 113,    // Square (Glow): a full cube that gives light 15
@@ -20,7 +25,9 @@ export const SHAPE = {
 };
 // glowing versions (block ArchitectureCraft:shapeSE); shapes without one stay unlit
 export const GLOW_OF = { [SHAPE.roof]: SHAPE.roofGlow, [SHAPE.slab]: SHAPE.slabGlow };
-export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 19: 'bevelled inner corner', 90: 'slab' };
+export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 19: 'bevelled inner corner',
+  20: 'round pillar base', 21: 'Doric capital', 22: 'Ionic capital', 23: 'Corinthian capital', 24: 'triglyph', 25: 'triglyph corner', 26: 'metope', 27: 'architrave', 28: 'architrave corner',
+  61: 'arch diameter 1', 62: 'arch diameter 2', 63: 'arch diameter 3 part A', 64: 'arch diameter 3 part B', 65: 'arch diameter 3 part C', 66: 'arch diameter 4 part A', 67: 'arch diameter 4 part B', 68: 'arch diameter 4 part C', 90: 'slab' };
 
 // solid part of each shape in its own frame, coordinates centred on the block (-0.5..0.5).
 // From gcewing.architecture.client.render.RenderRoof: the Roof Tile's sloped face runs from the
@@ -142,7 +149,10 @@ export function faceMask(p, d, s = 1) {
 }
 // Whether the faces of two neighbouring blocks leave a seam in a sloped surface: one of them is only
 // partly solid there and the other neither matches it nor hides it behind a full block.
+const carved = p => !!p && p.shape >= SHAPE.pillarBase && p.shape < SHAPE.slab;
 export function seamBetween(pa, pb, d) {
+  // (a column's round shaft goes on in its base and its capital)
+  if (carved(pa) && pb && pb.shape === SHAPE.pillar || carved(pb) && pa && pa.shape === SHAPE.pillar) return false;
   const a = faceMask(pa, d, 1), b = faceMask(pb, d, -1);
   if (a === b) return false;
   const part = m => m !== 0 && m !== 0xffff;
