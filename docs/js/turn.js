@@ -9,6 +9,7 @@
 // to (-dz, dx).
 
 import { matrix } from './shapes.js';
+import { turnDetail } from './detail.js';
 
 export const FACINGS = [0, 1, 2, 3];   // quarter turns clockwise
 
@@ -48,6 +49,7 @@ const AXIS = /(^|:)(log2?|logs?\d|witchlog|blockMagicalLog|hay_block|purpur_pill
 // a palette entry after one clockwise quarter turn
 export function turnBlock(p) {
   if (!p) return p;
+  if (p.detail) return turnDetail(p, turnBlock);
   if (p.shape != null) return { ...p, ...turnShape(p.side | 0, p.turn | 0) };
   const m = p.meta | 0;
   if (STAIRS.test(p.id)) return { ...p, meta: (m & ~3) | STAIR_CW[m & 3] };

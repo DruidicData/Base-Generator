@@ -28,7 +28,7 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 | **Heights and floors** | Ceiling and doorway heights, and 23 floor designs. |
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 19 themes; a colour per room; any block can glow. |
 | **Angles** | ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
-| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
+| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. Neon trim and light bars as thin lines, in LittleTiles or Forge microblocks. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
 | **Export** | `.schematic`, `/setblock` commands, materials CSV, project files and share links. Turn the build to face any way. |
 
@@ -115,7 +115,7 @@ Run the tests (Node 20 or newer):
 npm test
 ```
 
-The tests run on every push (GitHub Actions). They include a **ratchet**: six quality figures, such as slope seams and dark spots fixed by auto-lighting, measured over a fixed set of random bases, may not get worse than `tests/ratchet.json`. When one improves, lock it in:
+The tests run on every push (GitHub Actions). They include a **ratchet**: twelve quality figures, such as slope seams and dark spots fixed by auto-lighting, measured over a fixed set of random bases, may not get worse than `tests/ratchet.json`. When one improves, lock it in:
 
 ```bash
 npm run ratchet

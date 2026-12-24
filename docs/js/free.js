@@ -1,6 +1,7 @@
 // Free view: the build in WebGL, turned and zoomed freely with the mouse or by touch.
 // buildMesh turns the model into triangles (only the faces that can be seen); createFreeView draws them.
-import { shapeFaces } from './render.js';
+import { shapeFaces, isLit } from './render.js';
+import { detailFaces } from './detail.js';
 
 // ---------------------------------------------------------------- mesh
 // The six faces of a cube: the neighbour it looks towards, its corners (unit cube) with texture
@@ -50,13 +51,14 @@ export function buildMesh(model, opt = {}) {
   const cut = Math.min(H, opt.cut ?? H);
   const cols = opt.cols || 64, aw = opt.size ? opt.size[0] : cols * 16, ah = opt.size ? opt.size[1] : 16;
   const solid = part(), glass = part();
-  const transp = pal.map(p => !!p && (p.flags & 1) && p.shape == null);
-  const shaped = pal.map(p => !!p && p.shape != null);
+  const transp = pal.map(p => !!p && (p.flags & 1) && p.shape == null && !p.detail);
+  const shaped = pal.map(p => !!p && (p.shape != null || !!p.detail));
   const bright = pal.map(p => !!p && !!(p.glow || p.light > 0 || (p.flags & 8)));
   const tile = pal.map(p => opt.tex && p && p.tile >= 0 ? p.tile : -1);
   const tileTop = pal.map((p, v) => tile[v] >= 0 && p.top >= 0 ? p.top : tile[v]);   // a block's top texture (grass), else its side's
   const rgb = pal.map(p => p ? hexRGB(p.color || '8a8f94') : null);
   const faces = pal.map(p => p && p.shape != null ? shapeFaces(p, 0) : null);
+  const fine = pal.map(p => p && p.detail ? detailFaces(p) : null);
   // the tile's corner and size in atlas units, inset a little so neighbouring tiles never bleed in
   const tuv = (t, s, u) => {
     const e = 0.02;
@@ -84,11 +86,27 @@ export function buildMesh(model, opt = {}) {
     const c = rgb[v];
     return [Math.min(255, Math.round(c[0] * k)), Math.min(255, Math.round(c[1] * k)), Math.min(255, Math.round(c[2] * k)), transp[v] ? 110 : 255];
   };
+  // a face of a detailed block, in its own block's texture and brightness
+  const fineColour = (b, k, lv) => {
+    if (isLit(b)) k = 0.85 + 0.25 * k; else if (LV) k *= lit(lv);
+    const c = opt.tex && b.tile >= 0 ? [255, 255, 255] : hexRGB(b.color || '8a8f94');
+    return [...c.map(q => Math.min(255, Math.round(q * k))), 255];
+  };
   const at = (x, y, z) => x < 0 || z < 0 || y < 0 || x >= W || z >= L || y >= cut ? 0 : vox[x + W * (z + L * y)];
   const open = v => !v || transp[v] || shaped[v];
   for (let y = 0; y < cut; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const v = vox[x + W * (z + L * y)];
     if (!v) continue;
+    if (fine[v]) {
+      for (const { pts, n, block, edge } of fine[v]) {
+        if (edge && !open(at(x + n[0], y + n[1], z + n[2]))) continue;
+        const ax = n[0] ? 0 : n[1] ? 1 : 2, k = CUBE.find(f => f.d.every((d, i) => d === n[i])).k;
+        const ft = opt.tex && block.tile >= 0 ? (n[1] > 0 && block.top >= 0 ? block.top : block.tile) : -1;
+        const uv = ft >= 0 ? pts.map(q => tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
+        solid.poly(pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, fineColour(block, k, !LV ? 15 : edge ? lightAt(x, y, z, ...n) : LV[x + W * (z + L * y)]));
+      }
+      continue;
+    }
     if (faces[v]) {
       for (const fc of faces[v]) {
         const n = fc.n;

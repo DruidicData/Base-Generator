@@ -10,6 +10,8 @@ import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js
 import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
+import { DETAIL_BLOCKS } from './detail.js';
+import { canCut } from './micromats.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
@@ -123,12 +125,26 @@ export function buildGradients(S, cat) {
   return out;
 }
 
+// the block nearest in colour to one that Forge microblocks can't be cut from, out of the plain blocks they can be
+const PLAIN = /^(etfuturum:(concrete|smooth_stone|deepslate_bricks|polished_deepslate|blackstone|tuff|calcite|purpur_block)|minecraft:(stone|cobblestone|stonebrick|planks|sandstone|stained_hardened_clay|hardened_clay|nether_brick|brick_block|quartz_block|end_stone))$/;
+export function cutLike(cat) {
+  const rgb = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), rows = cat.rows.filter(r => PLAIN.test(r.id) && canCut(r)).map(r => [r, rgb(r.color)]);
+  return b => {
+    const c = rgb(b.color || '808080');
+    let best = null, d = Infinity;
+    for (const [r, q] of rows) { const e = q.reduce((n, v, i) => n + (v - c[i]) ** 2, 0); if (e < d) { d = e; best = r; } }
+    return best ? blockInfo(cat, best) : DETAIL_BLOCKS.stone;
+  };
+}
+
 // full block info for every part of the build
 export function paletteInfo(S, cat) {
   const pal = {};
   for (const r of ROLES) pal[r.key] = blockInfo(cat, S.palette[r.key]);
   pal.gold = blockInfo(cat, { id: 'minecraft:gold_block', meta: 0 });
   pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
+  pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
+  pal.cutLike = cutLike(cat);
   return pal;
 }
 

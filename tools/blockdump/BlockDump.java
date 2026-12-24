@@ -14,7 +14,7 @@ import java.awt.image.BufferedImage;
 // Dumps every block variant's name, flags and per-side icons, and the stitched block atlas, once the
 // client reaches its main menu (or any first screen). Everything Minecraft is reached by reflection with SRG
 // names, so it compiles against Forge's jar alone (build.sh). Writes to $DUMP_DIR (default ./blockdump):
-// blocks.jsonl (one line per variant), sprites.jsonl and sprites.png (each texture at 16 x 16, 64 a row), log.txt,
+// blocks.jsonl (one line per variant), microblocks.jsonl (every material Forge microblocks accept), sprites.jsonl and sprites.png (each texture at 16 x 16, 64 a row), log.txt,
 // and DONE when finished. See README.md, Rebuilding the block list.
 @Mod(modid = "blockdump", name = "BlockDump", version = "1.0", acceptableRemoteVersions = "*")
 public class BlockDump {
@@ -69,10 +69,29 @@ public class BlockDump {
   static Object safe(Callable c) { try { return c.call(); } catch (Throwable t) { return null; } }
   interface Callable { Object call() throws Throwable; }
 
+  // The materials microblocks can be cut from: only blocks on Forge Multipart's list work. Returns how many.
+  static int dumpMicroblocks(String dir) throws Exception {
+    Class<?> reg = cls("codechicken.microblock.MicroMaterialRegistry");
+    Method nameOf = reg.getMethod("materialName", int.class), get = reg.getMethod("getMaterial", int.class);
+    int n = (Integer) reg.getMethod("materialCount").invoke(null);
+    try (PrintWriter out = new PrintWriter(new OutputStreamWriter(new FileOutputStream(dir + "/microblocks.jsonl"), "UTF-8"))) {
+      for (int i = 0; i < n; i++) {
+        final Object m = get.invoke(null, i);
+        out.println("{\"name\":" + q((String) nameOf.invoke(null, i)) + ",\"label\":" + q((String) safe(() -> call(m, "getLocalizedName")))
+          + ",\"light\":" + safe(() -> call(m, "getLightValue")) + ",\"transparent\":" + safe(() -> call(m, "isTransparent")) + "}");
+      }
+    }
+    return n;
+  }
+
   void dump(Object mc) throws Exception {
     String dir = System.getenv().getOrDefault("DUMP_DIR", "blockdump");
     new File(dir).mkdirs();
     log = new PrintWriter(new FileWriter(dir + "/log.txt"));
+    // first, as it needs no graphics: reading the atlas below crashes the game under Angelica's Vulkan renderer
+    int nm = -1;
+    try { nm = dumpMicroblocks(dir); } catch (Throwable t) { log.println("microblocks: " + t); }
+    log.flush();
     Class<?> blockC = cls("net.minecraft.block.Block"), itemC = cls("net.minecraft.item.Item"), stackC = cls("net.minecraft.item.ItemStack");
     Object reg = field(blockC, "field_149771_c");
     // the atlas: pixels of the stitched block textures
@@ -180,7 +199,7 @@ public class BlockDump {
     }
     sp.close();
     ImageIO.write(img, "png", new File(dir + "/sprites.png"));
-    log.println("blocks " + nb + " variants " + nv + " sprites " + names.size());
+    log.println("blocks " + nb + " variants " + nv + " sprites " + names.size() + " microblock materials " + nm);
     log.close();
     new File(dir + "/DONE").createNewFile();
   }

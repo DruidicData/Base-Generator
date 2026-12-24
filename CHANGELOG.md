@@ -11,6 +11,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+- **Fine detail**, a new group under Lighting (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them.
+  - **LittleTiles**: coloured lines set into the walls in a dark frame, with a lamp hidden behind them.
+  - **Forge microblocks**: thin white or warm lines level with the wall. There is no coloured neon in microblocks.
+- The lines show in every view, turn with the build, and are in the schematic. The materials list counts the blocks they are cut from.
+
 ## 1.36.1 — 2026-12-21
 - Free view: no more shimmer and moiré when zoomed out. Far blocks show the average of their texture, and a block's edge no longer picks up the colours of another block's texture. Up close it looks as before.
 

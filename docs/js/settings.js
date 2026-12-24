@@ -215,6 +215,12 @@ export const PANELS = [
       { type: "check", key: "streetLamps", label: "Light poles in districts (off: lights hidden in the paving)" },
       { type: "check", key: "autoLight", label: "Add floor lights at any dark spots", help: "Glowbrushes a block wherever mobs could spawn: on every floor, outdoor ground, and the roofs and terraces (the tops of parapets and merlons, glass and slopes aside). Outdoor ground and roofs get a grid of lights first, then the darkest spots are filled in." },
     ] },
+    { label: "Fine detail", items: [
+      { type: "select", key: "fineDetail", label: "Fine detail", options: [["off", "Off"], ["micro", "Forge microblocks"], ["tiles", "LittleTiles"]], help: "Lights thinner than a block, made with a mod of the pack. LittleTiles: lines 2 sixteenths wide, set into the walls in a dark frame, in the colours of the neon trim and the wall light bars, with a lamp hidden behind them. Forge microblocks: white or warm lines 2 sixteenths wide, level with the wall: one along the top of the wall for the trim, and two either side of a set-back column for each light bar. They use the light block when it can be cut (glowstone, froglight, lantern) and froglight otherwise; there is no coloured neon in microblocks." },
+      { type: "select", key: "trimStyle", id: "trimStyleF", label: "Neon trim", options: [["full", "Full blocks"], ["thin", "Thin lines"], ["both", "Both"]], help: "The strip under the ceiling chamfers and along atrium galleries. Both: the full blocks, with a thin line under them." },
+      { type: "select", key: "barStyle", id: "barStyleF", label: "Wall light bars", options: [["full", "Full blocks"], ["thin", "Slim bars"], ["both", "Both"]], help: "The vertical light bars on the walls. Both: the full bar, with a slim one either side." },
+      { type: "hint", id: "fineHint", for: "fineDetail", fold: true, text: "Thin lights give as much light as full blocks. The blocks' tiles are stored in the schematic: WorldEdit's //paste keeps them, and so does Build now in the in-game mod. Schematica's survival printer can't place them. With microblocks, the commands export leaves these blocks empty until the world is loaded again. The frame round a line is the Door frames block." },
+    ] },
     { label: "Grid", items: [
       { type: "range", key: "lightSpacing", label: "Light and bar spacing", slider: [3, 9], min: 2, max: 12 },
     ] },
@@ -264,7 +270,7 @@ export const WINDOWS = {
 
 // the settings of each kind, as the page lists them
 export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle'];
 export const CHKS = ['cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
@@ -355,6 +361,10 @@ export function formState(S) {
   h.padSizeF = S.floorStyle !== 'pads' && !Object.values(S.roomOverrides || {}).some(o => o.floor === 'pads');
   h.serviceC = !multi || castle || pyramid || tomb;
   h.serviceF = h.serviceHint = !S.service || !multi || castle || pyramid || tomb;
+  // fine detail: the styles of the lights the plan has
+  const fineOff = !S.fineDetail || S.fineDetail === 'off' || (S.fineDetail === 'micro' && !!S.noLights);
+  h.trimStyleF = fineOff || !S.shapes || !S.trim || !S.chamfer && !(multi && S.atrium > 1);
+  h.barStyleF = fineOff || !S.wallBars;
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;

@@ -3,6 +3,7 @@ import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, 
 import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
+import { addLines } from './detail.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -287,6 +288,18 @@ export function build(layIn, cfg, palette, roomAccent) {
     return palKey.get(k);
   };
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
+  // Fine detail (detail.js): the neon trim and the wall light bars as thin lines, in place of the full glowing blocks
+  // ('thin') or beside them ('both'). The walls are built as if there were none; `thin` keeps the cells that take a
+  // line, which goes in last of all. (Microblocks have no unlit line, so without light sources they change nothing.)
+  const fine = cfg.fineDetail === 'tiles' || (cfg.fineDetail === 'micro' && !noLights) ? cfg.fineDetail : null;
+  const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : 'full';
+  const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
+  // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
+  // something else is built in later loses its line (dropLines).
+  const thinAt = (x, y, z, kind, name, s, was) => {
+    if (inb(x, z) && y >= 0 && y < H && (was || !thin.has(idx(x, y, z)))) thin.set(idx(x, y, z), { kind, line: roleBlock(name, s), full: was ? role(name, s) : 0, was });
+  };
+  const dropLines = () => { for (const [i, q] of thin) if (q.was && vox[i] !== q.was) thin.delete(i); };
   // crenellated parapets (battlements): [merlon, crenel] lengths; a castle has them unless set to plain
   const cren = ({ '1-1': [1, 1], '2-1': [2, 1], '3-2': [3, 2] })[cfg.crenels] || (cfg.crenels !== 'plain' && STYLES[cfg.style]?.castle ? [1, 1] : null);
   // sh.cut: the part a shape was cut for (slope, base, support ...), so a gradient knows which shapes follow it
@@ -493,6 +506,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
   // (before the gradients, which leave the worn blocks as they are)
   const chips = cfg.decay && pyrBody ? decay() : null;
+  dropLines();                                       // (before the gradients, which repaint the walls the lines are cut into)
   if (grads.length) gradients();
   const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
   if (WD && cfg.water) waterFeatures(water);
@@ -519,6 +533,12 @@ export function build(layIn, cfg, palette, roomAccent) {
   const chipped = s => [[0, 0, 0], ...D4.map(([, dx, dz]) => [dx, 0, dz]), [0, 1, 0], [0, -1, 0]].some(([dx, dy, dz]) => chips.has(idx(s.x + dx, s.y + dy, s.z + dz)));
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
+  model.details = 0;
+  if (thin.size) {
+    model.details = addLines(model, thin, { mode: fine, noLights, frame: palette.frame, lamp: palette.light, blocks: palette.detail, like: palette.cutLike });
+    model.counts = new Uint32Array(pal.length);
+    for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
+  }
   return model;
 
   // ------------------------------------------------ outdoor ground (district layouts)
@@ -705,7 +725,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (!ground && emits(below)) f = below;          // keeps the ceiling lights of the floor below
         if (!ground && nearVoid(x, z)) {
           // the edge of an atrium gallery: a glowing edge and a railing
-          set(x, 0, z, AC && cfg.trim !== false ? role('trim') : role('accent', s));
+          const lit = AC && cfg.trim !== false, slim = lit && trimStyle === 'thin';
+          set(x, 0, z, lit && !slim ? role('trim') : role('accent', s));
+          if (slim) thinAt(x, Y, z, 'line', 'trim', null, role('accent', s));
           set(x, 1, z, ref(palette.rail || palette.glass));
         } else { set(x, 0, z, f); if (f === role('floor', s)) mark(x, Y, z, 'floor', s); }
         // no ceiling under an atrium well: it stays open to the floors above
@@ -753,7 +775,10 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (gd.port) for (let y = Math.max(4, Math.ceil(dh / 2) + 1); y <= dh; y++) if (!inArch(y)) set(x, y, z, role('portcullis'));
         }
         for (let y = dh + 2; y <= h; y++) {
-          const r = trimOn && h >= 5 && y === h - 1 ? role('trim') : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own);
+          const strip = trimOn && h >= 5 && y === h - 1;
+          if (strip && trimStyle === 'thin') thinAt(x, Y + y, z, 'line', 'trim', null, role('wall', own));
+          if (strip && trimStyle === 'both' && y > dh + 2) thinAt(x, Y + y - 1, z, 'line', 'trim', null, 0);
+          const r = strip ? (trimStyle === 'thin' ? role('wall', own) : role('trim')) : cfg.bands && h >= 6 && y === h - 1 ? role('accent', own) : role('wall', own);
           set(x, y, z, r);
           if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         }
@@ -789,7 +814,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         let r;
         if (cut && cut.side) {
           // the cut corner carries the wall's stripes: skirting, trim and accent bands run round it
-          const band = y === 1 ? 'skirting' : trimOn && h >= 5 && y === h - 1 ? 'trim'
+          const band = y === 1 ? 'skirting' : trimOn && h >= 5 && y === h - 1 ? (trimStyle === 'thin' ? null : 'trim')
             : cfg.bands && h >= 6 && (y === 2 || y === h - 1) ? 'accent' : null;
           r = band ? shapedRole(band, band === 'trim' ? null : own, cut.side) : shaped('slope', cut.side);
         }
@@ -797,9 +822,18 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
         // the top band row (neon trim or accent band) runs unbroken across the light bars; the bars stop below it
-        else if (y === h - 1 && trimOn && h >= 5) r = role('trim');
+        else if (y === h - 1 && trimOn && h >= 5) {
+          r = trimStyle === 'thin' ? role('wall', own) : role('trim');
+          if (trimStyle === 'thin') thinAt(x, Y + y, z, 'line', 'trim', null, r);
+          else if (trimStyle === 'both') thinAt(x, Y + y - 1, z, 'line', 'trim', null, 0);
+        }
         else if (y === h - 1 && cfg.bands && h >= 6) r = role('accent', own);
-        else if (isBar && y <= h - 1) r = role('bar', own);
+        else if (isBar && y <= h - 1) {
+          // (a microblock bar is two strips either side of a column of the frame block)
+          r = barStyle !== 'thin' ? role('bar', own) : fine === 'micro' ? role('frame', own) : role('wall', own);
+          if (barStyle === 'thin') thinAt(x, Y + y, z, 'bar', 'bar', own, r);
+          else if (barStyle === 'both') for (const d of [-1, 1]) if (Tk(x + (horiz ? d : 0), z + (horiz ? 0 : d)) === WALL) thinAt(x + (horiz ? d : 0), Y + y, z + (horiz ? 0 : d), 'bar', 'bar', own, 0);
+        }
         else if (y === 1) r = role('skirting', own);
         else if (trimOn && h >= 5 && y === h - 1) r = role('trim');
         else if (cfg.bands && h >= 6 && (y === 2 || y === h - 1)) r = role('accent', own);

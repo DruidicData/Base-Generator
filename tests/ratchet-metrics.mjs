@@ -35,6 +35,8 @@ export const FIGURES = {
   adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
   sizeMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors with 2 rooms each given a size up to 4 blocks off' },
   growMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow' },
+  thinLights: { better: 'lower', what: 'lights auto-lighting has to add with the neon trim and wall bars as thin LittleTiles lines, over the first 12 bases' },
+  tileBoxes: { better: 'lower', what: 'LittleTiles boxes per 100 blocks with a thin line, over the same 12 bases (fewer: smaller files, faster in game)' },
 };
 
 // Adapt to my tier over every theme at each stage from Stone Age to EV: the blocks past the stage that get
@@ -196,16 +198,29 @@ function lcg(seed) {
 
 // bases: random settings as the randomizer picks them, and as many again with overhangs, so the pillar
 // figures have plenty to measure
+// the first bases again, with their lights as thin LittleTiles lines
+function thinLights(plans) {
+  let lights = 0, boxes = 0, blocks = 0;
+  for (const S of plans) {
+    const { model: m } = make({ ...S, fineDetail: 'tiles', trimStyle: 'thin', barStyle: 'thin' });
+    lights += m.autoLights; blocks += m.details;
+    m.pal.forEach((p, v) => { if (p && p.detail) boxes += p.detail.length * m.counts[v]; });
+  }
+  return { thinLights: lights, tileBoxes: Math.round(100 * boxes / Math.max(1, blocks)) };
+}
+
 export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = null, tweak = null } = {}) {
   const rand = lcg(seed);
   const out = Object.fromEntries(Object.keys(FIGURES).map(k => [k, 0]));
   let built = 0;
+  const plans = [];
   const sets = [...Array(bases).fill(null), ...Array(overhangs).fill('overhang')];
   for (const kind of sets) {
     const fixed = kind ? { floors: 2 + Math.floor(rand() * 2), overhang: 2 + Math.floor(rand() * 5), pillarSpacing: 4 + Math.floor(rand() * 9) } : {};
     const S = randomSettings(rand, ['White lab'], fixed);
     if (kind && (S.style === 'pavilion' || S.style === 'tower')) S.style = 'grid';   // styles whose floors overhang
     if (tweak) tweak(S);
+    if (plans.length < 12) plans.push(S);
     let r;
     try { r = make(S); } catch (e) { throw new Error(`base ${built} (${S.style}, seed ${S.seed}) failed to build: ${e.message}`); }
     built++;
@@ -222,5 +237,6 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
   out.adaptMisses = adaptMisses();
   out.sizeMisses = sizeMisses();
   out.growMisses = growMisses();
+  Object.assign(out, thinLights(plans));
   return { bases: built, figures: out };
 }

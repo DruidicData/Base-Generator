@@ -751,6 +751,30 @@ Run them with `npm test` (Node 20 or newer).
 - With "Glowpainted lights in domes" on, each dome has glowbrushed blocks on an even lattice facing the room. The air under it is clearly brighter (more than 1.5 light on average).
 - With it off, there are none.
 
+### Fine detail
+*Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
+<!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->
+<!-- test: fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block -->
+<!-- test: fine detail: thin lines stand where the full blocks did, and open space, doorways and what hangs on a wall stay as they were -->
+<!-- test: fine detail: microblock lights sit level with the wall: nothing in open space, every open side lit, and only parts and blocks Forge Multipart takes -->
+<!-- test: fine detail: the schematic holds each block's tiles or strips as the two mods save them, read back box for box -->
+<!-- test: fine detail: a turned build turns every line with its wall, still exports, and four turns give it back -->
+<!-- test: fine detail: thin lights light the base as full blocks do, and no light sources leaves none lit -->
+<!-- test: fine detail: on a base mirrored both ways the lines are mirrored too -->
+<!-- test: fine detail: materials count the blocks tiles are cut from by their volume, not the mods' own blocks -->
+<!-- test: fine detail: a painted block comes out as few boxes with the same shape, and the views draw only the faces that can be seen -->
+- It is off by default. While it is off, or set to full blocks, the schematic is byte for byte the same.
+- LittleTiles: no box overlaps another or leaves its block, the middle half of each wall block stays solid, at most an eighth is cut away, and there are at most 40 boxes in a block.
+- A thin line only takes the place of a glowing block. No block appears or disappears, and no ladder hangs on tiles.
+- Microblocks: nothing sticks out of the wall and no block appears or disappears. Every open side of the block shows its light, and no lamp is left as a glowing floor under open space. Every part is cut from a block on Forge Multipart's list (`docs/js/micromats.js`), and none overlap but two lamp strips meeting at an outside corner. A wall block that isn't on the list gets the nearest in colour that is.
+- Every tile entity in the schematic is read back and compared box for box, and microblock slots are checked against Forge Multipart's own shapes. The commands export carries the same data.
+- Turned bases keep each line on its wall, and four turns give back the original.
+- In every theme, both the trim and the bars get their lines, and each gives light 15.
+- No floor is dark. Auto-lighting adds as many floor lights as with full blocks, give or take 3. With No light sources, nothing gives light.
+- On a mirrored base the lines mirror too.
+- The materials list adds up each block's share by volume and rounds up.
+- Twenty randomly painted blocks come back from their boxes unchanged. The free view leaves out faces between boxes and faces against a full block.
+
 ### Themes
 <!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy but in Jungle temple; the classic and magical themes are there -->
 - Every theme sets a block for every part (Tower roofs and Worn blocks may be left unset), and every block is in the pack.
@@ -887,7 +911,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Ratchet
 *60 random bases from the randomizer and 30 more with overhangs, the same every run; every theme at each stage for Adapt to my tier; 40 more ground floors for room sizes; and 20 single-building and 10 district ground floors for sizes that make the plot grow.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Ten figures may not get worse than the baseline in `tests/ratchet.json`:
+- Twelve figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
@@ -897,7 +921,9 @@ Run them with `npm test` (Node 20 or newer).
   - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building (for a tomb, its building on the surface), at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
   - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off;
-  - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow.
+  - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow;
+  - lights auto-lighting has to add with the trim and wall bars as thin LittleTiles lines, over the first 12 bases;
+  - LittleTiles boxes per 100 blocks with a thin line, over the same 12 bases (fewer makes smaller files and a faster game).
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.
 - A deliberate trade-off is accepted with `npm run ratchet -- --accept`, with the reason in the commit message.
 

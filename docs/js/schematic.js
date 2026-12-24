@@ -6,6 +6,7 @@
 // //paste put the north-west corner of the main floor in place of the block under the player's feet.
 
 import { GLOW_OF } from './shapes.js';
+import { detailTag } from './detail.js';
 
 export const SQUARE_SE = 113;               // ArchitectureCraft "Square (Glow)" shape id
 export const GLOW_BLOCK = 'ArchitectureCraft:shapeSE';
@@ -77,6 +78,7 @@ export function schematicNBT(model) {
   if (names.length > 255) throw new Error('More than 255 different block ids: Alpha schematics cannot hold that many.');
   const local = new Map(names.map((n, i) => [n, i + 1]));
   const blockOf = pal.map(p => p ? local.get(blockName(p)) : 0);
+  const teOf = pal.map(p => p && p.detail ? detailTag(p) : p && isAC(p) ? { id: ['string', 'gcewing.shape'], ...shapeTag(p) } : null);
   const dataOf = pal.map(p => p ? (isAC(p) ? 0 : p.meta & 15) : 0);
   const N = W * L * H;
   const blocks = new Uint8Array(N), data = new Uint8Array(N);
@@ -85,10 +87,9 @@ export function schematicNBT(model) {
     const v = vox[i];
     if (!v) continue;
     blocks[i] = blockOf[v]; data[i] = dataOf[v];
-    const p = pal[v];
-    if (isAC(p)) {
+    if (teOf[v]) {
       const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
-      tes.push({ x: ['int', x], y: ['int', y], z: ['int', z], id: ['string', 'gcewing.shape'], ...shapeTag(p) });
+      tes.push({ x: ['int', x], y: ['int', y], z: ['int', z], ...teOf[v] });
     }
   }
   const mapping = {};
@@ -106,18 +107,17 @@ export function schematicNBT(model) {
   });
 }
 
+// a typed NBT value as the text a command takes
+const snbt = ([ty, v]) => ty === 'string' ? `"${v}"` : ty === 'byte' ? `${v}b` : ty === 'list' ? `[${v[1].map(q => snbt([v[0], q])).join(',')}]`
+  : ty === 'compound' ? `{${Object.entries(v).map(([k, q]) => `${k}:${snbt(q)}`).join(',')}}` : `${v}`;
 export function setblockCommands(model, ox, oy, oz) {
   const { W, L, H, vox, pal } = model;
-  const out = [];
+  const out = [], tags = pal.map(p => p && (p.detail || isAC(p)) ? snbt(['compound', p.detail ? detailTag(p) : shapeTag(p)]) : '');
   for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const v = vox[x + W * (z + L * y)];
     if (!v) continue;
     const p = pal[v];
-    if (isAC(p)) {
-      const t = shapeTag(p);
-      const tag = Object.entries(t).map(([k, [ty, v]]) => `${k}:${ty === 'string' ? `"${v}"` : ty === 'byte' ? `${v}b` : v}`).join(',');
-      out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${blockName(p)} 0 replace {${tag}}`);
-    }
+    if (tags[v]) out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${blockName(p)} 0 replace ${tags[v]}`);
     else out.push(`setblock ${ox + x} ${oy + y} ${oz + z} ${p.id} ${p.meta | 0} replace`);
   }
   return out;

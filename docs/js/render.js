@@ -1,10 +1,13 @@
 // Canvas renderers: top-down layer plan and isometric 3D view.
 import { solidAt, matrix, SHAPE } from './shapes.js';
+import { detailFaces, boxAt } from './detail.js';
 import { MODELS } from './acmodels.js';
 
 const hexRGB = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 export const shade = (rgb, k) => `rgb(${Math.round(rgb[0] * k)},${Math.round(rgb[1] * k)},${Math.round(rgb[2] * k)})`;
 
+// a block drawn at full brightness: it gives light, glows, or looks lit (neonite)
+export const isLit = p => !!(p.glow || p.light > 0 || (p.flags & 8));
 export function palRGB(pal) { return pal.map(p => p ? hexRGB(p.color || '8a8f94') : null); }
 
 // ---------------------------------------------------------------- block textures
@@ -68,6 +71,17 @@ export function drawLayer(cv, model, y, opt = {}) {
     const v = y < H ? vox[x + W * (z + L * y)] : 0;
     if (v) {
       const p = pal[v];
+      if (p.detail) {
+        // a detailed block: its boxes cut at mid height, over the layer below
+        const vb = y > 0 ? vox[x + W * (z + L * (y - 1))] : 0, under = vb ? bg.map((c, i) => c * 0.72 + rgb[vb][i] * 0.28) : bg;
+        for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
+          const tx = px * 16 / cell | 0, tz = py * 16 / cell | 0, d0 = boxAt(p, tx, 8, tz);
+          const o = ((z * cell + py) * W * cell + x * cell + px) * 4, t = d0 && cell >= 6 ? topOf(d0.block) : -1, tq = t >= 0 ? texel(t, tx, tz) : null;
+          const cc = d0 ? (tq && tq[3] ? tq : hexRGB(d0.block.color || '8a8f94')) : under;
+          d[o] = cc[0]; d[o + 1] = cc[1]; d[o + 2] = cc[2]; d[o + 3] = 255;
+        }
+        continue;
+      }
       if (p.shape != null && p.shape !== SHAPE.pillar) {
         // a slope: show its cut at mid height, the open part as the layer below
         const vb = y > 0 ? vox[x + W * (z + L * (y - 1))] : 0;
@@ -288,16 +302,18 @@ export function drawIso(cv, model, opt = {}) {
   ctx.fillStyle = opt.bg || '#0f1d1f';
   ctx.fillRect(0, 0, cw, ch);
   const rgb = palRGB(pal);
-  const shapedV = pal.map(p => p && p.shape != null);
-  const transp = pal.map(p => p && (p.flags & 1) && p.shape == null);
+  const shapedV = pal.map(p => p && (p.shape != null || !!p.detail));
+  const transp = pal.map(p => p && (p.flags & 1) && p.shape == null && !p.detail);
   const bright = pal.map(p => p && (p.glow || p.light > 0 || (p.flags & 8)));
   const ox = Lr * a + 2, oy = cut * b + 2;
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];
   const open = v => !v || transp[v] || shapedV[v];
-  const facesOf = pal.map(p => p && p.shape != null ? shapeFaces(p, rot) : null);
+  // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
+  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(f.block.color || '8a8f94'), br: isLit(f.block), t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1];
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
-  const tex = a >= 3 ? pal.map(texOf) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
+  // (a detailed block's texture is any of its blocks': each face brings its own)
+  const tex = a >= 3 ? pal.map(p => p && p.detail ? texOf(p.detail.find(d => texOf(d.block) >= 0)?.block) : texOf(p)) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
   // block corners relative to the block's P(0,0,0); with an odd zoom half the blocks sit half a pixel down,
   // so each sprite comes in two versions (fy 0 or 0.5) and is always drawn at a whole pixel
   let fy = 0;
@@ -318,13 +334,14 @@ export function drawIso(cv, model, opt = {}) {
   const shapeSprite = v => {
     const k = -(v * 2 + (fy ? 1 : 0)) - 1;
     if (!sprites.has(k)) {
-      const br = bright[v], polys = [];
+      const polys = [];
       for (const f of facesOf[v]) {
+        const br = f.br ?? bright[v];
         if (dot3(f.n, EYE) <= 0.01) continue;
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
         const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, t: ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v] });
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
       }
       sprites.set(k, polys.length ? sprite(tex[v], polys, 1) : null);
     }
@@ -357,9 +374,9 @@ export function drawIso(cv, model, opt = {}) {
           continue;
         }
         if (facesOf[v]) {
-          const c = rgb[v], br = bright[v];
           ctx.globalAlpha = 1;
           for (const f of facesOf[v]) {
+            const c = f.rgb || rgb[v], br = f.br ?? bright[v];
             if (dot3(f.n, EYE) <= 0.01) continue;
             const k = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
             ctx.fillStyle = shade(c, k);

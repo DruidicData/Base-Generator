@@ -7,6 +7,7 @@ import { anyRoundRooms } from './settings.js';
 import { presets, presetTier, adaptToTier } from './themes.js';
 import { setProgress, canMake, nearest, FILTERS } from './colour.js';
 import { blockInfo, blockKey, progressIndex } from './pipeline.js';
+import { volume } from './detail.js';
 
 // the eight parts a theme's strip shows
 export const THEME_STRIP = ['wall', 'base', 'pillar', 'accent', 'floor', 'aisle', 'ceiling', 'light'];
@@ -113,14 +114,22 @@ export function adaptNote(swaps, cat) {
   return (done.length ? `Swapped ${done.map(w => `${w.from.label} (${tn(w.from.tier)}) for ${w.to.label} (${tn(w.to.tier)})`).join('; ')}.` : '') +
     (none.length ? ` Nothing you can make yet stands in for ${none.map(w => w.from.label).join(', ')}.` : '') + ' Undo goes back.';
 }
-// one row per block and shape, most first: slopes facing different ways count together
+// the blocks a detailed block is cut from, with the share of a full block each takes (a block cuts into 4,096 tiles)
+const cutFrom = p => p.detail.map(({ box, block }) => [block, volume(box) / 4096]);
+// one row per block and shape, most first: slopes facing different ways count together, and the blocks that
+// LittleTiles and microblocks are cut from by their volume, added to the whole blocks and rounded up
 export function materials(m) {
-  const rows = new Map();
+  const rows = new Map(), cut = new Map();
   m.pal.forEach((p, i) => {
     if (!p || !m.counts[i]) return;
+    if (p.detail) {
+      for (const [b, v] of cutFrom(p)) { const k = `${b.id}|${b.meta}|false|`, c = cut.get(k) || [{ ...b, glow: false, shape: null }, 0]; c[1] += v * m.counts[i]; cut.set(k, c); }
+      return;
+    }
     const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}`;
     if (rows.has(k)) rows.get(k)[1] += m.counts[i]; else rows.set(k, [p, m.counts[i]]);
   });
+  for (const [k, [b, v]] of cut) { const n = Math.ceil(v - 1e-9); if (rows.has(k)) rows.get(k)[1] += n; else rows.set(k, [b, n]); }
   return [...rows.values()].sort((a, b) => b[1] - a[1]);
 }
 
