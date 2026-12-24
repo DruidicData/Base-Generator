@@ -547,6 +547,20 @@ test('lettering: every letter, digit and mark can be told from the others at eve
   assert.notEqual(inkOf('A', 16, true), inkOf('A', 16, false)); assert.ok(serifFor('Castle', 'grid') && serifFor('White lab', 'castle') && serifFor('Desert tomb', 'grid') && !serifFor('White lab', 'grid') && !serifFor('Tomb world', 'grid'));
 });
 
+test('lettering: letters stay open: each closes round as many gaps as it should at every height signs use', () => {
+  const HOLES = { A: 1, B: 2, D: 1, O: 1, P: 1, R: 1, 0: 1, 6: 1, 8: 2, 9: 1 };
+  // (without Q, whose tail makes one of its own, K, whose arm may meet its foot, and 4, which is open or closed)
+  for (const h of [5, 10, 13, 16, 20, 24]) for (const serif of h > 5 ? [false, true] : [false]) for (const c of 'ABCDEFGHIJLMNOPRSTUVWXYZ012356789' + (h < 16 ? 'K' : '')) {
+    const w = textWidth(c, h, serif) + 2, ink = (x, y) => y >= 0 && y < h && x >= 0 && x < w - 2 && pixel(c, x, y, h, serif), met = new Set(); let gaps = -1;
+    for (let y = -1; y <= h; y++) for (let x = -1; x < w - 1; x++) {
+      if (ink(x, y) || met.has(`${x},${y}`)) continue;
+      gaps++; const todo = [[x, y]]; met.add(`${x},${y}`);
+      while (todo.length) { const [a, b] = todo.pop(); for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (p >= -1 && p < w - 1 && q >= -1 && q <= h && !ink(p, q) && !met.has(`${p},${q}`)) { met.add(`${p},${q}`); todo.push([p, q]); } }
+    }
+    assert.equal(gaps, HOLES[c] || 0, `${c} at ${h}${serif ? ' with serifs' : ''}`);
+  }
+});
+
 test('lettering: nothing on a sign touches its name, and the name keeps clear of the board\'s edge and cut corners', () => {
   for (const n of ['WEST ROOM', 'OFFICE BLOCK', 'LOBBY 3', 'MAIN HALL', 'SW TOWER', 'EAST GATEHOUSE', 'WORKSHOP', 'MMMM WWWW', 'LAB']) for (const serif of [false, true]) for (const t of layOut(n, serif)) {
     const q = board(t.n, t.rows, t.emblem ? 1 : -1, t.lines);

@@ -793,6 +793,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor -->
 <!-- test: standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan -->
 <!-- test: lettering: every letter, digit and mark can be told from the others at every height, plain and with serifs -->
+<!-- test: lettering: letters stay open: each closes round as many gaps as it should at every height signs use -->
 <!-- test: lettering: nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners -->
 <!-- test: lettering: a list never cuts a name inside a word, and has a second column only where the names in both fit whole -->
 <!-- test: lettering: names on signs never take glowstone or a lantern, which breaks their letters up -->
@@ -823,7 +824,7 @@ Run them with `npm test` (Node 20 or newer).
 - In the 3D view a tile is never painted over by one that is behind it.
 - The views show what is behind glass tiles, without seams between the blocks of a pane. No theme's windows are the glass with the white streaks.
 - A statue looks at its room's main doorway: the one you come to first from outside. Planets have no front, so each is turned and tipped its own way.
-- Letters on signs can be told apart at every height, plain and with serifs. Nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners.
+- Letters on signs can be told apart at every height, plain and with serifs, and none fills in or closes up. Nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners.
 - A list of rooms or buildings never cuts a name inside a word, and signs are never written in glowstone or lanterns, whose pattern breaks letters up.
 - Worn stone only cuts into walls, and is the same on both halves of a mirrored plan.
 - The floor map is turned the way you look at it: a room to your right is on its right, and one ahead of you is higher up.

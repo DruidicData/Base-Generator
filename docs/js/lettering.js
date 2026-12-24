@@ -26,12 +26,24 @@ const STROKES = {
 // (a letter with serifs that is not the plain one with feet)
 const SERIF = { A: ['08,20,48 15,35', 0.74], J: ['30,38*,08*,06', 0.56], 1: ['02,20,28', 0.5] };
 const NO_FEET = /[^A-PR-Z147]/;
+// Ten high, where strokes two thick would fill these in or their feet would meet: drawn dot by dot, a row of each at a time (the first plain, the second with serifs)
+const TEN = [
+  { G: '..##../.####./######/##..../##..../##.###/##.###/######/.####./..##..', 8: '..##../.####./##..##/##..##/.####./.####./##..##/##..##/.####./..##..' },
+  { A: '...###.../...###.../..##.##../..##.##../..##.##../.##...##./.#######./.##...##./.##...##./####.####',
+    G: '..###../.##.##./##...##/##...../##...../##..###/##...##/##...##/.##.##./..###..',
+    H: '####.####/.##...##./.##...##./.##...##./.#######./.#######./.##...##./.##...##./.##...##./####.####',
+    K: '####.####/.##...##./.##..##../.##.##.../.####..../.####..../.##.##.../.##..##../.##...##./####.####',
+    R: '#######../.##..###./.##...##./.##..###./.######../.####..../.##.##.../.##..##../.##...##./####.####',
+    U: '####.####/.##...##./.##...##./.##...##./.##...##./.##...##./.##...##./.###.###./..#####../...###...' },
+];
 
 const { abs, round, max, min, hypot } = Math, made = new Map();
 function glyph(c, h, serif) {
   serif = serif && /[A-Z0-9]/.test(c);
   const key = `${c}${h}${serif}`;
   if (made.has(key)) return made.get(key);
+  const dots = h === 10 && TEN[serif ? 1 : 0][c];
+  if (dots) { const rows = dots.split('/'), g = { w: rows[0].length, on: new Set(rows.flatMap((r, y) => [...r].flatMap((q, x) => q === '#' ? [x * 64 + y] : []))) }; made.set(key, g); return g; }
   const [paths, part = 0.62] = serif && SERIF[c] || STROKES[c], t = max(2, round(h * 0.17)), th = serif ? max(1, round(t * 0.6)) : t, w = part ? max(t + 2, round(h * part)) : t, cut = max(1, round(h * 0.15)), corners = [];
   const e = serif && !NO_FEET.test(c) ? max(1, t >> 1) : 0, on = new Set(), put = (x, y) => { if (y >= 0 && y < h) on.add(`${x},${y}`); };
   const fill = (x0, y0, x1, y1) => { for (let y = round(y0); y < round(y1); y++) for (let x = round(x0); x < round(x1); x++) put(x, y); };
