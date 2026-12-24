@@ -523,14 +523,13 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 - Pieces outside, in courtyards and on plazas. Phase 6 covers the courtyard fountain.
 - Pieces that move. LittleTiles can't do that by itself.
 
-### 21.6 To do: desks, banners and chains
+### 21.6 Desks, banners and chains
 
-Asked for after batch 5, not built yet.
+Built after batch 6.
 
-- **Fewer desks.** They turn up too often. Not every room should have one: pick rooms by size and name (office, control, lab, study first), and leave a gap between rooms that have one.
-- **Desks to suit the theme.** Tombs, pyramids, temples, castles and the like get no screens or keyboard: a scribe's table with scrolls and a lamp, a writing desk with a book and candles, a workbench. Only modern themes keep the displays.
-- **Banners and corner chains that match the room's centrepiece,** if it has one: a crescent or planet beside a space piece, a paw or claw beside an animal, a gear beside the engine, an ankh in a tomb, a drop or shell by water, a crystal by gems. Without a centrepiece they follow the theme.
-- **More ends for the chains.** They all end in the same small ball now. Others: lantern, crystal, hook, gear, star, bell, anchor, cage; not the same one in every room.
+- **Fewer desks.** About one room in three has one (94 rooms in 100 did before): first rooms people work in, by name (office, control, lab, study), then the largest, never two next to each other.
+- **Desks to suit the theme.** Tombs and temples have a scribe's table, castles and the like a writing desk with a book and candles, Arcane sanctum and Alchemist's tower the same with flasks, Steam era, Brass observatory and Warehouse a workbench. Only the others keep displays.
+- **Banners and chains follow the theme,** not the room's centrepiece, to keep the behaviour simple. 16 signs; each theme has three or four for its banners, and three to five ends for its chains (lantern, bell, crystal, hook, cage, ball or a sign). Each room takes the next.
 
 ## 22. Phase 5C: stained glass
 

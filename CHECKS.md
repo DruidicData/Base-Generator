@@ -791,6 +791,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors -->
 <!-- test: standing pieces: a statue looks at its room's main doorway, the first you come to from outside, and planets are turned different ways -->
 <!-- test: standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor -->
+<!-- test: standing pieces: desks, banners and chains suit the theme, and only some rooms have a desk -->
 <!-- test: standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan -->
 <!-- test: lettering: every letter, digit and mark can be told from the others at every height, plain and with serifs -->
 <!-- test: lettering: letters stay open: each closes round as many gaps as it should at every height signs use -->
@@ -818,7 +819,7 @@ Run them with `npm test` (Node 20 or newer).
 - Floor medallions are the same from all four sides and lie whole in the middle of their room. A floor light one covers gives way to a lamp under it, and no floor turns dark.
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
-- Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor.
+- Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor. Fewer than half of a plan's rooms have a desk, no two next to each other; only modern themes have displays on them; and every theme has at least three signs for its banners and three ends for its chains, all different and drawn alike on both sides.
 - No centrepiece takes more than 5,000 tiles at 3 blocks across, or 300 in one block. Every theme has at least four to choose from and every mix two, a room called "Server room" gets the racks, and a single room can have its own piece or none.
 - The small lights of centrepieces shine, in the colour nearest the room's, and are plain blocks when lights are off. The pieces have glass with no edge or streaks, a kind that gives no light when lights are off. The pond of the great lotus has none of the glass that shows lines either. Clear glass in window frames is the one with no edge; coloured glass stays as it is.
 - In the 3D view a tile is never painted over by one that is behind it.

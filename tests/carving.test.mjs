@@ -13,6 +13,8 @@ import { cleanName, layOut, textWidth, pixel, shorten, fillList, LIST_ROWS, seri
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { setRoomPiece } from '../docs/js/rooms.js';
 import { shineFor } from '../docs/js/standing.js';
+import { DESKS, deskFor } from '../docs/js/desks.js';
+import { MOTIFS, END_NAMES, signsFor, banner, chain } from '../docs/js/hangings.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
 import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from '../docs/js/pieces.js';
@@ -527,6 +529,27 @@ test('standing pieces: banners and chains hang from the ceiling, three blocks or
     if (roomH > 5) assert.ok(list.length > 20, String(roomH));
     for (const [x, y, z] of list) { assert.ok(y > Y + 3, `${roomH}: ${y - Y}`); assert.ok(m.vox[x + m.W * (z + m.L * (y + 1))]); }
   }
+});
+
+test('standing pieces: desks, banners and chains suit the theme, and only some rooms have a desk', () => {
+  for (const o of [{}, { style: 'city', width: 72, length: 80 }, { style: 'castle', width: 72, length: 80 }]) {
+    const { model: m, plan } = base({ ...STAND, desks: 'rooms', ...o }), lay = plan.lays[0], Y = m.storeys[0].y;
+    const rooms = lay.spaces.filter(sp => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge).length, sat = new Set(cellsOf(m, /^Desk$/).filter(q => q[1] === Y + 1).map(([x, , z]) => lay.sid[x + m.W * z]));
+    assert.ok(sat.size && (rooms < 4 || sat.size < rooms / 2), `${sat.size} of ${rooms}`);
+    const boxes = [...sat].map(i => lay.spaces[i].box);
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => assert.ok(Math.max(a.x0 - b.x1, b.x0 - a.x1) > 3 || Math.max(a.z0 - b.z1, b.z0 - a.z1) > 3 || a.x0 + a.x1 + b.x0 + b.x1 === 2 * m.W - 2 || a.z0 + a.z1 + b.z0 + b.z1 === 2 * m.L - 2)));
+  }
+  assert.equal(deskFor('Desert tomb', 'ring'), 'scribe'); assert.equal(deskFor('White lab', 'pyramid'), 'scribe'); assert.equal(deskFor('Castle', 'castle'), 'writing'); assert.equal(deskFor('White lab', 'ring'), 'office');
+  const looks = new Set();
+  for (const [k, f] of Object.entries(DESKS)) for (const n of [2, 3]) { let t = ''; for (let y = 0; y < 32; y++) for (let d = 0; d < 16; d++) for (let u = 0; u < 16 * n; u++) t += (f(u, y, d, n, true) || '.') + ' '; assert.ok(!looks.has(t), k); looks.add(t); }
+  for (const theme of Object.keys(presets(cat))) for (const style of ['ring', 'castle', 'pyramid']) {
+    const { banners, ends } = signsFor(theme, style);
+    assert.ok(new Set(banners).size > 2 && new Set(ends).size > 2, theme); assert.ok(banners.every(k => MOTIFS[k]) && ends.every(k => END_NAMES.includes(k)), theme);
+  }
+  const drawn = new Set();
+  for (const k of Object.keys(MOTIFS)) { let t = ''; for (let y = 0; y < 48; y++) for (let u = 0; u < 32; u++) { const q = banner(u, y, 7, 3, k); assert.equal(q, banner(31 - u, y, 8, 3, k)); t += q + ' '; } assert.ok(!drawn.has(t), k); drawn.add(t); }
+  const hung = new Set();
+  for (const k of END_NAMES) { let t = ''; for (let y = 0; y < 28; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) t += (chain(x, y, z, 28, k) || '.') + ' '; assert.ok(!hung.has(t), k); hung.add(t); }
 });
 
 test('standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan', () => {

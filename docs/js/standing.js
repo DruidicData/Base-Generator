@@ -5,68 +5,10 @@ import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
+import { desk, deskFor, deskWork } from './desks.js';
+import { banner, chain, signsFor } from './hangings.js';
 
-const { abs, hypot, max, min, floor, sin } = Math;
-
-// ---------------------------------------------------------------- desks, banners, chains
-// A desk n blocks wide, its back to a wall: u along it from the left as you sit at it, d from its back, y up. screens: with displays
-// of its own (one block higher); without, for one under a wall screen
-export function desk(u, y, d, n, screens) {
-  const W = 16 * n, e = min(u, W - 1 - u);
-  if (y < 1) return e > 1 && d < 11 ? 'dark' : null;
-  if (y < 11) {
-    // two stands of drawers and a panel between
-    if (e < 13) return d < 13 ? d > 11 && e > 0 && e < 12 && y > 1 && y < 10 && (y === 4 || y === 7) ? null : d > 11 && abs(e - 6) < 1.5 && (y === 3 || y === 6 || y === 9) ? 'ink' : 'body' : null;
-    return d < 3 ? 'body' : null;
-  }
-  if (y < 13) return d < 15 ? y === 11 && d === 14 ? 'line' : y === 11 && d > 12 ? 'lamp' : e < 1 || d > 13 ? 'ink' : 'dark' : null;
-  // on top: keys before the middle, and lights at both ends
-  if (y === 13 && d > 8 && d < 13) {
-    if (abs(u - (W - 1) / 2) < 7) return u % 3 < 2 && d % 2 ? 'pale' : 'iron'; 
-    if (e > 3 && e < 10 && d > 9 && d < 12) return e % 3 === 0 ? null : e < 6 ? 'line' : 'accent';
-  }
-  if (!screens) return null;
-  const at = [], c = n > 2 ? [W / 2 - 15, W / 2 + 15] : [W / 2]; for (const m of c) at.push(u + 0.5 - m);
-  for (const v of at) {
-    if (abs(v) < 5 && y === 13 && d > 1 && d < 7 || abs(v) < 2 && y > 13 && y < 17 && d > 2 && d < 5) return 'dark';
-    if (abs(v) < 13.5 && y > 15 && y < 31 && d > 3 && d < 6) {
-      if (abs(v) > 12.4 || y < 17 || y > 29) return 'ink';
-      if (d < 5) return 'dark';
-      // (a curve over a row of bars)
-      const w = floor(v + 13), curve = floor(25 + 2.4 * sin(w * 0.55) + 1.2 * sin(w * 1.3));
-      return y === curve ? 'line' : y < 22 && y > 17 && w % 4 < 2 && y < 19 + (w * 7 % 4) ? 'accent' : 'dark';
-    }
-  }
-  return null;
-}
-// A banner 2 blocks wide and h high, hung from the ceiling on two chains: u across, y down from the ceiling, d through (0 to 15)
-export function banner(u, y, d, h, emblem) {
-  const v = u - 15.5, a = abs(v), low = 16 * h;
-  if (y < 4) return abs(a - 11) < (y % 2 ? 0.6 : 1.6) && d > 6 && d < 9 ? 'ink' : null;
-  if (y < 6) return a < 14 && d > 6 && d < 9 ? a > 12.5 ? 'gold' : 'ink' : null;
-  if (d < 7 || d > 8 || a > 12) return null;
-  const cut = low - 2 - a * 0.5;                                                      // (longest in the middle)
-  if (y > cut) return null;
-  if (a > 10.5 || y > cut - 2) return 'gold';
-  const m = (6 + low - 6) / 2 - y, q = hypot(v, m);
-  if (emblem === 0) return q < 8 && q > 6.4 || a + abs(m) < 5 ? 'pale' : 'accent';              // a ring and a diamond
-  if (emblem === 1) return abs(abs(m) - a * 0.8 + 2) < 1.3 && a < 8 ? 'pale' : q < 2.2 ? 'gold' : 'accent';
-  return a < 1 && abs(m) < 9 || abs(m - 3) < 1 && a < 6 || q < 8.6 && q > 7.2 && m < 0 ? 'pale' : 'accent';
-}
-// Links of a chain down the middle of a block, y counted from the ceiling, len long; a weight at its end
-export function chain(x, y, z, len) {
-  const a = abs(x - 7.5), b = abs(z - 7.5), left = len - 1 - y;
-  if (left < 0) return null;
-  if (left < 6) { const r = left > 3 ? 1.6 : left > 0 ? 2.6 : 1.6; return max(a, b) < r ? left === 2 ? 'gold' : 'ink' : null; }
-  if (y < 2) return max(a, b) < 2.6 - y ? 'ink' : null;
-  // (links 6 wide and 8 high, each hooked 2 into the next, which is turned a quarter)
-  const n = floor((y - 2) / 6);
-  for (const k of [n, n - 1]) {
-    const q = y - 2 - 6 * k, [p, t] = k % 2 ? [b, a] : [a, b];
-    if (k >= 0 && q < 8 && t < 1 && (q === 0 || q === 7 ? p < 2 : p > 2 && p < 3)) return 'iron';
-  }
-  return null;
-}
+const { abs, hypot, max, min, floor } = Math;
 
 // ---------------------------------------------------------------- worn stone
 // The chips out of one face: [from, up, wide, high, deep], as if small bricks had lost their corners and edges
@@ -176,10 +118,11 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     }
   }
 
-  // ---- desks: under the room's screen, or on its longest free wall with displays of their own
-  if (wide(cfg.desks)) for (const { r, sp } of rooms) {
-    if (cfg.desks === 'hub' && !core(sp)) continue;
-    const under = screens.get(r) || [], tries = [];
+  // ---- desks: under the room's screen, or on its longest free wall. In about one room in three: first where people sit and work, by the room's
+  // name, then the largest, and not in two next to each other (rooms that mirror each other both have one or neither)
+  const kind = deskFor(cfg.preset, cfg.style), modern = kind === 'office';
+  const seat = ({ r, sp }) => {
+    const under = modern && screens.get(r) || [], tries = [];
     const fits = (s, cells, own) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + (own ? 3 : 2)) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2) && free(r, x + 3 * dx, z + 3 * dz, Y + 1, Y + 2)); };
     for (const { s, cells } of under) for (const n of [3, 2]) { const a = (cells.length - n) / 2; if (a >= 0 && a === floor(a) && fits(s, cells.slice(a, a + n), false)) { tries.push({ s, cells: cells.slice(a, a + n), own: false, rank: 100 }); break; } }
     if (!tries.length) for (const [s, dx, dz] of SIDES) {
@@ -191,40 +134,56 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
         tries.push({ s, cells: list.slice(a, a + n), own: true, rank: 10 * n + N * 0.2 - abs(2 * a + n - N) * 0.5 + (abs(mid[0] - W + 1) + abs(mid[1] - L + 1)) * 0.001 });
       }
     }
-    const best = max(...tries.map(q => q.rank)), put1 = tries.filter(q => q.rank > best - 1e-6);
+    const best = max(...tries.map(q => q.rank)), put1 = tries.filter(q => q.rank > best - 1e-6); let any = false;
     for (const { s, cells, own } of put1) {
       const [, dx, dz] = SIDES.find(q => q[0] === s), n = cells.length;
       if (!fits(s, cells, own)) continue;
+      any = true;
       cells.forEach(([x, z], c) => {
         taken.add(col(x + dx, z + dz));
-        for (let y = 0; y < (own ? 2 : 1); y++) put('desks', 'Desk', x + dx, Y + 1 + y, z + dz, `desk|${s}|${n}|${own}|${c}|${y}`,
-          (e, f, g) => desk(16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g), 16 * y + f, s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e, n, own), r);
+        for (let y = 0; y < (own ? 2 : 1); y++) put('desks', 'Desk', x + dx, Y + 1 + y, z + dz, `desk|${kind}|${s}|${n}|${own}|${c}|${y}`,
+          (e, f, g) => desk(16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g), 16 * y + f, s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e, n, own, kind), r);
       });
+    }
+    return any;
+  };
+  if (cfg.desks === 'hub') rooms.filter(({ sp }) => core(sp)).forEach(seat);
+  if (cfg.desks === 'rooms') {
+    const groups = new Map(); for (const q of rooms) { const n = numberOf(q.sp), k = `${n}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
+    const beside = (a, b) => max(a.x0 - b.x1, b.x0 - a.x1) < 4 && max(a.z0 - b.z1, b.z0 - a.z1) < 4, sat = [];
+    const list = [...groups.values()].map(g => ({ g, work: max(...g.map(q => deskWork(q.sp.name))), area: max(...g.map(q => q.sp.area | 0)), n: numberOf(g[0].sp) })).filter(q => q.work);
+    let left = Math.ceil(groups.size / 4);
+    for (const { g } of list.sort((a, b) => b.work - a.work || b.area - a.area || a.n - b.n)) {
+      if (!left) break;
+      if (sat.some(b => g.some(q => beside(q.sp.box, b)))) continue;
+      const some = g.filter(seat); if (some.length) { left--; sat.push(...some.map(q => q.sp.box)); }
     }
   }
 
   // ---- banners, hung over the ends of a room, and chains in its corners: always three blocks clear of the floor
   const roofed = (x, y, z) => whole(p(x, y + 1, z)) && !has(x, y + 1, z);
+  const signs = signsFor(cfg.preset, cfg.style), nth = (list, n) => list[n % list.length];   // (each room has the next of its theme's signs)
   if (wide(cfg.banners)) for (const { r, sp } of rooms) {
     if (cfg.banners === 'hub' && !core(sp)) continue;
     const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, top = Y + heightOf(sp), h = min(5, floor((top - Y) * 0.5), top - Y - 3), alongX = w >= l, [N, M] = alongX ? [w, l] : [l, w];
     if (h < 2 || N < 9 || M < 6) continue;
-    const inset = max(2, Math.round(N / 5)), across = M >= 12 ? [Math.round(M / 4) - 1, M - Math.round(M / 4) - 1] : M % 2 ? [] : [M / 2 - 1], emblem = (sp.area | 0) % 3;
+    const inset = max(2, Math.round(N / 5)), across = M >= 12 || M % 2 && M > 8 ? [Math.round(M / 4) - 1, M - Math.round(M / 4) - 1] : M % 2 ? [] : [M / 2 - 1], sign = nth(signs.banners, numberOf(sp)), cut = numberOf(sp) % 3;
     for (const a of [inset, N - 1 - inset]) for (const b of across) {
       const cells = [0, 1].map(i => alongX ? [x0 + a, z0 + b + i] : [x0 + b + i, z0 + a]);
       if (!cells.every(([x, z]) => sid(x, z) === r && !taken.has(col(x, z)) && roofed(x, top, z) && Array.from({ length: h }, (_, y) => !v(x, top - y, z) && !has(x, top - y, z)).every(Boolean))) continue;
-      cells.forEach(([x, z], c) => { for (let y = 0; y < h; y++) put('banners', 'Banner', x, top - y, z, `banner|${alongX}|${c}|${y}|${h}|${emblem}`, (e, f, g) => banner(16 * c + (alongX ? g : e), 16 * y + 15 - f, alongX ? e : g, h, emblem), r); });
+      cells.forEach(([x, z], c) => { for (let y = 0; y < h; y++) put('banners', 'Banner', x, top - y, z, `banner|${alongX}|${c}|${y}|${h}|${sign}|${cut}`, (e, f, g) => banner(16 * c + (alongX ? g : e), 16 * y + 15 - f, alongX ? e : g, h, sign, cut), r); });
     }
   }
   if (cfg.chains) for (const { r, sp } of rooms) {
     const { x0, z0, x1, z1 } = sp.box, top = Y + heightOf(sp), h = min(5, floor((top - Y) * 0.4) + 1, top - Y - 3);
     if (h < 1 || x1 - x0 < 6 || z1 - z0 < 6) continue;
-    // two lengths by each corner, the longer one nearer to it
-    for (const cx of [0, 1]) for (const cz of [0, 1]) for (const [a, b, len] of [[1, 1, 16 * h - 4], [2, 1, 16 * h - 12], [1, 2, 16 * h - 12]]) {
+    // two lengths by each corner, the longer one nearer to it, with two of the theme's shapes at their ends
+    const first = nth(signs.ends, numberOf(sp)), other = nth(signs.ends, numberOf(sp) + 1);
+    for (const cx of [0, 1]) for (const cz of [0, 1]) for (const [a, b, len, end] of [[1, 1, 16 * h - 4, first], [2, 1, 16 * h - 12, other], [1, 2, 16 * h - 12, other]]) {
       const x = cx ? x1 - a : x0 + a, z = cz ? z1 - b : z0 + b;
       if (len < 10 || sid(x, z) !== r || taken.has(col(x, z)) || !roofed(x, top, z)) continue;
       let ok = true; for (let y = 0; y < h; y++) ok = ok && !v(x, top - y, z) && !has(x, top - y, z);
-      if (ok) for (let y = 0; y < h; y++) put('chains', 'Chain', x, top - y, z, `chain|${y}|${len}`, (e, f, g) => chain(e, 16 * y + 15 - f, g, len), r);
+      if (ok) for (let y = 0; y < h; y++) put('chains', 'Chain', x, top - y, z, `chain|${y}|${len}|${end}`, (e, f, g) => chain(e, 16 * y + 15 - f, g, len, end), r);
     }
   }
 }
