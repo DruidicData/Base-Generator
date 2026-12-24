@@ -159,18 +159,30 @@ function railing(arms, m) {
     return null;
   };
 }
-// a low slatted box on a flat roof
-const vent = m => (x, y, z) => {
-  const r = Math.max(Math.abs(x - 7.5), Math.abs(z - 7.5));
-  if (y > 10 || r > 7) return null;
-  if (y < 2 || y > 8) return m.frame;
-  return y % 2 === 0 && r < 7 ? m.body : r < 5 ? m.frame : null;
+// Block (c, r) of a roof unit w by d blocks: a housing with slatted sides, and one or two fans under a guard on top
+const vent = (w, d, c, r, m) => {
+  const X = 16 * w, Z = 16 * d, R = Math.min(X, Z) / 2 - 7, long = Math.max(X, Z), fans = long >= 80 ? [long / 2 - 18, long / 2 + 18].map(a => X >= Z ? [a, Z / 2] : [X / 2, a]) : [[X / 2, Z / 2]];
+  const reach = fans.length > 1 ? Math.min(R, 16.5) : R;
+  return (x, y, z) => {
+    x += 16 * c; z += 16 * r;
+    const ex = Math.min(x, X - 1 - x) - 2, ez = Math.min(z, Z - 1 - z) - 2, e = Math.min(ex, ez);
+    if (e < (y > 13 ? y - 13 : 0)) return null;                          // (the top edge is cut back)
+    if (y < 2) return m.ink;
+    if (y < 12) return ex < 4 && ez < 4 ? m.body : e > 1 ? m.ink : y % 3 === 2 ? null : m.body;
+    if (y < 14) return m.body;
+    for (const [a, b] of fans) {
+      const u = Math.abs(x + 0.5 - a), v = Math.abs(z + 0.5 - b), n = Math.hypot(u, v);
+      if (n >= reach) continue;
+      return n > reach - 2 || n < 3.5 || u < 1 || v < 1 || Math.abs(n - reach * 0.55) < 1 ? m.body : y === 14 ? m.ink : null;
+    }
+    return m.body;
+  };
 };
 
 // ---------------------------------------------------------------- where they go
 const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); };
-// c: what planLights works with: { model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced }
-export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced }) {
+// c: what planLights works with: { model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
+export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }) {
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -428,13 +440,62 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
     }
   });
 
-  // ---- roof vents: in pairs on flat roofs, with a clear block all round
+  // ---- roof units: a few on each large flat roof, at the same places on its mirror images
   if (cfg.roofVents) {
-    const roof = new Int16Array(W * L).fill(-1);
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !v(x, y, z)) y--; if (y >= storeys[0].y + 2 && y + 1 < H && solid(x, y, z) && !model.crest[x + W * z]) roof[x + W * z] = y; }
-    const flat = (x, z) => x > 0 && z > 0 && x < W - 1 && z < L - 1 && near8.every(([a, b]) => roof[x + a + W * (z + b)] === roof[x + W * z]) && roof[x + W * z] >= 0;
-    const row = (a, n) => spaced(a, n) || spaced(a - 1, n) && 2 * a < n || spaced(a + 1, n) && 2 * a >= n;
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (row(x, W) && spaced(z, L) && flat(x, z)) add(x, roof[x + W * z] + 1, z, 'vents', 'Roof vent', '', m => ({ at: vent(m) }), { outside: true, air: true, mat: palette.base });
+    // the height of each column's roof, where a unit could stand on it, and which stretch of flat roof it is in
+    const roof = new Int16Array(W * L).fill(-1), part = new Int32Array(W * L).fill(-1), areas = [], boxes = [];
+    for (let i = 0; i < W * L; i++) {
+      if (model.crest[i] || plans.every(P => P.T(i % W, (i / W) | 0) === OUT)) continue;
+      let y = H - 1; while (y >= 0 && !v(i % W, y, (i / W) | 0)) y--;
+      if (y >= storeys[0].y + 2 && y + 1 < H && whole(p(i % W, y, (i / W) | 0))) roof[i] = y;
+    }
+    for (let i = 0; i < W * L; i++) if (roof[i] >= 0 && part[i] < 0) {
+      const n = areas.length, todo = [i], b = [W, L, 0, 0]; let area = 0;
+      part[i] = n;
+      while (todo.length) {
+        const j = todo.pop(), x = j % W, z = (j / W) | 0;
+        area++; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z);
+        for (const [, dx, dz] of SIDES) { const o = j + dx + dz * W; if (x + dx >= 0 && x + dx < W && z + dz >= 0 && z + dz < L && part[o] < 0 && roof[o] === roof[i]) { part[o] = n; todo.push(o); } }
+      }
+      areas.push(area); boxes.push(b);
+    }
+    // the stretch a unit at (x, z) would stand on, with a clear block all round, or -1
+    const on = (x, z, w, d) => {
+      if (x < 1 || z < 1 || x + w >= W || z + d >= L) return -1;
+      const n = part[x + W * z];
+      if (n < 0) return -1;
+      for (let b = z - 1; b <= z + d; b++) for (let a = x - 1; a <= x + w; a++) if (part[a + W * b] !== n) return -1;
+      return n;
+    };
+    const spots = [];
+    areas.forEach((area, n) => {
+      if (area < 60) return;
+      const [x0, z0, x1, z1] = boxes[n], big = area >= 160, sizes = [];
+      for (const a of big ? [5, 6] : [3, 4]) for (const b of [3, 4]) { sizes.push([a, b]); if (big) sizes.push([b, a]); }
+      const cx = (x0 + x1 + 1) / 2, cz = (z0 + z1 + 1) / 2, qx = (x1 - x0 + 1) / 4, qz = (z1 - z0 + 1) / 4;
+      for (const [w, d] of sizes) for (let z = z0 + 1; z + d <= z1; z++) for (let x = x0 + 1; x + w <= x1; x++) {
+        // (best a quarter of the way in, its long side along the roof's)
+        const far = Math.abs(Math.abs(x + w / 2 - cx) - qx) + Math.abs(Math.abs(z + d / 2 - cz) - qz) + (w % 2 + d % 2 === 2 || !big && w % 2 && d % 2 ? 0 : 0.6) + (w > d !== qx >= qz && w !== d ? 2 : 0);
+        if (on(x, z, w, d) === n) spots.push([far, x, z, w, d, n]);
+      }
+    });
+    spots.sort((a, b) => a[0] - b[0]);
+    const left = areas.map(a => Math.max(1, Math.min(4, Math.round(a / 350)))), units = [];
+    for (const [, x, z, w, d, n] of spots) {
+      if (!left[n]) continue;
+      let set = [[x, z]];
+      for (const ax of model.sym) for (const [a, b] of set.slice()) { const o = ax === 'x' ? [W - w - a, b] : [a, L - d - b]; if (!set.some(q => q[0] === o[0] && q[1] === o[1])) set.push(o); }
+      const need = new Map(); let ok = true;
+      for (const [a, b] of set) { const k = on(a, b, w, d); if (k < 0) { ok = false; break; } need.set(k, (need.get(k) || 0) + 1); }
+      // (6 blocks or more between two units)
+      const near = ([a, b], [c, e, f, g]) => a < c + f + 6 && c < a + w + 6 && b < e + g + 6 && e < b + d + 6;
+      if (!ok || [...need].some(([k, c]) => c > left[k]) || set.some((q, i) => units.some(o => near(q, o)) || set.some((o, j) => j < i && near(q, [...o, w, d])))) continue;
+      for (const q of set) units.push([...q, w, d]);
+      for (const [k, c] of need) left[k] -= c;
+    }
+    const ink = [palette.frame, palette.pillar].find(r => dull(r) && Math.abs(bright(r) - bright(palette.base)) > 40) || palette.detail[bright(palette.base) > 110 ? 'black' : 'white'];
+    for (const [x, z, w, d] of units) for (let r = 0; r < d; r++) for (let c = 0; c < w; c++)
+      add(x + c, roof[x + W * z] + 1, z + r, 'vents', 'Roof vent', `${w}|${d}|${c}|${r}`, m => ({ at: vent(w, d, c, r, m) }), { outside: true, air: true, mat: palette.base, ink });
   }
   function is2(q, r) { return !!q && q.id === r.id && (q.meta | 0) === (r.meta | 0) && q.shape == null && !q.detail; }
 }

@@ -259,7 +259,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     add(x, y, z, 'stairs', 'lit edges', up, m => ({ at: step(up, m) }), { mat: palette.detail.step, any: true });
   }
 
-  planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced });
+  planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside });
 
   // ---- how much of it: the Amount setting
   const amount = cfg.detailAmount || 'all';

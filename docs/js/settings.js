@@ -241,7 +241,7 @@ export const PANELS = [
       { type: "check", key: "techLit", id: "techLitF", label: "Light up the tech patterns", help: "The thin lines in tech patterns, panels, strips and crests glow in the room's light bar colour. Off: the same lines, unlit." },
       { type: "check", key: "skirtLines", id: "skirtLinesF", label: "Line along the skirting", help: "A sunken line along the top of the walls' bottom row." },
       { type: "check", key: "thinRails", id: "thinRailsF", label: "Thin railings", help: "Posts, thin bars and a handrail where the floor's railing blocks go." },
-      { type: "check", key: "roofVents", id: "roofVentsF", label: "Roof vents", help: "Low slatted boxes in pairs on flat roofs. They stand on the roof, a little under a block high." },
+      { type: "check", key: "roofVents", id: "roofVentsF", label: "Roof vents", help: "A few large units with slatted sides and fans, on roofs of 60 blocks or more: 3 to 6 blocks wide, a block high, up to 4 on a roof. They stand on the roof." },
     ] },
     { label: "Carved shapes", items: [
       { type: "check", key: "arches", id: "archesF", label: "Arched doorways", help: "An arch in the top of each doorway 3 or more high, cut from the Door frames block. 1, 2, 3 or 4 blocks across; a wider doorway gets rounded top corners. Every way through stays 2 blocks high or more." },

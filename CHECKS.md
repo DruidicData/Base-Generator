@@ -769,6 +769,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Carved detail
 *Room signs, floor borders, window frames, carved pillars, wall panels, patterns in the accent bands, crests over doorways, skirting lines, thin railings and roof vents.*
 
+<!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
 <!-- check: Fine detail is made of about ${Math.round(tiles / 1000)},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
@@ -787,6 +788,7 @@ Run them with `npm test` (Node 20 or newer).
 - Every tech design is drawn at each size it can take, from 1 to 8 blocks wide: never empty, and no two alike. Most are the same from left and right; those that run one way turn round exactly. On a mirrored base the patterns mirror too.
 - With **Light up the tech patterns** off, or No light sources, no pattern gives light.
 - A base with more than 200,000 tiles gets a warning that it may slow the game down.
+- Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base.
 - Four turns give back the original.
 - Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
 

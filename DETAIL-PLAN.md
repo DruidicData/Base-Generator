@@ -409,7 +409,7 @@ The code is in `docs/js/carving.js`. It adds to the same list as the lights, aft
 - **Settings:** a **Carved detail** group in the Tiles tab. All start off, so what you have approved so far stays as it is.
 - **Room signs** use a pixel alphabet of 3 × 5 letters (capitals, digits and common marks), drawn double size when the name fits on 3 blocks.
 - **Floor borders,** **window frames** (plain, glazing bars, pointed tops) and **pillars** (groove, flutes, flutes with bands).
-- **Wall panels,** **skirting lines,** **thin railings** and **roof vents.**
+- **Wall panels,** **skirting lines,** **thin railings** and **roof vents.** The vents were first single blocks in rows; you found them too small and too many, so they are now units 3 to 6 blocks wide with fans, 1 to 4 to a roof.
 - **The frieze became a Greek key** inlaid in the walls' accent bands. Knotwork is saved for later.
 - **Cornices and capitals** were already built in Phase 3, in ArchitectureCraft shapes.
 - Everything is cut in or level with the surface, except the railings (in place of the railing block) and the vents (on roofs).

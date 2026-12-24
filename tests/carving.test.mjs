@@ -187,3 +187,32 @@ test('tech patterns: their lines give light or not as asked, and a very heavy ba
   const heavy = o => base({ ...TECH, width: 90, length: 90, ...o }).model.warnings.some(w => /made of about \d+,000 tiles/.test(w));
   assert.equal(heavy({}), true); assert.equal(heavy(OFF), false);
 });
+
+test('carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan', () => {
+  // every unit of a build, as { x, z, y, w, d }: blocks of 'Roof vent' that touch
+  const units = ({ W, L, vox, pal }) => {
+    const is = i => pal[vox[i]]?.label === 'Roof vent', seen = new Set(), out = [];
+    for (let i = 0; i < vox.length; i++) if (is(i) && !seen.has(i)) {
+      const todo = [i], u = [W, L, 0, 0]; let n = 0;
+      seen.add(i);
+      while (todo.length) { const j = todo.pop(), x = j % W, z = ((j / W) | 0) % L; n++; u[0] = Math.min(u[0], x); u[1] = Math.min(u[1], z); u[2] = Math.max(u[2], x); u[3] = Math.max(u[3], z); for (const o of [j + 1, j - 1, j + W, j - W]) if (is(o) && !seen.has(o)) { seen.add(o); todo.push(o); } }
+      const w = u[2] - u[0] + 1, d = u[3] - u[1] + 1;
+      assert.equal(n, w * d); assert.ok(Math.min(w, d) >= 3 && Math.max(w, d) <= 6, `${w} x ${d}`);
+      out.push({ x: u[0], z: u[1], y: (i / (W * L)) | 0, w, d });
+    }
+    return out;
+  };
+  let some = 0;
+  plans.forEach((S, k) => {
+    const m = make(k, ALL).model, list = units(m);
+    some += list.length > 0;
+    assert.ok(list.length <= Math.max(4, m.W * m.L / 60), `${S.style}: ${list.length}`);
+    list.forEach((a, i) => list.slice(i + 1).forEach(b => assert.ok(a.y !== b.y || a.x + a.w + 1 < b.x || b.x + b.w + 1 < a.x || a.z + a.d + 1 < b.z || b.z + b.d + 1 < a.z)));
+  });
+  assert.ok(some > 0);
+  const one = units(base({ ...OFF, roofVents: true }).model);
+  assert.ok(one.length >= 1 && one.length <= 4, String(one.length));
+  const m = base({ ...OFF, roofVents: true, style: 'ring', width: 65, length: 57, symmetric: true }).model, list = units(m), at = new Set(list.map(u => [u.x, u.z, u.w, u.d].join()));
+  assert.ok(list.length);
+  for (const u of list) assert.ok(at.has([m.W - u.w - u.x, u.z, u.w, u.d].join()) && at.has([u.x, m.L - u.d - u.z, u.w, u.d].join()));
+});
