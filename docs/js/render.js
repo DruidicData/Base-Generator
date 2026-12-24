@@ -368,7 +368,7 @@ export function drawIso(cv, model, opt = {}) {
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];
   const open = v => !v || transp[v] || shapedV[v];
   // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
-  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? isClear(f.block) ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
+  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? isClear(f.block) || f.block.id === 'Botania:manaGlass' ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1], carvedV = pal.map(p => !!p && WOUND(p.shape));
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
   // (a detailed block's texture is any of its blocks': each face brings its own)

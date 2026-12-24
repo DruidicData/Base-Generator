@@ -53,6 +53,8 @@ export const DETAIL_BLOCKS = {
   sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),
   // (of the clear glasses, the one with no edge when cut into tiles)
   glass: b('chisel:glass', 6, 'Borderless Glass', '818e92', { flags: 1 }),
+  // the panes of centrepieces. Chisel draws its glass itself, cut edges at every block joint and all; LittleTiles leaves those out of this one. It shines, so it is only for a base with lights
+  pane: b('Botania:manaGlass', 0, 'Managlass', 'b1bdff', { flags: 1, light: 15 }),
   water: b('minecraft:stained_glass', 3, 'Light Blue Stained Glass', '6699d8', { flags: 1 }),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
