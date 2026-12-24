@@ -439,6 +439,32 @@ test('standing pieces: a centrepiece stands in the middle of its room with a cle
   }
 });
 
+test('standing pieces: a statue looks at its room\'s main doorway, the first you come to from outside, and planets are turned different ways', () => {
+  const sides = [['S', 0, 1], ['N', 0, -1], ['E', 1, 0], ['W', -1, 0]];
+  let seen = 0, alone = 0; const ways = new Set();
+  for (const [style, width, length] of [['grid', 64, 50], ['ring', 65, 57], ['city', 72, 80], ['castle', 72, 72], ['spine', 60, 60]]) {
+    const { model: m, plan } = base({ ...STAND, style, width, length, centerpiece: 'jackal', centerpieceAt: 'rooms' }), lay = plan.lays[0], { W, L } = m, Y = m.storeys[0].y, T = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : lay.type[x + W * z];
+    const all = cellsOf(m, /^Centrepiece$/);
+    lay.spaces.forEach((sp, r) => {
+      const own = all.filter(([x, , z]) => lay.type[x + W * z] === FLOOR && lay.sid[x + W * z] === r); if (!own.length) return;
+      // the gold on its eyes, ears and collar is on the side it looks to
+      const mid = [sp.box.x0 + sp.box.x1 + 1, sp.box.z0 + sp.box.z1 + 1].map(q => q / 2), top = Math.max(...own.map(q => q[1])), sum = [0, 0]; let n = 0;
+      for (const [x, y, z] of own) if (y === top || y === top - 1) for (const d of m.pal[m.vox[x + W * (z + L * y)]].detail) if (/Black Concrete/.test(d.block.label)) { const [a, , c, e, , g] = d.box; sum[0] += x + (a + e) / 32 - mid[0]; sum[1] += z + (c + g) / 32 - mid[1]; n++; }
+      if (!n) return;
+      const face = Math.abs(sum[0]) > Math.abs(sum[1]) ? sum[0] > 0 ? 'E' : 'W' : sum[1] > 0 ? 'S' : 'N', doors = new Set(), out = new Set();
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (T(x, z) === DOOR) for (const [s, a, b] of sides) if (T(x - a, z - b) === FLOOR && lay.sid[x - a + W * (z - b)] === r) { doors.add(s); if (T(x + a, z + b) === OUT) out.add(s); }
+      if (!doors.size) return;
+      assert.ok((out.size ? out : doors).has(face), `${style} ${sp.name}: looks ${face}, doors ${[...doors]}, ways out ${[...out]}`); seen++; if (doors.size === 1) alone++; ways.add(face);
+    });
+  }
+  assert.ok(seen > 15 && alone > 4 && ways.size === 4, `${seen} ${alone} ${[...ways]}`);
+  // no two planets of a row alike
+  const { model: m } = base({ ...STAND, centerpiece: 'planet', centerpieceAt: 'rooms' }), one = base({ ...STAND }).plan.lays[0], at = (x, z) => one.sid[x + m.W * z], looks = new Map();
+  for (const [x, y, z] of cellsOf(m, /^Centrepiece$/)) { const s = at(x, z); looks.set(s, (looks.get(s) || '') + '|' + m.vox[x + m.W * (z + m.L * y)]); }
+  assert.ok(looks.size > 4 && new Set(looks.values()).size >= looks.size / 2);
+  for (let t = 1; t < 16; t++) { let n = 0; for (let y = 10.5; y < 64; y += 3) for (let z = -23.5; z < 24; z += 3) for (let x = -23.5; x < 24; x += 3) if (figureAt('planet', x, y, z, t) !== figureAt('planet', x, y, z, 0)) n++; assert.ok(n > 20, String(t)); }
+});
+
 test('standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor', () => {
   for (const roomH of [5, 7, 14]) {
     const { model: m } = base({ ...STAND, roomH, hubH: roomH, banners: 'rooms', chains: true }), Y = m.storeys[0].y, list = cellsOf(m, /^(Banner|Chain)$/);

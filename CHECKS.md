@@ -783,6 +783,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: showpieces: layouts with roads, paths or open yards have map signs outside, spaced out, off the roads and clear of the doors -->
 <!-- test: standing pieces: every figure stands on its foot, inside 3 by 3 blocks and 4 high, and suits its theme -->
 <!-- test: standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors -->
+<!-- test: standing pieces: a statue looks at its room's main doorway, the first you come to from outside, and planets are turned different ways -->
 <!-- test: standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor -->
 <!-- test: standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan -->
 <!-- test: lettering: every letter, digit and mark can be told from the others at every height, plain and with serifs -->
@@ -811,6 +812,7 @@ Run them with `npm test` (Node 20 or newer).
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
 - Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor.
+- A statue looks at its room's main doorway: the one you come to first from outside. Planets have no front, so each is turned and tipped its own way.
 - Letters on signs can be told apart at every height, plain and with serifs. Nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners.
 - A list of rooms or buildings never cuts a name inside a word, and signs are never written in glowstone or lanterns, whose pattern breaks letters up.
 - Worn stone only cuts into walls, and is the same on both halves of a mirrored plan.

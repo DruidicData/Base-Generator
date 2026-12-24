@@ -1,13 +1,14 @@
 // What stands or hangs in a room, in LittleTiles detail (DETAIL-PLAN.md, section 20): centrepieces, desks, banners and chains,
 // and worn stone. carving.js calls planStanding for each floor, last of all, so nothing here covers another detail.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
-import { FLOOR, WALL, DOOR } from './layout.js';
+import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 
 // ---------------------------------------------------------------- centrepieces
 // Each is a figure in the round: (x, y, z) in sixteenths of a block from the middle of its foot gives what it is made of there, or
 // null. Drawn for a foot 3 blocks across and up to 4 blocks high, facing south; a larger room has it larger. On an eight-sided plinth.
+// The planets have no front: `turn` (0 to 15) turns them on their plinth and tips them more or less.
 const { abs, hypot, max, min, sin, cos, floor, atan2, PI } = Math;
 const box = (x, y, z, x0, x1, y0, y1, z0, z1) => x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1;
 const plinth = (x, y, z, r = 23.5) => {
@@ -18,16 +19,20 @@ const plinth = (x, y, z, r = 23.5) => {
 };
 // a flat ring round (0, h, 0), tilted: how far a point is from its plane, and from its middle in the plane
 const tilted = (x, y, z, h, a, b) => { const n = [sin(a) * cos(b), cos(a), sin(a) * sin(b)], d = x * n[0] + (y - h) * n[1] + z * n[2]; return [abs(d), Math.sqrt(max(0, x * x + (y - h) * (y - h) + z * z - d * d)), d]; };
+const turned = (x, z, n) => { const a = n * PI / 8; return n ? [x * cos(a) + z * sin(a), z * cos(a) - x * sin(a)] : [x, z]; };
+const ROUND = ['planet', 'orrery'];
 const FIGURES = {
-  planet(x, y, z) {
+  planet(x, y, z, turn = 0) {
     if (y < 9) return plinth(x, y, z);
-    const r = hypot(x, y - 38, z), [d, q, up] = tilted(x, y, z, 38, 0.36, 0);
+    [x, z] = turned(x, z, turn);
+    const r = hypot(x, y - 38, z), [d, q, up] = tilted(x, y, z, 38, [0.36, 0.52, 0.2][turn % 3], 0);
     if (r < 13) return r < 11 ? 'accent' : abs(up) < 1.5 ? 'pale' : up > 4.5 && up < 6.5 || up < -4 && up > -6.5 ? 'bar' : up > 11.4 || up < -11 ? 'pale' : 'accent';
     if (d < 0.9 && q > 16.5 && q < 23.4) return q > 19.4 && q < 20.4 ? null : q > 22 ? 'line' : 'pale';
     return y < 26 && hypot(x, z) < (y < 12 ? 5 : y < 14 ? 3.5 : 2) ? 'ink' : null;
   },
-  orrery(x, y, z) {
+  orrery(x, y, z, turn = 0) {
     if (y < 9) return plinth(x, y, z);
+    [x, z] = turned(x, z, turn);
     const r = hypot(x, y - 39, z);
     if (r < 7) return r < 5 ? 'lamp' : 'line';
     for (const [q, a, b, s, w, c] of [[11.5, 0.25, 0.6, 2.4, 2.2, 'pale'], [16.5, 0.5, 2.4, 3.3, 4.4, 'accent'], [21, 0.18, 4.4, 2.8, 0.6, 'bar']]) {
@@ -112,7 +117,7 @@ export const suited = (theme, style, n) => {
   const list = STONE.test(theme) || /tomb|pyramid|necropolis/.test(style || '') ? theme === 'Tomb world' ? ['sentinel', 'obelisk'] : ['jackal', 'obelisk'] : OLD.test(theme) || style === 'castle' ? ['knight'] : ['planet', 'orrery', 'sentinel'];
   return list[n % list.length];
 };
-export const figureAt = (name, x, y, z) => FIGURES[name](x, y, z);
+export const figureAt = (name, x, y, z, turn = 0) => FIGURES[name](x, y, z, turn);
 
 // ---------------------------------------------------------------- desks, banners, chains
 // A desk n blocks wide, its back to a wall: u along it from the left as you sit at it, d from its back, y up. screens: with displays
@@ -215,24 +220,56 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     add(x, y, z, grp, what, `${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
   };
 
+  // Steps on foot from the ways in (upstairs, from the core or the corridors) to every spot of the floor
+  const steps = () => {
+    const far = new Int32Array(W * L).fill(-1), T4 = SIDES.map(q => [q[1], q[2]]), walk = (x, z) => x >= 0 && z >= 0 && x < W && z < L && T(x, z) !== WALL && T(x, z) !== OUT;
+    let todo = [];
+    const from = f => { if (!todo.length) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (walk(x, z) && f(x, z)) { far[col(x, z)] = 0; todo.push([x, z]); } };
+    if (Y === model.storeys[0].y) from((x, z) => T(x, z) === DOOR && T4.some(([a, b]) => T(x + a, z + b) === OUT));
+    from((x, z) => P.spaces[sid(x, z)]?.kind === 'hub'); from((x, z) => P.spaces[sid(x, z)]?.kind === 'corridor');
+    for (let n = 1; todo.length; n++) { const next = []; for (const [x, z] of todo) for (const [a, b] of T4) if (walk(x + a, z + b) && far[col(x + a, z + b)] < 0) { far[col(x + a, z + b)] = n; next.push([x + a, z + b]); } todo = next; }
+    return far;
+  };
+  // Which way a piece in room r looks: at its main doorway, the one you come to first from outside. Of those alike, a way out, then the widest, then the
+  // one nearest the middle of the plot, so mirrored rooms look mirrored ways.
+  let far = null;
+  const looks = (r, sp) => {
+    far ||= steps();
+    const doors = [];
+    for (const [s, dx, dz] of SIDES) { const N = dx ? L : W, M = dx ? W : L; for (let c = 0; c < M; c++) for (let u = 0; u < N; u++) {
+      const at = i => dx ? [c, i] : [i, c], open = i => i < N && T(...at(i)) === DOOR && sid(at(i)[0] - dx, at(i)[1] - dz) === r;
+      if (!open(u)) continue;
+      let e = u; while (open(e + 1)) e++;
+      const cells = Array.from({ length: e - u + 1 }, (_, i) => at(u + i)), mid = [0, 1].map(j => cells[0][j] + cells[cells.length - 1][j]), way = cells.map(q => far[col(...q)]).filter(q => q >= 0);
+      doors.push({ s, rank: [way.length ? min(...way) : 1e6, cells.some(([x, z]) => T(x + dx, z + dz) === OUT) ? 0 : 1, -cells.length, hypot(mid[0] - W + 1, mid[1] - L + 1)] });
+      u = e;
+    } }
+    const best = doors.reduce((a, q) => { const d = a && q.rank.map((n, i) => n - a.rank[i]).find(n => abs(n) > 1e-6); return !a || d < 0 ? q : a; }, null);
+    if (best) return best.s;
+    const a = W - 1 - sp.box.x0 - sp.box.x1, b = L - 1 - sp.box.z0 - sp.box.z1;
+    return abs(a) > abs(b) ? a > 0 ? 'E' : 'W' : b < 0 ? 'N' : 'S';
+  };
+  // (a room's number among those with a piece, the same for rooms that mirror each other: neighbours get other pieces, turned other ways)
+  const off = sp => [abs(sp.box.z0 + sp.box.z1 - L + 1), abs(sp.box.x0 + sp.box.x1 - W + 1)], places = [...new Set(rooms.map(({ sp }) => off(sp)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(String))], numberOf = sp => places.indexOf(String(off(sp))) + 3 * model.storeys.findIndex(q => q.y === Y);
+
   // ---- a centrepiece in the middle of the room, with a clear way round it
   const kinds = ['theme', ...PIECES];
   if (kinds.includes(cfg.centerpiece)) for (const { r, sp } of rooms) {
     if (cfg.centerpieceAt !== 'rooms' && !core(sp)) continue;
     const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, high = heightOf(sp) - 1;
-    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, name = cfg.centerpiece === 'theme' ? suited(cfg.preset || '', cfg.style, (sp.area | 0) + 3 * abs(cx) + 7 * abs(cz)) : cfg.centerpiece;
+    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, name = cfg.centerpiece === 'theme' ? suited(cfg.preset || '', cfg.style, numberOf(sp)) : cfg.centerpiece;
     for (let n = min(5, floor((min(w, l) - 3) / 2)); n > 1; n--) {
       const a = n + (n + w) % 2, b = n + (n + l) % 2, k = min(n / 3, high / 4), X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, rows = Math.ceil(4 * k - 1e-9);
       if (k < 0.6) break;
       let ok = true;
       for (let i = -1; i <= b && ok; i++) for (let c = -1; c <= a && ok; c++) { const edge = i < 0 || c < 0 || i === b || c === a; ok = free(r, X + c, Z + i, Y + 1, Y + (edge ? 2 : rows)) && (edge || ground(X + c, Z + i)); }
       if (!ok) continue;
-      // (on a mirrored plan its mirror image stands in the mirrored room)
-      const fx = cx > 2 ? -1 : 1, fz = cz > 2 ? -1 : 1;
+      // (on a mirrored plan its mirror image stands in the mirrored room: hand)
+      const s = looks(r, sp), hand = (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1), turn = ROUND.includes(name) ? numberOf(sp) * 7 % 16 : 0;
       for (let i = 0; i < b; i++) for (let c = 0; c < a; c++) {
         taken.add(col(X + c, Z + i));
-        for (let y = 0; y < rows; y++) put('pieces', 'Centrepiece', X + c, Y + 1 + y, Z + i, `piece|${name}|${a}|${b}|${k.toFixed(3)}|${c}|${i}|${y}|${fx}|${fz}`,
-          (e, f, g) => FIGURES[name](fx * (16 * c + e + 0.5 - 8 * a) / k, (16 * y + f + 0.5) / k, fz * (16 * i + g + 0.5 - 8 * b) / k), r);
+        for (let y = 0; y < rows; y++) put('pieces', 'Centrepiece', X + c, Y + 1 + y, Z + i, `piece|${name}|${a}|${b}|${k.toFixed(3)}|${c}|${i}|${y}|${s}|${hand}|${turn}`,
+          (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * a) / k, z = (16 * i + g + 0.5 - 8 * b) / k, [u, d] = s === 'S' ? [x, z] : s === 'N' ? [-x, -z] : s === 'E' ? [-z, x] : [z, -x]; return FIGURES[name](hand * u, (16 * y + f + 0.5) / k, d, turn); }, r);
       }
       break;
     }

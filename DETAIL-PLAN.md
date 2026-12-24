@@ -275,6 +275,7 @@ Each phase ends in something usable.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
   - **Built, first part** (section 19): floor medallions, screens, floor maps and room lists, building signs, hieroglyph panels. All level with the wall or floor.
   - **Built, second part** (section 20): statues and planets, desks, banners, chains, worn stone. LittleTiles slopes were left out: see Saved for later.
+- **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Waits until you say to start it.
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
@@ -460,6 +461,65 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 - A centrepiece 3 blocks across takes 12 to 26 blocks and 300 to 1,350 tiles; the largest, a planet 5 across, 80 blocks and 3,400 tiles. Seen in game on 24 December 2026 in four test bases.
 
 **Signs, after that test:** lists cut names off ("MAIN HAL"), the foot line on small signs ran into the last letter, glowstone letters could not be read, and large signs were small letters scaled up. Now `lettering.js` draws large letters from strokes at 10, 13, 16, 20 or 24 sixteenths, plain or with serifs by theme; lists choose a board their names fit on; and signs use plain froglight where the theme's light is patterned.
+
+**Which way pieces look, after that test:** a statue looks at its room's main doorway: the one you come to first on foot from outside (upstairs, from the core or the corridors). Of doorways just as near, one that leads outside, then the widest. Planets and orreries have no front, so each is turned and tipped its own way. With "To suit the theme", neighbouring rooms take different pieces where the theme has more than one.
+
+## 21. Phase 5B: more centrepieces
+
+The six pieces made the rooms stand out, so this phase makes a large set of them. Nothing here is built yet.
+
+### 21.1 Groundwork, first
+
+- **Families with variants.** A design may have two to four looks (a crystal cluster with 3, 5 or 7 points). Each room gets its own by its place, so a row of rooms is never the same thing repeated.
+- **Choosing.** One list of 45 names is too long. The Centrepiece setting becomes: off, to suit the theme, a mix from one family (technology, space, statues, nature, art), or one piece by name, grouped. The Rooms tab gets a **Centrepiece** choice for a single room, so a room you name "Server room" can have the racks.
+- **By a room's name.** With "To suit the theme", names with a clear meaning get a fitting piece: server or computer room, garden or greenhouse, library, vault, throne room, reactor.
+- **Glass and water.** Terrariums, tanks and domes need see-through tiles. LittleTiles can cut glass, but our tile code only takes solid blocks so far: the views have to draw it, and the materials list has to count it. Water tiles have to be tried in game. If they don't work, light blue glass over a pale base stands in for water. Real water is out: it would run.
+- **New blocks:** a few plain ones for leaves, wood, bark, soil, copper and gem colours, picked from what the pack has early on.
+- **Limits.** At 3 blocks across, 1,500 tiles for a piece and 300 in one block. The heaviest block in the test bases has 275.
+
+### 21.2 The designs
+
+| Batch | Pieces |
+|---|---|
+| 1. Technology | Server racks (an island of four, with status lights and cables), holographic globe over a projector, reactor core in a containment ring, plasma ring (fusion), robot arm at work, tesla coil, satellite dish, rocket on its pad, energy crystal between clamps, quantum computer (a hanging gold chandelier) |
+| 2. Space | Gas giant with storm bands, cratered moon, Earth-like world with seas and ice, cracked lava world, twin planets, black hole with its disc, small galaxy, armillary sphere, space station model |
+| 3. Statues and animals | Dragon, lion, owl, wolf, phoenix, serpent, whale in a wave, griffin, wizard, astronaut, seated pharaoh, a sphinx, cat statue |
+| 4. Nature and water | Terrariums (forest, desert, mushroom, reef) in a glass case or dome, tiered fountain, basin with a jet, bonsai, large flower, small tree with a bench round it, giant mushrooms, aquarium column |
+| 5. Gems and art | Crystal cluster, geode cut open, floating shards, GTNH emblem, turning cubes, knot sculpture, gear sculpture, hourglass, open book, chess piece, giant ore sample |
+| 6. For the themes | Whatever is still missing after batches 1 to 5, so each theme has at least four that suit it |
+
+### 21.3 What suits which theme
+
+| Themes | Pieces |
+|---|---|
+| White lab, Research lab, Neo lab, Utopia | Racks, globe, quantum computer, terrariums, robot arm, planets, bonsai |
+| Space station | Planets, black hole, astronaut, rocket, station model, satellite dish |
+| Industrial, Dark industrial, Warehouse, Deep bunker | Reactor, tesla coil, gears, robot arm, ore sample, racks |
+| Steam era, Brass observatory | Armillary sphere, gears, orrery, hourglass, brass globe |
+| Castle, Stone keep, Timber hall | Knight, dragon, lion, griffin, wolf, tiered fountain, chess piece, tree with a bench |
+| Arcane sanctum, Alchemist's tower | Wizard, floating shards, open book, owl, crystal cluster, phoenix, giant mushrooms |
+| Nether fortress, End city | Lava world, dragon, floating shards, black hole, energy crystal |
+| Desert tomb, Tomb world, Jungle temple | Obelisk, jackal, sentinel, pharaoh, sphinx, cat, serpent, jungle terrarium |
+| Tidecaller | Whale, reef tank, serpent, basin with a jet, aquarium column |
+| Cityscape | Fountains, trees, abstract art, globe |
+
+### 21.4 How it goes
+
+1. Groundwork, with one trial piece of each new kind (glass, water, leaves). This one needs a short look in game, as the glass and water choices depend on it.
+2. Batches 1 to 6 in that order. After each, cutaway pictures of every piece; what you don't like is redrawn or dropped before the next batch.
+3. The theme lists, once enough pieces exist, and a check of every piece in every theme's colours.
+4. One test base with all of them, for a look and the frame rate.
+
+**The GTNH emblem** is drawn by hand as a relief, after a look at the pack's logo and what its owners allow. If its use isn't clearly allowed, it becomes a plain "GTNH" in our own letters.
+
+**Each piece has to:** stand on its plinth and keep a clear way round, look at the main doorway if it has a front, read well in every theme's colours, keep to the limits, and be mirrored on a mirrored plan. Tests check all of these but the look.
+
+### 21.5 Left for later
+
+- Racks, terrariums and tanks **along walls**, as furniture rather than centrepieces. They fit after this phase, with the desks.
+- More than one piece in very large rooms.
+- Pieces outside, in courtyards and on plazas. Phase 6 covers the courtyard fountain.
+- Pieces that move. LittleTiles can't do that by itself.
 
 ## Sources
 
