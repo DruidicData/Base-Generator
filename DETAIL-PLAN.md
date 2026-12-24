@@ -361,10 +361,11 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 
 ## 15. Phase 2, first part: what was built
 
-- **The trim line goes on round corners.** Corner pillars take the same line as the walls. An angled corner is built from slanted tiles, 5 or 6 of them, so it is as smooth as the slopes above and below it. LittleTiles saves such a tile as a "deformed box" with eight corners (`cutoutType` 12); the format was read from version 1.6.67's source. **Not yet tried in game.**
+- **The trim line goes on round corners.** Corner pillars take the same line as the walls. An angled corner is built from slanted tiles, 5 or 6 of them, so it is as smooth as the slopes above and below it. LittleTiles saves such a tile as a "deformed box" with eight corners (`cutoutType` 12); the format was read from version 1.6.67's source. **Tried in game** on 23 December 2026, with shaders on: the slanted tiles load and line up with the slopes, inside a room and outside. The light on them is a slightly bluer green than on the straight walls beside them.
 - **Framed ceiling lights,** plain or with two slats: a panel sunk 1/16 in a frame 2/16 wide, level on top. One block each; the 1 × 2 panels are saved for later.
 - **Window head lines** and **fascia lines,** outside only, in the neon trim's block. The fascia line runs in the course on top of the wall, or right under the roof's 45° edge.
 - **The wall's stripes run right up to a slim light bar** (your note, 23 December 2026). In the skirting and accent rows a bar is cut into that row's own block, not the wall's. Its frame goes on down through them: you picked that over leaving the frame out there, which changes too suddenly, and over stopping the bar above the stripes. The band at the top of the wall was already whole: bars stop below it.
+- **In-game tests are now saved for the end** (your choice, 23 December 2026), unless only the game can prove something. Not in the screenshots so far: framed ceiling lights, bars crossing the wall's stripes, lines joining round a stepped gallery, undo after Build now on slanted tiles, the commands export, a large base's frame rate, and Schematica 1.12.9.
 
 ## Sources
 
