@@ -41,8 +41,9 @@ export function boxesOf(at) {
   }
   const step = [1, 256, 16];                       // along x, y and z
   let best = null;
-  for (const [a, c, d] of AXES) {
-    const left = v.slice(), out = [];
+  // (from the lowest corner up and from the highest down: which takes fewer depends on where the cuts are)
+  for (const back of [false, true]) for (const [a, c, d] of AXES) {
+    const left = back ? v.slice().reverse() : v.slice(), out = [];
     for (let i = 0; i < 4096; i++) {
       const k = left[i];
       if (!k) continue;
@@ -57,7 +58,8 @@ export function boxesOf(at) {
         }
       }
       for (let e = 0; e < n[0]; e++) for (let f = 0; f < n[1]; f++) for (let g = 0; g < n[2]; g++) left[i + e + 256 * f + 16 * g] = 0;
-      out.push({ box: [...p, p[0] + n[0], p[1] + n[1], p[2] + n[2]], block: blocks[k] });
+      const q = [...p, p[0] + n[0], p[1] + n[1], p[2] + n[2]];
+      out.push({ box: back ? [16 - q[3], 16 - q[4], 16 - q[5], 16 - q[0], 16 - q[1], 16 - q[2]] : q, block: blocks[k] });
     }
     if (!best || out.length < best.length) best = out;
   }
@@ -87,7 +89,8 @@ const CUT = 4;                                     // how deep a line is cut: a 
 // A wall block with a line of light across the faces in `sides`: 2 high, in a channel 1 deep, a frame 2 wide above and
 // below, and the lamp right behind the line. It runs round an outside corner. `bars`: the faces a slim bar comes up
 // to from below, which the line then meets. up: how much higher or lower than the middle of the block it runs.
-// ends: [side, how far along it] where the line meets one across an angled room corner: it comes out level there.
+// ends: [side, how far along it] where the line meets another in an inside corner, or one across an angled room corner: it comes out
+// level with the face there, as the channels alone would leave a gap between them.
 function lineAt(sides, bars, m, up = 0, ends = []) {
   return (x, h, z) => {
     const y = h - up;
@@ -167,7 +170,7 @@ export function addLines(model, lines, o) {
     return made.get(key);
   };
   // the open sides of each block a line goes on, before any is changed (the line itself may be see-through)
-  const open = new Map(), meets = new Map();
+  const open = new Map(), meets = new Map(), wedges = new Set();
   for (const [i, q] of lines) {
     const p = pal[vox[i]], near = SIDES.map(([s, dx, dz]) => [s, next(i, dx, dz)]);
     const free = !near.some(([, j]) => j >= 0 && vox[j] && HUNG.test(pal[vox[j]].id)) && !!q.line && !((q.line.flags | 0) & (4 | 16));
@@ -181,7 +184,7 @@ export function addLines(model, lines, o) {
     if (c) {
       // an angled corner: its line shows if either cell in front of the cut is open
       if (free && !p.glow && !p.light && near.some(([s, j]) => (s === (c[0] ? 'W' : 'E') || s === (c[1] ? 'N' : 'S')) && (j < 0 || !vox[j]))) {
-        open.set(i, near);
+        open.set(i, near); wedges.add(i);
         // the wall blocks beside it whose lines it meets: one step towards one wall, one away from the other
         const dx = c[0] ? 1 : -1, dz = c[1] ? 1 : -1;
         if (q.inner) for (const [j, end] of [[next(i, dx, -dz), [dx > 0 ? 'W' : 'E', dz > 0 ? 15 : 0]], [next(i, -dx, dz), [dz > 0 ? 'N' : 'S', dx > 0 ? 15 : 0]]]) meets.set(j, [...(meets.get(j) || []), end]);
@@ -198,7 +201,13 @@ export function addLines(model, lines, o) {
     const sides = panel || corner ? [] : near.map(([s]) => s), neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
     const line = one(neon ? blocks[neon] : q.line), below = i - WL;
     const bars = q.kind === 'line' && !corner && !up && lines.get(below)?.kind === 'bar' && open.has(below) ? sides.filter(s => open.get(below).some(e => e[0] === s)) : [];
-    const ends = up ? [] : (meets.get(i) || []).filter(([s]) => sides.includes(s)).sort();
+    const ends = (meets.get(i) || []).filter(([s]) => sides.includes(s));
+    // an inside corner: the block in front and one along has a line at this height on the face that looks this way
+    if (q.kind === 'line' && !corner) for (const [s, dx, dz] of SIDES) if (sides.includes(s)) for (const t of [-1, 1]) {
+      const j = next(i, dx || t, dz || t), r = lines.get(j), back = dx ? (t > 0 ? 'N' : 'S') : t > 0 ? 'W' : 'E';
+      if (r && r.kind === 'line' && (r.up || 0) === up && open.has(j) && !wedges.has(j) && open.get(j).some(e => e[0] === back)) ends.push([s, t > 0 ? 15 : 0]);
+    }
+    ends.sort();
     vox[i] = entry(`${q.kind}|${ends}|${!!q.inner}|${up}|${q.what}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
       const body = one(pal[v]), frame = o.frame && dull(o.frame) ? one(o.frame) : body;
       // (a line of a lamp block needs none behind it, nor does an unlit one, with no light sources)

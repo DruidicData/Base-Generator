@@ -333,3 +333,30 @@ test('fine detail: a slim light bar is cut into the wall\'s skirting and accent 
   }
   assert.ok(seen.skirting > 50 && seen.accent > 50, JSON.stringify(seen));
 });
+
+test('fine detail: lines that meet in an inside corner join up, with nothing of the wall between them', () => {
+  const row = p => p && p.detail && /(neon|fascia) line/.test(p.label) && !p.detail.some(d => d.foot);
+  const end = v => v > 0 ? 15 : 0;
+  let n = 0;
+  each({ fineDetail: 'tiles' }, ({ model: m }) => {
+    const at = (x, y, z) => x < 0 || z < 0 || x >= m.W || z >= m.L ? null : m.pal[m.vox[x + m.W * (z + m.L * y)]];
+    for (let y = 0; y < m.H; y++) for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) {
+      const p = at(x, y, z);
+      if (!row(p)) continue;
+      // (dx, dz): the way a face looks; (ex, ez): the way along it to a block that stands out in front of it
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-1, 1]) {
+        const ex = dx ? 0 : t, ez = dx ? t : 0, q = at(x + dx + ex, y, z + dz + ez);
+        if (!row(q) || at(x + dx, y, z + dz)) continue;
+        for (let h = 0; h < 16; h++) {
+          // rows where both faces have their channel, seen a little way along them
+          const a = dx ? [end(dx), 8] : [8, end(dz)], b = ex ? [end(-ex), 8] : [8, end(-ez)];
+          if (boxAt(p, a[0], h, a[1]) || boxAt(q, b[0], h, b[1])) continue;
+          const lp = boxAt(p, end(dx + ex), h, end(dz + ez)), lq = boxAt(q, end(-dx - ex), h, end(-dz - ez));
+          for (const [c, l] of [[p, lp], [q, lq]]) assert.ok(l && l.block.id !== boxAt(c, 8, 8, 8).block.id, `${c.label} at ${x} ${y} ${z}`);
+          n++;
+        }
+      }
+    }
+  });
+  assert.ok(n > 40, String(n));
+});
