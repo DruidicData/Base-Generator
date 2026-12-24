@@ -2,6 +2,8 @@
 // corners, hatching, chevrons, gauges, bar graphs and small emblems. Each design is a picture in sixteenths of a block
 // that runs over several blocks. Most are the same from the left as from the right; the others run one way, and carving.js
 // turns them so that mirrored plans stay mirrored. It also cuts them into the blocks. Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { pixel } from './lettering.js';
+
 export const PLATE = 1, LIT = 2;                    // a pixel: 0 the block itself, a plate, or a line that may be lit
 
 // A picture W by H, y down from the top. Drawn in halves (u counts out from the middle), or one way (u from its start).
@@ -421,9 +423,13 @@ function wall(q, frame, link, parts) {
 // ---------------------------------------------------------------- a room's sign
 export const LETTER = 3;                            // a pixel of its name
 // A board `cols` by `rows` blocks (1 or 2 high) with cut corners. emblem: which small one fills its first block, or -1.
-// lines: the name, [{ s, x, y (down to its top row), size }]; dot(s, x, row): is there ink?
-export function board(cols, rows, emblem, lines, dot) {
-  const q = pen(16 * cols, 16 * rows, true), { W, H } = q, cut = rows > 1 ? 6 : 4, from = emblem < 0 ? 0 : 16;
+// lines: the name, [{ s, x, y (down to its top row), h (how high), serif }]
+export function board(cols, rows, emblem, lines) {
+  const ink = []; for (const { s, x, y, h, serif } of lines) for (let r = 0; r < h; r++) for (let u = 0; u < 16 * cols - x; u++) if (pixel(s, u, r, h, serif)) ink.push([x + u, y + r]);
+  // (its cut corners stay clear of the name)
+  const q = pen(16 * cols, 16 * rows, true), { W, H } = q, from = emblem < 0 ? 0 : 16;
+  let cut = rows > 1 ? 6 : 4;
+  while (cut > 1 && ink.some(([x, y]) => x + 2 > W - 2 - Math.max(0, cut - (y - 2)) || x - 2 < 1 + Math.max(0, cut - (H - 3 - y)))) cut--;
   for (let y = 1; y < H - 1; y++) q.rect(1 + Math.max(0, cut - (H - 2 - y)), y, W - 2 - Math.max(0, cut - (y - 1)), y);
   if (emblem >= 0) {
     const top = (H >> 1) - 7;
@@ -445,14 +451,13 @@ export function board(cols, rows, emblem, lines, dot) {
     }
   } else {
     if (emblem >= 0) q.rect(from, 3, from, 12, LIT); else q.rect(1, 1, 2, H - 2 - cut, LIT);
-    q.rect(W - 8, H - 3, W - 4, H - 3, LIT);
   }
-  for (const { s, x, y, size } of lines) for (let r = 0; r < 5 * size; r++) for (let u = 0; u < W - x; u++) if (dot(s, Math.floor(u / size), Math.floor(r / size))) q.set(x + u, y + r, LETTER);
+  for (const [x, y] of ink) q.set(x, y, LETTER);
   return q;
 }
 
-// The base's name in large letters, in a frame with a line that may be lit. line: { s, x, y, size }
-export function marquee(cols, rows, line, dot) {
+// The base's name in large letters, in a frame with a line that may be lit. line: { s, x, y, h, serif }
+export function marquee(cols, rows, line) {
   const q = pen(16 * cols, 16 * rows, true), { W, H } = q, cut = 7;
   const inset = (d, k) => { const c = cut - (d >> 1); for (let y = d; y < H - d; y++) q.rect(d + Math.max(0, c - (y - d)), y, W - 1 - d - Math.max(0, c - (H - 1 - d - y)), y, k); };
   inset(0, PLATE); inset(2, LIT); inset(3, PLATE);
@@ -460,8 +465,8 @@ export function marquee(cols, rows, line, dot) {
   const m = H >> 1;
   for (const i of [-1, 0, 1]) { const l = i ? 2 : 4; q.rect(6, m + 4 * i - 1, 5 + l, m + 4 * i, LIT); q.rect(W - 6 - l, m + 4 * i - 1, W - 7, m + 4 * i, LIT); }
   for (let i = 0; i < 6; i++) { q.rect(W - 7 - (5 - i), 5 + i, W - 7, 5 + i, i > 3 ? PLATE : LIT); q.rect(6, H - 6 - i, 6 + 5 - i, H - 6 - i, i > 3 ? PLATE : LIT); }
-  const { s, x, y, size } = line;
-  for (let r = 0; r < 5 * size; r++) for (let u = 0; u < W - x; u++) if (dot(s, Math.floor(u / size), Math.floor(r / size))) q.set(x + u, y + r, LETTER);
+  const { s, x, y, h, serif } = line;
+  for (let r = 0; r < h; r++) for (let u = 0; u < W - x; u++) if (pixel(s, u, r, h, serif)) q.set(x + u, y + r, LETTER);
   return q;
 }
 
@@ -585,13 +590,12 @@ export function screen(cols, rows, n, way) {
 // an arrow on a board, 5 by 5: ahead, right, back or left
 const ARROW = ['..#..', '.###.', '#.#.#', '..#..', '..#..'];
 const arrow = (q, x, y, dir) => { for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) if (ARROW[[v, 4 - u, 4 - v, u][dir]][[u, v, u, v][dir]] === '#') q.set(x + u, y + v, AMBER); };
-// The list of rooms: title, and `list` of { s (its name), dir (0 ahead, 1 right, 2 back, 3 left) } in `across` columns
-export const LIST_ROWS = 4;
-export function directory(cols, rows, title, list, across, dot) {
-  const q = display(pen(16 * cols, 16 * rows, true)), { W } = q, wide = Math.floor((W - 7) / across), down = Math.ceil(list.length / across) > LIST_ROWS ? list.length : LIST_ROWS;
-  const write = (s, x, y, k) => { for (let r = 0; r < 5; r++) for (let u = 0; u < W - x - 2; u++) if (dot(s, u, r)) q.set(x + u, y + r, k); };
+// The list of rooms: title, and `list` of { s (its name), dir (0 ahead, 1 right, 2 back, 3 left), x (of its arrow), row } (lettering.js fillList)
+export function directory(cols, rows, title, list) {
+  const q = display(pen(16 * cols, 16 * rows, true)), { W } = q;
+  const write = (s, x, y, k) => { for (let r = 0; r < 5; r++) for (let u = 0; u < W - x - 2; u++) if (pixel(s, u, r)) q.set(x + u, y + r, k); };
   write(title, 8, 5, LIT); q.rect(6, 12, W - 7, 12, LIT);
-  list.forEach(({ s, dir }, i) => { const x = 4 + wide * Math.floor(i / down), y = 16 + 7 * (i % down); arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
+  list.forEach(({ s, dir, x, row }) => { const y = 16 + 7 * row; arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
   return q;
 }
 // The map of a floor: at(x, y): what is there, x and y from 0 to 1 across the board's face: 0 nothing, else the pixel.

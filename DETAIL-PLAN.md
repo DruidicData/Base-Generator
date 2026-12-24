@@ -457,7 +457,9 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 - **Banners:** in the room's accent with a gold edge and one of three emblems, hung from the ceiling near both ends of the room.
 - **Chains:** three by each corner. Banners and chains never come lower than 3 blocks above the floor.
 - **Worn stone:** five sets of chips, 2 or 3 sixteenths deep, on about 1 in 14 or 1 in 6 of the walls' plain blocks.
-- A centrepiece 3 blocks across takes 12 to 26 blocks and 300 to 1,350 tiles; the largest, a planet 5 across, 80 blocks and 3,400 tiles. None of this has been seen in game yet.
+- A centrepiece 3 blocks across takes 12 to 26 blocks and 300 to 1,350 tiles; the largest, a planet 5 across, 80 blocks and 3,400 tiles. Seen in game on 24 December 2026 in four test bases.
+
+**Signs, after that test:** lists cut names off ("MAIN HAL"), the foot line on small signs ran into the last letter, glowstone letters could not be read, and large signs were small letters scaled up. Now `lettering.js` draws large letters from strokes at 10, 13, 16, 20 or 24 sixteenths, plain or with serifs by theme; lists choose a board their names fit on; and signs use plain froglight where the theme's light is patterned.
 
 ## Sources
 

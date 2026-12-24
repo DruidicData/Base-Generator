@@ -5,54 +5,22 @@
 import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
 import { planStanding, planWear } from './standing.js';
-import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, LIST_ROWS, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
+import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
+import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
 export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
   ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['wear', 'worn stone']];
 
-// ---------------------------------------------------------------- lettering
-// 5 rows a letter, top first, each row's pixels as bits, and the letter's width
-const GLYPHS = {};
-const letters = (w, s) => { for (const g of s.split(' ')) GLYPHS[g[0]] = { w, rows: w > 3 ? g.slice(2).split(',').map(Number) : [...g.slice(1)].map(Number) }; };
-letters(3, 'A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 X55255 Y55222 Z71247');
-letters(3, '075557 126227 271747 371717 455711 574717 674757 771122 875757 975717 -00700 &25253 /11244 (12221 )42224 +02720 ?71202');
-letters(4, 'N:9,13,11,9,9'); letters(5, 'M:17,27,21,17,17 W:17,17,21,27,17');
-letters(1, ".00001 '11000 :01010 !11101"); letters(2, ',00012');
-export const cleanName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[’‘]/g, "'").replace(/[–—_]/g, '-').replace(/\s+/g, ' ').split('').filter(c => c === ' ' || GLYPHS[c]).join('').trim();
-export const textWidth = s => [...s].reduce((n, c) => n + (c === ' ' ? 3 : GLYPHS[c].w + 1), 0) - 1;
-export const pixel = (s, x, row) => { for (const c of s) { const w = c === ' ' ? 2 : GLYPHS[c].w; if (x < 0) return false; if (x < w) return c !== ' ' && !!(GLYPHS[c].rows[row] >> (w - 1 - x) & 1); x -= w + 1; } return false; };
-// The boards a name can have, the best first: { n, rows (blocks wide and high), emblem (is there one?), lines (hud.js board) }.
-// Two high with large letters if it fits on 4 blocks (NORTH-WEST as NW if it must be), else one high, with small letters if need be; a name too long for
-// that loses its last words or letters.
-export function layOut(name) {
-  const words = name.split(' '), out = [], short = name.replace(/\b(NORTH|SOUTH)[- ]?(EAST|WEST)\b/g, (_, a, b) => a[0] + b[0]).split(' ');
-  // the name in one line, or two, no wider than `most` pixels: the fewest lines
-  const split = (size, most, two = true, words = name.split(' ')) => {
-    let best = null;
-    for (let k = words.length; k > 0; k--) {
-      const l = [words.slice(0, k).join(' '), words.slice(k).join(' ')].filter(Boolean), w = Math.max(...l.map(textWidth)) * size;
-      if (w <= most && (l.length === 1 || two) && (!best || l.length < best.l.length || l.length === best.l.length && w < best.w)) best = { l, w };
-    }
-    return best && best.l;
-  };
-  const put = (n, rows, emblem, l, size) => {
-    const x0 = emblem ? 18 : 4, room = 16 * n - x0 - 3, tall = 5 * size, y0 = rows > 1 ? l.length > 1 ? 8 : 10 : l.length > 1 ? 2 : (16 - tall) >> 1;
-    out.push({ n, rows, emblem, lines: l.map((s, i) => ({ s, x: x0 + ((room - textWidth(s) * size) >> 1), y: y0 + i * (tall + 1), size })) });
-  };
-  const large = split(2, 57) ? words : short;
-  for (let n = 2; n <= 4; n++) { const l = split(2, 16 * n - 7, true, large); if (l) { if (n < 4) put(n + 1, 2, true, l, 2); put(n, 2, false, l, 2); break; } }
-  for (let n = 2; n <= 4; n++) { const big = split(2, 16 * n - 21, false), l = big || split(1, 16 * n - 21); if (l) { put(n, 1, true, l, big ? 2 : 1); break; } }
-  for (let n = 1; n <= 3; n++) { const l = split(1, 16 * n - 7); if (l) { put(n, 1, false, l, 1); break; } }
-  return out.length ? out : layOut(words.length > 1 ? words.slice(0, -1).join(' ') : name.slice(0, -1));
-}
-
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
 // how far along a face, from the left as you look at it
 const across = (s, x, z) => s === 'S' ? x : s === 'N' ? 15 - x : s === 'E' ? 15 - z : z;
+// (letters and thin lines cut from glowstone or a lantern break up into its pattern: they take the plain light instead)
+const legible = m => m.line && m.line.light > 0 && /glowstone|lantern|lamp/i.test(m.line.id) ? { ...m, line: m.block('amber'), lamp: m.lamp === m.line ? m.block('amber') : m.lamp } : m;
 // block (c, r) of a room's sign on side s: q is its picture
 function sign(s, c, r, q, lit, m) {
+  m = legible(m);
   const ink = [m.body, m.block('black'), m.line, lit ? m.line : m.block('white')];
   return (x, y, z) => {
     const d = depth(s, x, z), u = across(s, x, z);
@@ -62,6 +30,7 @@ function sign(s, c, r, q, lit, m) {
 }
 // block (c, r) of a board, a screen or a map on side s: q is its picture, with pixels as hud.js has them for screens
 function shown(s, c, r, q, m) {
+  m = legible(m);
   const amber = m.lamp === m.line ? m.line : m.block('amber'), ink = [m.body, m.block('black'), m.line, m.block('white'), amber, m.ink, ...m.tints];
   return (x, y, z) => {
     const d = depth(s, x, z);
@@ -71,6 +40,7 @@ function shown(s, c, r, q, m) {
 }
 // a map sign's block: column c from the west or north, row y from the ground: two posts under a thin board with a picture on each side
 function standing(faces, c, y, n, rows, m) {
+  m = legible(m);
   const amber = m.lamp === m.line ? m.line : m.block('amber'), ink = [null, m.block('black'), m.line, m.block('white'), amber, m.ink, ...m.tints], one = Object.values(faces).find(Boolean);
   return (x, h, z) => {
     const ew = !!('E' in faces), d = ew ? x : z, u = 16 * c + (ew ? z : x), W = 16 * n, row = 16 * (rows - y) + 15 - h;
@@ -214,6 +184,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
   const openSides = (x, y, z) => SIDES.filter(([, dx, dz]) => inside(x + dx, y, z + dz) ? !v(x + dx, y, z + dz) : true).map(([s]) => s);
+  const serif = serifFor(cfg.preset, cfg.style);              // (the letters of large signs)
   const rimOf = r => [roleBlock('accent', r), palette.pillar, palette.frame].find(q => dull(q) && bright(q) > 50) || palette.detail.white;
   let signsOut = 0;
   // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
@@ -390,12 +361,12 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           }
           return true;
         };
-        const boards = layOut(name), places = [
+        const boards = layOut(name, serif), places = [
           ...boards.flatMap(b => [w + 1, -1 - b.n, w, -b.n].map(a => [b, a, Y + 2, false])),
           ...boards.flatMap(b => [Y + h + 2, Y + h + 1].map(y => [b, (w - b.n) >> 1, y, true]))];
         const ok = places.find(q => fits(...q));
         if (!ok) continue;
-        const [{ n, rows, emblem, lines }, a, y] = ok, to = P.spaces.indexOf(into), mark = emblem ? design(to) % SMALL_COUNT : -1, q = board(n, rows, mark, lines, pixel);
+        const [{ n, rows, emblem, lines }, a, y] = ok, to = P.spaces.indexOf(into), mark = emblem ? design(to) % SMALL_COUNT : -1, q = board(n, rows, mark, lines);
         for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
           const c = right > 0 ? i : n - 1 - i;                  // which block of the board, from its left
           add(x + dx * (a + i), y + rows - 1 - r, z + dz * (a + i), 'signs', 'a room sign', `${s}|${c}|${r}|${n}|${rows}|${mark}|${signs}|${name}`, m => ({ at: sign(s, c, r, q, signs === 'lit', m) }), { line: roleBlock('bar', to), sign: name });
@@ -427,14 +398,15 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         while (h < 40 && inside(x, Y + h + 1, z) && !v(x, Y + h + 1, z)) h++;
         if (h < 2) continue;
         let done = false;
-        for (const size of [4, 3, 2]) {
-          const tw = textWidth(named) * size, rows = size > 3 ? 3 : 2;
+        for (const [size, rows] of [[24, 3], [20, 3], [16, 2], [13, 2], [10, 2]]) {
+          const tw = textWidth(named, size, serif);
           let n = Math.ceil((tw + 26) / 16); if ((n - w) % 2) n++;
+          if (size > 20 && n > 8) continue;
           const row = a => { const l = Array.from({ length: n }, (_, i) => [x + dx * (a + i), z + dz * (a + i)]); return s === 'S' || s === 'W' ? l : l.reverse(); };
           for (const y of Array.from({ length: Math.max(0, H - Y - h - rows - 1) }, (_, i) => Y + h + 2 + i)) {
             const list = row((w - n) / 2);
             if (!standsOn(s, list, y, rows, true)) continue;
-            const q = marquee(n, rows, { s: named, x: (16 * n - tw) >> 1, y: 8 * rows - Math.floor(5 * size / 2), size }, pixel), white = cfg.buildingSign === 'white' || noLights;
+            const q = marquee(n, rows, { s: named, x: (16 * n - tw) >> 1, y: 8 * rows - (size >> 1), h: size, serif }), white = cfg.buildingSign === 'white' || noLights;
             if (!white) q.px.forEach((p, i) => { if (p === LETTER) q.px[i] = 2; });
             mount('name', 'the building sign', s, list, y, rows, q, `${size}|${white}|${named}`, { entry: true, outside: true, sign: named });
             done = true; break;
@@ -472,17 +444,15 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       from = whole ? from.sort((a, b) => off(a) - off(b)).slice(0, 1) : big;
       const allRooms = P.spaces.map((sp, i) => ({ sp, i })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge && cleanName(sp.name));
       const extent = own => { let x0 = W, z0 = L, x1 = 0, z1 = 0; cells((x, z, t) => { if (t !== OUT && (whole || partOf(x, z) === own || t === WALL && SIDES.some(([, dx, dz]) => partOf(x + dx, z + dz) === own))) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }); return [x0, z0, x1, z1]; };
-      const short = (s, most) => { let t = s.replace(/\b(NORTH|SOUTH)[- ]?(EAST|WEST)\b/g, (_, a, b) => a[0] + b[0]); if (textWidth(t) > most) t = t.replace(/ ROOM\b/, ''); while (textWidth(t) > most) t = t.slice(0, -1).trim(); return t.length < s.length ? t.replace(/ [A-Z]$/, '') : t; };
       // the plot's roads and paths: what is laid outside, where it has any
       const laid = k ? null : P.lay.ground, on = (x, z) => laid && x >= 0 && z >= 0 && x < W && z < L && T(x, z) === OUT ? laid[x + W * z] : 0;
       const isRoad = (x, z) => on(x, z) === GROUND.ROAD || on(x, z) === GROUND.LINE, isPath = (x, z) => on(x, z) === GROUND.PATH || on(x, z) === GROUND.PLAZA, isWay = (x, z) => isRoad(x, z) || isPath(x, z);
-      const drawList = (n, rows, right, dx, dz, mid, rooms, title, one) => {
-        const two = n > 4 && !one ? 2 : 1, wide = Math.floor((16 * n - 7) / two) - 8, near = rooms.map(({ sp }) => {
-          const a = (sp.box.x0 + sp.box.x1) / 2 - mid[0], b = (sp.box.z0 + sp.box.z1) / 2 - mid[1], f = -a * dx - b * dz, r = a * right[0] + b * right[1];
-          return { s: short(cleanName(sp.name), wide), d: Math.hypot(a, b), dir: Math.abs(f) >= Math.abs(r) ? f > 0 ? 0 : 2 : r > 0 ? 1 : 3 };
-        }).sort((a, b) => a.d - b.d).filter((q, i, l) => l.findIndex(o => o.s === q.s) === i).slice(0, one ? Math.floor((16 * rows - 20) / 7) : LIST_ROWS * two);
-        return directory(n, rows, title, near, two, pixel);
-      };
+      // the rooms from mid, nearest first, with the way to each: f is ahead, right to the right
+      const nearest = (rooms, right, dx, dz, mid) => rooms.map(({ sp }) => {
+        const a = (sp.box.x0 + sp.box.x1) / 2 - mid[0], b = (sp.box.z0 + sp.box.z1) / 2 - mid[1], f = -a * dx - b * dz, r = a * right[0] + b * right[1];
+        return { s: cleanName(sp.name), d: Math.hypot(a, b), dir: Math.abs(f) >= Math.abs(r) ? f > 0 ? 0 : 2 : r > 0 ? 1 : 3 };
+      }).sort((a, b) => a.d - b.d).filter((q, i, l) => l.findIndex(o => o.s === q.s) === i);
+      const drawList = (n, rows, right, dx, dz, mid, rooms, title, one) => directory(n, rows, title, fillList(nearest(rooms, right, dx, dz, mid), n, one ? Math.floor((16 * rows - 20) / 7) : LIST_ROWS, !one));
       const drawMap = (n, rows, right, dx, dz, mid, box, shownIn, tints, ways) => {
         const [x0, z0, x1, z1] = box, w = right[0] ? x1 - x0 + 1 : z1 - z0 + 1, l = right[0] ? z1 - z0 + 1 : x1 - x0 + 1, tint = i => { const b = roleBlock('bar', i); let j = tints.findIndex(q => is(q, b)); if (j < 0) j = tints.push(b) - 1; return TINTS + j; };
         // across the map and down it, as cells of the plan and back
@@ -490,6 +460,10 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         const at = (a, b) => { if (a < 0 || b < 0 || a >= w || b >= l) return null; const [x, z] = cell(a, b), sp = room(x, z); return sp && shownIn(sid(x, z)) ? { id: sid(x, z), k: sp.kind === 'corridor' || sp.bridge ? LETTER : tint(sid(x, z)) } : ways && isWay(x, z) ? { id: -2, k: LETTER } : null; };
         const here = [right[0] ? (right[0] > 0 ? mid[0] - x0 : x1 - mid[0]) + 0.5 : (right[1] > 0 ? mid[1] - z0 : z1 - mid[1]) + 0.5, right[0] ? (dz > 0 ? mid[1] + dz - z0 : z1 - mid[1] - dz) + 0.5 : (dx > 0 ? mid[0] + dx - x0 : x1 - mid[0] - dx) + 0.5];
         return floorMap(n, rows, w, l, at, here);
+      };
+      const listSizes = (rooms, x, z) => {
+        const near = nearest(rooms, [1, 0], 0, 1, [x, z]).map(q => q.s), need = Math.ceil(listWidth(near.slice(0, LIST_ROWS + 1)) / 16), two = near.length > LIST_ROWS && fillList(near.map(s => ({ s })), 5, LIST_ROWS, true).length > LIST_ROWS;
+        return [two ? [5, 4, 3].filter(n => n >= need) : [3, 4, 5].filter(n => n >= need), [5, 4, 3].filter(n => n < need)].map(l => l.map(n => [n, 3]));
       };
       // (a building goes by its hall's name, or its largest room's)
       const inPart = new Map(), named = new Map(); cells((x, z) => { if (sid(x, z) >= 0) inPart.set(sid(x, z), partOf(x, z)); });
@@ -500,9 +474,11 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       for (const [ax, az] of from) for (const what of guide === 'both' ? ['map', 'list'] : [guide]) {
         const own = partOf(ax, az), shownIn = i => whole || mine.has(i), mine = new Set(); cells((x, z) => { if (partOf(x, z) === own) mine.add(sid(x, z)); });
         const rooms = allRooms.filter(({ i }) => shownIn(i)); if (rooms.length < 2) continue;
+        // (a list goes where its names fit whole, if it can: the narrowest such board first)
         // the nearest stretch of wall it fits on, the largest first, and only then one with a light bar on it
         let best = null;
-        for (const over of [false, true]) for (const [n, rows] of best ? [] : what === 'map' ? [[5, 4], [4, 4], [5, 3], [4, 3], [3, 3], [3, 2]] : rooms.length > LIST_ROWS ? [[5, 3], [4, 3], [3, 3]] : [[4, 3], [3, 3]]) {
+        const sizes = what === 'map' ? [[[5, 4], [4, 4], [5, 3], [4, 3], [3, 3], [3, 2]]] : listSizes(rooms, ax, az);
+        for (const [some, over] of sizes.flatMap(l => [[l, false], [l, true]])) for (const [n, rows] of best ? [] : some) {
           for (const [s, dx, dz] of SIDES) cells((x, z, t) => {
             if (t !== WALL || Math.abs(x - ax) + Math.abs(z - az) > 18) return;
             const list = Array.from({ length: n }, (_, i) => dx ? [x, z + i] : [x + i, z]), sp = room(x + dx, z + dz);

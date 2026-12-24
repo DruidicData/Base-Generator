@@ -9,8 +9,8 @@ import { schematicNBT } from '../docs/js/schematic.js';
 import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
-import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
-import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, LIST_ROWS, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
+import { cleanName, layOut, textWidth, pixel, shorten, fillList, LIST_ROWS, serifFor } from '../docs/js/lettering.js';
+import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
 import { PIECES, figureAt, suited } from '../docs/js/standing.js';
@@ -79,19 +79,19 @@ test('carved detail: no floor turns dark and no slope seam is added, borders and
 
 test('carved detail: a room sign spells the room\'s name, from left to right, on every side of a wall', () => {
   assert.equal(cleanName('Café  “Nord” – 2'), 'CAFE NORD - 2');
-  const pictures = name => layOut(cleanName(name)).map(t => ({ t, q: board(t.n, t.rows, t.emblem ? 0 : -1, t.lines, pixel) }));
+  const pictures = name => layOut(cleanName(name)).map(t => ({ t, q: board(t.n, t.rows, t.emblem ? 0 : -1, t.lines) }));
   const ink = q => Array.from({ length: q.H }, (_, y) => Array.from({ length: q.W }, (_, x) => q.px[x + q.W * y] === LETTER ? '#' : '.').join('')).join('\n');
   for (const n of ['UP', 'MAIN HALL', 'SOUTH-WEST ROOM 12', 'A VERY LONG NAME FOR A ROOM INDEED', 'WWWWWWWWWWWWWWWWWWWWWWWW']) for (const { t, q } of pictures(n)) {
     assert.ok(t.n <= 4 && t.rows <= 2 && t.lines.length);
     const rows = ink(q).split('\n');
     for (const l of t.lines) {
       // every letter whole and on the board, clear of the emblem
-      assert.ok(l.x >= (t.emblem ? 17 : 3) && l.x + textWidth(l.s) * l.size <= 16 * t.n - 1 && l.y >= 2 && l.y + 5 * l.size <= 16 * t.rows - 1, `${n}: ${JSON.stringify(l)}`);
-      for (let r = 0; r < 5 * l.size; r++) for (let u = 0; u < textWidth(l.s) * l.size; u++) assert.equal(rows[l.y + r][l.x + u] === '#', pixel(l.s, Math.floor(u / l.size), Math.floor(r / l.size)), `${n} ${t.rows}`);
+      assert.ok(l.x >= (t.emblem ? 17 : 3) && l.x + textWidth(l.s, l.h, l.serif) <= 16 * t.n - 1 && l.y >= 2 && l.y + l.h <= 16 * t.rows - 1, `${n}: ${JSON.stringify(l)}`);
+      for (let r = 0; r < l.h; r++) for (let u = 0; u < textWidth(l.s, l.h, l.serif); u++) assert.equal(rows[l.y + r][l.x + u] === '#', pixel(l.s, u, r, l.h, l.serif), `${n} ${t.rows}`);
     }
   }
   // (large letters when it fits, with a compass name shortened if it must be)
-  assert.equal(layOut('MAIN HALL')[0].lines[0].size, 2); assert.equal(layOut('NORTH-WEST ROOM')[0].lines.map(l => l.s).join(' '), 'NW ROOM');
+  assert.equal(layOut('MAIN HALL')[0].lines[0].h, 10); assert.equal(layOut('NORTH-WEST ROOM')[0].lines.map(l => l.s).join(' '), 'NW ROOM');
   // every board in the build, as its letters' pixels seen from the front
   const boards = ({ model: m }) => {
     const { W, L, vox, pal } = m, out = [], at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : vox[x + W * (z + L * y)], seen = new Set();
@@ -342,9 +342,8 @@ test('showpieces: the building sign spells the base\'s name over the ways in, la
   const sign = o => { const m = base({ style: 'ring', width: 65, length: 57, buildingSign: 'white', ...o }).model, list = []; m.pal.forEach((p, v) => { if (p?.detail && /the building sign/.test(p.label)) list.push(m.counts[v]); }); return { m, n: list.reduce((a, b) => a + b, 0) }; };
   assert.ok(sign({ signText: 'Astra Base' }).n >= 12); assert.equal(sign({ buildingSign: 'off' }).n, 0);
   assert.equal(schematicNBT(sign({ signText: '' }).m).length, schematicNBT(sign({ signText: 'Home Base' }).m).length);
-  const letters = q => q.px.filter(p => p === LETTER).length, one = s => { const size = 3, tw = textWidth(s) * size, n = Math.ceil((tw + 26) / 16); return marquee(n, 2, { s, x: (16 * n - tw) >> 1, y: 9, size }, pixel); };
-  let dots = 0; for (let r = 0; r < 5; r++) for (let x = 0; x < textWidth('ASTRA'); x++) if (pixel('ASTRA', x, r)) dots++;
-  assert.equal(letters(one('ASTRA')), 9 * dots);
+  const letters = q => q.px.filter(p => p === LETTER).length, one = (s, h, serif) => { const tw = textWidth(s, h, serif), n = Math.ceil((tw + 26) / 16); return marquee(n, h > 16 ? 3 : 2, { s, x: (16 * n - tw) >> 1, y: 9, h, serif }); };
+  for (const h of [10, 13, 16, 20, 24]) for (const serif of [false, true]) { let dots = 0; for (let r = 0; r < h; r++) for (let x = 0; x < textWidth('ASTRA', h, serif); x++) if (pixel('ASTRA', x, r, h, serif)) dots++; assert.equal(letters(one('ASTRA', h, serif)), dots); }
   assert.ok(sign({ style: 'city', width: 90, length: 90 }).n < 200);
   const h = q => formState({ ...DEFAULT(), fineDetail: 'tiles', ...q }).hidden.signTextF;
   assert.equal(h({}), true); assert.equal(h({ buildingSign: 'lit' }), false);
@@ -455,4 +454,38 @@ test('standing pieces: worn stone only cuts into walls, more of them on Many, an
   const off = list.filter(([x, y, z]) => !on.has(String([m.W - 1 - x, y, z]))).length;
   assert.ok(off <= list.length * 0.04, `${off} of ${list.length}`);
   assert.equal(formState({ ...DEFAULT(), fineDetail: 'tiles' }).hidden.centerpieceAtF, true); assert.equal(formState({ ...DEFAULT(), fineDetail: 'tiles', centerpiece: 'theme' }).hidden.centerpieceAtF, false);
+});
+
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-&/()+?.\':!,', inkOf = (c, h, serif) => Array.from({ length: h }, (_, y) => Array.from({ length: textWidth(c, h, serif) }, (_, x) => pixel(c, x, y, h, serif) ? '#' : '.').join('')).join('/');
+test('lettering: every letter, digit and mark can be told from the others at every height, plain and with serifs', () => {
+  for (const h of [5, 10, 13, 16, 20, 24]) for (const serif of [false, true]) {
+    const seen = new Map();
+    for (const c of CHARS) { const q = inkOf(c, h, serif); assert.ok(q.includes('#')); if (!seen.has(q)) seen.set(q, c); else assert.fail(`${c} is ${seen.get(q)} at ${h}`); if (h > 5 && /[A-Z0-9]/.test(c)) { const l = q.split('/'); assert.ok(l[0].includes('#') && l[h - 1].includes('#'), `${c} at ${h}`); } }
+  }
+  assert.notEqual(inkOf('A', 16, true), inkOf('A', 16, false)); assert.ok(serifFor('Castle', 'grid') && serifFor('White lab', 'castle') && serifFor('Desert tomb', 'grid') && !serifFor('White lab', 'grid') && !serifFor('Tomb world', 'grid'));
+});
+
+test('lettering: nothing on a sign touches its name, and the name keeps clear of the board\'s edge and cut corners', () => {
+  for (const n of ['WEST ROOM', 'OFFICE BLOCK', 'LOBBY 3', 'MAIN HALL', 'SW TOWER', 'EAST GATEHOUSE', 'WORKSHOP', 'MMMM WWWW', 'LAB']) for (const serif of [false, true]) for (const t of layOut(n, serif)) {
+    const q = board(t.n, t.rows, t.emblem ? 1 : -1, t.lines);
+    for (let y = 0; y < q.H; y++) for (let x = 0; x < q.W; x++) if (q.px[x + q.W * y] === LETTER) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = q.px[x + a + q.W * (y + b)]; assert.ok(k === LETTER || k === 1, `${n} ${t.n} by ${t.rows} at ${x}, ${y}: ${k}`); }
+  }
+});
+
+test('lettering: a list never cuts a name inside a word, and has a second column only where the names in both fit whole', () => {
+  assert.equal(shorten('MAIN HALL', 33), 'MAIN'); assert.equal(shorten('NORTH-WEST ROOM', 33), 'NW ROOM'); assert.equal(shorten('SOUTH-WEST TOWER', 33), 'SW');
+  const names = ['WEST GATEHOUSE', 'SOUTH-WEST TOWER', 'EAST GATEHOUSE', 'MAIN HALL', 'NORTH TOWER', 'CORE'], words = new Set([...names.flatMap(n => n.split(/[ -]/)), 'SW']), of = (l, n, two) => fillList(l.map(s => ({ s, dir: 0 })), n, 4, two);
+  for (const n of [3, 4, 5]) for (const two of [false, true]) {
+    const got = of(names, n, two); assert.ok(got.length >= 3 && got.length <= 8);
+    for (const q of got) { for (const w of q.s.split(' ')) assert.ok(words.has(w), q.s); assert.ok(q.x + 7 + textWidth(q.s) <= 16 * n - 4); }
+  }
+  assert.equal(of(names, 5, true).length, 4);
+  const short = of(['CORE', 'SOUTH', 'WEST', 'EAST', 'NORTH', 'LAB 2'], 5, true); assert.equal(short.length, 6);
+  for (const a of short) for (const b of short) if (a.row === b.row && a.x < b.x) assert.ok(a.x + 7 + textWidth(a.s) + 3 < b.x);
+});
+
+test('lettering: names on signs never take glowstone or a lantern, which breaks their letters up', () => {
+  const { model: m } = base({ preset: 'Castle', style: 'castle', width: 72, length: 72, roomSigns: 'lit', directory: 'both', buildingSign: 'lit' }); let n = 0;
+  m.pal.forEach((p, v) => { if (p?.detail && m.counts[v] && /room sign|list of rooms|building sign/.test(p.label)) { n++; for (const d of p.detail) if (/glowstone|lantern/i.test(d.block.id)) assert.ok(/lightgem/.test(d.block.id), d.block.id); } });
+  assert.ok(n > 10);
 });
