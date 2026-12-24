@@ -4,7 +4,7 @@ import { plinth, chance } from './figures.js';
 import { ball, limb, block, both, figure } from './figures-parts.js';
 
 const { abs, hypot, max, min, sin, cos, floor, atan2, PI } = Math;
-const round = (x, y, z) => plinth(x, y, z), small = (x, y, z) => plinth(x, y, z, 19.5);
+const round = (x, y, z) => plinth(x, y, z);
 const at = (fn, r = 24, y0 = 9, y1 = 64) => block(-r, r, y0, y1, -r, r, fn);
 // a fish s long from its middle to its nose, swimming towards `way`; paint(along, up) gives its colours
 const fish = (cx, cy, cz, way, s, paint) => {
@@ -121,17 +121,17 @@ export const GROWN = {
   // an old pine in a glazed dish on a low table
   bonsai: (() => {
     const cloud = (x, y, z, r, k = 0) => at((X, Y, Z) => { const a = atan2(Z - z, X - x), q = hypot(X - x, Z - z) / (r * (0.9 + 0.1 * sin(a * 3 + k))), t = (Y - y) / (r * 0.52); return q < 1 && t > -0.22 && t < Math.sqrt(1 - q * q) ? t > 0.5 - q * 0.2 ? 'lime' : t < -0.02 ? 'green' : 'moss' : null; }, 24, y - r * 0.4, y + r * 0.6);
-    return figure(small, [
+    return figure(round, [
       cloud(1, 53, 0, 9.4), cloud(-12, 44, 3, 8.4, 2), cloud(13, 39, -2, 8.6, 4), cloud(-3, 40, -12, 7, 1), cloud(6, 45.6, 8, 6, 3), cloud(-15, 31, 5, 5.4, 5),
       limb([[-1, 19, 0, 4.4], [4, 25, 2, 3.4], [2, 32, 0, 3], [-4, 38, -1, 2.6], [-1, 46, -1, 2], [1, 53, 0, 1.3]], (x, y, z) => sin(y * 0.5 + x * 0.3) > 0.7 ? 'brown' : 'wood'),
       ...[[-6, 0], [4, 5], [3, -5], [-2, 6]].map(([a, b]) => limb([[-0.6, 21, 0, 2.6], [a, 18.6, b, 1.2]], 'wood')),
       limb([[-4, 38, -1, 1.7], [-12, 43.6, 3, 1]], 'wood'), limb([[2.4, 32, 0, 1.8], [8, 35, -1.4, 1.4], [13, 39, -2, 0.9]], 'wood'), limb([[-3, 39, -2, 1.4], [-3, 40, -12, 0.9]], 'wood'), limb([[-2, 42, 0, 1.3], [6, 45, 8, 0.8]], 'wood'), limb([[2.6, 26, 1, 1.5], [-7, 28, 3, 1.2], [-15, 31, 5, 0.8]], 'wood'),
     ], [
       // a stone lantern beside it, lit
-      at((x, y, z) => { const a = max(abs(x - 11), abs(z - 6.4)); return y < 20 ? a < 2 ? 'ash' : null : y < 21 ? a < 1.2 ? 'ash' : null : y < 24 ? a < 1.4 ? 'amberlight' : a < 2 && abs(x - 11) > 1.2 && abs(z - 6.4) > 1.2 ? 'ash' : null : a < 3.4 - (y - 24) * 1.1 ? 'ash' : null; }, 24, 18, 28),
-      ball(-10, 18.4, -4, 3, 2.4, 2.4, 'gray'), ball(-7.6, 18, -6.4, 1.8, 1.6, 1.8, 'ash'),
-      at((x, y, z) => { const o = max(abs(x) / 17, abs(z) / 11.4), w = 0.9 + (y - 12) * 0.018, c = hypot(max(0, abs(x) - 13), max(0, abs(z) - 7.4)); if (c > 4 * w + (w - 0.9) * 8) return null; if (y < 12) return o > 0.55 && abs(abs(x) - 10) < 2.6 ? 'gold' : null; return y > 16.8 ? c > 3.2 ? 'gold' : y < 17 + 1.6 * (1 - o) ? sin(x * 0.5) + sin(z * 0.6 + 1) > 0.8 ? 'moss' : 'brown' : null : y > 14 && y < 15 && c > 3.2 ? 'line' : 'accent'; }, 22, 11, 19),
-      at((x, y, z) => { const a = max(abs(x) - 3, abs(z) + 2); return y > 9.8 ? a < 15.4 ? 'wood' : null : a < 14.6 ? 'brown' : null; }, 19, 9, 11),
+      at((x, y, z) => { const a = max(abs(x - 10), abs(z - 5)); return y < 20 ? a < 2 ? 'ash' : null : y < 21 ? a < 1.2 ? 'ash' : null : y < 24 ? a < 1.4 ? 'amberlight' : a < 2 && abs(x - 10) > 1.2 && abs(z - 5) > 1.2 ? 'ash' : null : a < 3.4 - (y - 24) * 1.1 ? 'ash' : null; }, 24, 18, 28),
+      ball(-9, 18.4, -3, 3, 2.4, 2.4, 'gray'), ball(-6.6, 18, -5, 1.8, 1.6, 1.8, 'ash'),
+      at((x, y, z) => { const o = max(abs(x) / 15.4, abs(z) / 10), w = 0.9 + (y - 12) * 0.018, c = hypot(max(0, abs(x) - 11.4), max(0, abs(z) - 6)); if (c > 4 * w + (w - 0.9) * 8) return null; if (y < 12) return o > 0.55 && abs(abs(x) - 9) < 2.6 ? 'gold' : null; return y > 16.8 ? c > 3.2 ? 'gold' : y < 17.6 + 1.4 * max(0, 1 - o) ? sin(x * 0.5) + sin(z * 0.6 + 1) > 0.8 ? 'moss' : 'brown' : null : y > 14 && y < 15 && c > 3.2 ? 'line' : 'accent'; }, 22, 11, 19),
+      at((x, y, z) => { const a = max(abs(x) - 5, abs(z)); return y > 9.8 ? a < 12 ? 'wood' : null : a < 11.2 ? 'brown' : null; }, 19, 9, 11),
     ]);
   })(),
   // a lotus as wide as the plinth, open, with a heart of light, over a small pool
@@ -143,7 +143,7 @@ export const GROWN = {
     pad(9, 12, 11, 5, 1), pad(-9, 12, -12, 5.4, 4), pad(-6, 12, 14, 3.6, 2.4), pad(16, 12, 2, 3.4, 5.6),
     ball(-6, 13.6, 14, 1.8, 1.5, 1.8, 'bar'), ball(9, 13.8, 11, 2, 1.7, 2, 'accent'),
   ], [
-    at((x, y, z) => { const o = max(abs(x), abs(z), (abs(x) + abs(z)) * 0.7071); return o < 21 ? o > 18.6 ? 'body' : y < 11 ? 'blue' : y < 12 ? 'water' : null : null; }, 22, 9, 13),
+    at((x, y, z) => { const o = max(abs(x), abs(z), (abs(x) + abs(z)) * 0.7071); return o < 21 ? o > 18.6 ? 'body' : y < 11 ? sin(hypot(x - 7, z + 5) * 1.05 + 0.5 * sin(x * 0.4)) > 0.72 ? 'blue' : 'sky' : y < 12 ? 'still' : null : null; }, 22, 9, 13),
   ]),
   // a broad tree in a planter, a bench all round it, lanterns in its branches
   tree: (() => {
