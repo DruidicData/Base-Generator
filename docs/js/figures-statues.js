@@ -1,40 +1,9 @@
 // Centrepieces: statues and animals (figures.js has the shapes and how a figure is given). Each is modelled from rounded parts, and
 // where two overlap the first in the list shows. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { plinth } from './figures.js';
+import { ball, limb, block, sheet, both, figure } from './figures-parts.js';
 
 const { abs, hypot, max, min, sin, cos, floor, atan2, PI } = Math;
-// ---------------------------------------------------------------- parts: { at(x, y, z) gives what it is made of or null, lo, hi: the corners it fits in }
-// (what it is made of is a name, or a function of the place; both: once on each side)
-const made = (ink, x, y, z, t) => typeof ink === 'function' ? ink(x, y, z, t) : ink;
-const ball = (cx, cy, cz, rx, ry, rz, ink) => ({ lo: [cx - rx, cy - ry, cz - rz], hi: [cx + rx, cy + ry, cz + rz], at: (x, y, z) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2 < 1 ? made(ink, x, y, z, 0) : null });
-// a limb through points [x, y, z, thickness]
-const limb = (p, ink) => ({
-  lo: [0, 1, 2].map(i => min(...p.map(q => q[i] - q[3]))), hi: [0, 1, 2].map(i => max(...p.map(q => q[i] + q[3]))),
-  at: (x, y, z) => {
-    for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1], b = p[i], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = max(0, min(1, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2])));
-      if (hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) < a[3] + (b[3] - a[3]) * t) return made(ink, x, y, z, (i - 1 + t) / (p.length - 1));
-    }
-    return null;
-  },
-});
-const block = (x0, x1, y0, y1, z0, z1, ink) => ({ lo: [x0, y0, z0], hi: [x1, y1, z1], at: (x, y, z) => made(ink, x, y, z, 0) });
-// a thin sheet: an outline of [across, up], at the depth z that deep(across, up) gives
-const sheet = (p, deep, thick, ink) => ({
-  lo: [min(...p.map(q => q[0])), min(...p.map(q => q[1])), -24], hi: [max(...p.map(q => q[0])), max(...p.map(q => q[1])), 24],
-  at: (x, y, z) => {
-    if (abs(z - deep(x, y)) > thick) return null;
-    let on = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on;
-    return on ? made(ink, x, y, z, 0) : null;
-  },
-});
-const both = q => ({ lo: [-q.hi[0], q.lo[1], q.lo[2]], hi: q.hi, at: (x, y, z) => { const a = abs(x); return a >= q.lo[0] ? q.at(a, y, z) : null; } });
-const figure = (foot, parts) => (x, y, z) => {
-  if (y < 9) return foot(x, y, z);
-  for (const q of parts) if (x >= q.lo[0] && x <= q.hi[0] && y >= q.lo[1] && y <= q.hi[1] && z >= q.lo[2] && z <= q.hi[2]) { const m = q.at(x, y, z); if (m) return m; }
-  return null;
-};
 const round = (x, y, z) => plinth(x, y, z), small = (x, y, z) => plinth(x, y, z, 19.5);
 // a lump of rock on the plinth, h high and r across
 const rock = (h, r) => block(-r, r, 9, 9 + h, -r, r, (x, y, z) => { const a = atan2(z, x), q = hypot(x, z) / (r * (0.88 + 0.12 * sin(3 * a + 1) * cos(2 * a))), t = (y - 9) / h; return q < 1 - t * t * 0.45 ? 'gray' : null; });

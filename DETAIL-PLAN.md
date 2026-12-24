@@ -466,7 +466,7 @@ A **Standing pieces** group in the Tiles tab, each off at first. All in `standin
 
 ## 21. Phase 5B: more centrepieces
 
-The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain the GTNH emblem, batch 2 (space) and batch 3 (statues and animals). Batches 1 and 2 were looked at in game and are good.
+The six pieces made the rooms stand out, so this phase makes a large set of them. Built so far: the groundwork, batch 1, the terrariums (forest, desert, mushroom), the tiered fountain the GTNH emblem, batch 2 (space), batch 3 (statues and animals) and batch 4 (nature and water). Batches 1 and 2 were looked at in game and are good; batch 3 was passed from its pictures.
 
 ### 21.1 Groundwork, first
 
