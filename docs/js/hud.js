@@ -276,7 +276,7 @@ export const SMALL_COUNT = SMALL.length;
 
 // ---------------------------------------------------------------- what else a panel may hold
 const FILLS = {
-  emblem(q, k) { const R = Math.min(q.w - 12, (q.H >> 1) - 14, 22); if (R >= 9) ring(q, k % RINGS.length, q.H / 2, R); },
+  emblem(q, k) { const R = Math.min(q.w - 12, (q.H >> 1) - 14, 28); if (R >= 9) ring(q, k % RINGS.length, q.H / 2, R); },
   // circuit lines
   circuit(q, k) {
     const e = q.w - 12, t = 12, f = q.H - 13;
@@ -351,9 +351,58 @@ const CRESTS = [crest,
 ];
 export const CREST_COUNT = CRESTS.length;
 
+// ---------------------------------------------------------------- one design for a whole wall: panels, and lines that run out of them
+// Each runs from a panel's side (u 0) for n sixteenths, m the middle line. joined: on to the line of the next panel, else it stops.
+const LINKS = [
+  // a circuit line that steps down, and a shorter one above
+  (q, n, m, joined) => {
+    const a = Math.round(n * 0.35);
+    if (joined) { q.trace([[0, m], [a, m], [a + 5, m + 5], [n, m + 5]]); q.stroke([[0, m - 4], [a, m - 4], [a + 3, m - 1], [n, m - 1]], 1); return; }
+    q.trace([[0, m], [a, m], [a + 6, m + 6], [n - 4, m + 6]]); q.node(n - 4, m + 6);
+    if (n > 24) { const b = Math.round(n * 0.7); q.stroke([[0, m - 4], [a, m - 4], [a + 4, m - 8], [b, m - 8]], 1); q.node(b, m - 8, PLATE); q.squares(a + 8, m - 1, Math.min(3, (b - a - 8) / 5 | 0)); }
+  },
+  // three thin lines that part, each to its own length
+  (q, n, m, joined) => {
+    const a = Math.max(4, Math.round(n * 0.25));
+    for (const i of [-1, 0, 1]) {
+      const y = m + 3 * i, e = joined ? n : n - 4 - (i ? Math.round(n * (i < 0 ? 0.35 : 0.18)) : 0), k = i ? PLATE : LIT;
+      q.stroke(i ? [[0, y], [a, y], [a + 4, y + 4 * i], [Math.max(a + 4, e), y + 4 * i]] : [[0, y], [e, y]], 1, k);
+      if (!joined) q.node(Math.max(a + 4, e), y + 4 * i, k);
+    }
+  },
+  // a heavy plate that narrows to a lit line
+  (q, n, m, joined) => {
+    const a = Math.round(n * 0.45), e = joined ? n : n - 4;
+    for (let y = -4; y <= 4; y++) q.rect(0, m + y, a - Math.abs(y), m + y);
+    q.rect(2, m, a - 6, m, LIT); q.trace([[a, m], [e, m]], 1);
+    if (!joined) q.node(e, m);
+    if (n > 28) q.hatch(a + 4, m - 7, e - 6, m - 4, 5, 2);
+  },
+];
+export const LINK_COUNT = LINKS.length;
+// parts: 'p<col>-<cols>-<fill>-<n>' a panel (fill may be empty), 'l<col>-<cols>-<dir>' lines from a panel on its left (1), on its right (-1) or both (0)
+function wall(q, frame, link, parts) {
+  const m = q.H >> 1, put = (r, at, w, back) => { for (let y = 0; y < q.H; y++) for (let u = 0; u < w; u++) { const k = r.px[u + r.W * y]; if (k) q.px[(back ? at - 1 - u : at + u) + q.W * y] = k; } };
+  for (const s of parts.split('_')) {
+    const [c, n, a, k] = s.slice(1).split('-');
+    if (s[0] === 'l') {
+      const w = 16 * n, half = a === 'both' ? w >> 1 : w, r = pen(half, q.H, true);
+      LINKS[link](r, half, m, a === 'both');
+      if (a !== 'left') put(r, 16 * c, half);
+      if (a !== 'right') put(r, 16 * (+c + +n), half, true);
+      continue;
+    }
+    const r = pen(16 * n, q.H);
+    PANELS[frame](r); if (a) FILLS[a](r, +k);
+    // (where the lines leave it)
+    for (const t of parts.split('_')) if (t[0] === 'l') { const [d, l, way] = t.slice(1).split('-'); if (way !== 'right' && +d + +l === +c || way !== 'left' && +d === +c + +n) { r.rect(r.w - 8, m - 4, r.w - 3, m + 4); r.rect(r.w - 2, m - 2, r.w - 1, m + 2); r.rect(r.w - 6, m - 2, r.w - 5, m + 2, LIT); break; } }
+    put(r, 16 * c, 16 * n);
+  }
+}
+
 const made = new Map();
 // The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
-// (runsOneWay), 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>' or 'crest:<n>:<emblem>'.
+// (runsOneWay), 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
 export function picture(kind, cols, rows) {
   const key = `${kind}|${cols}|${rows}`;
   if (!made.has(key)) {
@@ -363,6 +412,7 @@ export function picture(kind, cols, rows) {
     if (f) f(q);
     else if (a === 'band') small(q, (BAND_NAMES.indexOf(b) + +c) % SMALL.length);
     else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c) FILLS[c](q, +d); }
+    else if (a === 'wall') wall(q, b % PANELS.length, c % LINKS.length, d);
     else if (a === 'column') COLUMNS[b % COLUMNS.length](q);
     else CRESTS[b % CRESTS.length](q, +c || 0);
     if (turn && f && f.way) { const { W, px } = q, was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; if (turn === '<' || x >= W / 2) px[i] = was[i - x + W - 1 - x]; } }

@@ -10,7 +10,7 @@ import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
-import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LIT } from '../docs/js/hud.js';
+import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR } from '../docs/js/layout.js';
 
@@ -142,6 +142,8 @@ test('tech patterns: every design is drawn at every size, the same from left and
   const kinds = [...bands.map(b => [b, [1, 2, 3, 4, 5], [1]]), ...some(CREST_COUNT).flatMap(i => some(SMALL_COUNT).map(k => [`crest:${i}:${k}`, [3, 4, 5, 6, 8], [1]])), ...some(COLUMN_COUNT).map(i => ['column:' + i, [1], [2, 3, 5, 9, 14]]),
     ...some(PANEL_COUNT).map(i => ['panel:' + i, [1, 2, 3, 4], [2, 3, 4, 7, 12]]), ...some(RING_COUNT).map(i => ['panel:0:emblem:' + i, [3, 4], [3, 5, 8]]), ...some(3).flatMap(i => [['panel:1:circuit:' + i, [2, 3, 4], [3, 4, 5, 9]], ['panel:2:graph:' + i, [3, 4], [3, 5, 8]]])];
   assert.ok(bands.length >= 18 && RING_COUNT >= 10);
+  // a wall's design: a panel with lines out of both sides, and two joined
+  for (const i of some(PANEL_COUNT)) for (const l of some(LINK_COUNT)) kinds.push([`wall:${i}:${l}:p3-3-emblem-1_l0-3-left_l6-3-right`, [9], [2, 5]], [`wall:${i}:${l}:p0-3--0_l3-4-both_p7-3--0`, [10], [2, 5]]);
   const flip = ({ W, px }) => px.map((_, i) => px[i - i % W + W - 1 - i % W]), seen = new Map();
   for (const [kind, cols, rows] of kinds) for (const c of cols) for (const r of rows) {
     if (c === 1 && r === 2 && kind.startsWith('panel')) continue;                 // (too small for a panel: carving.js leaves it out)
@@ -161,7 +163,7 @@ test('tech patterns: every design is drawn at every size, the same from left and
 });
 
 test('tech patterns: on a base mirrored both ways they are mirrored too', () => {
-  for (const o of [{}, { floorBorder: 'hazard', wallPanels: 'rings', bandPattern: 'circuit' }]) {
+  for (const o of [{}, { wallAmount: 'all' }, { floorBorder: 'hazard', wallPanels: 'rings', bandPattern: 'circuit', wallAmount: 'few' }]) {
   const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
   const cuts = pal.map(p => {
     if (!p || !p.detail || !/tech|crest|border/.test(p.label)) return null;
@@ -186,6 +188,14 @@ test('tech patterns: their lines give light or not as asked, and a very heavy ba
   assert.equal(h({}), true); assert.equal(h({ bandPattern: 'key' }), true); assert.equal(h({ bandPattern: 'mix' }), false); assert.equal(h({ floorBorder: 'circuit' }), false); assert.equal(h({ wallPanels: 'rings', noLights: true }), true);
   const heavy = o => base({ ...TECH, width: 90, length: 90, ...o }).model.warnings.some(w => /made of about \d+,000 tiles/.test(w));
   assert.equal(heavy({}), true); assert.equal(heavy(OFF), false);
+});
+
+test('tech patterns: how much of the walls they take: plain wall is left between designs, one on a wall takes the least, and small walls still get one', () => {
+  const count = (o, re) => { const { counts, pal } = base({ ...OFF, wallPanels: 'mix', bandPattern: 'mix', wallBars: false, ...o }).model; return pal.reduce((n, p, i) => n + (p && re.test(p.label) ? counts[i] : 0), 0); };
+  for (const S of [{ style: 'grid', width: 64, length: 48, rooms: 4 }, { style: 'ring', width: 65, length: 57 }]) for (const re of [/tech panel/, /tech band/]) {
+    const [few, some, all] = ['few', 'some', 'all'].map(wallAmount => count({ ...S, wallAmount }, re));
+    assert.ok(few > 0 && few < some && some < all * 0.75, `${S.style} ${re}: ${few} ${some} ${all}`);
+  }
 });
 
 test('carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan', () => {

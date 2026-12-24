@@ -422,9 +422,10 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **One picture runs over several blocks:** up to 5 along an accent band, up to 4 wide and the full height on a wall panel, the whole height of a pillar, and a doorway's width and one block each side for a crest.
 - **Colours:** the plates take the Door frames block, or the next part that stands out from the wall; the thin lines take the room's light bar block, with a hidden lamp.
 - **Each room has its own design,** picked by its size and place, so mirrored rooms match.
+- **How much of the walls:** the designs took up every wall and looked busy in large rooms. Now each is sized to its stretch of wall, with lines running out of it, and plain wall is left between. A setting has one on each wall, spread out, or the whole wall.
 - **More designs** (the same day, from the two sheets you liked best): circuit lines with end nodes, passing lines, three-line buses and chips; 11 large and 6 small emblems; bar graphs; circuit boards in panels; circuit lines in floors. Some run one way: they start from the plot's outside, so mirrored plans still match.
 - **Phase 5** can use the same rings for floor medallions and the same frames for building signs and screens.
-- **Weight:** a 110 × 110 base with 3 floors and everything on has about 490,000 tiles, against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
+- **Weight:** a 110 × 110 base with 3 floors and everything on has about 356,000 tiles (490,000 with the walls filled end to end), against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
 
 ## Sources
 
