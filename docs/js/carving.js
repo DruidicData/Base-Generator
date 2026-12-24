@@ -5,6 +5,7 @@
 import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
+import { stained, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
@@ -90,10 +91,12 @@ function pillar(style, sides, end, m) {
 // A window's own block: a frame round the opening with the glass in the middle of it. near: the neighbours that are not
 // window, [step along, step up]; style: 'cross' has glazing bars, 'pointed' a pointed head (head: how wide the window
 // is there, and which block of it this is)
-function frame(axis, near, style, head, m) {
+// pic: stained glass: the piece at (u, y) of this block; with no style, its rim is of lead
+function frame(axis, near, style, head, m, pic) {
+  if (pic && !style) m = { ...m, frame: m.block('black') };
   const R = head ? 16 * head[1] - 4 : 0, mid = head ? 8 * head[1] - 0.5 - 16 * head[0] : 0;
   return (x, y, z) => {
-    const u = axis === 'x' ? x : z, d = axis === 'x' ? z : x, thick = d > 4 && d < 11;
+    const u = axis === 'x' ? x : z, d = axis === 'x' ? z : x, thick = style ? d > 4 && d < 11 : d > 5 && d < 10;
     const D = Math.min(99, ...near.map(([a, b]) => Math.max(a < 0 ? u : a > 0 ? 15 - u : 0, b < 0 ? y : b > 0 ? 15 - y : 0)));
     if (thick && D < 2) return m.frame;
     if (thick && head) {                              // two arcs that meet in a point, R from the opposite side
@@ -101,7 +104,8 @@ function frame(axis, near, style, head, m) {
       if (h > 0 && off > Math.sqrt(Math.max(0, R * R - h * h)) - R / 2) return m.frame;
     }
     if (d < 6 || d > 9) return null;
-    if (style === 'cross' && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
+    if (style === 'cross' && !pic && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
+    if (pic && (d === 7 || d === 8)) { const q = pic(u, y); if (q === 'lead') return m.block('black'); if (q !== 'clear') return m.block(`tint${q[0].toUpperCase()}${q.slice(1)}`); }
     return d === 7 || d === 8 ? isClear(m.body) ? m.block('glass') : m.body : null;
   };
 }
@@ -618,26 +622,49 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       add(x, Y, z, 'borders', 'a floor border', `${walls.join(';')}|${style}|${style === 'hazard' && `${2 * x >= W}|${2 * z >= L}`}`, m => ({ at: border(walls, m, style, [2 * x >= W, 2 * z >= L]) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
     });
 
-    // ---- window frames
-    if (['plain', 'cross', 'pointed'].includes(cfg.windowFrames)) cells((x, z, t) => {
-      if (t !== WALL) return;
-      const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT);
-      if (outs.length !== 1) return;
-      const axis = outs[0][1] ? 'z' : 'x', step = a => axis === 'x' ? [x + a, z] : [x, z + a];
-      const win = (a, y) => { const [X, Z] = step(a); return T(X, Z) === WALL && is(p(X, y, Z), palette.window); };
-      for (let y = Y + 1; y <= top; y++) {
-        if (!win(0, y) || has(x, y, z)) continue;
-        const near = near8.filter(([a, b]) => !win(a, y + b));
+    // ---- window frames, and stained glass in them: one picture over each window
+    const framed = ['plain', 'cross', 'pointed'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
+    if (framed || glassKind) {
+      const panes = [], groups = new Map(), pane = (x, z) => { if (T(x, z) !== WALL) return ''; const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT); return outs.length === 1 ? outs[0][1] ? 'z' : 'x' : ''; };
+      cells((x, z) => {
+        const axis = pane(x, z);
+        if (!axis) return;
+        const step = a => axis === 'x' ? [x + a, z] : [x, z + a], win = (a, y) => { const [X, Z] = step(a); return T(X, Z) === WALL && is(p(X, y, Z), palette.window); };
+        for (let y = Y + 1; y <= top; y++) if (win(0, y) && !has(x, y, z)) panes.push({ x, y, z, axis, win });
+      });
+      if (glassKind) {
+        // the blocks of each window: from its left end and its foot; a window that is no full rectangle gets a plain pattern
+        const at = new Map(panes.map(q => [`${q.x},${q.y},${q.z}`, q])), far = new Map();
+        for (const q of panes) if (!groups.has(q)) {
+          const g = { list: [q] }, of = c => c.axis === 'x' ? c.x : c.z; groups.set(q, g);
+          for (const c of g.list) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at.get(c.axis === 'x' ? `${c.x + a},${c.y + b},${c.z}` : `${c.x},${c.y + b},${c.z + a}`); if (n && n.axis === q.axis && !groups.has(n)) { groups.set(n, g); g.list.push(n); } }
+          const us = g.list.map(of), ys = g.list.map(c => c.y);
+          g.of = of; g.u0 = Math.min(...us); g.y0 = Math.min(...ys); g.w = Math.max(...us) - g.u0 + 1; g.h = Math.max(...ys) - g.y0 + 1; g.whole = g.list.length === g.w * g.h;
+          g.off = Math.abs(2 * g.u0 + g.w - (q.axis === 'x' ? W : L)); g.wall = `${q.axis}${q.axis === 'x' ? Math.min(q.z, L - 1 - q.z) : Math.min(q.x, W - 1 - q.x)}`;
+          if (!far.has(g.wall)) far.set(g.wall, new Set()); far.get(g.wall).add(g.off);
+        }
+        // (its colours and motif: the next ones along its wall, counted from the wall's middle, so a mirrored plan's windows match)
+        for (const q of panes) { const g = groups.get(q); g.look ??= ([...far.get(g.wall)].filter(o => o < g.off).length + k) % 6; }
+      }
+      const pictures = new Map();
+      for (const q of panes) {
+        const { x, y, z, axis, win } = q, near = near8.filter(([a, b]) => !win(a, y + b)), g = groups.get(q);
         let head = null;
-        if (cfg.windowFrames === 'pointed' && !win(0, y + 1)) {
+        if (framed === 'pointed' && !win(0, y + 1)) {
           let l = 0, r = 0;
           while (win(-l - 1, y)) l++; while (win(r + 1, y)) r++;
           const n = l + r + 1;
           if (n < 3 && [...Array(n).keys()].every(i => !win(i - l, y + 1) && win(i - l, y - 1))) head = [l, n];
         }
-        add(x, y, z, 'frames', 'a frame', `${axis}|${near.join(';')}|${cfg.windowFrames}|${head}`, m => ({ at: frame(axis, near, cfg.windowFrames, head, m) }), { any: true, outside: true });
+        let pic = null, key = '';
+        if (g) {
+          const full = cfg.stainedFill === 'full', id = `${glassKind}|${g.w}|${g.h}|${g.look}|${full}|${g.whole}`, c = 16 * (g.of(q) - g.u0), r = 16 * (y - g.y0);
+          if (!pictures.has(id)) pictures.set(id, stained(glassKind, g.w, g.h, g.look, full, g.whole));
+          const draw = pictures.get(id); pic = (u, v) => draw(c + u, r + v); key = `|${id}|${c}|${r}`;
+        }
+        add(x, y, z, 'frames', g ? 'stained glass' : 'a frame', `${axis}|${near.join(';')}|${framed}|${head}${key}`, m => ({ at: frame(axis, near, framed, head, m, pic) }), { any: true, outside: true });
       }
-    });
+    }
 
     // ---- wall panels: on the plain wall inside, from above the skirting to under the bands
     if (['plain', 'tech', 'rings', 'circuits', 'mix', 'glyphs'].includes(cfg.wallPanels)) {

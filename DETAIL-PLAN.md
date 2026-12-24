@@ -533,14 +533,15 @@ Built after batch 6.
 
 ## 22. Phase 5C: stained glass
 
-After the centrepieces. Glass can be cut into tiles now, so a window can hold a picture. Nothing here is built yet.
+Built. Two settings under Carved detail: **Stained glass** (off, to suit the theme, or one of 13 designs) and **Glass colour** (mostly clear, or full colour).
 
-- **Where:** outside windows, in the same place as the window frames: glass 2 sixteenths thick in the middle of the block, with dark lines (the leading) between the colours. One picture runs across the whole window, as the wall patterns do.
-- **Designs, by theme:** pointed church windows and a rose window (Castle, Stone keep), sun and lotus (tombs), runes and stars (Arcane sanctum, Alchemist's tower), waves (Tidecaller), circuits and hexagons (labs, Neo lab), gears (Steam era, Brass observatory), planets (Space station), and plain diamonds and borders for small windows.
-- **How much:** mostly clear glass with a coloured border and a motif in the middle, or full colour. A setting picks which; off stays the default.
-- **Colours:** the 16 stained glasses. LittleTiles can also dye a tile any colour, which needs a try in game first.
-- **Limits:** about 60 tiles in a block, the same picture on both sides, and light still comes through.
-- **Also worth trying:** glass domes and roof lights with a pattern, and a glass floor medallion lit from below.
+- **Where:** in the outside windows, 2 sixteenths thick in the middle of the block, in the window frame if there is one and in a rim of lead if not. One picture over the whole window; a window that is no rectangle (cross slits) gets plain diamonds.
+- **How it is drawn** (`stained.js`): each design says which piece of glass is where, and a line of lead runs wherever two pieces meet. Both halves are the same, so mirrored plans match and both sides look right. Windows along a wall take the next motif and colours.
+- **Narrow windows** (1 wide, the most common) have one simple motif with long quiet pieces and coloured tips; wide ones a border and large motifs.
+- **Glass:** GregTech's Tinted Industrial Glass, 14 of its 16 colours. The vanilla kind has streaks and a pale edge. Its rim is a little denser, in its own colour: to look at in game.
+- **Tiles:** about 34 in a block and at most 98, about 11,000 in a base.
+
+**Saved for later:** glass domes and roof lights with a pattern; a glass floor medallion lit from below; stained glass in courtyard windows; tiles dyed any colour.
 
 ## Sources
 

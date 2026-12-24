@@ -14,6 +14,7 @@ import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING
 import { setRoomPiece } from '../docs/js/rooms.js';
 import { shineFor } from '../docs/js/standing.js';
 import { DESKS, deskFor } from '../docs/js/desks.js';
+import { stained, designFor, DESIGN_NAMES, GLASSES, MOTIF_NAMES } from '../docs/js/stained.js';
 import { MOTIFS, END_NAMES, signsFor, banner, chain } from '../docs/js/hangings.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
@@ -21,9 +22,9 @@ import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const OFF = { centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
-const TECH = { ...ALL, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', banners: 'rooms', chains: true, wear: 'some', medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
+const TECH = { ...ALL, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', banners: 'rooms', chains: true, wear: 'some', medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', stainedGlass: 'theme', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
 const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign|Centrepiece|Desk|Banner|Chain|worn edges/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
@@ -529,6 +530,35 @@ test('standing pieces: banners and chains hang from the ceiling, three blocks or
     if (roomH > 5) assert.ok(list.length > 20, String(roomH));
     for (const [x, y, z] of list) { assert.ok(y > Y + 3, `${roomH}: ${y - Y}`); assert.ok(m.vox[x + m.W * (z + m.L * (y + 1))]); }
   }
+});
+
+test('stained glass: every design fits every window, the same on both halves, in colours there are blocks for', () => {
+  assert.ok(MOTIF_NAMES.length > 12);
+  for (const q of GLASSES) { const b = DETAIL_BLOCKS[`tint${q[0].toUpperCase()}${q.slice(1)}`]; assert.ok(b && b.flags & 1 && cat.byKey.has(`${b.id}|${b.meta}`), q); }
+  const drawn = new Set();
+  for (const k of DESIGN_NAMES) for (const full of [false, true]) for (const [w, h] of [[1, 1], [1, 2], [1, 4], [1, 9], [2, 1], [2, 2], [2, 4], [3, 4], [4, 4], [2, 10]]) for (const look of [0, 1]) {
+    const at = stained(k, w, h, look, full); let t = '', clear = 0, lead = 0, n = 0;
+    for (let y = 2; y < 16 * h - 2; y++) for (let u = 2; u < 16 * w - 2; u++) { const q = at(u, y); assert.ok(q === 'lead' || q === 'clear' || GLASSES.includes(q), q); assert.equal(q, at(16 * w - 1 - u, y)); t += q + ' '; n++; clear += q === 'clear'; lead += q === 'lead'; }
+    assert.ok(lead / n < 0.5, `${k} ${w}x${h}: ${lead / n}`); if (full) assert.equal(clear, 0); else if (h > 2 && w < 4 && k !== 'church') assert.ok(clear / n > 0.1, `${k} ${w}x${h}: ${clear / n}`);
+    if (w * h > 3 && !look) { assert.ok(!drawn.has(t), k); drawn.add(t); }
+  }
+  for (const theme of Object.keys(presets(cat))) assert.ok(DESIGN_NAMES.includes(designFor(theme, 'ring')), theme);
+  assert.equal(designFor('White lab', 'castle'), 'church'); assert.equal(designFor('White lab', 'pyramid'), 'sun');
+});
+
+test('stained glass: it fills the outside windows, one picture over each, and mirrored windows match', () => {
+  const lone = o => base({ ...STAND, style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false, centerpiece: 'off', windows: 'tall', ...o }).model, glass = m => cellsOf(m, /stained glass$/), was = lone({ windowFrames: 'plain' }), framed = cellsOf(was, /with a frame$/).map(String).sort();
+  for (const o of [{}, { windowFrames: 'pointed' }, { stainedFill: 'full' }]) {
+    const m = lone({ stainedGlass: 'theme', ...o }), list = glass(m); assert.ok(list.length > 20); assert.deepEqual(list.map(String).sort(), framed);
+    const of = (x, y, z) => m.pal[m.vox[x + m.W * (z + m.L * y)]].detail;
+    assert.ok(list.every(q => of(...q).length <= 120)); assert.ok(list.some(q => of(...q).some(d => d.block.id === 'gregtech:gt.blocktintedglass')));
+    // seen from the front, each block's mirror image has the same pieces in its mirrored places
+    const face = (d, flip) => d.map(({ box: [a, b, c, e, f, g], block }) => [...(flip ? [16 - e, b, c, 16 - a, f, g] : [a, b, c, e, f, g]), block.id, block.meta | 0]), cut = l => { const s = new Map(); for (const [a, b, c, e, f, g, id, meta] of l) for (let x = a; x < e; x++) for (let y = b; y < f; y++) for (let z = c; z < g; z++) s.set(`${x},${y},${z}`, `${id}:${meta}`); return s; };
+    if (o.stainedFill) for (const [x, y, z] of list.filter(q => q[2] === Math.max(...list.map(c => c[2]))).slice(0, 12)) assert.deepEqual(new Map([...cut(face(of(m.W - 1 - x, y, z), true))].sort()), new Map([...cut(face(of(x, y, z)))].sort()));
+  }
+  assert.equal(glass(lone({})).length, 0); assert.equal(glass(lone({ stainedGlass: 'theme', windows: 'none' })).length, 0);
+  const h = o => formState({ ...DEFAULT(), fineDetail: 'tiles', windows: 'tall', ...o }).hidden;
+  assert.equal(h({}).stainedFillF, true); assert.equal(h({ stainedGlass: 'gears' }).stainedFillF, false); assert.equal(h({ windows: 'none' }).stainedGlassF, true);
 });
 
 test('standing pieces: desks, banners and chains suit the theme, and only some rooms have a desk', () => {

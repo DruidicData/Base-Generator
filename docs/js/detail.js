@@ -57,6 +57,21 @@ export const DETAIL_BLOCKS = {
   // the panes of centrepieces. Chisel draws its glass itself, cut edges at every block joint and all; LittleTiles leaves those out of this one. It shines, so it is only for a base with lights
   pane: b('Botania:manaGlass', 0, 'Managlass', 'b1bdff', { flags: 1, light: 15 }),
   water: b('minecraft:stained_glass', 3, 'Light Blue Stained Glass', '6699d8', { flags: 1 }),
+  // stained glass (stained.js): flat colours, with no streaks
+  tintWhite: b('gregtech:gt.blocktintedglass', 0, 'Tinted Industrial Glass (White)', 'f8ffff', { flags: 1 }),
+  tintRed: b('gregtech:gt.blocktintedglass', 5, 'Tinted Industrial Glass (Red)', 'b81c1c', { flags: 1 }),
+  tintOrange: b('gregtech:gt.blocktintedglass', 6, 'Tinted Industrial Glass (Orange)', 'd97218', { flags: 1 }),
+  tintYellow: b('gregtech:gt.blocktintedglass', 7, 'Tinted Industrial Glass (Yellow)', 'f5f500', { flags: 1 }),
+  tintLime: b('gregtech:gt.blocktintedglass', 8, 'Tinted Industrial Glass (Lime)', '83e009', { flags: 1 }),
+  tintGreen: b('gregtech:gt.blocktintedglass', 9, 'Tinted Industrial Glass (Green)', '54701c', { flags: 1 }),
+  tintCyan: b('gregtech:gt.blocktintedglass', 10, 'Tinted Industrial Glass (Cyan)', '2b7499', { flags: 1 }),
+  tintLight: b('gregtech:gt.blocktintedglass', 11, 'Tinted Industrial Glass (Light Blue)', '4185d9', { flags: 1 }),
+  tintBlue: b('gregtech:gt.blocktintedglass', 12, 'Tinted Industrial Glass (Blue)', '243fa3', { flags: 1 }),
+  tintPurple: b('gregtech:gt.blocktintedglass', 13, 'Tinted Industrial Glass (Purple)', '7e26c7', { flags: 1 }),
+  tintMagenta: b('gregtech:gt.blocktintedglass', 14, 'Tinted Industrial Glass (Magenta)', 'c45beb', { flags: 1 }),
+  tintPink: b('gregtech:gt.blocktintedglass', 15, 'Tinted Industrial Glass (Pink)', 'ffabc7', { flags: 1 }),
+  tintBrown: b('gregtech:gt.blocktintedglass', 4, 'Tinted Industrial Glass (Brown)', '663e1a', { flags: 1 }),
+  tintSmoke: b('gregtech:gt.blocktintedglass', 2, 'Tinted Industrial Glass (Gray)', '262626', { flags: 1 }),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the borderless one
