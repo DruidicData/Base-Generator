@@ -510,7 +510,7 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 3. The theme lists, once enough pieces exist, and a check of every piece in every theme's colours.
 4. One test base with all of them, for a look and the frame rate.
 
-**The GTNH emblem** is drawn by hand as a relief, after a look at the pack's logo and what its owners allow. If its use isn't clearly allowed, it becomes a plain "GTNH" in our own letters.
+**The GTNH emblem** may be used. The pack's repository, logo included, is under CC BY-NC-SA 4.0: free to adapt with credit, not for sale, and what is made from it stays under the same licence. So the piece is a standing globe in a gold ring with six teeth and the N and H across it, after `config/txloader/load/mainmenu/textures/logo2.png`. It goes in a file of its own (`emblem.js`) headed with that licence and the credit, and the README's licence and credits sections in both repositories say that this file is not under MIT.
 
 **Each piece has to:** stand on its plinth and keep a clear way round, look at the main doorway if it has a front, read well in every theme's colours, keep to the limits, and be mirrored on a mirrored plan. Tests check all of these but the look.
 
