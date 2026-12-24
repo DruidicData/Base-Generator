@@ -9,7 +9,7 @@ import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile } from
 // what can be left out, the most important first: a line's group, and its name in the note
 const GROUPS = [['bars', 'wall light bars'], ['trim', 'neon trim'], ['ceil', 'ceiling lights'], ['doors', 'doorway lines'], ['lanterns', 'lanterns'],
   ['stairs', 'stair edges'], ['pillars', 'pillar lines'], ['cove', 'cove lights'], ['windows', 'window lines'], ['roof', 'the roof edge line'], ['floor', 'floor edge lines'], ...CARVED_GROUPS];
-const groupOf = q => q.grp || (q.kind === 'bar' ? 'bars' : q.kind === 'line' ? (q.what === 'window head line' ? 'windows' : q.what === 'fascia line' ? 'roof' : 'trim') : 'ceil');
+export const groupOf = q => q.grp || (q.kind === 'bar' ? 'bars' : q.kind === 'line' ? (q.what === 'window head line' ? 'windows' : q.what === 'fascia line' ? 'roof' : 'trim') : 'ceil');
 
 // ---------------------------------------------------------------- patterns
 // Each gives the block at a voxel, from m: { body, frame, line, lamp }.
@@ -86,8 +86,8 @@ const DIRS = SIDES;                                 // [side, dx, dz]
 const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
 const FOCAL = /throne|burial|treasur/i;
 // c: { model, thin (cell -> line, see addLines), cfg, palette, plans, roleBlock, onFloor(k): the accents of a floor,
-// heightOf(k, space), spacing, steps (the stair blocks of the flights), noLights, warnings }
-export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights, warnings }) {
+// heightOf(k, space), spacing, steps (the stair blocks of the flights), noLights }
+export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights }) {
   const { W, L, H, vox, pal, storeys } = model;
   const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < L;
   const idx = (x, y, z) => x + W * (z + L * y), v = (x, y, z) => inside(x, y, z) ? vox[idx(x, y, z)] : 0, p = (x, y, z) => pal[v(x, y, z)];
@@ -282,16 +282,13 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     const list = [...near];
     if (!(amount === 'rooms' ? front || list.some(s => s.kind !== 'corridor') : list.some(s => s.kind === 'hub' || FOCAL.test(s.name)))) q.skip = true;
   }
+}
 
-  // ---- and the limit: whole kinds of light are left out, so none stops halfway: the most important first, each goes in
-  // if there is still room for all of it
-  const limit = +cfg.detailLimit || 0, count = new Map(), out = [];
-  for (const q of thin.values()) if (!q.skip) { count.set(groupOf(q), (count.get(groupOf(q)) || 0) + 1); }
+// The limit: whole kinds of detail are left out, so none stops halfway. tiles: how many each kind has, by group; the most
+// important first, each stays if there is still room for all of it. Marks what goes in `lines`, and returns the kinds' names.
+export function overLimit(lines, tiles, limit) {
   let left = limit;
-  if (limit) for (const g of GROUPS) { const c = count.get(g[0]) || 0; if (c <= left) left -= c; else out.push(g); }
-  if (out.length) {
-    const gone = new Set(out.map(g => g[0]));
-    for (const q of thin.values()) if (gone.has(groupOf(q))) q.skip = true;
-    warnings.push(`Fine detail went past ${limit} detailed blocks, so these were left out: ${out.map(g => g[1]).join(', ')}. Raise "Most detailed blocks" or lower "Amount" (Fine detail).`);
-  }
+  const out = GROUPS.filter(([g]) => { const c = tiles.get(g) || 0; if (c <= left) { left -= c; return false; } return true; }), gone = new Set(out.map(g => g[0]));
+  for (const q of lines.values()) if (gone.has(groupOf(q))) q.skip = true;
+  return out.map(g => g[1]);
 }

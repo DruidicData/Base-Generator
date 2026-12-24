@@ -495,7 +495,7 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - **Lines down the pillars** that stand free, and **Lit stair edges** on the straight stairs between floors. Those steps are tiles in the same block, not stair blocks.
 - **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
-  - **Room signs:** each room's name on a dark board, in white or lit letters, with a tab in the room's colour. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
+  - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
   - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.
   - **Window frames:** plain, with glazing bars, or with pointed tops, on the outside windows.
   - **Pillar carving:** **Tech strips** (a channel of light between angled plates, linked circuit loops, rising arrowheads, or small emblems, by room), a dark groove, flutes, or flutes with bands. It takes the place of the lit lines down the pillars.
@@ -505,10 +505,10 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Crests over doorways:** angled wings, a peak, or a small emblem between circuit lines over each door, where the wall has room.
   - **Light up the tech patterns** (on at first): their thin lines glow in the room's light bar colour.
   - **Line along the skirting.**
-  - With everything on, a large base can have several hundred thousand tiles. Past 200,000 a note warns that it may slow the game down.
+  - With everything on, a large base can have several hundred thousand tiles. Past 500,000 a note warns that it may slow the game down.
   - **Thin railings** in place of the floors' railing blocks, and **Roof vents**: units 3 to 6 blocks wide and a block high, with slatted sides and one or two fans on top. A roof of 60 blocks or more gets 1 to 4 of them, by its size. Tombs and necropolises have none.
 - **Amount:** **Focal points** (the core, throne and burial rooms, and the ways in), **Rooms and fronts** (every room and the outside), or **Everywhere**. Elsewhere the full blocks stay.
-- **Most detailed blocks** (20,000 at first): past it, whole kinds of light are left out, so none stops halfway, and a note says which.
+- **Most tiles** (500,000 at first): in a test with shaders on, a base ran at about 140 frames a second with 250,000 tiles, 90 with 900,000 and 65 with 1,200,000, against 205 without. Past the limit, whole kinds of detail are left out, so none stops halfway, and a note says which.
 - Thin lights give as much light as full blocks do.
 - The darkest neonite colours look unlit as a thin line, so they become the nearest bright blue or purple.
 - A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.

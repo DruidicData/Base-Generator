@@ -10,7 +10,7 @@ import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
-import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT } from '../docs/js/hud.js';
+import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, board } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR } from '../docs/js/layout.js';
 
@@ -78,34 +78,41 @@ test('carved detail: no floor turns dark and no slope seam is added, borders and
 
 test('carved detail: a room sign spells the room\'s name, from left to right, on every side of a wall', () => {
   assert.equal(cleanName('Café  “Nord” – 2'), 'CAFE NORD - 2');
-  for (const n of ['UP', 'MAIN HALL', 'SOUTH-WEST ROOM 12', 'A VERY LONG NAME FOR A ROOM INDEED', 'WWWWWWWWWWWWWWWWWWWWWWWW']) {
-    const t = layOut(n);
-    assert.ok(t.n <= 3 && t.lines.length);
-    for (const l of t.lines) assert.ok(l.x >= 4 && l.x + textWidth(l.s) * l.size <= 16 * t.n - 1 && l.y <= 14 && l.y - 5 * l.size >= 1, `${n}: ${JSON.stringify(l)}`);
+  const pictures = name => layOut(cleanName(name)).map(t => ({ t, q: board(t.n, t.rows, t.emblem ? 0 : -1, t.lines, pixel) }));
+  const ink = q => Array.from({ length: q.H }, (_, y) => Array.from({ length: q.W }, (_, x) => q.px[x + q.W * y] === LETTER ? '#' : '.').join('')).join('\n');
+  for (const n of ['UP', 'MAIN HALL', 'SOUTH-WEST ROOM 12', 'A VERY LONG NAME FOR A ROOM INDEED', 'WWWWWWWWWWWWWWWWWWWWWWWW']) for (const { t, q } of pictures(n)) {
+    assert.ok(t.n <= 4 && t.rows <= 2 && t.lines.length);
+    const rows = ink(q).split('\n');
+    for (const l of t.lines) {
+      // every letter whole and on the board, clear of the emblem
+      assert.ok(l.x >= (t.emblem ? 17 : 3) && l.x + textWidth(l.s) * l.size <= 16 * t.n - 1 && l.y >= 2 && l.y + 5 * l.size <= 16 * t.rows - 1, `${n}: ${JSON.stringify(l)}`);
+      for (let r = 0; r < 5 * l.size; r++) for (let u = 0; u < textWidth(l.s) * l.size; u++) assert.equal(rows[l.y + r][l.x + u] === '#', pixel(l.s, Math.floor(u / l.size), Math.floor(r / l.size)), `${n} ${t.rows}`);
+    }
   }
+  // (large letters when it fits, with a compass name shortened if it must be)
+  assert.equal(layOut('MAIN HALL')[0].lines[0].size, 2); assert.equal(layOut('NORTH-WEST ROOM')[0].lines.map(l => l.s).join(' '), 'NW ROOM');
   // every board in the build, as its letters' pixels seen from the front
   const boards = ({ model: m }) => {
-    const { W, L, vox, pal } = m, out = [], at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : vox[x + W * (z + L * y)];
+    const { W, L, vox, pal } = m, out = [], at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : vox[x + W * (z + L * y)], seen = new Set();
     const sign = v => v && pal[v].detail && /room sign/.test(pal[v].label);
-    for (let i = 0; i < vox.length; i++) if (sign(vox[i])) {
+    for (let i = 0; i < vox.length; i++) if (sign(vox[i])) for (const [s, dx, dz, rx, rz] of [['S', 0, 1, 1, 0], ['N', 0, -1, -1, 0], ['E', 1, 0, 0, -1], ['W', -1, 0, 0, 1]]) {
       const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
-      for (const [s, dx, dz, rx, rz] of [['S', 0, 1, 1, 0], ['N', 0, -1, -1, 0], ['E', 1, 0, 0, -1], ['W', -1, 0, 0, 1]]) {
-        const face = (c, u, h) => { const w = rx + rz > 0 ? u : 15 - u, [a, b] = dx ? [dx > 0 ? 15 : 0, w] : [w, dz > 0 ? 15 : 0], q = at(x + rx * c, y, z + rz * c); assert.ok(!depth(s, a, b) && along(s, a, b) === w); return sign(q) ? boxAt(pal[q], a, h, b).block.label : null; };
-        // (a board starts 1 in from its left edge, with the tab, then the dark part)
-        if (at(x + dx, y, z + dz) || face(0, 3, 1) !== 'Black Concrete' || face(-1, 14, 1) === 'Black Concrete') continue;
-        let n = 1; while (face(n, 3, 1) === 'Black Concrete') n++;
-        out.push({ s, n, rows: Array.from({ length: 14 }, (_, r) => Array.from({ length: 16 * n - 4 }, (_, u) => face((u + 3) >> 4, (u + 3) & 15, 14 - r) === 'White Concrete' ? '#' : '.').join('')) });
-      }
+      const face = (c, r, u, h) => { const w = rx + rz > 0 ? u : 15 - u, [a, b] = dx ? [dx > 0 ? 15 : 0, w] : [w, dz > 0 ? 15 : 0], q = at(x + rx * c, y + r, z + rz * c); assert.ok(!depth(s, a, b) && along(s, a, b) === w); return sign(q) ? boxAt(pal[q], a, h, b).block.label : null; };
+      const on = (c, r) => { if (at(x + rx * c + dx, y + r, z + rz * c + dz)) return false; const seen = new Set(); for (let u = 0; u < 16; u++) for (let h = 0; h < 16; h++) seen.add(face(c, r, u, h)); return seen.size > 1 && seen.has('Black Concrete'); };
+      if (!on(0, 0) || on(-1, 0) || on(0, -1)) continue;       // (from its lowest left block)
+      let n = 1, rows = 1; while (on(n, 0)) n++; while (on(0, rows)) rows++;
+      out.push({ s, ink: Array.from({ length: 16 * rows }, (_, r) => Array.from({ length: 16 * n }, (_, u) => face(u >> 4, rows - 1 - (r >> 4), u & 15, 15 - (r & 15)) === 'White Concrete' ? '#' : '.').join('')).join('\n') });
     }
     return out;
   };
-  const drawn = name => { const t = layOut(cleanName(name)); return Array.from({ length: 14 }, (_, r) => Array.from({ length: 16 * t.n - 4 }, (_, u) => t.lines.some(l => { const a = u + 3 - l.x, b = l.y - (14 - r); return a >= 0 && b >= 0 && b < 5 * l.size && pixel(l.s, Math.floor(a / l.size), Math.floor(b / l.size)); }) ? '#' : '.').join('')).join('\n'); };
-  const one = base({ roomSigns: 'white' }), wanted = new Map(one.plan.lays.flatMap(l => l.spaces).map(s => [drawn(s.name), s.name])), found = boards(one), seen = new Set();
-  for (const b of found) { const name = wanted.get(b.rows.join('\n')); assert.ok(name, b.s + '\n' + b.rows.join('\n')); seen.add(name); }
+  // (on walls that aren't white, so only the letters are)
+  const one = base({ roomSigns: 'white', preset: 'Neo lab' }), wanted = new Map(one.plan.lays.flatMap(l => l.spaces).flatMap(s => pictures(s.name).map(({ q }) => [ink(q), s.name]))), found = boards(one), seen = new Set();
+  for (const b of found) { const name = wanted.get(b.ink); assert.ok(name, b.s + '\n' + b.ink); seen.add(name); }
   assert.ok(seen.size >= 4, [...seen].join()); assert.ok(new Set(found.map(b => b.s)).size >= 3);
   // a renamed room's sign follows
-  const roomNames = Object.fromEntries(one.plan.lays.flatMap((l, k) => l.spaces.map(q => [roomKey(k, q.origName || q.name), 'Zoo 7'])));
-  assert.ok(boards(base({ roomSigns: 'white', roomNames })).every(b => b.rows.join('\n') === drawn('Zoo 7')));
+  const roomNames = Object.fromEntries(one.plan.lays.flatMap((l, k) => l.spaces.map(q => [roomKey(k, q.origName || q.name), 'Zoo 7']))), zoo = new Set(pictures('Zoo 7').map(({ q }) => ink(q)));
+  const again = boards(base({ roomSigns: 'white', preset: 'Neo lab', roomNames }));
+  assert.ok(again.length > 3 && again.every(b => zoo.has(b.ink)));
 });
 
 test('carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor', () => {
@@ -130,9 +137,9 @@ test('carved detail: four turns give the build back, letters and all', () => {
 
 test('carved detail: Amount and the limit leave out whole kinds, wall details before the signs', () => {
   const kinds = m => new Set(carved(m).map(([p]) => p.label.match(NAMES)[0]));
-  const all = base(ALL).model, few = base({ ...ALL, detailAmount: 'focal' }).model, some = base({ ...ALL, detailLimit: String(all.details - 50) }).model;
+  const all = base(ALL).model, few = base({ ...ALL, detailAmount: 'focal' }).model, tiles = m => m.pal.reduce((n, p, i) => n + (p?.detail ? p.detail.length * m.counts[i] : 0), 0), some = base({ ...ALL, detailLimit: String(tiles(all) - 50) }).model;
   assert.ok(few.details < all.details);
-  assert.ok(some.details <= all.details - 50 && some.warnings.some(w => /left out: .*skirting lines/.test(w)));
+  assert.ok(tiles(some) <= tiles(all) - 50 && some.warnings.some(w => /left out: .*skirting lines/.test(w)));
   assert.ok(kinds(some).has('room sign') && !kinds(some).has('skirting line'));
 });
 
@@ -186,7 +193,7 @@ test('tech patterns: their lines give light or not as asked, and a very heavy ba
   assert.equal(light({}), true); assert.equal(light({ techLit: false }), false); assert.equal(light({ noLights: true }), false);
   const h = q => formState({ ...DEFAULT(), fineDetail: 'tiles', ...q }).hidden.techLitF;
   assert.equal(h({}), true); assert.equal(h({ bandPattern: 'key' }), true); assert.equal(h({ bandPattern: 'mix' }), false); assert.equal(h({ floorBorder: 'circuit' }), false); assert.equal(h({ wallPanels: 'rings', noLights: true }), true);
-  const heavy = o => base({ ...TECH, width: 90, length: 90, ...o }).model.warnings.some(w => /made of about \d+,000 tiles/.test(w));
+  const heavy = o => base({ ...TECH, wallAmount: 'all', width: 104, length: 104, floors: 3, rooms: 20, ...o }).model.warnings.some(w => /made of about [\d,]+,000 tiles/.test(w));
   assert.equal(heavy({}), true); assert.equal(heavy(OFF), false);
 });
 

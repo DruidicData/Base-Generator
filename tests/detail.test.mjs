@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
-import { DEFAULT, presets } from '../docs/js/themes.js';
+import { DEFAULT, adoptSettings, presets } from '../docs/js/themes.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState, PANELS } from '../docs/js/settings.js';
 import { schematicNBT, setblockCommands } from '../docs/js/schematic.js';
@@ -418,7 +418,13 @@ test('fine detail: the added lights are mirrored on a base mirrored both ways', 
   assert.ok(n > 300); assert.ok(off <= n * 0.02, `${off} of ${n}`);
 });
 
-test('fine detail: Amount and the block limit leave out whole kinds of light, and full blocks stay where a line is left out', () => {
+test('fine detail: a plan saved with a limit in blocks gets the one in tiles that goes with it', () => {
+  const of = detailLimit => adoptSettings({ ...DEFAULT(), detailLimit }, cat).detailLimit;
+  assert.deepEqual(['5000', '10000', '20000', '40000', '0', '250000'].map(of), ['100000', '250000', '500000', '1000000', '0', '250000']);
+  assert.equal(of(DEFAULT().detailLimit), '500000');
+});
+
+test('fine detail: Amount and the tile limit leave out whole kinds of light, and full blocks stay where a line is left out', () => {
   const P = { fineDetail: 'tiles', trimStyle: 'thin', barStyle: 'thin', detailLimit: '0' }, lit = m => { let n = 0; for (const v of m.vox) if (v && m.pal[v].glow) n++; return n; };
   let less = 0;
   each({ ...P }, ({ model: all }, S, k) => {
@@ -426,8 +432,8 @@ test('fine detail: Amount and the block limit leave out whole kinds of light, an
     assert.ok(focal.model.details <= rooms.model.details && rooms.model.details <= all.details);
     assert.equal(focal.stats.dark, 0); assert.equal(rooms.stats.dark, 0);
     if (focal.model.details < all.details && lit(focal.model) > lit(all)) less++;
-    const limit = Math.max(1, all.details >> 1), { model: m } = make(k, { ...P, detailLimit: String(limit) }), kinds = q => new Set(details(q).map(([p]) => p.label.replace(/^.* with (a )?|^.* in (a )?/, '')));
-    assert.ok(m.details <= limit, `${m.details} of ${limit}`);
+    const tiles = m => m.pal.reduce((n, p, i) => n + (p?.detail ? p.detail.length * m.counts[i] : 0), 0), limit = Math.max(1, tiles(all) >> 1), { model: m } = make(k, { ...P, detailLimit: String(limit) }), kinds = q => new Set(details(q).map(([p]) => p.label.replace(/^.* with (a )?|^.* in (a )?/, '')));
+    assert.ok(tiles(m) <= limit, `${tiles(m)} of ${limit}`);
     assert.ok(m.warnings.some(w => /Fine detail went past/.test(w))); assert.ok(!all.warnings.some(w => /Fine detail went past/.test(w)));
     const [a, b] = [kinds(all), kinds(m)];
     assert.ok(b.size < a.size && [...b].every(t => a.has(t)));

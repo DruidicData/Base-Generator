@@ -400,6 +400,39 @@ function wall(q, frame, link, parts) {
   }
 }
 
+// ---------------------------------------------------------------- a room's sign
+export const LETTER = 3;                            // a pixel of its name
+// A board `cols` by `rows` blocks (1 or 2 high) with cut corners. emblem: which small one fills its first block, or -1.
+// lines: the name, [{ s, x, y (down to its top row), size }]; dot(s, x, row): is there ink?
+export function board(cols, rows, emblem, lines, dot) {
+  const q = pen(16 * cols, 16 * rows, true), { W, H } = q, cut = rows > 1 ? 6 : 4, from = emblem < 0 ? 0 : 16;
+  for (let y = 1; y < H - 1; y++) q.rect(1 + Math.max(0, cut - (H - 2 - y)), y, W - 2 - Math.max(0, cut - (y - 1)), y);
+  if (emblem >= 0) {
+    const top = (H >> 1) - 7;
+    SMALL[emblem % SMALL.length].concat([...SMALL[emblem % SMALL.length]].reverse()).forEach((row, y) => [...row].forEach((c, u) => { if (c !== '.') { q.set(9 + u, top + y, LIT); q.set(8 - u, top + y, LIT); } }));
+    if (rows > 1) { q.rect(3, 3, 14, 3, LIT); q.rect(3, 5, 7, 5, LIT); q.rect(9, H - 4, 14, H - 4, LIT); q.rect(12, H - 6, 14, H - 6, LIT); }
+  }
+  if (rows > 1) {
+    // the head: a bar with a slanted end, a thin line and small marks
+    const a = from + 3, b = Math.round(from + (W - from) * 0.45), e = W - 10;
+    for (let y = 0; y < 3; y++) q.rect(a, 3 + y, b - y, 3 + y, LIT);
+    q.rect(b + 2, 3, e - 7, 3, LIT);
+    for (const u of [e - 5, e - 1]) q.rect(u, 3, u + 1, 4, LIT);
+    if (lines.length < 2) {
+      // the foot: a circuit line that steps up, and hatching
+      const f = Math.max(from + 4, cut + 3), m = Math.round((f + W) / 2);
+      q.stroke([[f, 28], [m - 2, 28], [m + 2, 24], [W - 7, 24]], 1, LIT);
+      for (const [u, y] of [[f, 28], [W - 6, 24]]) q.rect(u - 1, y - 1, u + 1, y + 1, LIT);
+      q.hatch(m + 4, 27, W - 5, 28, 4, 2, LIT);
+    }
+  } else {
+    if (emblem >= 0) q.rect(from, 3, from, 12, LIT); else q.rect(1, 1, 2, H - 2 - cut, LIT);
+    q.rect(W - 8, H - 3, W - 4, H - 3, LIT);
+  }
+  for (const { s, x, y, size } of lines) for (let r = 0; r < 5 * size; r++) for (let u = 0; u < W - x; u++) if (dot(s, Math.floor(u / size), Math.floor(r / size))) q.set(x + u, y + r, LETTER);
+  return q;
+}
+
 const made = new Map();
 // The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
 // (runsOneWay), 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).

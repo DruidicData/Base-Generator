@@ -270,7 +270,7 @@ export const DEFAULT = () => ({
   roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', wallAmount: 'some', doorCrest: false, techLit: true, skirtLines: false, thinRails: false, roofVents: false,
   arches: false, columns: 'square', carvedBand: 'off',
   fineDetail: 'off', trimStyle: 'thin', barStyle: 'thin', ceilStyle: 'framed', windowLines: true, fasciaLines: true,
-  openLines: 'doors', coveLights: true, floorLines: false, pillarLines: true, stairLines: true, lanterns: 'off', detailAmount: 'all', detailLimit: '20000',
+  openLines: 'doors', coveLights: true, floorLines: false, pillarLines: true, stairLines: true, lanterns: 'off', detailAmount: 'all', detailLimit: '500000',
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
   palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, allRoomSize: null, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,
@@ -287,6 +287,8 @@ export function adoptSettings(obj, cat) {
   // projects saved before origins became neutral carried one specific site; reset it
   if (obj && String(obj.origin) === '-1238,62,-974') obj = { ...obj, origin: DEFAULT().origin };
   const S = { ...DEFAULT(), ...obj };
+  // (the limit on fine detail once counted blocks)
+  S.detailLimit = { 5000: '100000', 10000: '250000', 20000: '500000', 40000: '1000000' }[S.detailLimit] || S.detailLimit;
   const all = presets(cat);
   S.palette = { ...(all[S.preset] || all['White lab']), ...(S.palette || {}) };
   return S;

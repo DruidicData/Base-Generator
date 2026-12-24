@@ -4,12 +4,12 @@ import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
 import { addLines, whole } from './detail.js';
-import { planLights } from './finelights.js';
+import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
-const TILES_HEAVY = 200000;                       // more tiles than this get a warning
+const TILES_HEAVY = 500000;                       // more tiles than this get a warning (DETAIL-PLAN.md section 18 has the frame rates)
 
 export const ROLES = [
   { key: 'wall', label: 'Walls', hint: 'Main wall surface' },
@@ -559,17 +559,30 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, warnings, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
-  if (thin.size) model.details = addLines(model, thin, { noLights, twin: cfg.barStyle === 'double', frame: palette.frame, blocks: palette.detail });
+  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
+  if (thin.size) {
+    // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
+    const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];
+    for (;;) {
+      const lines = limit ? new Map(thin) : thin;
+      model.details = addLines(model, lines, { noLights, twin: cfg.barStyle === 'double', frame: palette.frame, blocks: palette.detail });
+      if (!limit) break;
+      const tiles = new Map(); let all = 0;
+      for (const [i, q] of thin) { const n = pal[model.vox[i]]?.detail?.length || 0; if (n && !q.skip) { all += n; tiles.set(groupOf(q), (tiles.get(groupOf(q)) || 0) + n); } }
+      if (all <= limit) break;
+      out.push(...overLimit(thin, tiles, limit));
+      model.vox.set(was); pal.length = blocks;
+    }
+    if (out.length) warnings.push(`Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles).`);
+  }
   // (after the lines, which go round the doorways as they were)
   model.arches = AC && cfg.arches ? arches(model, plans, palette.frame, carve) : 0;
   if (thin.size || model.arches) {
     model.counts = new Uint32Array(pal.length);
     for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
-    // (Phase 0's test in game had about 100,000 tiles)
     let tiles = 0;
     pal.forEach((p, v) => { if (p && p.detail) tiles += p.detail.length * model.counts[v]; });
-    if (tiles > TILES_HEAVY) warnings.push(`Fine detail is made of about ${Math.round(tiles / 1000)},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles).`);
+    if (tiles > TILES_HEAVY) warnings.push(`Fine detail is made of about ${String(Math.round(tiles / 1000)).replace(/\B(?=(\d{3})+$)/g, ',')},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles).`);
   }
   return model;
 

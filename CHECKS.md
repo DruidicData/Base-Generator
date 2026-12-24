@@ -774,7 +774,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
-<!-- check: Fine detail is made of about ${Math.round(tiles / 1000)},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
+<!-- check: Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles). -->
+<!-- check: Fine detail is made of about ${String(Math.round(tiles / 1000)).replace(/\B(?=(\d{3})+$)/g, ',')},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
 <!-- test: tech patterns: their lines give light or not as asked, and a very heavy base gets a warning -->
 <!-- test: carved detail: off by default, and nothing is carved while Fine detail is off -->
 <!-- test: carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases) -->
@@ -789,12 +790,12 @@ Run them with `npm test` (Node 20 or newer).
 - Every sign is read back pixel by pixel from the front: it spells its room's name, left to right, and follows a renamed room. Names too long for 3 blocks are cut short.
 - Every tech design is drawn at each size it can take, from 1 to 8 blocks wide: never empty, and no two alike. Most are the same from left and right; those that run one way turn round exactly. On a mirrored base the patterns mirror too.
 - With **Light up the tech patterns** off, or No light sources, no pattern gives light.
-- A base with more than 200,000 tiles gets a warning that it may slow the game down.
+- A base with more than 500,000 tiles (with no limit, or a higher one) gets a warning that it may slow the game down.
 - **How much of the walls:** "Spread out" takes less than three quarters of the blocks that "The whole wall" does, and "One on each wall" fewer still, but never none.
 - A wall between two rooms has each side in its own room's colours. With the whole wall filled, panels make way for wall lanterns. A floor line is never a lone corner between floor lights.
 - Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base. Tombs and necropolises have none.
 - Four turns give back the original.
-- Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
+- Past **Most tiles**, whole kinds are left out, skirting lines first and room signs last.
 
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
@@ -811,7 +812,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: fine detail: lines that meet in an inside corner join up, with nothing of the wall between them -->
 <!-- test: fine detail: the added lights keep doorways, walkways and floors clear, and every tile inside its block -->
 <!-- test: fine detail: the added lights are mirrored on a base mirrored both ways -->
-<!-- test: fine detail: Amount and the block limit leave out whole kinds of light, and full blocks stay where a line is left out -->
+<!-- test: fine detail: a plan saved with a limit in blocks gets the one in tiles that goes with it -->
+<!-- test: fine detail: Amount and the tile limit leave out whole kinds of light, and full blocks stay where a line is left out -->
 <!-- test: fine detail: its settings have a tab of their own, and are hidden while it is off -->
 <!-- test: fine detail: slanted tiles are saved as LittleTiles' deformed boxes, whose corners give back their outline -->
 <!-- test: fine detail: framed ceiling lights take the place of the ceiling's light blocks, and light as much -->
@@ -829,7 +831,8 @@ Run them with `npm test` (Node 20 or newer).
 - The added lights (round openings, coves, floor lines, ceiling slots, pillars, stairs, lanterns) stay inside their block and leave no dark spots. Lanterns hang only in empty space, 2 blocks or more clear above the floor. Floor lines and ceiling slots are level on top. Lit steps keep the shape of a stair.
 - On a mirrored base the added lights mirror too, apart from the stairs, which stand on one side.
 - **Amount** puts in no more detail at Focal points than at Rooms and fronts, nor more there than Everywhere, and full glowing blocks stay where lines are left out.
-- Past **Most detailed blocks**, whole kinds of light are left out, with a warning that names them. A kind that is there is there in full.
+- A plan saved with the old limit in blocks gets the limit in tiles that goes with it: 20,000 blocks become 500,000 tiles.
+- Past **Most tiles**, whole kinds of light are left out, with a warning that names them. A kind that is there is there in full.
 - The settings are in a tab of their own, and hidden while Fine detail is off.
 - Where a slim bar crosses the skirting or an accent stripe, its block is the stripe's own, right up to the bar's frame, and the frame goes on through the stripe.
 - Across an angled corner the tiles fill exactly the space of the slope they stand in for, never overlap, and give light 15.

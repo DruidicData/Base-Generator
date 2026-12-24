@@ -4,7 +4,7 @@
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
-import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, PLATE } from './hud.js';
+import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, board, PLATE } from './hud.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
 export const CARVED_GROUPS = [['signs', 'room signs'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
@@ -21,41 +21,42 @@ letters(1, ".00001 '11000 :01010 !11101"); letters(2, ',00012');
 export const cleanName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[’‘]/g, "'").replace(/[–—_]/g, '-').replace(/\s+/g, ' ').split('').filter(c => c === ' ' || GLYPHS[c]).join('').trim();
 export const textWidth = s => [...s].reduce((n, c) => n + (c === ' ' ? 3 : GLYPHS[c].w + 1), 0) - 1;
 export const pixel = (s, x, row) => { for (const c of s) { const w = c === ' ' ? 2 : GLYPHS[c].w; if (x < 0) return false; if (x < w) return c !== ' ' && !!(GLYPHS[c].rows[row] >> (w - 1 - x) & 1); x -= w + 1; } return false; };
-// A name on a board: how many blocks wide, and its lines: { s, x, y (of the top row), size }. One line of large letters
-// if it fits on 3 blocks, else one or two of small ones; a name too long for that loses its last words or letters.
+// The boards a name can have, the best first: { n, rows (blocks wide and high), emblem (is there one?), lines (hud.js board) }.
+// Two high with large letters if it fits on 4 blocks (NORTH-WEST as NW if it must be), else one high, with small letters if need be; a name too long for
+// that loses its last words or letters.
 export function layOut(name) {
-  const LEFT = 5, room = n => 16 * n - 2 - LEFT, big = textWidth(name) * 2, centre = (n, w) => LEFT + ((room(n) - w) >> 1);
-  for (let n = 1; n <= 3; n++) if (big <= room(n)) return { n, lines: [{ s: name, x: centre(n, big), y: 12, size: 2 }] };
-  const words = name.split(' ');
-  for (let n = 1; n <= 3; n++) {
+  const words = name.split(' '), out = [], short = name.replace(/\b(NORTH|SOUTH)[- ]?(EAST|WEST)\b/g, (_, a, b) => a[0] + b[0]).split(' ');
+  // the name in one line, or two, no wider than `most` pixels: the fewest lines
+  const split = (size, most, two = true, words = name.split(' ')) => {
     let best = null;
-    for (let k = 1; k <= words.length; k++) {
-      const two = [words.slice(0, k).join(' '), words.slice(k).join(' ')].filter(Boolean), w = Math.max(...two.map(textWidth));
-      if (w <= room(n) && (!best || two.length < best.two.length || two.length === best.two.length && w < best.w)) best = { two, w };
+    for (let k = words.length; k > 0; k--) {
+      const l = [words.slice(0, k).join(' '), words.slice(k).join(' ')].filter(Boolean), w = Math.max(...l.map(textWidth)) * size;
+      if (w <= most && (l.length === 1 || two) && (!best || l.length < best.l.length || l.length === best.l.length && w < best.w)) best = { l, w };
     }
-    if (best) return { n, lines: best.two.map((s, i) => ({ s, x: centre(n, textWidth(s)), y: best.two.length === 1 ? 9 : i ? 6 : 12, size: 1 })) };
-  }
-  const cut = words.length > 1 ? words.slice(0, -1).join(' ') : name.slice(0, -1);
-  return layOut(cut);
+    return best && best.l;
+  };
+  const put = (n, rows, emblem, l, size) => {
+    const x0 = emblem ? 18 : 4, room = 16 * n - x0 - 3, tall = 5 * size, y0 = rows > 1 ? l.length > 1 ? 8 : 10 : l.length > 1 ? 2 : (16 - tall) >> 1;
+    out.push({ n, rows, emblem, lines: l.map((s, i) => ({ s, x: x0 + ((room - textWidth(s) * size) >> 1), y: y0 + i * (tall + 1), size })) });
+  };
+  const large = split(2, 57) ? words : short;
+  for (let n = 2; n <= 4; n++) { const l = split(2, 16 * n - 7, true, large); if (l) { if (n < 4) put(n + 1, 2, true, l, 2); put(n, 2, false, l, 2); break; } }
+  for (let n = 2; n <= 4; n++) { const big = split(2, 16 * n - 21, false), l = big || split(1, 16 * n - 21); if (l) { put(n, 1, true, l, big ? 2 : 1); break; } }
+  for (let n = 1; n <= 3; n++) { const l = split(1, 16 * n - 7); if (l) { put(n, 1, false, l, 1); break; } }
+  return out.length ? out : layOut(words.length > 1 ? words.slice(0, -1).join(' ') : name.slice(0, -1));
 }
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
 // how far along a face, from the left as you look at it
 const across = (s, x, z) => s === 'S' ? x : s === 'N' ? 15 - x : s === 'E' ? 15 - z : z;
-// block i of n of a room's sign on side s: a dark board, a tab in the room's colour, and its name
-function sign(s, i, text, lit, m) {
-  const board = m.block('black'), ink = lit ? m.line : m.block('white'), W = 16 * text.n;
+// block (c, r) of a room's sign on side s: q is its picture
+function sign(s, c, r, q, lit, m) {
+  const ink = [m.body, m.block('black'), m.line, lit ? m.line : m.block('white')];
   return (x, y, z) => {
-    const d = depth(s, x, z), u = across(s, x, z), X = 16 * i + u;
+    const d = depth(s, x, z), u = across(s, x, z);
     if (d > 6 && d < 9 && u > 6 && u < 9 && y > 6 && y < 9) return m.lamp === m.line && !lit ? m.body : m.lamp;
-    if (d || y < 1 || y > 14 || X < 1 || X > W - 2) return m.body;
-    if (X < 3) return m.line;
-    for (const { s: str, x: x0, y: y0, size } of text.lines) {
-      const a = X - x0, r = y0 - y;
-      if (a >= 0 && r >= 0 && r < 5 * size && pixel(str, Math.floor(a / size), Math.floor(r / size))) return ink;
-    }
-    return board;
+    return d ? m.body : ink[q.px[16 * c + u + q.W * (16 * r + 15 - y)]];
   };
 }
 // a border in the top of a floor block, D from the walls round it: a thick line, a thin one, and a square in the corners
@@ -303,16 +304,24 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
         if (!into || !from || into === from || into.kind === 'corridor' || into.bridge) continue;
         const name = cleanName(into.name);
         if (!name) continue;
-        const text = layOut(name), right = s === 'S' || s === 'W' ? 1 : -1;        // (the way its letters run)
-        const fits = (a, y) => { for (let i = 0; i < text.n; i++) { const X = x + dx * (a + i), Z = z + dz * (a + i); if (T(X, Z) !== WALL || !solid(X, y, Z) || has(X, y, Z) || v(X + fx, y, Z + fz) || room(X + fx, Z + fz) !== from) return false; } return true; };
-        const over = (w - text.n) >> 1, tries = [[w + 1, Y + 2], [-1 - text.n, Y + 2], [w, Y + 2], [-text.n, Y + 2], [over, Y + h + 2], [over, Y + h + 1]];
-        // (over the door the wall stands on the doorway's blocks)
-        const ok = tries.find(([a, y], i) => i < 4 ? fits(a, y) : y < top && [...Array(text.n).keys()].every(j => { const X = x + dx * (a + j), Z = z + dz * (a + j); return wallish(X, Z) && solid(X, y, Z) && !has(X, y, Z) && !v(X + fx, y, Z + fz); }));
+        const right = s === 'S' || s === 'W' ? 1 : -1;          // (the way its letters run)
+        // may a board stand here, from block a along the wall, its lowest row at y? Over the door the wall stands on the doorway's blocks.
+        const fits = ({ n, rows }, a, y, over) => {
+          for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+            const X = x + dx * (a + i), Z = z + dz * (a + i), h = y + r;
+            if (!solid(X, h, Z) || has(X, h, Z) || v(X + fx, h, Z + fz) || (over ? !wallish(X, Z) || h >= top : T(X, Z) !== WALL || room(X + fx, Z + fz) !== from)) return false;
+          }
+          return true;
+        };
+        const boards = layOut(name), places = [
+          ...boards.flatMap(b => [w + 1, -1 - b.n, w, -b.n].map(a => [b, a, Y + 2, false])),
+          ...boards.flatMap(b => [Y + h + 2, Y + h + 1].map(y => [b, (w - b.n) >> 1, y, true]))];
+        const ok = places.find(q => fits(...q));
         if (!ok) continue;
-        const [a, y] = ok, to = P.spaces.indexOf(into);
-        for (let i = 0; i < text.n; i++) {
-          const n = right > 0 ? i : text.n - 1 - i;             // which block of the board, from its left
-          add(x + dx * (a + i), y, z + dz * (a + i), 'signs', 'a room sign', `${s}|${n}|${signs}|${name}`, m => ({ at: sign(s, n, text, signs === 'lit', m) }), { line: roleBlock('bar', to), sign: name });
+        const [{ n, rows, emblem, lines }, a, y] = ok, to = P.spaces.indexOf(into), mark = emblem ? design(to) % SMALL_COUNT : -1, q = board(n, rows, mark, lines, pixel);
+        for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+          const c = right > 0 ? i : n - 1 - i;                  // which block of the board, from its left
+          add(x + dx * (a + i), y + rows - 1 - r, z + dz * (a + i), 'signs', 'a room sign', `${s}|${c}|${r}|${n}|${rows}|${mark}|${signs}|${name}`, m => ({ at: sign(s, c, r, q, signs === 'lit', m) }), { line: roleBlock('bar', to), sign: name });
         }
       }
     });

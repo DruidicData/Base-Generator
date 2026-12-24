@@ -254,7 +254,7 @@ A new **Fine detail** group:
 | Amount | Focal points, Rooms and fronts, Everywhere | Focal points |
 | Neon trim style, Light bar style | Full blocks, Thin lines, Both | Thin lines (they do nothing until Fine detail is on) |
 | One tick box per detail in sections 5 and 6 | On, off | The theme's own set |
-| Most detailed blocks | A number | Set from the Phase 0 measurements |
+| Most tiles | A number | 500,000, from the stress test in game (section 18) |
 | Richer ArchitectureCraft shapes | On, off (under **Use ArchitectureCraft slopes**) | Off |
 
 Focal points are the entrance, the core room, tomb and throne rooms, and pillars in halls. When the limit is reached, whole details are left out, least important first, so no wall stops halfway. A note under the results says what was left out.
@@ -322,8 +322,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
 - **Signs outside** over a building's own doors, and signs for corridors.
-- **Counting boxes, not only blocks, towards the limit.** Signs, tech bands, crests and strips take about 50 boxes a block and tech panels about 25, against 5 to 11 for the lights. For now a warning shows past 200,000 tiles.
-- **More tech patterns:** frames for signs, loading bars with a number, and patterns on ceilings and outside walls.
+- **More tech patterns:** loading bars with a number, and patterns on ceilings and outside walls.
 - **Window frames for windows onto courtyards and between rooms.**
 - **Ceiling light panels of 1 × 2 blocks.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
@@ -407,7 +406,7 @@ The code is in `docs/js/carved.js`. Like the lights, it changes single blocks of
 The code is in `docs/js/carving.js`. It adds to the same list as the lights, after them, so a block with a light keeps it, and Amount and the limit cover both.
 
 - **Settings:** a **Carved detail** group in the Tiles tab. All start off, so what you have approved so far stays as it is.
-- **Room signs** use a pixel alphabet of 3 × 5 letters (capitals, digits and common marks), drawn double size when the name fits on 3 blocks.
+- **Room signs** use a pixel alphabet of 3 × 5 letters (capitals, digits and common marks), drawn double size when the name fits on 3 blocks. Since redrawn after the design sheets: boards with cut corners, a header bar, an emblem and circuit lines, two blocks high with large letters where there is space.
 - **Floor borders,** **window frames** (plain, glazing bars, pointed tops) and **pillars** (groove, flutes, flutes with bands).
 - **Wall panels,** **skirting lines,** **thin railings** and **roof vents.** The vents were first single blocks in rows; you found them too small and too many, so they are now units 3 to 6 blocks wide with fans, 1 to 4 to a roof.
 - **The frieze became a Greek key** inlaid in the walls' accent bands. Knotwork is saved for later.
@@ -426,7 +425,7 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **More designs** (the same day, from the two sheets you liked best): circuit lines with end nodes, passing lines, three-line buses and chips; 11 large and 6 small emblems; bar graphs; circuit boards in panels; circuit lines in floors. Some run one way: they start from the plot's outside, so mirrored plans still match.
 - **Phase 5** can use the same rings for floor medallions and the same frames for building signs and screens.
 - **Weight:** a 110 × 110 base with 3 floors and everything on has about 356,000 tiles (490,000 with the walls filled end to end), against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
-- **Stress test in game** (23 December 2026, GTNH-Visual-Lab, pasted with WorldEdit): one 110 × 110 base with 3 floors. No base: 200 to 220 FPS. No tiles: 200 to 210. 254,000 tiles: about 140. 874,000: 80 to 100. 1,211,000: 60 to 70 (57 to 98 in a video of a walk through it). Each paste took 5 to 10 seconds. Settings: render distance 8 (the whole base in range), Angelica with Complementary Reimagined r5.10 + Euphoria Patches (shadows to 128 blocks, detail 3), Distant Horizons on to 256 chunks, VSync off. The cost goes by tiles (0.7 to 0.9 ms a frame for each 100,000), not by blocks. Suggested, not decided: a limit on tiles, 500,000 to start with.
+- **Stress test in game** (23 December 2026, GTNH-Visual-Lab, pasted with WorldEdit): one 110 × 110 base with 3 floors. No base: 200 to 220 FPS. No tiles: 200 to 210. 254,000 tiles: about 140. 874,000: 80 to 100. 1,211,000: 60 to 70 (57 to 98 in a video of a walk through it). Each paste took 5 to 10 seconds. Settings: render distance 8 (the whole base in range), Angelica with Complementary Reimagined r5.10 + Euphoria Patches (shadows to 128 blocks, detail 3), Distant Horizons on to 256 chunks, VSync off. The cost goes by tiles (0.7 to 0.9 ms a frame for each 100,000), not by blocks. So the limit now counts tiles, 500,000 to start with (it was 20,000 blocks).
 - **Seen in that video and fixed:** lit lines that changed colour half way on walls between two rooms, wall lanterns hung over panels, and lone corners of floor lines between floor lights. **Open:** the lines in the light bars are sunk into the wall, so from a steep angle, as along a corridor, the bars look black.
 
 ## Sources
