@@ -494,6 +494,13 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - **Lines along corridor and core floors** (off at first): set into the floor beside the walls, level with it.
 - **Lines down the pillars** that stand free, and **Lit stair edges** on the straight stairs between floors. Those steps are tiles in the same block, not stair blocks.
 - **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
+- **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
+  - **Room signs:** each room's name on a dark board, in white or lit letters, with a tab in the room's colour. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
+  - **Floor borders in rooms:** a thick and a thin line round each room, with a square in the corners.
+  - **Window frames:** plain, with glazing bars, or with pointed tops, on the outside windows.
+  - **Pillar carving:** a dark groove, flutes, or flutes with bands. It takes the place of the lit lines down the pillars.
+  - **Wall panels**, a **Key pattern in the accent bands**, and a **Line along the skirting**.
+  - **Thin railings** in place of the floors' railing blocks, and **Roof vents** in pairs on flat roofs.
 - **Amount:** **Focal points** (the core, throne and burial rooms, and the ways in), **Rooms and fronts** (every room and the outside), or **Everywhere**. Elsewhere the full blocks stay.
 - **Most detailed blocks** (20,000 at first): past it, whole kinds of light are left out, so none stops halfway, and a note says which.
 - Thin lights give as much light as full blocks do.

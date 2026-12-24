@@ -3,11 +3,12 @@
 // looks at the finished blocks and adds to the build's list of lines (detail.js puts them in), then leaves out what the
 // Amount setting and the block limit don't allow. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
+import { planCarving, CARVED_GROUPS } from './carving.js';
 import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
 const GROUPS = [['bars', 'wall light bars'], ['trim', 'neon trim'], ['ceil', 'ceiling lights'], ['doors', 'doorway lines'], ['lanterns', 'lanterns'],
-  ['stairs', 'stair edges'], ['pillars', 'pillar lines'], ['cove', 'cove lights'], ['windows', 'window lines'], ['roof', 'the roof edge line'], ['floor', 'floor edge lines']];
+  ['stairs', 'stair edges'], ['pillars', 'pillar lines'], ['cove', 'cove lights'], ['windows', 'window lines'], ['roof', 'the roof edge line'], ['floor', 'floor edge lines'], ...CARVED_GROUPS];
 const groupOf = q => q.grp || (q.kind === 'bar' ? 'bars' : q.kind === 'line' ? (q.what === 'window head line' ? 'windows' : q.what === 'fascia line' ? 'roof' : 'trim') : 'ceil');
 
 // ---------------------------------------------------------------- patterns
@@ -97,6 +98,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
   const has = (x, y, z) => thin.has(idx(x, y, z));
   // evenly spaced places along a side of the plot n long, the same from both ends
   const spaced = (a, n) => { const P = Math.max(4, spacing), d = Math.abs(2 * a - (n - 1)); return d % (2 * P) === (P % 2 === (n - 1) % 2 ? P : P + 1) % (2 * P); };
+  const pillarLines = cfg.pillarLines !== false && (cfg.pillarCarve || 'plain') === 'plain';   // (carved pillars have no lines)
   const lines = cfg.openLines || 'off', lanterns = noLights ? 'off' : cfg.lanterns || 'off', amber = palette.detail?.amber;
 
   storeys.forEach((st, k) => {
@@ -183,7 +185,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     });
 
     // ---- pillars standing free in a room: a slim bar down each face
-    if (cfg.pillarLines !== false) cells((x, z) => {
+    if (pillarLines) cells((x, z) => {
       const sp = room(x, z);
       if (sp) shaft(x, z, Y + 1, Y + heightOf(k, sp), P.SID(x, z));
     });
@@ -233,7 +235,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     for (let y = y0; y <= y1; y++) if (free(y)) run.push(y);
     if (run.length >= 3) for (const y of run) thin.set(idx(x, y, z), { kind: 'bar', grp: 'pillars', what: 'pillar line', line: roleBlock('bar', s), full: 0, was: v(x, y, z), ...more });
   }
-  if (cfg.pillarLines !== false) for (const c of model.pillarSpots) shaft(c.x, c.z, model.floorY + 1, storeys[c.k]?.y ?? H - 1, null, { outside: true });
+  if (pillarLines) for (const c of model.pillarSpots) shaft(c.x, c.z, model.floorY + 1, storeys[c.k]?.y ?? H - 1, null, { outside: true });
 
   // ---- long slots in the ceiling: the light's block and one either side of it, along the room
   for (const [i, q] of [...thin]) {
@@ -256,6 +258,8 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     const up = 'EWSN'[q.meta & 3];
     add(x, y, z, 'stairs', 'lit edges', up, m => ({ at: step(up, m) }), { mat: palette.detail.step, any: true });
   }
+
+  planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced });
 
   // ---- how much of it: the Amount setting
   const amount = cfg.detailAmount || 'all';

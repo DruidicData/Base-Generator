@@ -1,0 +1,318 @@
+// Carved detail in LittleTiles (DETAIL-PLAN.md, section 6): room signs, floor borders, grooved pillars, window frames,
+// wall panels, a key pattern in the accent bands, skirting lines, thin railings and roof vents. planCarving looks at
+// the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
+// keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { FLOOR, WALL, DOOR, OUT } from './layout.js';
+import { SIDES, depth, whole, dull } from './detail.js';
+
+// what a line is called in the note about the limit, the most important first (finelights.js)
+export const CARVED_GROUPS = [['signs', 'room signs'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the key pattern'], ['panels', 'wall panels'], ['skirt', 'skirting lines']];
+
+// ---------------------------------------------------------------- lettering
+// 5 rows a letter, top first, each row's pixels as bits, and the letter's width
+const GLYPHS = {};
+const letters = (w, s) => { for (const g of s.split(' ')) GLYPHS[g[0]] = { w, rows: w > 3 ? g.slice(2).split(',').map(Number) : [...g.slice(1)].map(Number) }; };
+letters(3, 'A25755 B65656 C34443 D65556 E74647 F74644 G34553 H55755 I72227 J11152 K55655 L44447 O25552 P65644 Q25563 R65655 S34216 T72222 U55557 V55552 X55255 Y55222 Z71247');
+letters(3, '075557 126227 271747 371717 455711 574717 674757 771122 875757 975717 -00700 &25253 /11244 (12221 )42224 +02720 ?71202');
+letters(4, 'N:9,13,11,9,9'); letters(5, 'M:17,27,21,17,17 W:17,17,21,27,17');
+letters(1, ".00001 '11000 :01010 !11101"); letters(2, ',00012');
+export const cleanName = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[’‘]/g, "'").replace(/[–—_]/g, '-').replace(/\s+/g, ' ').split('').filter(c => c === ' ' || GLYPHS[c]).join('').trim();
+export const textWidth = s => [...s].reduce((n, c) => n + (c === ' ' ? 3 : GLYPHS[c].w + 1), 0) - 1;
+export const pixel = (s, x, row) => { for (const c of s) { const w = c === ' ' ? 2 : GLYPHS[c].w; if (x < 0) return false; if (x < w) return c !== ' ' && !!(GLYPHS[c].rows[row] >> (w - 1 - x) & 1); x -= w + 1; } return false; };
+// A name on a board: how many blocks wide, and its lines: { s, x, y (of the top row), size }. One line of large letters
+// if it fits on 3 blocks, else one or two of small ones; a name too long for that loses its last words or letters.
+export function layOut(name) {
+  const LEFT = 5, room = n => 16 * n - 2 - LEFT, big = textWidth(name) * 2, centre = (n, w) => LEFT + ((room(n) - w) >> 1);
+  for (let n = 1; n <= 3; n++) if (big <= room(n)) return { n, lines: [{ s: name, x: centre(n, big), y: 12, size: 2 }] };
+  const words = name.split(' ');
+  for (let n = 1; n <= 3; n++) {
+    let best = null;
+    for (let k = 1; k <= words.length; k++) {
+      const two = [words.slice(0, k).join(' '), words.slice(k).join(' ')].filter(Boolean), w = Math.max(...two.map(textWidth));
+      if (w <= room(n) && (!best || two.length < best.two.length || two.length === best.two.length && w < best.w)) best = { two, w };
+    }
+    if (best) return { n, lines: best.two.map((s, i) => ({ s, x: centre(n, textWidth(s)), y: best.two.length === 1 ? 9 : i ? 6 : 12, size: 1 })) };
+  }
+  const cut = words.length > 1 ? words.slice(0, -1).join(' ') : name.slice(0, -1);
+  return layOut(cut);
+}
+
+// ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
+// m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
+// how far along a face, from the left as you look at it
+const across = (s, x, z) => s === 'S' ? x : s === 'N' ? 15 - x : s === 'E' ? 15 - z : z;
+// block i of n of a room's sign on side s: a dark board, a tab in the room's colour, and its name
+function sign(s, i, text, lit, m) {
+  const board = m.block('black'), ink = lit ? m.line : m.block('white'), W = 16 * text.n;
+  return (x, y, z) => {
+    const d = depth(s, x, z), u = across(s, x, z), X = 16 * i + u;
+    if (d > 6 && d < 9 && u > 6 && u < 9 && y > 6 && y < 9) return m.lamp === m.line && !lit ? m.body : m.lamp;
+    if (d || y < 1 || y > 14 || X < 1 || X > W - 2) return m.body;
+    if (X < 3) return m.line;
+    for (const { s: str, x: x0, y: y0, size } of text.lines) {
+      const a = X - x0, r = y0 - y;
+      if (a >= 0 && r >= 0 && r < 5 * size && pixel(str, Math.floor(a / size), Math.floor(r / size))) return ink;
+    }
+    return board;
+  };
+}
+// a border in the top of a floor block, D from the walls round it: a thick line, a thin one, and a square in the corners
+function border(walls, m) {
+  const reach = (x, z) => walls.map(([a, b]) => Math.max(a < 0 ? x : a > 0 ? 15 - x : 0, b < 0 ? z : b > 0 ? 15 - z : 0));
+  const ew = walls.find(w => !w[1]), ns = walls.find(w => !w[0]);
+  return (x, y, z) => {
+    if (y < 15) return m.body;
+    if (ew && ns) {
+      const a = ew[0] < 0 ? x : 15 - x, b = ns[1] < 0 ? z : 15 - z;
+      if (Math.max(a, b) < 11 && Math.min(a, b) > 1) { const r = Math.max(Math.abs(a - 6), Math.abs(b - 6)); if (r < 5) return r < 2 || r === 4 ? m.line : m.body; }
+    }
+    const D = Math.min(...reach(x, z));
+    return D > 2 && D < 6 || D === 8 ? m.line : m.body;
+  };
+}
+// a pillar cut on the faces in `sides`. end: -1 at its foot, 1 at its head, 2 both
+function pillar(style, sides, end, m) {
+  return (x, y, z) => {
+    for (const s of sides) {
+      const d = depth(s, x, z), u = s === 'E' || s === 'W' ? z : x;
+      if (d > 2) continue;
+      if (style === 'bands') {
+        const h = end === 1 || end === 2 && y > 7 ? 15 - y : end ? y : 99;
+        if (h < 10) { if (!d && (h === 2 || h === 8)) return null; if (!d && h > 3 && h < 7) return m.frame; continue; }
+      }
+      if (style === 'groove') { if (u > 5 && u < 10) return d < 2 ? null : m.frame; } else if (d < 1 && [2, 3, 7, 8, 12, 13].includes(u)) return null;
+    }
+    return m.body;
+  };
+}
+// A window's own block: a frame round the opening with the glass in the middle of it. near: the neighbours that are not
+// window, [step along, step up]; style: 'cross' has glazing bars, 'pointed' a pointed head (head: how wide the window
+// is there, and which block of it this is)
+function frame(axis, near, style, head, m) {
+  const R = head ? 16 * head[1] - 4 : 0, mid = head ? 8 * head[1] - 0.5 - 16 * head[0] : 0;
+  return (x, y, z) => {
+    const u = axis === 'x' ? x : z, d = axis === 'x' ? z : x, thick = d > 4 && d < 11;
+    const D = Math.min(99, ...near.map(([a, b]) => Math.max(a < 0 ? u : a > 0 ? 15 - u : 0, b < 0 ? y : b > 0 ? 15 - y : 0)));
+    if (thick && D < 2) return m.frame;
+    if (thick && head) {                              // two arcs that meet in a point, R from the opposite side
+      const h = y - Math.max(0, 13 - R * 0.87), off = Math.abs(u - mid);
+      if (h > 0 && off > Math.sqrt(Math.max(0, R * R - h * h)) - R / 2) return m.frame;
+    }
+    if (d < 6 || d > 9) return null;
+    if (style === 'cross' && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
+    return d === 7 || d === 8 ? m.body : null;
+  };
+}
+// a sunken moulding 3 in from the edge of a panel: faces: [side, near]
+function panel(faces, m) {
+  return (x, y, z) => {
+    for (const [s, near] of faces) {
+      const d = depth(s, x, z), u = s === 'E' || s === 'W' ? z : x;
+      if (d > 1) continue;
+      const D = Math.min(99, ...near.map(([a, b]) => Math.max(a < 0 ? u : a > 0 ? 15 - u : 0, b < 0 ? y : b > 0 ? 15 - y : 0)));
+      if (D === 3 || D === 4) return d ? m.frame : null;
+    }
+    return m.body;
+  };
+}
+const KEY = ['.######.', '.#....#.', '.#.#..#.', '.#.#..#.', '.#.####.', '.#......', '########'];
+function key(sides, m) {
+  return (x, y, z) => {
+    const s = sides.find(q => !depth(q, x, z));
+    if (!s || y < 1 || y > 14 || KEY[(14 - y) >> 1][across(s, x, z) >> 1] !== '#') return m.body;
+    return m.frame;
+  };
+}
+const skirting = (sides, m) => (x, y, z) => { const d = Math.min(...sides.map(s => depth(s, x, z))); return d < 2 && (y === 12 || y === 13) ? (d ? m.frame : null) : m.body; };
+// a railing: a handrail and a lower rail on thin bars, with a post where it ends or turns. arms: the sides it goes on to
+function railing(arms, m) {
+  const straight = arms.length === 2 && ('EW'.includes(arms[0]) === 'EW'.includes(arms[1])), on = (s, x, z) => depth(s, x, z) < 8;
+  return (x, y, z) => {
+    const a = Math.abs(x - 7.5), b = Math.abs(z - 7.5);
+    if (!straight && a < 2 && b < 2) return m.frame;
+    for (const s of arms) if (on(s, x, z)) {
+      const w = 'EW'.includes(s) ? b : a, l = 'EW'.includes(s) ? x : z;
+      if (y > 13 ? w < 2 : y > 1 && y < 4 && w < 1) return m.frame;
+      if (y > 3 && y < 14 && w < 1 && [3, 4, 7, 8, 11, 12].includes(l)) return m.frame;
+    }
+    return null;
+  };
+}
+// a low slatted box on a flat roof
+const vent = m => (x, y, z) => {
+  const r = Math.max(Math.abs(x - 7.5), Math.abs(z - 7.5));
+  if (y > 10 || r > 7) return null;
+  if (y < 2 || y > 8) return m.frame;
+  return y % 2 === 0 && r < 7 ? m.body : r < 5 ? m.frame : null;
+};
+
+// ---------------------------------------------------------------- where they go
+const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); };
+// c: what planLights works with: { model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced }
+export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, spaced }) {
+  const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
+  const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
+  const openSides = (x, y, z) => SIDES.filter(([, dx, dz]) => inside(x + dx, y, z + dz) ? !v(x + dx, y, z + dz) : true).map(([s]) => s);
+  storeys.forEach((st, k) => {
+    onFloor(k);
+    const P = plans[k], Y = st.y, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, room = (x, z) => P.spaces[sid(x, z)] || null;
+    const cells = f => { for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) f(x, z, T(x, z)); };
+    const wallish = (x, z) => T(x, z) === WALL || T(x, z) === DOOR, top = (storeys[k + 1]?.y ?? H) - 1;
+    // is the wall block at (x, y, z) in one of these parts, as any space beside it has them (each has its own accent)?
+    const partOf = (x, y, z, names) => { const q = p(x, y, z), near = near8.map(([a, b]) => sid(x + a, z + b)).filter(s => s >= 0); return names.some(r => (near.length ? near : [null]).some(s => is(q, roleBlock(r, s)))); };
+
+    // ---- room signs: on the wall beside a room's door, at eye height, or over the door
+    if (signs) cells((x, z, t) => {
+      if (t !== DOOR) return;
+      const axis = wallish(x - 1, z) || wallish(x + 1, z) ? 'x' : 'z', [dx, dz] = axis === 'x' ? [1, 0] : [0, 1];
+      if (T(x - dx, z - dz) === DOOR) return;                 // (once a doorway, from its first block)
+      let w = 1, h = 0;
+      while (T(x + dx * w, z + dz * w) === DOOR) w++;
+      while (h < 40 && inside(x, Y + h + 1, z) && !v(x, Y + h + 1, z)) h++;
+      if (h < 2) return;
+      for (const s of axis === 'x' ? ['S', 'N'] : ['E', 'W']) {
+        const [, fx, fz] = SIDES.find(q => q[0] === s), into = room(x - fx, z - fz), from = room(x + fx, z + fz);
+        if (!into || !from || into === from || into.kind === 'corridor' || into.bridge) continue;
+        const name = cleanName(into.name);
+        if (!name) continue;
+        const text = layOut(name), right = s === 'S' || s === 'W' ? 1 : -1;        // (the way its letters run)
+        const fits = (a, y) => { for (let i = 0; i < text.n; i++) { const X = x + dx * (a + i), Z = z + dz * (a + i); if (T(X, Z) !== WALL || !solid(X, y, Z) || has(X, y, Z) || v(X + fx, y, Z + fz) || room(X + fx, Z + fz) !== from) return false; } return true; };
+        const over = (w - text.n) >> 1, tries = [[w + 1, Y + 2], [-1 - text.n, Y + 2], [w, Y + 2], [-text.n, Y + 2], [over, Y + h + 2], [over, Y + h + 1]];
+        // (over the door the wall stands on the doorway's blocks)
+        const ok = tries.find(([a, y], i) => i < 4 ? fits(a, y) : y < top && [...Array(text.n).keys()].every(j => { const X = x + dx * (a + j), Z = z + dz * (a + j); return wallish(X, Z) && solid(X, y, Z) && !has(X, y, Z) && !v(X + fx, y, Z + fz); }));
+        if (!ok) continue;
+        const [a, y] = ok, to = P.spaces.indexOf(into);
+        for (let i = 0; i < text.n; i++) {
+          const n = right > 0 ? i : text.n - 1 - i;             // which block of the board, from its left
+          add(x + dx * (a + i), y, z + dz * (a + i), 'signs', 'a room sign', `${s}|${n}|${signs}|${name}`, m => ({ at: sign(s, n, text, signs === 'lit', m) }), { line: roleBlock('bar', to), sign: name });
+        }
+      }
+    });
+
+    // ---- floor borders: rooms, and the core unless it has floor edge lines
+    // (one colour a room, by what most of its floor is made of)
+    const floors = new Map(), lines = new Map();
+    if (cfg.floorBorder) cells((x, z) => { const s = sid(x, z), q = p(x, Y, z); if (s < 0 || !solid(x, Y, z)) return; const m = floors.get(s) || new Map(), b = `${q.id}|${q.meta}`; m.set(b, { q, n: (m.get(b)?.n || 0) + 1 }); floors.set(s, m); });
+    const lineOf = s => {
+      if (!lines.has(s)) {
+        const { q } = [...floors.get(s).values()].reduce((a, c) => c.n > a.n ? c : a), b = bright(q);
+        // (the first of these that stands out from the floor)
+        lines.set(s, [[roleBlock('accent', s), palette.frame, palette.pillar].find(r => dull(r) && Math.abs(bright(r) - b) > 45) || palette.detail[b > 110 ? 'black' : 'white'], q]);
+      }
+      return lines.get(s);
+    };
+    // (across a strip of the line's own block, the floor's colour takes its place)
+    if (cfg.floorBorder) cells((x, z) => {
+      const sp = room(x, z);
+      if (!sp || sp.kind === 'corridor' || sp.bridge || has(x, Y, z) || !solid(x, Y, z) || whole(p(x, Y + 1, z))) return;
+      const walls = near8.filter(([a, b]) => wallish(x + a, z + b));
+      if (!walls.length) return;
+      add(x, Y, z, 'borders', 'a floor border', walls.join(';'), m => ({ at: border(walls, m) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
+    });
+
+    // ---- window frames
+    if (['plain', 'cross', 'pointed'].includes(cfg.windowFrames)) cells((x, z, t) => {
+      if (t !== WALL) return;
+      const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT);
+      if (outs.length !== 1) return;
+      const axis = outs[0][1] ? 'z' : 'x', step = a => axis === 'x' ? [x + a, z] : [x, z + a];
+      const win = (a, y) => { const [X, Z] = step(a); return T(X, Z) === WALL && is(p(X, y, Z), palette.window); };
+      for (let y = Y + 1; y <= top; y++) {
+        if (!win(0, y) || has(x, y, z)) continue;
+        const near = near8.filter(([a, b]) => !win(a, y + b));
+        let head = null;
+        if (cfg.windowFrames === 'pointed' && !win(0, y + 1)) {
+          let l = 0, r = 0;
+          while (win(-l - 1, y)) l++; while (win(r + 1, y)) r++;
+          const n = l + r + 1;
+          if (n < 3 && [...Array(n).keys()].every(i => !win(i - l, y + 1) && win(i - l, y - 1))) head = [l, n];
+        }
+        add(x, y, z, 'frames', 'a frame', `${axis}|${near.join(';')}|${cfg.windowFrames}|${head}`, m => ({ at: frame(axis, near, cfg.windowFrames, head, m) }), { any: true, outside: true });
+      }
+    });
+
+    // ---- wall panels: on the plain wall inside, from above the skirting to under the bands
+    if (cfg.wallPanels) {
+      const made = new Map(), not = ['skirting', 'pillar', 'base', 'frame', 'accent', 'trim', 'support'];
+      const plain = (x, y, z) => T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !partOf(x, y, z, not);
+      for (const [s, dx, dz] of SIDES) {                       // walls whose face looks towards s
+        const [ax, az] = dx ? [0, 1] : [1, 0], N = dx ? L : W, M = dx ? W : L;
+        for (let c = 0; c < M; c++) {
+          const at = u => dx ? [c, u] : [u, c];
+          const run = u => {                                     // the plain blocks of this column, [from, to]
+            const [x, z] = at(u), r = u < N ? sid(x + dx, z + dz) : -1;
+            if (r < 0 || T(x, z) !== WALL || P.spaces[r].bridge) return null;
+            let lo = Y + 2;
+            const ok = y => y <= top && plain(x, y, z) && !v(x + dx, y, z + dz);
+            if (!ok(lo)) lo++;
+            if (!ok(lo)) return null;
+            let hi = lo; while (ok(hi + 1)) hi++;
+            return hi - lo > 1 ? [lo, hi, r].join() : null;
+          };
+          for (let u = 0; u < N; u++) {
+            const r = run(u);
+            if (!r) continue;
+            let n = 1; while (run(u + n) === r) n++;
+            const [lo, hi] = r.split(',').map(Number), parts = Math.ceil(n / 4);
+            // (as even as they go, the same from both ends)
+            const cut = Array.from({ length: parts + 1 }, (_, i) => { const t = i * n / parts; return u + (t <= n / 2 ? Math.ceil(t - 0.5) : Math.floor(t + 0.5)); });
+            for (let i = 0; i < parts; i++) for (let q = cut[i]; q < cut[i + 1]; q++) for (let y = lo; y <= hi; y++) {
+              const near = near8.filter(([a, b]) => q + a < cut[i] || q + a >= cut[i + 1] || y + b < lo || y + b > hi);
+              if (!near.length) continue;
+              const [x, z] = at(q), e = made.get(`${x},${y},${z}`) || { x, y, z, faces: [] };
+              e.faces.push([s, near]); made.set(`${x},${y},${z}`, e);
+            }
+            u += n - 1;
+          }
+        }
+      }
+      for (const e of made.values()) add(e.x, e.y, e.z, 'panels', 'a panel moulding', e.faces.map(f => f.join(':')).join('|'), m => ({ at: panel(e.faces, m) }));
+    }
+
+    // ---- the key pattern in the accent bands, and a line along the top of the skirting
+    if (cfg.keyPattern || cfg.skirtLines) cells((x, z, t) => {
+      if (t !== WALL) return;
+      for (let y = Y + 1; y <= top; y++) {
+        if (has(x, y, z) || !solid(x, y, z)) continue;
+        const band = cfg.keyPattern && y > Y + 1 && partOf(x, y, z, ['accent']), foot = cfg.skirtLines && y === Y + 1 && partOf(x, y, z, ['skirting']);
+        if (!band && !foot) continue;
+        const sides = openSides(x, y, z);
+        if (!sides.length) continue;
+        if (foot) add(x, y, z, 'skirt', 'a skirting line', `${sides}`, m => ({ at: skirting(sides, m) }));
+        else add(x, y, z, 'keys', 'a key pattern', `${sides}`, m => ({ at: key(sides, m) }));
+      }
+    });
+
+    // ---- pillars: those that stand free, and the ones in the walls' corners
+    if (['groove', 'flutes', 'bands'].includes(cfg.pillarCarve)) cells((x, z) => {
+      const made = y => (is(p(x, y, z), palette.pillar) || is(p(x, y, z), palette.support)) && solid(x, y, z) && !has(x, y, z) && openSides(x, y, z).length > 0;
+      for (let y = Y + 1; y <= top; y++) {
+        if (!made(y)) continue;
+        const y0 = y; while (y < top && made(y + 1)) y++;
+        if (y - y0 < 1) continue;
+        for (let c = y0; c <= y; c++) { const sides = openSides(x, c, z), end = c === y0 ? -1 : c === y ? 1 : 0; add(x, c, z, 'grooves', 'carving', `${cfg.pillarCarve}|${sides}|${end}`, m => ({ at: pillar(cfg.pillarCarve, sides, end, m) }), { outside: T(x, z) === OUT }); }
+      }
+    });
+
+    // ---- thin railings
+    if (cfg.thinRails && palette.rail) {
+      const y = Y + 1, rail = (x, z) => T(x, z) !== WALL && is2(p(x, y, z), palette.rail) && !v(x, y + 1, z) && v(x, Y, z);
+      cells((x, z) => {
+        if (!rail(x, z) || has(x, y, z) || isHung(x, y, z)) return;
+        const arms = SIDES.filter(([, dx, dz]) => rail(x + dx, z + dz) || whole(p(x + dx, y, z + dz))).map(([s]) => s);
+        add(x, y, z, 'rails', 'Thin railing', `${arms}`, m => ({ at: railing(arms, m) }), { any: true, air: 'cut' });
+      });
+    }
+  });
+
+  // ---- roof vents: in pairs on flat roofs, with a clear block all round
+  if (cfg.roofVents) {
+    const roof = new Int16Array(W * L).fill(-1);
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) { let y = H - 1; while (y >= 0 && !v(x, y, z)) y--; if (y >= storeys[0].y + 2 && y + 1 < H && solid(x, y, z) && !model.crest[x + W * z]) roof[x + W * z] = y; }
+    const flat = (x, z) => x > 0 && z > 0 && x < W - 1 && z < L - 1 && near8.every(([a, b]) => roof[x + a + W * (z + b)] === roof[x + W * z]) && roof[x + W * z] >= 0;
+    const row = (a, n) => spaced(a, n) || spaced(a - 1, n) && 2 * a < n || spaced(a + 1, n) && 2 * a >= n;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (row(x, W) && spaced(z, L) && flat(x, z)) add(x, roof[x + W * z] + 1, z, 'vents', 'Roof vent', '', m => ({ at: vent(m) }), { outside: true, air: true, mat: palette.base });
+  }
+  function is2(q, r) { return !!q && q.id === r.id && (q.meta | 0) === (r.meta | 0) && q.shape == null && !q.detail; }
+}

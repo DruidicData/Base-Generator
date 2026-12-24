@@ -766,6 +766,23 @@ Run them with `npm test` (Node 20 or newer).
 - On a mirrored base the band and the arches are mirrored too. Four quarter turns give every piece back.
 - Each piece's faces look outwards, and the schematic holds its shape number.
 
+### Carved detail
+*Room signs, floor borders, window frames, carved pillars, wall panels, the key pattern, skirting lines, thin railings and roof vents.*
+
+<!-- test: carved detail: off by default, and nothing is carved while Fine detail is off -->
+<!-- test: carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases) -->
+<!-- test: carved detail: no floor turns dark and no slope seam is added, borders and tight corners included (random bases) -->
+<!-- test: carved detail: a room sign spells the room's name, from left to right, on every side of a wall -->
+<!-- test: carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor -->
+<!-- test: carved detail: four turns give the build back, letters and all -->
+<!-- test: carved detail: Amount and the limit leave out whole kinds, wall details before the signs -->
+- All of it is off at first, hidden while Fine detail is off, and changes nothing then.
+- No tile leaves its block or overlaps another, and the middle of each wall and pillar stays solid. Floor borders are level with the floor. No open space is filled, except by the vents on the roofs, and nothing is taken away.
+- No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
+- Every sign is read back pixel by pixel from the front: it spells its room's name, left to right, and follows a renamed room. Names too long for 3 blocks are cut short.
+- Four turns give back the original.
+- Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
+
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
 <!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->

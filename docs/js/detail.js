@@ -21,6 +21,9 @@ export const DETAIL_BLOCKS = {
   neon7: b('chisel:neonite', 7, 'Neonite (blue)', '2b75b7', { flags: 8 }),
   // the light in a lantern
   amber: b('chisel:froglight', 4, 'Froglight', 'dbc267', { light: 15 }),
+  // a sign's board and its letters, and a floor border where the theme has nothing that stands out
+  black: b('etfuturum:concrete', 15, 'Black Concrete', '181717'),
+  white: b('etfuturum:concrete', 0, 'White Concrete', 'e4eaeb'),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
@@ -171,7 +174,7 @@ export const hung = p => !!p && HUNG.test(p.id);
 // the light block there), line: the block of the line, up: a line's height off the middle, sides: the only sides it may
 // show on, inner: across the angled corner of a room, what: its name for the materials,
 // or 'paint' (finelights.js): paint(m) gives { at, more }, the block at each voxel and any slanted tiles beside, in
-// place of a plain block, of nothing (air) or of any whole block (any); key: a name for its pattern, line: its light,
+// place of a plain block, of nothing (air; 'cut': made of the frame alone, in place of what was there) or of any whole block (any); key: a name for its pattern, line: its light,
 // body: the palette index it is cut from, if not the block there, or mat: that block.
 // skip: left out by the Amount setting or the limit: the full glowing block goes there, if there is one (alt: cut to
 // the shape there),
@@ -182,14 +185,15 @@ export const hung = p => !!p && HUNG.test(p.id);
 export function addLines(model, lines, o) {
   const { W, L, H, vox, pal } = model, WL = W * L, made = new Map(), blocks = { ...DETAIL_BLOCKS, ...o.blocks };
   const next = (i, dx, dz) => { const x = i % W + dx, z = ((i / W) | 0) % L + dz; return x < 0 || z < 0 || x >= W || z >= L ? -1 : i + dx + dz * W; };
-  const plain = ({ id, meta, label, color, light, tile, top, tier, flags }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: flags | 0 });
+  // (a block that has been cut to a shape is meant whole again: tiles are cut from the full block)
+  const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0 });
   const seen = new Map();                          // one object per block, so painted blocks compare by identity
   const one = r => { const k = `${r.id}|${r.meta | 0}`; if (!seen.has(k)) seen.set(k, plain(r)); return seen.get(k); };
   const entry = (key, make) => {
     if (!made.has(key)) {
-      const { label, color, detail } = make();
+      const { label, color, detail, under } = make();
       pal.push({ id: TILES_BLOCK, meta: 0, glow: false, label, color, light: Math.max(...detail.map(d => d.block.light)),
-        flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail });
+        flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail, ...(under && { under }) });
       made.set(key, pal.length - 1);
     }
     return made.get(key);
@@ -235,10 +239,11 @@ export function addLines(model, lines, o) {
     const line = one(neon ? blocks[neon] : q.line), below = i - WL;
     if (q.kind === 'paint') {
       const from = q.mat || pal[q.body || v];
-      vox[i] = entry(`${q.key}|${q.air ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}`, () => {
-        const body = q.air ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
-        const { at, more } = q.paint({ body, frame, line, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
-        return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])] };
+      vox[i] = entry(`${q.key}|${q.air && !q.mat ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}`, () => {
+        const body = q.air && !q.mat ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
+        const { at, more } = q.paint({ body, frame, line, block: k => one(blocks[k]), lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
+        return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])],
+          under: q.grp === 'borders' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
       });
       n++;
       continue;

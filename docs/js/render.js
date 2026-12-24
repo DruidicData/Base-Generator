@@ -244,6 +244,7 @@ function sprite(t, polys, alpha) {
   for (const f of polys) {
     const path = () => { ctx.beginPath(); f.pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); };
     ctx.save();
+    if (f.a) ctx.globalAlpha = f.a;                   // (glass in a detailed block)
     path(); ctx.clip();
     // the affine map from texture (u, v) to screen through the face's first three corners
     const [A, B, C] = [0, 1, 2].map(i => f.uv[i]), [a, b, c] = [0, 1, 2].map(i => f.pts[i]);
@@ -367,7 +368,7 @@ export function drawIso(cv, model, opt = {}) {
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];
   const open = v => !v || transp[v] || shapedV[v];
   // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
-  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(f.block.color || '8a8f94'), br: isLit(f.block), t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
+  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1], carvedV = pal.map(p => !!p && WOUND(p.shape));
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
   // (a detailed block's texture is any of its blocks': each face brings its own)
@@ -399,7 +400,7 @@ export function drawIso(cv, model, opt = {}) {
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
         const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, a: f.a, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
       }
       sprites.set(k, !polys.length ? null : carvedV[v] ? carvedSprite(polys) : sprite(tex[v], polys, 1));
     }
@@ -437,7 +438,7 @@ export function drawIso(cv, model, opt = {}) {
             const c = f.rgb || rgb[v], br = f.br ?? bright[v];
             if (dot3(f.n, EYE) <= 0.01) continue;
             const k = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-            ctx.fillStyle = shade(c, k);
+            ctx.fillStyle = shade(c, k); ctx.globalAlpha = f.a ? 0.4 : 1;
             ctx.beginPath();
             f.pts.forEach((q, j) => { const pt = P(x + q[0], z + q[2], y + q[1]); if (j) ctx.lineTo(...pt); else ctx.moveTo(...pt); });
             ctx.closePath(); ctx.fill();

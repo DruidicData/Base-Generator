@@ -1,0 +1,135 @@
+// Carved detail (docs/js/carving.js): room signs, floor borders, pillars, window frames, panels, railings and vents.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { DEFAULT, presets } from '../docs/js/themes.js';
+import { randomSettings } from '../docs/js/randomize.js';
+import { schematicNBT } from '../docs/js/schematic.js';
+import { formState } from '../docs/js/settings.js';
+import { turnModel } from '../docs/js/turn.js';
+import { boxAt, volume, depth, along } from '../docs/js/detail.js';
+import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
+import { roomKey } from '../docs/js/plans.js';
+import { FLOOR } from '../docs/js/layout.js';
+
+const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
+const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+const OFF = { roomSigns: 'off', floorBorder: false, windowFrames: 'off', pillarCarve: 'plain', wallPanels: false, keyPattern: false, skirtLines: false, thinRails: false, roofVents: false };
+const ALL = { roomSigns: 'white', floorBorder: true, windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: true, keyPattern: true, skirtLines: true, thinRails: true, roofVents: true };
+const NAMES = /room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent/;
+const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
+while (plans.length < 6) {
+  const S = { ...DEFAULT(), ...randomSettings(rand, names, {}), noLights: false, fineDetail: 'tiles', detailLimit: '0' };
+  S.palette = { ...presets(cat)[S.preset] };
+  if (S.width * S.length < 9000) plans.push(S);
+}
+const make = (k, o) => { const key = k + JSON.stringify(o); if (!done.has(key)) done.set(key, compute({ ...plans[k], ...o }, cat)); return done.get(key); };
+const carved = m => m.pal.map((p, v) => [p, v]).filter(([p, v]) => p && p.detail && NAMES.test(p.label) && m.counts[v]);
+// one plain base with rooms on two floors
+const base = o => { const S = { ...DEFAULT(), style: 'grid', width: 48, length: 40, floors: 2, fineDetail: 'tiles', detailLimit: '0', ...OFF, ...o }; S.palette = { ...presets(cat)[S.preset] }; return compute(S, cat); };
+
+test('carved detail: off by default, and nothing is carved while Fine detail is off', () => {
+  const d = DEFAULT();
+  for (const [k, v] of Object.entries(OFF)) assert.equal(d[k], v, k);
+  const bytes = o => Buffer.from(schematicNBT(make(0, o).model));
+  assert.ok(bytes({ fineDetail: 'off', ...ALL }).equals(bytes({ fineDetail: 'off', ...OFF })));
+  const h = q => { const s = formState({ ...d, ...q }).hidden; return Object.keys(OFF).filter(k => s[k + 'F']); };
+  assert.deepEqual(h({}), Object.keys(OFF)); assert.deepEqual(h({ fineDetail: 'tiles' }), []);
+  assert.equal(formState({ ...d, fineDetail: 'tiles', pillarCarve: 'flutes' }).hidden.pillarLinesF, true);
+});
+
+test('carved detail: tiles stay inside their block without overlapping, walls keep a solid core, and only railings and vents are more than a cut (random bases)', () => {
+  plans.forEach((S, k) => {
+    const a = make(k, ALL).model, b = make(k, OFF).model, WL = a.W * a.L;
+    const list = carved(a);
+    assert.ok(list.length > 5, `${S.style}: ${list.length}`);
+    for (const [p] of list) {
+      for (const [i, { box: q }] of p.detail.entries()) {
+        assert.ok(q.every(v => Number.isInteger(v) && v >= 0 && v <= 16) && volume(q) > 0);
+        for (const { box: r } of p.detail.slice(i + 1)) assert.ok(![0, 1, 2].every(j => q[j] < r[j + 3] && r[j] < q[j + 3]), p.label);
+      }
+      if (!/Thin railing|Roof vent|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
+      if (/floor border/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
+    }
+    // open space stays open, but for the vents on the roofs, and what was there still is
+    const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v));
+    for (let i = 0; i < a.vox.length; i++) {
+      const was = i < b.vox.length ? b.vox[i] : 0;
+      if (vent.has(a.vox[i])) assert.ok(!was && a.vox[i - WL]); else assert.equal(!a.vox[i], !was, `${S.style} at ${i}`);
+    }
+  });
+});
+
+test('carved detail: no floor turns dark and no slope seam is added, borders and tight corners included (random bases)', () => {
+  plans.forEach((S, k) => {
+    const a = make(k, ALL), b = make(k, OFF);
+    assert.ok(a.stats.dark <= b.stats.dark, S.style); assert.equal(a.model.seams.length, b.model.seams.length);
+  });
+  // where a fence shuts a strip of border off from every other floor, the border gives way to a light
+  const r = seeded(9), all = Object.keys(presets(cat));
+  let S;
+  for (let n = 0; n < 94;) { S = { ...DEFAULT(), ...randomSettings(r, all, {}) }; if (S.width * S.length <= 8100) n++; }
+  S.palette = { ...presets(cat)[S.preset] };
+  assert.equal(compute({ ...S, fineDetail: 'tiles', detailLimit: '0', floorBorder: true }, cat).stats.dark, 0);
+});
+
+test('carved detail: a room sign spells the room\'s name, from left to right, on every side of a wall', () => {
+  assert.equal(cleanName('Café  “Nord” – 2'), 'CAFE NORD - 2');
+  for (const n of ['UP', 'MAIN HALL', 'SOUTH-WEST ROOM 12', 'A VERY LONG NAME FOR A ROOM INDEED', 'WWWWWWWWWWWWWWWWWWWWWWWW']) {
+    const t = layOut(n);
+    assert.ok(t.n <= 3 && t.lines.length);
+    for (const l of t.lines) assert.ok(l.x >= 4 && l.x + textWidth(l.s) * l.size <= 16 * t.n - 1 && l.y <= 14 && l.y - 5 * l.size >= 1, `${n}: ${JSON.stringify(l)}`);
+  }
+  // every board in the build, as its letters' pixels seen from the front
+  const boards = ({ model: m }) => {
+    const { W, L, vox, pal } = m, out = [], at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? 0 : vox[x + W * (z + L * y)];
+    const sign = v => v && pal[v].detail && /room sign/.test(pal[v].label);
+    for (let i = 0; i < vox.length; i++) if (sign(vox[i])) {
+      const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0;
+      for (const [s, dx, dz, rx, rz] of [['S', 0, 1, 1, 0], ['N', 0, -1, -1, 0], ['E', 1, 0, 0, -1], ['W', -1, 0, 0, 1]]) {
+        const face = (c, u, h) => { const w = rx + rz > 0 ? u : 15 - u, [a, b] = dx ? [dx > 0 ? 15 : 0, w] : [w, dz > 0 ? 15 : 0], q = at(x + rx * c, y, z + rz * c); assert.ok(!depth(s, a, b) && along(s, a, b) === w); return sign(q) ? boxAt(pal[q], a, h, b).block.label : null; };
+        // (a board starts 1 in from its left edge, with the tab, then the dark part)
+        if (at(x + dx, y, z + dz) || face(0, 3, 1) !== 'Black Concrete' || face(-1, 14, 1) === 'Black Concrete') continue;
+        let n = 1; while (face(n, 3, 1) === 'Black Concrete') n++;
+        out.push({ s, n, rows: Array.from({ length: 14 }, (_, r) => Array.from({ length: 16 * n - 4 }, (_, u) => face((u + 3) >> 4, (u + 3) & 15, 14 - r) === 'White Concrete' ? '#' : '.').join('')) });
+      }
+    }
+    return out;
+  };
+  const drawn = name => { const t = layOut(cleanName(name)); return Array.from({ length: 14 }, (_, r) => Array.from({ length: 16 * t.n - 4 }, (_, u) => t.lines.some(l => { const a = u + 3 - l.x, b = l.y - (14 - r); return a >= 0 && b >= 0 && b < 5 * l.size && pixel(l.s, Math.floor(a / l.size), Math.floor(b / l.size)); }) ? '#' : '.').join('')).join('\n'); };
+  const one = base({ roomSigns: 'white' }), wanted = new Map(one.plan.lays.flatMap(l => l.spaces).map(s => [drawn(s.name), s.name])), found = boards(one), seen = new Set();
+  for (const b of found) { const name = wanted.get(b.rows.join('\n')); assert.ok(name, b.s + '\n' + b.rows.join('\n')); seen.add(name); }
+  assert.ok(seen.size >= 4, [...seen].join()); assert.ok(new Set(found.map(b => b.s)).size >= 3);
+  // a renamed room's sign follows
+  const roomNames = Object.fromEntries(one.plan.lays.flatMap((l, k) => l.spaces.map(q => [roomKey(k, q.origName || q.name), 'Zoo 7'])));
+  assert.ok(boards(base({ roomSigns: 'white', roomNames })).every(b => b.rows.join('\n') === drawn('Zoo 7')));
+});
+
+test('carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor', () => {
+  const { model: m, plan } = base({ floorBorder: true }), { W, L, vox, pal } = m, l = plan.lays[0], y = m.floorY | 0;
+  let n = 0;
+  for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const i = x + W * z, p = pal[vox[i + W * L * y]], sp = l.type[i] === FLOOR ? l.spaces[l.sid[i]] : null;
+    if (!p || !/floor border/.test(p.label)) continue;
+    n++;
+    assert.ok(sp && sp.kind !== 'corridor');
+    for (let v = 0; v < 15; v++) assert.equal(boxAt(p, 7, v, 7).block.id, p.detail[0].block.id);
+  }
+  assert.ok(n > 30, String(n));
+});
+
+test('carved detail: four turns give the build back, letters and all', () => {
+  const { model: m } = base(ALL);
+  let t = m;
+  for (let i = 0; i < 4; i++) t = turnModel(t, 1);
+  assert.ok(Buffer.from(schematicNBT(t)).equals(Buffer.from(schematicNBT(m))));
+});
+
+test('carved detail: Amount and the limit leave out whole kinds, wall details before the signs', () => {
+  const kinds = m => new Set(carved(m).map(([p]) => p.label.match(NAMES)[0]));
+  const all = base(ALL).model, few = base({ ...ALL, detailAmount: 'focal' }).model, some = base({ ...ALL, detailLimit: String(all.details - 50) }).model;
+  assert.ok(few.details < all.details);
+  assert.ok(some.details <= all.details - 50 && some.warnings.some(w => /left out: .*skirting lines/.test(w)));
+  assert.ok(kinds(some).has('room sign') && !kinds(some).has('skirting line'));
+});

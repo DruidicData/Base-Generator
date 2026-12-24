@@ -271,7 +271,7 @@ Each phase ends in something usable.
   - **Built, first part** (section 15): the trim line round corners, framed ceiling lights, window head lines, fascia lines.
   - **Built, second part** (section 16): double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns, the limit and the Amount setting.
 - **Phase 3: richer ArchitectureCraft shapes.** **Built** (section 17). Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
-- **Phase 4: carved and standing-out detail.** Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
+- **Phase 4: carved and standing-out detail.** **Built** (section 18). Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
 - **Phase 6: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
@@ -320,6 +320,10 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
+- **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
+- **Signs outside** over a building's own doors, and signs for corridors.
+- **Counting boxes, not only blocks, towards the limit.** Signs take about 48 boxes a block and the key pattern about 25, against 5 to 11 for the rest.
+- **Window frames for windows onto courtyards and between rooms.**
 - **Ceiling light panels of 1 × 2 blocks.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
 - **Arched windows.** ArchitectureCraft's arches hold no glass, so an arched window would be open to the weather. The mod's own window shapes could do it, with their second material (`Name2`, `Data2`).
@@ -395,6 +399,19 @@ The code is in `docs/js/carved.js`. Like the lights, it changes single blocks of
 - **Arches** go in after the lit lines, so a doorway can have both.
 - **Cornices became a carved band** set into the wall's top course: an architrave, or triglyphs and metopes. The mod's own cornice pieces are for the ends of sloping roofs, and stick out.
 - **The 3D view** draws these pieces pixel by pixel with a depth test, as they are hollow in places.
+- None of this has been seen in game yet.
+
+## 18. Phase 4: what was built
+
+The code is in `docs/js/carving.js`. It adds to the same list as the lights, after them, so a block with a light keeps it, and Amount and the limit cover both.
+
+- **Settings:** a **Carved detail** group in the Tiles tab. All start off, so what you have approved so far stays as it is.
+- **Room signs** use a pixel alphabet of 3 × 5 letters (capitals, digits and common marks), drawn double size when the name fits on 3 blocks.
+- **Floor borders,** **window frames** (plain, glazing bars, pointed tops) and **pillars** (groove, flutes, flutes with bands).
+- **Wall panels,** **skirting lines,** **thin railings** and **roof vents.**
+- **The frieze became a Greek key** inlaid in the walls' accent bands. Knotwork is saved for later.
+- **Cornices and capitals** were already built in Phase 3, in ArchitectureCraft shapes.
+- Everything is cut in or level with the surface, except the railings (in place of the railing block) and the vents (on roofs).
 - None of this has been seen in game yet.
 
 ## Sources
