@@ -421,7 +421,7 @@ test('standing pieces: every figure stands on its foot, inside 3 by 3 blocks and
     }
     assert.ok(foot > 500 && top > 45, `${name}: ${foot}, ${top}`);
   }
-  assert.equal(suited('Castle', 'grid', 4), 'knight'); assert.ok(['jackal', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
+  assert.equal(suited('Castle', 'grid', 0), 'knight'); assert.ok(['jackal', 'pharaoh', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['quantum', 'terrarium', 'racks'].includes(suited('White lab', 'grid', 2)));
 });
 
 test('centrepieces: every piece in every look keeps to 5,000 tiles at 3 blocks across and 300 in one block, and none are the same twice', () => {

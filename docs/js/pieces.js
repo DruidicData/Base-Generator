@@ -3,10 +3,11 @@
 import { FIRST } from './figures.js';
 import { TECH } from './figures-tech.js';
 import { SPACE } from './figures-space.js';
+import { STATUES } from './figures-statues.js';
 import { NATURE } from './figures-nature.js';
 import { emblem } from './emblem.js';
 
-export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...NATURE, emblem };
+export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, emblem };
 // [name, family, label]
 const LIST = [
   ['racks', 'tech', 'Server racks'], ['globe', 'tech', 'Hologram globe'], ['reactor', 'tech', 'Reactor core'], ['plasma', 'tech', 'Plasma ring'], ['arm', 'tech', 'Robot arm'],
@@ -14,6 +15,8 @@ const LIST = [
   ['planet', 'space', 'Ringed planet'], ['orrery', 'space', 'Orrery'], ['giant', 'space', 'Gas giant'], ['moon', 'space', 'Moon with a lander'], ['earth', 'space', 'Living world'], ['lava', 'space', 'Lava world'],
   ['twins', 'space', 'Twin worlds'], ['hole', 'space', 'Black hole'], ['galaxy', 'space', 'Galaxy'], ['armillary', 'space', 'Armillary sphere'], ['station', 'space', 'Space station'],
   ['obelisk', 'statues', 'Obelisk'], ['jackal', 'statues', 'Jackal on a shrine'], ['knight', 'statues', 'Knight'], ['sentinel', 'statues', 'Sentinel'],
+  ['dragon', 'statues', 'Dragon'], ['lion', 'statues', 'Lion'], ['owl', 'statues', 'Owl'], ['wolf', 'statues', 'Howling wolf'], ['phoenix', 'statues', 'Phoenix'], ['serpent', 'statues', 'Serpent'], ['whale', 'statues', 'Leaping whale'],
+  ['griffin', 'statues', 'Griffin'], ['wizard', 'statues', 'Wizard'], ['astronaut', 'statues', 'Astronaut'], ['pharaoh', 'statues', 'Pharaoh on a throne'], ['sphinx', 'statues', 'Sphinx'], ['cat', 'statues', 'Temple cat'],
   ['terrarium', 'nature', 'Terrarium'], ['fountain', 'nature', 'Fountain'],
   ['emblem', 'art', 'GTNH emblem'],
 ];
@@ -28,27 +31,28 @@ export const figureAt = (name, x, y, z, turn = 0) => FIGURES[name](x, y, z, turn
 
 // ---------------------------------------------------------------- what suits where
 const THEMES = [
-  [/tomb world/i, ['sentinel', 'obelisk']],
-  [/tomb$|temple/i, ['jackal', 'obelisk']],
-  [/castle|keep|timber/i, ['knight', 'fountain']],
-  [/nether|end city/i, ['lava', 'energy', 'hole', 'knight']],
-  [/arcane|alchemist/i, ['orrery', 'terrarium', 'armillary', 'energy', 'galaxy']],
+  [/tomb world/i, ['sentinel', 'pharaoh', 'obelisk', 'sphinx', 'cat']],
+  [/temple/i, ['serpent', 'jackal', 'cat', 'terrarium', 'obelisk']],
+  [/tomb$/i, ['jackal', 'pharaoh', 'obelisk', 'sphinx', 'cat', 'serpent']],
+  [/castle|keep|timber/i, ['knight', 'lion', 'dragon', 'griffin', 'wolf', 'fountain']],
+  [/nether|end city/i, ['dragon', 'lava', 'phoenix', 'energy', 'hole', 'knight']],
+  [/arcane|alchemist/i, ['wizard', 'orrery', 'owl', 'terrarium', 'phoenix', 'armillary', 'energy', 'galaxy']],
   [/steam|brass/i, ['armillary', 'orrery', 'tesla', 'globe']],
-  [/tidecaller/i, ['fountain', 'globe', 'terrarium']],
-  [/station/i, ['planet', 'station', 'hole', 'rocket', 'giant', 'galaxy', 'earth', 'dish', 'moon', 'twins', 'globe', 'orrery', 'lava']],
+  [/tidecaller/i, ['whale', 'fountain', 'serpent', 'globe', 'terrarium']],
+  [/station/i, ['planet', 'astronaut', 'station', 'hole', 'rocket', 'giant', 'galaxy', 'earth', 'dish', 'moon', 'twins', 'globe', 'orrery', 'lava']],
   [/industrial|warehouse|bunker/i, ['reactor', 'arm', 'tesla', 'racks', 'plasma']],
   [/cityscape/i, ['fountain', 'globe', 'terrarium', 'emblem']],
   [/./, ['planet', 'quantum', 'terrarium', 'racks', 'globe', 'arm', 'earth', 'reactor', 'plasma', 'galaxy', 'orrery']],
 ];
 export function suited(theme, style, n) {
-  const old = /tomb|pyramid|necropolis/.test(style || '') && !/tomb|temple/i.test(theme) ? ['jackal', 'obelisk'] : style === 'castle' && !/castle|keep|timber/i.test(theme) ? ['knight'] : null;
+  const old = /tomb|pyramid|necropolis/.test(style || '') && !/tomb|temple/i.test(theme) ? ['jackal', 'pharaoh', 'obelisk', 'sphinx', 'cat'] : style === 'castle' && !/castle|keep|timber/i.test(theme) ? ['knight', 'lion', 'dragon', 'griffin'] : null;
   const list = old || THEMES.find(([re]) => re.test(theme || ''))?.[1] || THEMES[THEMES.length - 1][1];
   return list[n % list.length];
 }
 // a room whose name says what it is for
 const NAMED = [
   [/\b(server|computer|data|network|me|storage system)s?\b/i, 'racks'], [/\b(garden|greenhouse|botan\w*|plant|farm|nursery|crops?)s?\b/i, 'terrarium'], [/\b(reactor|nuclear)\b/i, 'reactor'], [/\b(fusion|plasma)\b/i, 'plasma'],
-  [/\b(quantum|assembly line|research)\b/i, 'quantum'], [/\b(robot\w*|assembl\w*|workshop|factory)\b/i, 'arm'], [/\b(rocket|launch|hangar|space)\b/i, 'rocket'], [/\b(throne|armou?ry|guard)\b/i, 'knight'],
+  [/\b(quantum|assembly line|research)\b/i, 'quantum'], [/\b(robot\w*|assembl\w*|workshop|factory)\b/i, 'arm'], [/\b(rocket|launch|hangar|space)\b/i, 'rocket'], [/\b(throne|armou?ry|guard)\b/i, 'knight'], [/\blibrary\b/i, 'owl'], [/\b(enchant\w*|wizard|magic|thaum\w*)\b/i, 'wizard'], [/\b(vault|treasury|treasure)\b/i, 'dragon'], [/\b(forge|smeltery|foundry)\b/i, 'phoenix'], [/\b(astronaut|spacesuits?|airlock)\b/i, 'astronaut'], [/\b(aquarium|ocean)\b/i, 'whale'],
   [/\b(observatory|astronomy)\b/i, 'armillary'], [/\bplanetarium\b/i, 'orrery'], [/\b(moon|lunar)\b/i, 'moon'], [/\b(portal|dimension\w*|teleport\w*)\b/i, 'hole'], [/\b(radio|communications?|comms)\b/i, 'dish'], [/\b(electric\w*|power|generators?)\b/i, 'tesla'], [/\b(courtyard|bath|plaza|atrium)\b/i, 'fountain'], [/\b(control|command|map|war)\b/i, 'globe'],
 ];
 // The piece for room number n: `choice` is a piece, a family's mix or 'theme'. A name in a mix or an old plan that is not known gives none.
