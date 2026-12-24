@@ -258,7 +258,8 @@ function sprite(t, polys, alpha) {
       const mx = m(0), my = m(1);
       ctx.transform(mx[0], my[0], mx[1], my[1], mx[2], my[2]);
       const ft = f.t ?? t;                     // a face may have its own texture (a grass block's top)
-      ctx.drawImage(ATLAS.img, (ft % ATLAS.cols) * 16, (ft / ATLAS.cols | 0) * 16, 16, 16, 0, 0, 16, 16);
+      if (ft >= 0) ctx.drawImage(ATLAS.img, (ft % ATLAS.cols) * 16, (ft / ATLAS.cols | 0) * 16, 16, 16, 0, 0, 16, 16);
+      else { ctx.fillStyle = `rgb(${f.rgb})`; ctx.fillRect(-16, -16, 48, 48); }     // (a plain colour: dyed glass)
       ctx.setTransform(1, 0, 0, 1, -x0, -y0);
     }
     if (f.k < 1) { path(); ctx.fillStyle = `rgba(0,0,0,${(1 - f.k).toFixed(3)})`; ctx.globalCompositeOperation = 'source-atop'; ctx.fill(); }
@@ -400,7 +401,7 @@ export function drawIso(cv, model, opt = {}) {
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
         const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, a: f.a, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
+        polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, a: f.a, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: f.rgb || rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
       }
       sprites.set(k, !polys.length ? null : carvedV[v] ? carvedSprite(polys) : sprite(tex[v], polys, 1));
     }

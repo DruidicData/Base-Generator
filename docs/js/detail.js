@@ -13,6 +13,8 @@ export const TILES_BLOCK = 'littletiles:BlockLittleTiles';
 
 // ---------------------------------------------------------------- blocks details are cut from
 const b = (id, meta, label, color, more) => ({ id, meta, label, color, flags: 0, light: 0, tile: -1, tier: 0, ...more });
+// Botany's Pigmented Glass is flat white with no edge at all, so panes of it join without a line: LittleTiles dyes each tile
+const dyed = c => b('Botany:stained', 0, 'Pigmented Glass', c, { flags: 1, dye: parseInt(c, 16) });
 // the blocks details use beside the plan's own; pipeline.js looks them up in the catalogue (paletteInfo)
 export const DETAIL_BLOCKS = {
   // hidden behind a line: lights the room, never seen
@@ -52,30 +54,31 @@ export const DETAIL_BLOCKS = {
   copper: b('etfuturum:copper_block', 0, 'Block of Copper', 'c06b4f'),
   wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
   sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),
-  // (of the clear glasses, the one with no edge when cut into tiles)
-  glass: b('chisel:glass', 6, 'Borderless Glass', '818e92', { flags: 1 }),
+  // (of the clear glasses, the one with no edge and no streaks. bare: EnderIO would draw its frame round every tile, but
+  // LittleTiles draws a deformed box itself, with the plain texture, so its tiles are saved as those)
+  glass: b('EnderIO:blockFusedQuartz', 1, 'Quite Clear Glass', '818e92', { flags: 1, bare: true }),
   // the panes of centrepieces. Chisel draws its glass itself, cut edges at every block joint and all; LittleTiles leaves those out of this one. It shines, so it is only for a base with lights
   pane: b('Botania:manaGlass', 0, 'Managlass', 'b1bdff', { flags: 1, light: 15 }),
   water: b('minecraft:stained_glass', 3, 'Light Blue Stained Glass', '6699d8', { flags: 1 }),
   // stained glass (stained.js): flat colours, with no streaks
-  tintWhite: b('gregtech:gt.blocktintedglass', 0, 'Tinted Industrial Glass (White)', 'f8ffff', { flags: 1 }),
-  tintRed: b('gregtech:gt.blocktintedglass', 5, 'Tinted Industrial Glass (Red)', 'b81c1c', { flags: 1 }),
-  tintOrange: b('gregtech:gt.blocktintedglass', 6, 'Tinted Industrial Glass (Orange)', 'd97218', { flags: 1 }),
-  tintYellow: b('gregtech:gt.blocktintedglass', 7, 'Tinted Industrial Glass (Yellow)', 'f5f500', { flags: 1 }),
-  tintLime: b('gregtech:gt.blocktintedglass', 8, 'Tinted Industrial Glass (Lime)', '83e009', { flags: 1 }),
-  tintGreen: b('gregtech:gt.blocktintedglass', 9, 'Tinted Industrial Glass (Green)', '54701c', { flags: 1 }),
-  tintCyan: b('gregtech:gt.blocktintedglass', 10, 'Tinted Industrial Glass (Cyan)', '2b7499', { flags: 1 }),
-  tintLight: b('gregtech:gt.blocktintedglass', 11, 'Tinted Industrial Glass (Light Blue)', '4185d9', { flags: 1 }),
-  tintBlue: b('gregtech:gt.blocktintedglass', 12, 'Tinted Industrial Glass (Blue)', '243fa3', { flags: 1 }),
-  tintPurple: b('gregtech:gt.blocktintedglass', 13, 'Tinted Industrial Glass (Purple)', '7e26c7', { flags: 1 }),
-  tintMagenta: b('gregtech:gt.blocktintedglass', 14, 'Tinted Industrial Glass (Magenta)', 'c45beb', { flags: 1 }),
-  tintPink: b('gregtech:gt.blocktintedglass', 15, 'Tinted Industrial Glass (Pink)', 'ffabc7', { flags: 1 }),
-  tintBrown: b('gregtech:gt.blocktintedglass', 4, 'Tinted Industrial Glass (Brown)', '663e1a', { flags: 1 }),
-  tintSmoke: b('gregtech:gt.blocktintedglass', 2, 'Tinted Industrial Glass (Gray)', '262626', { flags: 1 }),
+  tintWhite: dyed('f4fbff'),
+  tintRed: dyed('d41414'),
+  tintOrange: dyed('f07a10'),
+  tintYellow: dyed('f7e600'),
+  tintLime: dyed('7fe000'),
+  tintGreen: dyed('2f9a1e'),
+  tintCyan: dyed('1f9fc0'),
+  tintLight: dyed('3f95f2'),
+  tintBlue: dyed('1c3fd0'),
+  tintPurple: dyed('8a1fe0'),
+  tintMagenta: dyed('d94bff'),
+  tintPink: dyed('ff8fbb'),
+  tintBrown: dyed('8a4a12'),
+  tintSmoke: dyed('303030'),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
-// Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the borderless one
-export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderless glass|glass — borderless glass)$/i.test(p.label || '');
+// Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the clearest one
+export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderless glass|glass — borderless glass|quite clear glass)$/i.test(p.label || '');
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
 const BRIGHT = { 8: 'neon7', 9: 'neon7', 10: 'neon7', 11: 'neon12' };
 // a plain full block, which tiles can be cut from: not glass, a slab, a shape or a block with a tile entity
@@ -236,9 +239,9 @@ export function addLines(model, lines, o) {
   const { W, L, H, vox, pal } = model, WL = W * L, made = new Map(), blocks = { ...DETAIL_BLOCKS, ...o.blocks };
   const next = (i, dx, dz) => { const x = i % W + dx, z = ((i / W) | 0) % L + dz; return x < 0 || z < 0 || x >= W || z >= L ? -1 : i + dx + dz * W; };
   // (a block that has been cut to a shape is meant whole again: tiles are cut from the full block)
-  const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0 });
+  const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape, dye, bare }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0, ...(dye != null && { dye }), ...(bare && { bare }) });
   const seen = new Map();                          // one object per block, so painted blocks compare by identity
-  const one = r => { const k = `${r.id}|${r.meta | 0}`; if (!seen.has(k)) seen.set(k, plain(r)); return seen.get(k); };
+  const one = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(r)); return seen.get(k); };
   const entry = (key, make) => {
     if (!made.has(key)) {
       const { label, color, detail, under } = make();
@@ -326,6 +329,7 @@ export function addLines(model, lines, o) {
 export function detailTag(p) {
   const t = { id: ['string', 'LittleTilesTileEntity'], tilesCount: ['int', p.detail.length] };
   p.detail.forEach(({ box, block, foot }, i) => {
+    if (block.bare && !foot) foot = [[box[0], box[2]], [box[3], box[2]], [box[0], box[5]], [box[3], box[5]]];
     const c = { tID: ['string', 'BlockTileBlock'], bSize: ['int', 1] };
     ['minX', 'minY', 'minZ', 'maxX', 'maxY', 'maxZ'].forEach((k, j) => { c['bBox0' + k] = ['int', box[j]]; });
     ['x', 'y', 'z'].forEach((k, j) => { c['cVec' + k] = ['int', box[j]]; });
@@ -336,6 +340,7 @@ export function detailTag(p) {
       for (let j = 0; j < 8; j++) { const [x, z] = foot[j & 1 | j >> 1 & 2], n = 'cutoutCorner' + j; c[n + 'X'] = ['int', x - box[0]]; c[n + 'Y'] = ['int', j & 2 ? box[4] - box[1] : 0]; c[n + 'Z'] = ['int', z - box[2]]; }
     }
     c.block = ['string', block.id]; c.meta = ['int', block.meta | 0];
+    if (block.dye != null) { c.tID = ['string', 'BlockTileColored']; c.color = ['int', block.dye]; }
     t['t' + i] = ['compound', c];
   });
   return t;

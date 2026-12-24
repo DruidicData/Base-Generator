@@ -39,7 +39,7 @@ export const STATUES = {
     limb([[0, 17, -9, 4], [9, 14, -14, 3.2], [16, 12.5, -7, 2.6], [17.5, 12, 4, 2], [13, 12, 14, 1.3], [9, 12.6, 16.5, 0.9]], 'accent'),
     both(limb([[4, 32, -7, 2.4], [WRIST[0], WRIST[1], wing(...WRIST), 1.6], [13, 59, wing(13, 59) + 1, 0.6]], 'accent')),
     ...TIPS.map(q => both(limb([[WRIST[0], WRIST[1], wing(...WRIST), 1.2], [q[0] * 0.55 + 7, (q[1] + WRIST[1]) / 2 + 1, wing(q[0] * 0.55 + 7, (q[1] + WRIST[1]) / 2 + 1), 1], [q[0], q[1], wing(...q), 0.8]], 'accent'))),
-    both(sheet([[4, 33], WRIST, [18, 54.5], TIPS[0], [20, 44], TIPS[1], [16.5, 33], TIPS[2], [9, 28], [4, 22]], wing, 0.75, 'bar')),
+    both(sheet([[4, 33], WRIST, [18, 54.5], TIPS[0], [20, 44], TIPS[1], [16.5, 33], TIPS[2], [9, 28], [4, 22]], wing, 0.75, 'sand')),
     rock(5, 14),
   ]),
   // a seated lion, one paw on a globe

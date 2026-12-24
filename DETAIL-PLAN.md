@@ -538,10 +538,10 @@ Built. Two settings under Carved detail: **Stained glass** (off, to suit the the
 - **Where:** in the outside windows, 2 sixteenths thick in the middle of the block, in the window frame if there is one and in a rim of lead if not. One picture over the whole window; a window that is no rectangle (cross slits) gets plain diamonds.
 - **How it is drawn** (`stained.js`): each design says which piece of glass is where, and a line of lead runs wherever two pieces meet. Both halves are the same, so mirrored plans match and both sides look right. Windows along a wall take the next motif and colours.
 - **Narrow windows** (1 wide, the most common) have one simple motif with long quiet pieces and coloured tips; wide ones a border and large motifs.
-- **Glass:** GregTech's Tinted Industrial Glass, 14 of its 16 colours. The vanilla kind has streaks and a pale edge. Its rim is a little denser, in its own colour: to look at in game.
+- **Glass:** 14 colours of Botany's Pigmented Glass, which is flat with no edge, dyed by LittleTiles (`BlockTileColored` with a `color`). GregTech's Tinted Industrial Glass, the first choice, has a denser rim that showed as lines at every block joint in game. The clear parts, and the clear panes of all window frames, are Ender IO's Quite Clear Glass (`EnderIO:blockFusedQuartz` 1): Chisel's Borderless Glass drew dashes. Ender IO draws its own frame round an ordinary tile, so these are saved as deformed boxes, which LittleTiles draws itself. Read from the mods' code; to look at in game.
 - **Tiles:** about 34 in a block and at most 98, about 11,000 in a base.
 
-**Saved for later:** glass domes and roof lights with a pattern; a glass floor medallion lit from below; stained glass in courtyard windows; tiles dyed any colour.
+**Saved for later:** glass domes and roof lights with a pattern; a glass floor medallion lit from below; stained glass in courtyard windows; dyed tiles for more than glass.
 
 ## Sources
 

@@ -130,7 +130,7 @@ export function paletteInfo(S, cat) {
   for (const r of ROLES) pal[r.key] = blockInfo(cat, S.palette[r.key]);
   pal.gold = blockInfo(cat, { id: 'minecraft:gold_block', meta: 0 });
   pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
-  pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
+  pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, r.dye == null && !r.bare && cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
   // the full block the stairs are made of, for the ones with lit edges: the one with the same texture
   const st = pal.stairs;
   if (st && st.tile >= 0 && /stairs/i.test(st.id)) {

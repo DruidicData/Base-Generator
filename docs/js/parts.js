@@ -123,7 +123,7 @@ export function materials(m) {
   m.pal.forEach((p, i) => {
     if (!p || !m.counts[i]) return;
     if (p.detail) {
-      for (const [b, v] of cutFrom(p)) { const k = `${b.id}|${b.meta}|false|`, c = cut.get(k) || [{ ...b, glow: false, shape: null }, 0]; c[1] += v * m.counts[i]; cut.set(k, c); }
+      for (const [b, v] of cutFrom(p)) { const k = `${b.id}|${b.meta}|false|`, c = cut.get(k) || [{ ...b, ...(b.dye != null && { color: 'ffffff' }), glow: false, shape: null }, 0]; c[1] += v * m.counts[i]; cut.set(k, c); }
       return;
     }
     const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}`;

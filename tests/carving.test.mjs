@@ -8,7 +8,7 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { schematicNBT } from '../docs/js/schematic.js';
 import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
-import { boxAt, volume, depth, along, boxesOf, detailFaces, DETAIL_BLOCKS } from '../docs/js/detail.js';
+import { boxAt, volume, depth, along, boxesOf, detailFaces, detailTag, DETAIL_BLOCKS } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel, shorten, fillList, LIST_ROWS, serifFor } from '../docs/js/lettering.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { setRoomPiece } from '../docs/js/rooms.js';
@@ -468,10 +468,10 @@ test('centrepieces: their lights shine and take the room\'s colour, without ligh
   const lit = parts({ centerpiece: 'racks' }).flat().filter(b => b.id === 'chisel:froglight'); assert.ok(new Set(lit.map(b => b.meta)).size > 2);
   for (const q of ['racks', 'plasma', 'reactor']) for (const off of [{ noLights: true }, { techLit: false }]) assert.ok(!parts({ centerpiece: q, ...off }).flat().some(b => b.id === 'chisel:froglight'), q);
   for (const off of [{}, { noLights: true }]) assert.ok(!parts({ centerpiece: 'lotus', ...off }).flat().some(b => b.id === 'minecraft:stained_glass'), 'the pond has no glass edges');
-  for (const [off, id] of [[{}, 'Botania:manaGlass'], [{ noLights: true }, 'chisel:glass']]) for (const q of ['terrarium', 'reactor', 'reef', 'column']) { const panes = parts({ centerpiece: q, ...off }).flat().filter(b => b.flags & 1 && b.id !== 'minecraft:stained_glass'); /* (that is water) */ assert.ok(panes.length && panes.every(b => b.id === id), `${q}: ${id}`); }
+  for (const [off, id] of [[{}, 'Botania:manaGlass'], [{ noLights: true }, 'EnderIO:blockFusedQuartz']]) for (const q of ['terrarium', 'reactor', 'reef', 'column']) { const panes = parts({ centerpiece: q, ...off }).flat().filter(b => b.flags & 1 && b.id !== 'minecraft:stained_glass'); /* (that is water) */ assert.ok(panes.length && panes.every(b => b.id === id), `${q}: ${id}`); }
   // window frames: clear glass is cut from the one with no edge, coloured glass stays
   const pane = window => { const S = base({ ...STAND, centerpiece: 'off', windowFrames: 'plain', palette: { window } }).model; return new Set(cellsOf(S, /frame/i).flatMap(([x, y, z]) => S.pal[S.vox[x + S.W * (z + S.L * y)]].detail.map(d => d.block)).filter(b => b.flags & 1).map(b => `${b.id}:${b.meta | 0}`)); };
-  assert.deepEqual([...pane({ id: 'ExtraUtilities:decorativeBlock2', meta: 0 })], ['chisel:glass:6']); assert.deepEqual([...pane({ id: 'minecraft:stained_glass', meta: 14 })], ['minecraft:stained_glass:14']);
+  assert.deepEqual([...pane({ id: 'ExtraUtilities:decorativeBlock2', meta: 0 })], ['EnderIO:blockFusedQuartz:1']); assert.deepEqual([...pane({ id: 'minecraft:stained_glass', meta: 14 })], ['minecraft:stained_glass:14']);
 });
 
 test('glass tiles: what is behind the glass shows, a pane has no seams between blocks, and no theme has streaked windows', () => {
@@ -551,9 +551,11 @@ test('stained glass: it fills the outside windows, one picture over each, and mi
   for (const o of [{}, { windowFrames: 'pointed' }, { stainedFill: 'full' }]) {
     const m = lone({ stainedGlass: 'theme', ...o }), list = glass(m); assert.ok(list.length > 20); assert.deepEqual(list.map(String).sort(), framed);
     const of = (x, y, z) => m.pal[m.vox[x + m.W * (z + m.L * y)]].detail;
-    assert.ok(list.every(q => of(...q).length <= 120)); assert.ok(list.some(q => of(...q).some(d => d.block.id === 'gregtech:gt.blocktintedglass')));
+    assert.ok(list.every(q => of(...q).length <= 120)); assert.ok(list.some(q => of(...q).some(d => d.block.dye != null))); assert.ok(list.every(q => of(...q).every(d => !(d.block.flags & 1) || d.block.dye != null || d.block.id === 'EnderIO:blockFusedQuartz')), 'only glass with no edge or streak');
+    // (a dyed tile is saved as LittleTiles' own coloured tile)
+    { const p = list.map(([x, y, z]) => m.pal[m.vox[x + m.W * (z + m.L * y)]]).find(p => p.detail.some(d => d.block.dye != null)), t = detailTag(p); p.detail.forEach(({ block }, i) => { const c = t['t' + i][1]; assert.deepEqual([c.tID[1], c.color?.[1]], block.dye != null ? ['BlockTileColored', block.dye] : ['BlockTileBlock', undefined]); if (block.flags & 1) assert.equal(!!c.cutoutType, block.dye == null, 'clear glass is saved so that no frame is drawn round it'); }); }
     // seen from the front, each block's mirror image has the same pieces in its mirrored places
-    const face = (d, flip) => d.map(({ box: [a, b, c, e, f, g], block }) => [...(flip ? [16 - e, b, c, 16 - a, f, g] : [a, b, c, e, f, g]), block.id, block.meta | 0]), cut = l => { const s = new Map(); for (const [a, b, c, e, f, g, id, meta] of l) for (let x = a; x < e; x++) for (let y = b; y < f; y++) for (let z = c; z < g; z++) s.set(`${x},${y},${z}`, `${id}:${meta}`); return s; };
+    const face = (d, flip) => d.map(({ box: [a, b, c, e, f, g], block }) => [...(flip ? [16 - e, b, c, 16 - a, f, g] : [a, b, c, e, f, g]), block.id, `${block.meta | 0} ${block.dye ?? ''}`]), cut = l => { const s = new Map(); for (const [a, b, c, e, f, g, id, meta] of l) for (let x = a; x < e; x++) for (let y = b; y < f; y++) for (let z = c; z < g; z++) s.set(`${x},${y},${z}`, `${id}:${meta}`); return s; };
     if (o.stainedFill) for (const [x, y, z] of list.filter(q => q[2] === Math.max(...list.map(c => c[2]))).slice(0, 12)) assert.deepEqual(new Map([...cut(face(of(m.W - 1 - x, y, z), true))].sort()), new Map([...cut(face(of(x, y, z)))].sort()));
   }
   assert.equal(glass(lone({})).length, 0); assert.equal(glass(lone({ stainedGlass: 'theme', windows: 'none' })).length, 0);
