@@ -269,7 +269,7 @@ Each phase ends in something usable.
 - **Phase 1: the plumbing and thin neon.** The `detail` palette entries, both exporters, turning, the views, materials, light and checks. The first details are the **thin neon line** and the **slim light bar**. In the mod: the Build now fix.
 - **Phase 2: the rest of the lighting.** Framed ceiling lights, window head lines and fascia lines first, as the reference pictures lean on them most. Then double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns. The limit and the Amount setting.
   - **Built, first part** (section 15): the trim line round corners, framed ceiling lights, window head lines, fascia lines.
-  - **Still to do:** double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns, the limit and the Amount setting.
+  - **Built, second part** (section 16): double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns, the limit and the Amount setting.
 - **Phase 3: richer ArchitectureCraft shapes.** Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
 - **Phase 4: carved and standing-out detail.** Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
@@ -321,6 +321,8 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Ceiling light panels of 1 × 2 blocks.**
+- **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
+- **Lit edges on other stairs:** spiral stairs, a tomb's and a pyramid's.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
@@ -367,6 +369,19 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 - **The wall's stripes run right up to a slim light bar** (your note, 23 December 2026). In the skirting and accent rows a bar is cut into that row's own block, not the wall's. Its frame goes on down through them: you picked that over leaving the frame out there, which changes too suddenly, and over stopping the bar above the stripes. The band at the top of the wall was already whole: bars stop below it.
 - **Lines run into inside corners without a step** (your note, 23 December 2026). In game a small raised bit showed beside the angled piece, where a wall's sunken line came out level to meet it. It now comes out along a slant one sixteenth long, in the same plane as the angled piece; the square inside corners round a stepped gallery do the same. Not yet seen in game.
 - **In-game tests are now saved for the end** (your choice, 23 December 2026), unless only the game can prove something. Not in the screenshots so far: framed ceiling lights, bars crossing the wall's stripes, lines joining round a stepped gallery, undo after Build now on slanted tiles, the commands export, a large base's frame rate, and Schematica 1.12.9.
+
+## 16. Phase 2, second part: what was built
+
+The code is in `docs/js/finelights.js`. It looks at the finished build, so it never has to guess what a wall or floor ended up as.
+
+- **A tab of its own** (your choice, 23 December 2026): **Tiles**, with every Fine detail setting.
+- **Lines round doorways and windows,** 2/16 wide in a frame, turning the corners. A window right under the trim line runs up into it.
+- **Double slim bars, long ceiling slots** (3 blocks, along the room), **cove lights** (without chamfers only), **floor edge lines** in corridors and the core, **lines down free-standing pillars**.
+- **Lit stair edges:** the steps are tiles cut from the full block with the stairs' texture. LittleTiles gives each tile its own collision box, by its source, so they should be walked up like stairs. **Not yet tried in game.**
+- **Lanterns:** amber froglight between two plates, or on a rod. Off at first.
+- **Amount** starts at Everywhere, not Focal points as section 7 said, so that what you have seen and approved so far stays as it is.
+- **The limit** starts at 20,000 blocks, the most tried in Phase 0.
+- None of this part has been seen in game yet.
 
 ## Sources
 

@@ -476,11 +476,18 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 ### Fine detail
 
-Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
+In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
-- **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, or **Full blocks**. A panel is level on top, so the floor over it stays flat.
+- **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, **Long slots** (3 blocks long, along the room), or **Full blocks**. They are level on top, so the floor over it stays flat.
 - **Lines over the windows** and **Line round the roof edge** add lines outside, in the Neon trim block. Both start on once Fine detail is on.
-- **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**.
+- **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**. The bars can also be **Double slim bars**.
+- **Lines round openings:** a lit line in a frame round each doorway (the default once Fine detail is on), each outside window, or both.
+- **Cove lights:** light behind a lip at the top of the walls. Only without ceiling chamfers, which cover that spot.
+- **Lines along corridor and core floors** (off at first): set into the floor beside the walls, level with it.
+- **Lines down the pillars** that stand free, and **Lit stair edges** on the straight stairs between floors. Those steps are tiles in the same block, not stair blocks.
+- **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
+- **Amount:** **Focal points** (the core, throne and burial rooms, and the ways in), **Rooms and fronts** (every room and the outside), or **Everywhere**. Elsewhere the full blocks stay.
+- **Most detailed blocks** (20,000 at first): past it, whole kinds of light are left out, so none stops halfway, and a note says which.
 - Thin lights give as much light as full blocks do.
 - The darkest neonite colours look unlit as a thin line, so they become the nearest bright blue or purple.
 - A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.

@@ -4,6 +4,7 @@ import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
 import { addLines } from './detail.js';
+import { planLights } from './finelights.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 export const ROLES = [
@@ -292,9 +293,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   // ('thin') or beside them ('both'). The walls are built as if there were none; `thin` keeps the cells that take a
   // line, which goes in last of all.
   const fine = cfg.fineDetail === 'tiles';
-  const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : 'full';
+  const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : cfg[k] === 'double' && fine ? 'thin' : 'full';
+  const steps = [];                                // the stair blocks of the flights, for their lit edges
   // (the other details, in detail.js too: framed ceiling lights, a line over each outside window, one round the roof edge)
-  const ceilStyle = fine && ['framed', 'slats'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
+  const ceilStyle = fine && ['framed', 'slats', 'slots'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
   const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
   // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
   // something else is built in later loses its line (dropLines).
@@ -544,8 +546,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
+  if (fine) planLights({ model, thin, cfg, palette, plans, roleBlock, steps, noLights, warnings, spacing: S, onFloor: k => { curAcc = accs[k]; }, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
   if (thin.size) {
-    model.details = addLines(model, thin, { noLights, frame: palette.frame, blocks: palette.detail });
+    model.details = addLines(model, thin, { noLights, twin: cfg.barStyle === 'double', frame: palette.frame, blocks: palette.detail });
     model.counts = new Uint32Array(pal.length);
     for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
   }
@@ -748,7 +751,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (!(up && up.type[at(x, z)] === VOID)) {
           const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
           set(x, h + 1, z, c);
-          if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ceilStyle === 'slats' ? 'slats' : 'panel', 'light', s, c, {});
+          if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ({ slats: 'slats', slots: 'slot' })[ceilStyle] || 'panel', 'light', s, c, { space: sp, k: st.k });
           if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
         }
         continue;
@@ -831,7 +834,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           const band = y === 1 ? 'skirting' : trimOn && h >= 5 && y === h - 1 ? (trimStyle === 'thin' ? null : 'trim')
             : cfg.bands && h >= 6 && (y === 2 || y === h - 1) ? 'accent' : null;
           r = band ? shapedRole(band, band === 'trim' ? null : own, cut.side) : shaped('slope', cut.side);
-          trimRound(x, y, z, h, r);
+          trimRound(x, y, z, h, r, cut);
         }
         else if (corner) { r = role('pillar', own); trimRound(x, y, z, h, r); }
         else if (glassWall) r = ref(palette.glass);
@@ -884,9 +887,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     return wallTop;
 
     // the thin trim line carried on round a corner, over the block r that stands there (a pillar, or a slope on end)
-    function trimRound(x, y, z, h, r) {
+    function trimRound(x, y, z, h, r, cut) {
       if (!trimOn || h < 5 || y !== h - (trimStyle === 'both' ? 2 : 1) || trimStyle === 'full') return;
-      thinAt(x, Y + y, z, 'line', 'trim', null, r, {});
+      thinAt(x, Y + y, z, 'line', 'trim', null, r, cut?.side && trimStyle === 'thin' ? { alt: shapedRole('trim', null, cut.side) } : {});
     }
     // the line along the roof's edge, outside: in the course on top of the wall, or, where that is cut at 45°, right under it
     function fasciaAt(x, h, z, under, sides) {
@@ -2440,7 +2443,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           setAbs(x, y, z, band ? shapedRole(band.name, band.s, sh) : v);
           // the walls' thin trim line runs on round it too
           const [la, lb] = [thin.get(i + wa), thin.get(i + wb)];
-          if (la && lb && la.kind === 'line' && lb.kind === 'line' && !la.up && !lb.up) thinAt(x, y, z, 'line', 'trim', null, vox[i], { inner: true });
+          if (la && lb && la.kind === 'line' && lb.kind === 'line' && !la.up && !lb.up) thinAt(x, y, z, 'line', 'trim', null, vox[i], { inner: true, ...(trimStyle === 'thin' && { alt: shapedRole('trim', null, sh) }) });
         }
         continue;
       }
@@ -3944,7 +3947,7 @@ export function build(layIn, cfg, palette, roomAccent) {
               for (const v of [0, 1]) {
                 const [x, z] = map(u, v);
                 for (let y = sy + 1; y <= yU; y++) setAbs(x, y, z, 0);   // headroom, through any service floor
-                setAbs(x, sy, z, sv);
+                setAbs(x, sy, z, sv); steps.push(idx(x, sy, z));
                 for (let y = yL + 1; y < sy; y++) setAbs(x, y, z, fill(sp));
                 if (sub) sub[at(x, z)] = 0;
               }

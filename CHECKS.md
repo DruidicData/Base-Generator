@@ -764,6 +764,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: fine detail: the trim line goes on round corner pillars and across angled corners, in slanted tiles that fill the slope exactly -->
 <!-- test: fine detail: a slim light bar is cut into the wall's skirting and accent stripes, which run right up to its frame -->
 <!-- test: fine detail: lines that meet in an inside corner join up, with nothing of the wall between them -->
+<!-- test: fine detail: the added lights keep doorways, walkways and floors clear, and every tile inside its block -->
+<!-- test: fine detail: the added lights are mirrored on a base mirrored both ways -->
+<!-- test: fine detail: Amount and the block limit leave out whole kinds of light, and full blocks stay where a line is left out -->
+<!-- test: fine detail: its settings have a tab of their own, and are hidden while it is off -->
 <!-- test: fine detail: slanted tiles are saved as LittleTiles' deformed boxes, whose corners give back their outline -->
 <!-- test: fine detail: framed ceiling lights take the place of the ceiling's light blocks, and light as much -->
 <!-- test: fine detail: window and roof edge lines show only outdoors, over each window and along the open edge -->
@@ -777,6 +781,11 @@ Run them with `npm test` (Node 20 or newer).
 - No floor is dark. With thin lines alone, auto-lighting adds as many floor lights as with full blocks, give or take 3; with the other details too, never more than 3 above. With No light sources, nothing gives light.
 - On a mirrored base the lines mirror too.
 - Where two lines meet in an inside corner, such as round a stepped gallery, they join without a gap or a step.
+- The added lights (round openings, coves, floor lines, ceiling slots, pillars, stairs, lanterns) stay inside their block and leave no dark spots. Lanterns hang only in empty space, 2 blocks or more clear above the floor. Floor lines and ceiling slots are level on top. Lit steps keep the shape of a stair.
+- On a mirrored base the added lights mirror too, apart from the stairs, which stand on one side.
+- **Amount** puts in no more detail at Focal points than at Rooms and fronts, nor more there than Everywhere, and full glowing blocks stay where lines are left out.
+- Past **Most detailed blocks**, whole kinds of light are left out, with a warning that names them. A kind that is there is there in full.
+- The settings are in a tab of their own, and hidden while Fine detail is off.
 - Where a slim bar crosses the skirting or an accent stripe, its block is the stripe's own, right up to the bar's frame, and the frame goes on through the stripe.
 - Across an angled corner the tiles fill exactly the space of the slope they stand in for, never overlap, and give light 15.
 - A slanted tile's eight corners span its box, as LittleTiles needs, and give back its outline.

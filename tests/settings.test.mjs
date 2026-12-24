@@ -60,7 +60,7 @@ const all = [...PANELS.flatMap(p => p.groups.flatMap(g => g.items)), ...Object.v
 
 test('settings.js describes the settings panels exactly as index.html has them', () => {
   const page = fromPage();
-  assert.equal(page.panels.length, 8);
+  assert.equal(page.panels.length, 9);
   assert.deepEqual(PANELS, page.panels);
 });
 

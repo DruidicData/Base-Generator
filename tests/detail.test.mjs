@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { formState } from '../docs/js/settings.js';
+import { formState, PANELS } from '../docs/js/settings.js';
 import { schematicNBT, setblockCommands } from '../docs/js/schematic.js';
 import { materials } from '../docs/js/parts.js';
 import { solidAt } from '../docs/js/shapes.js';
@@ -25,7 +25,7 @@ while (plans.length < 5) {
 const make = (k, o) => { const key = k + JSON.stringify(o); if (!done.has(key)) done.set(key, compute({ ...plans[k], ...o }, cat)); return done.get(key); };
 const each = (o, f) => plans.forEach((S, k) => f(make(k, o), S, k));
 // Fine detail with only the lines asked for: the other details are left out
-const ONLY = { ceilStyle: 'full', windowLines: false, fasciaLines: false };
+const ONLY = { ceilStyle: 'full', windowLines: false, fasciaLines: false, openLines: 'off', coveLights: false, pillarLines: false, stairLines: false };
 const same = (a, b) => assert.ok(Buffer.from(schematicNBT(a)).equals(Buffer.from(schematicNBT(b))));
 const details = m => m.pal.map((p, v) => [p, v]).filter(([p, v]) => p && p.detail && m.counts[v]);
 const overlap = (a, b) => [0, 1, 2].every(i => a[i] < b[i + 3] && b[i] < a[i + 3]);
@@ -292,7 +292,7 @@ test('fine detail: framed ceiling lights take the place of the ceiling\'s light 
 test('fine detail: window and roof edge lines show only outdoors, over each window and along the open edge', () => {
   const lit = (p, s) => { for (let u = 4; u < 12; u++) for (let y = 0; y < 16; y++) { const [x, z] = { E: [15, u], W: [0, u], S: [u, 15], N: [u, 0] }[s]; if (!boxAt(p, x, y, z)) return true; } return false; };
   let heads = 0, edges = 0;
-  const o = { fineDetail: 'tiles', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full', trim: false, windows: 'slots' };
+  const o = { fineDetail: 'tiles', ...ONLY, windowLines: true, fasciaLines: true, trimStyle: 'full', barStyle: 'full', trim: false, windows: 'slots' };
   each({ ...o, fasciaLines: false }, ({ model: m }) => {
     const WL = m.W * m.L;
     for (let i = 0; i < m.vox.length; i++) { const p = m.pal[m.vox[i]]; if (!p || !p.detail) continue; heads++; assert.match(p.label, /window head line/); const u = m.pal[m.vox[i - WL]]; assert.ok(u && u.shape == null, 'no window under it'); }
@@ -363,4 +363,88 @@ test('fine detail: lines that meet in an inside corner join up, with nothing of 
     }
   });
   assert.ok(n > 40, String(n));
+});
+
+// every added light on, and none of the lights in place of full blocks
+const ADDED = { fineDetail: 'tiles', ...ONLY, trimStyle: 'full', barStyle: 'full', openLines: 'both', coveLights: true, floorLines: true, pillarLines: true, stairLines: true, lanterns: 'both', detailLimit: '0' };
+
+test('fine detail: the added lights keep doorways, walkways and floors clear, and every tile inside its block', () => {
+  const seen = {};
+  for (const more of [{ chamfer: false, ceilStyle: 'slots', ceilingLights: true }, { barStyle: 'double' }]) each({ ...ADDED, ...more }, ({ model: m, stats }, S, k) => {
+    const o = make(k, { ...(more.chamfer === false && { chamfer: false, ceilingLights: true }) }).model, WL = m.W * m.L;
+    assert.equal(stats.dark, 0);
+    const good = new Map();
+    for (let i = 0; i < WL * m.H; i++) {
+      const p = m.pal[m.vox[i]];
+      if (!p || !p.detail) continue;
+      const kind = ['doorway line', 'window line', 'cove light', 'floor line', 'ceiling slot', 'lit edges', 'pillar line', 'Wall lantern', 'Hanging lantern', 'slim light bar'].find(t => p.label.endsWith(t));
+      assert.ok(kind, p.label);
+      seen[kind] = (seen[kind] || 0) + 1;
+      const q = i < o.vox.length ? o.pal[o.vox[i]] : null, under = [1, 2].map(n => m.vox[i - n * WL]);
+      if (/lantern/.test(kind)) { assert.ok(!q, `${kind} in place of ${q && q.label}`); assert.ok(!under[0] && !under[1], `${kind} below head height`); }
+      else assert.ok(q, `${p.label} where nothing stood`);
+      if (good.has(p)) continue;
+      good.set(p, 1);
+      for (const [j, d] of p.detail.entries()) {
+        assert.ok(d.box.every((v, n) => v >= 0 && v <= 16) && [0, 1, 2].every(n => d.box[n] < d.box[n + 3]), JSON.stringify(d.box));
+        for (const e of p.detail.slice(j + 1)) assert.ok(!overlap(d.box, e.box));
+      }
+      const all = f => { for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) assert.ok(f(a, b), `${p.label} at ${a} ${b}`); };
+      if (kind === 'floor line' || kind === 'ceiling slot') all((a, b) => boxAt(p, a, 15, b));       // level on top
+      if (/line|cove|bar/.test(kind)) for (let y = 0; y < 16; y++) for (let a = 4; a < 12; a++) for (let b = 4; b < 12; b++) assert.ok(boxAt(p, a, y, b));   // a solid core
+      if (kind === 'lit edges') { all((a, b) => boxAt(p, a, 7, b)); let n = 0; all((a, b) => { if (boxAt(p, a, 15, b)) n++; return true; }); assert.equal(n, 128); }   // the shape of a stair
+    }
+  });
+  for (const t of ['doorway line', 'window line', 'cove light', 'floor line', 'ceiling slot', 'lit edges', 'Wall lantern']) assert.ok(seen[t] > 5, `${t}: ${seen[t]}`);
+  // the kinds random bases may not have: free-standing pillars, and corridors high enough to hang a lantern in
+  const count = (S, re) => { const { model: m } = compute({ ...DEFAULT(), palette: { ...presets(cat)['Stone keep'] }, preset: 'Stone keep', width: 48, length: 48, floors: 2, rooms: 4, ...ADDED, ...S }, cat); return details(m).filter(([p]) => re.test(p.label)).reduce((n, [, v]) => n + m.counts[v], 0); };
+  assert.ok(count({ style: 'tomb' }, /pillar line/) > 5); assert.ok(count({ style: 'grid', corrH: 5 }, /Hanging lantern/) > 2);
+  assert.equal(count({ style: 'grid', noLights: true }, /lantern/), 0);
+});
+
+test('fine detail: the added lights are mirrored on a base mirrored both ways', () => {
+  const S = { ...DEFAULT(), style: 'ring', width: 65, length: 57, symmetric: true, ...ADDED, ceilStyle: 'slots', chamfer: false };
+  S.palette = { ...presets(cat)[S.preset] };
+  const { W, L, H, vox, pal } = compute(S, cat).model, stairs = /lit edges/;       // (the stairs themselves stand on one side)
+  const cut = new Map(), cutOf = v => { if (!cut.has(v)) { const p = pal[v]; cut.set(v, !p || !p.detail || stairs.test(p.label) ? ['', '', ''] : [(x, y, z) => [x, y, z], (x, y, z) => [15 - x, y, z], (x, y, z) => [x, y, 15 - z]].map(f => { let s = ''; for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) s += boxAt(p, ...f(x, y, z)) ? 1 : 0; return s; })); } return cut.get(v); };
+  const open = i => !vox[i] || !stairs.test(pal[vox[i]].label);
+  let n = 0, off = 0;
+  for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+    const i = x + W * (z + L * y), a = W - 1 - x + W * (z + L * y), b = x + W * (L - 1 - z + L * y), c = cutOf(vox[i]);
+    if (c[0]) n++;
+    if (open(a) && c[0] !== cutOf(vox[a])[1] || open(b) && c[0] !== cutOf(vox[b])[2]) off++;
+  }
+  // (nor is the opening over them, or what the railings round it leave out)
+  assert.ok(n > 300); assert.ok(off <= n * 0.02, `${off} of ${n}`);
+});
+
+test('fine detail: Amount and the block limit leave out whole kinds of light, and full blocks stay where a line is left out', () => {
+  const P = { fineDetail: 'tiles', trimStyle: 'thin', barStyle: 'thin', detailLimit: '0' }, lit = m => { let n = 0; for (const v of m.vox) if (v && m.pal[v].glow) n++; return n; };
+  let less = 0;
+  each({ ...P }, ({ model: all }, S, k) => {
+    const [rooms, focal] = ['rooms', 'focal'].map(detailAmount => make(k, { ...P, detailAmount }));
+    assert.ok(focal.model.details <= rooms.model.details && rooms.model.details <= all.details);
+    assert.equal(focal.stats.dark, 0); assert.equal(rooms.stats.dark, 0);
+    if (focal.model.details < all.details && lit(focal.model) > lit(all)) less++;
+    const limit = Math.max(1, all.details >> 1), { model: m } = make(k, { ...P, detailLimit: String(limit) }), kinds = q => new Set(details(q).map(([p]) => p.label.replace(/^.* with (a )?|^.* in (a )?/, '')));
+    assert.ok(m.details <= limit, `${m.details} of ${limit}`);
+    assert.ok(m.warnings.some(w => /Fine detail went past/.test(w))); assert.ok(!all.warnings.some(w => /Fine detail went past/.test(w)));
+    const [a, b] = [kinds(all), kinds(m)];
+    assert.ok(b.size < a.size && [...b].every(t => a.has(t)));
+    // a kind that is there is there in full
+    const n = (q, t) => details(q).filter(([p]) => p.label.endsWith(t)).reduce((c, [, v]) => c + q.counts[v], 0);
+    for (const t of ['slim light bar', 'doorway line']) if (b.has(t)) assert.equal(n(m, t), n(all, t), t);
+  });
+  assert.ok(less > 2, String(less));
+});
+
+test('fine detail: its settings have a tab of their own, and are hidden while it is off', () => {
+  const tab = PANELS.find(s => s.key === 'tiles'), keys = tab.groups.flatMap(g => g.items).map(i => i.key).filter(Boolean);
+  assert.equal(tab.label, 'Fine detail'); assert.equal(keys[0], 'fineDetail'); assert.ok(keys.includes('trimStyle') && keys.includes('lanterns') && keys.includes('detailLimit'));
+  for (const s of PANELS) if (s !== tab) for (const g of s.groups) for (const i of g.items) assert.ok(!keys.includes(i.key), `${i.key} in ${s.key}`);
+  const shown = q => { const h = formState({ ...DEFAULT(), ...q }).hidden; return keys.filter(k => k !== 'fineDetail' && !h[k + 'F']); };
+  assert.deepEqual(shown({}), []);
+  const on = shown({ fineDetail: 'tiles' });
+  assert.ok(on.includes('openLines') && on.includes('lanterns') && !on.includes('coveLights'));   // (the default has ceiling chamfers)
+  assert.ok(shown({ fineDetail: 'tiles', chamfer: false }).includes('coveLights')); assert.ok(!shown({ fineDetail: 'tiles', noLights: true }).includes('lanterns'));
 });

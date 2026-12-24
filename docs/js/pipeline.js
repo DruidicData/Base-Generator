@@ -131,6 +131,12 @@ export function paletteInfo(S, cat) {
   pal.gold = blockInfo(cat, { id: 'minecraft:gold_block', meta: 0 });
   pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
   pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
+  // the full block the stairs are made of, for the ones with lit edges: the one with the same texture
+  const st = pal.stairs;
+  if (st && st.tile >= 0 && /stairs/i.test(st.id)) {
+    const same = cat.rows.filter(r => r.tile === st.tile && !(r.flags & 21) && !/slab|monster_egg/i.test(r.id));
+    pal.detail.step = same.find(r => r.id.split(':')[0] === st.id.split(':')[0]) || same[0] || null;
+  }
   return pal;
 }
 

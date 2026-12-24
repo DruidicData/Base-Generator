@@ -28,7 +28,7 @@ Design a base for **GregTech New Horizons 2.9.2** in your browser, then take it 
 | **Heights and floors** | Ceiling and doorway heights, and 23 floor designs. |
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 19 themes; a colour per room; any block can glow. |
 | **Angles** | ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
-| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. Neon trim, light bars and roof edges as thin lines and framed ceiling lights, in LittleTiles. |
+| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. Neon trim, light bars and roof edges as thin lines, framed ceiling lights, lit doorways, stairs and lanterns, in LittleTiles. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
 | **Export** | `.schematic`, `/setblock` commands, materials CSV, project files and share links. Turn the build to face any way. |
 

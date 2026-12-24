@@ -215,21 +215,35 @@ export const PANELS = [
       { type: "check", key: "streetLamps", label: "Light poles in districts (off: lights hidden in the paving)" },
       { type: "check", key: "autoLight", label: "Add floor lights at any dark spots", help: "Glowbrushes a block wherever mobs could spawn: on every floor, outdoor ground, and the roofs and terraces (the tops of parapets and merlons, glass and slopes aside). Outdoor ground and roofs get a grid of lights first, then the darkest spots are filled in." },
     ] },
-    { label: "Fine detail", items: [
-      { type: "select", key: "fineDetail", label: "Fine detail", options: [["off", "Off"], ["tiles", "LittleTiles"]], help: "Lights thinner than a block, made with LittleTiles: lines 2 sixteenths wide, set into the walls in a dark frame, in the colours of the neon trim and the wall light bars, with a lamp hidden behind them." },
-      { type: "select", key: "trimStyle", id: "trimStyleF", label: "Neon trim", options: [["full", "Full blocks"], ["thin", "Thin lines"], ["both", "Both"]], help: "The strip under the ceiling chamfers and along atrium galleries. Both: the full blocks, with a thin line under them." },
-      { type: "select", key: "barStyle", id: "barStyleF", label: "Wall light bars", options: [["full", "Full blocks"], ["thin", "Slim bars"], ["both", "Both"]], help: "The vertical light bars on the walls. Both: the full bar, with a slim one either side." },
-      { type: "select", key: "ceilStyle", id: "ceilStyleF", label: "Ceiling lights", options: [["full", "Full blocks"], ["framed", "Framed panels"], ["slats", "Framed, with slats"]], help: "The light blocks in the ceiling grid as sunken panels in a dark frame. Over a room, the panel is also the floor of the room above, level with it." },
-      { type: "check", key: "windowLines", id: "windowLinesF", label: "Lines over the windows", help: "Outside: a short line in the neon trim's block over each window." },
-      { type: "check", key: "fasciaLines", id: "fasciaLinesF", label: "Line round the roof edge", help: "Outside: a line in the neon trim's block along the top of the walls, wherever the roof is open to the sky." },
-      { type: "hint", id: "fineHint", for: "fineDetail", fold: true, text: "Thin lights give as much light as full blocks. The blocks' tiles are stored in the schematic: WorldEdit's //paste keeps them, and so does Build now in the in-game mod. Schematica's survival printer can't place them. The frame round a line is the Door frames block." },
-    ] },
     { label: "Grid", items: [
       { type: "range", key: "lightSpacing", label: "Light and bar spacing", slider: [3, 9], min: 2, max: 12 },
     ] },
     { label: "Light levels", items: [
       { type: "hint", id: "lightNote" },
       { type: "custom", key: "lightLevels" },
+    ] },
+  ] },
+  { key: "tiles", label: "Fine detail", groups: [
+    { label: "Fine detail", items: [
+      { type: "select", key: "fineDetail", label: "Fine detail", options: [["off", "Off"], ["tiles", "LittleTiles"]], help: "Lights thinner than a block, made with LittleTiles: lines 2 sixteenths wide, set into the walls in a dark frame, in the colours of the neon trim and the wall light bars, with a lamp hidden behind them." },
+      { type: "select", key: "detailAmount", id: "detailAmountF", label: "Amount", options: [["focal", "Focal points"], ["rooms", "Rooms and fronts"], ["all", "Everywhere"]], help: "Where the fine detail goes. Focal points: the core, throne and burial rooms, and the ways in. Rooms and fronts: every room and the outside, but not between corridors. Everywhere else keeps full blocks." },
+      { type: "select", key: "detailLimit", id: "detailLimitF", label: "Most detailed blocks", options: [["5000", "5,000"], ["10000", "10,000"], ["20000", "20,000"], ["40000", "40,000"], ["0", "No limit"]], help: "Every detailed block takes some of the game's speed. Past this many, whole kinds of light are left out, the least important first, and a note says which." },
+      { type: "hint", id: "fineHint", for: "fineDetail", fold: true, text: "Thin lights give as much light as full blocks. The blocks' tiles are stored in the schematic: WorldEdit's //paste keeps them, and so does Build now in the in-game mod. Schematica's survival printer can't place them. The frame round a line is the Door frames block." },
+    ] },
+    { label: "Lights in place of full blocks", items: [
+      { type: "select", key: "trimStyle", id: "trimStyleF", label: "Neon trim", options: [["full", "Full blocks"], ["thin", "Thin lines"], ["both", "Both"]], help: "The strip under the ceiling chamfers and along atrium galleries. Both: the full blocks, with a thin line under them." },
+      { type: "select", key: "barStyle", id: "barStyleF", label: "Wall light bars", options: [["full", "Full blocks"], ["thin", "Slim bars"], ["double", "Double slim bars"], ["both", "Both"]], help: "The vertical light bars on the walls. Both: the full bar, with a slim one either side." },
+      { type: "select", key: "ceilStyle", id: "ceilStyleF", label: "Ceiling lights", options: [["full", "Full blocks"], ["framed", "Framed panels"], ["slats", "Framed, with slats"], ["slots", "Long slots"]], help: "The light blocks in the ceiling grid as sunken panels in a dark frame. Over a room, the panel is also the floor of the room above, level with it." },
+    ] },
+    { label: "Added lights", items: [
+      { type: "select", key: "openLines", id: "openLinesF", label: "Lines round openings", options: [["off", "Off"], ["doors", "Doorways"], ["windows", "Windows"], ["both", "Doorways and windows"]], help: "A lit line in a dark frame round each doorway, on both sides of the wall, or round each window, outside. Round a window it takes the place of the line over it." },
+      { type: "check", key: "windowLines", id: "windowLinesF", label: "Lines over the windows", help: "Outside: a short line in the neon trim's block over each window." },
+      { type: "check", key: "fasciaLines", id: "fasciaLinesF", label: "Line round the roof edge", help: "Outside: a line in the neon trim's block along the top of the walls, wherever the roof is open to the sky." },
+      { type: "check", key: "coveLights", id: "coveLightsF", label: "Cove lights", help: "A strip of light behind a lip at the top of the walls, shining on the ceiling. Only where the ceiling meets the wall squarely, so not with ceiling chamfers." },
+      { type: "check", key: "floorLines", id: "floorLinesF", label: "Lines along corridor and core floors", help: "A thin line set into the floor beside the walls, level with it." },
+      { type: "check", key: "pillarLines", id: "pillarLinesF", label: "Lines down the pillars", help: "A slim light bar down each face of a pillar that stands free, 3 blocks high or more." },
+      { type: "check", key: "stairLines", id: "stairLinesF", label: "Lit stair edges", help: "A thin line on the front of each step of the straight stairs between floors. The steps are then LittleTiles in the same block, not stair blocks." },
+      { type: "select", key: "lanterns", id: "lanternsF", label: "Lanterns", options: [["off", "Off"], ["wall", "On the walls"], ["hanging", "Hanging"], ["both", "Both"]], help: "Small amber lanterns, for stone and wood. On the walls: along the corridors, and either side of the ways in. Hanging: down the middle of the corridors, where the ceiling is 4 high or more. Always above head height." },
     ] },
   ] },
   { key: "rooms", label: "Rooms", groups: [
@@ -273,8 +287,8 @@ export const WINDOWS = {
 
 // the settings of each kind, as the page lists them
 export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle'];
-export const CHKS = ['windowLines', 'fasciaLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+export const SELS = ['style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
+export const CHKS = ['windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
 export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
@@ -371,6 +385,11 @@ export function formState(S) {
   h.ceilStyleF = fineOff || !S.ceilingLights || S.noLights;
   h.windowLinesF = fineOff || S.windows === 'none' || tomb;
   h.fasciaLinesF = fineOff || tomb;
+  h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
+  h.coveLightsF = fineOff || S.chamfer && S.shapes;
+  h.floorLinesF = h.pillarLinesF = fineOff;
+  h.stairLinesF = fineOff || !multi && !S.basement;
+  h.lanternsF = fineOff || S.noLights;
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;

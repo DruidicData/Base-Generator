@@ -19,13 +19,15 @@ export const DETAIL_BLOCKS = {
   lamp: b('ExtraUtilities:color_lightgem', 0, 'Colored Glowstone (White Frequency)', '777778', { light: 15 }),
   // the neonites a line takes in place of the dark ones
   neon7: b('chisel:neonite', 7, 'Neonite (blue)', '2b75b7', { flags: 8 }),
+  // the light in a lantern
+  amber: b('chisel:froglight', 4, 'Froglight', 'dbc267', { light: 15 }),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
 const BRIGHT = { 8: 'neon7', 9: 'neon7', 10: 'neon7', 11: 'neon12' };
 // a plain full block, which tiles can be cut from: not glass, a slab, a shape or a block with a tile entity
-const whole = p => !!p && p.shape == null && !p.detail && !((p.flags | 0) & (1 | 4 | 16));
-const dull = p => whole(p) && !p.glow && !p.light;
+export const whole = p => !!p && p.shape == null && !p.detail && !((p.flags | 0) & (1 | 4 | 16));
+export const dull = p => whole(p) && !p.glow && !p.light;
 
 // ---------------------------------------------------------------- boxes
 const AXES = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
@@ -80,41 +82,49 @@ const turnBox = ([x0, y0, z0, x1, y1, z1]) => [16 - z1, y0, x0, 16 - z0, y1, x1]
 export const turnDetail = (p, turnBlock) => ({ ...p, detail: p.detail.map(d => ({ box: turnBox(d.box), block: turnBlock(d.block), ...(d.foot && { foot: d.foot.map(([x, z]) => [16 - z, x]) }) })) });
 
 // ---------------------------------------------------------------- patterns
-const SIDES = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
+export const SIDES = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
 // how far a voxel lies behind a side's face, and how far along that face
-const depth = (s, x, z) => s === 'E' ? 15 - x : s === 'W' ? x : s === 'S' ? 15 - z : z;
-const along = (s, x, z) => s === 'E' || s === 'W' ? z : x;
-const CUT = 4;                                     // how deep a line is cut: a wall lit on both sides keeps 8 solid
+export const depth = (s, x, z) => s === 'E' ? 15 - x : s === 'W' ? x : s === 'S' ? 15 - z : z;
+export const along = (s, x, z) => s === 'E' || s === 'W' ? z : x;
+export const CUT = 4;                                     // how deep a line is cut: a wall lit on both sides keeps 8 solid
 
 // A wall block with a line of light across the faces in `sides`: 2 high, in a channel 1 deep, a frame 2 wide above and
 // below, and the lamp right behind the line. It runs round an outside corner. `bars`: the faces a slim bar comes up
 // to from below, which the line then meets. up: how much higher or lower than the middle of the block it runs.
-function lineAt(sides, bars, m, up = 0) {
+// posts: [side, end] where a line round a window comes up to it from below, at that end of the block (-1 or 1).
+function lineAt(sides, bars, m, up = 0, posts = []) {
+  const plain = { ...m, lamp: m.line }, lit = sides[0];     // (one lamp lights the block: behind the first side)
   return (x, h, z) => {
     const y = h - up;
     const d = Math.min(...sides.map(s => depth(s, x, z)));
     if (d >= CUT || y > 10) return m.body;
-    if (y === 7 || y === 8) return d === 0 ? null : d === 3 ? m.lamp : m.line;
-    if (y < 7) for (const s of bars) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), m); if (q !== m.body) return q; }
+    if (y === 7 || y === 8) return d === 0 ? null : d === 3 && depth(lit, x, z) === 3 ? m.lamp : m.line;
+    if (y < 7) for (const s of bars) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), plain); if (q !== m.body) return q; }
+    if (y < 5) for (const [s, a] of posts) if (depth(s, x, z) < CUT) { const q = ringAcross(a < 0 ? along(s, x, z) : 15 - along(s, x, z), depth(s, x, z), plain); if (q !== m.body) return q; }
+    if (y < 7) for (const [s, a] of posts) if (depth(s, x, z) < CUT && ((a < 0 ? along(s, x, z) : 15 - along(s, x, z)) >> 1) === 1) return ringAcross(2, depth(s, x, z), plain);
     return y >= 5 ? m.frame : m.body;
   };
 }
+// across the line round an opening, D from its edge
+export const ringAcross = (D, d, m) => D === 2 || D === 3 ? (d === 0 ? null : d === 3 ? m.lamp : m.line) : D < 6 ? m.frame : m.body;
 // Where a line meets another in an inside corner, or one across an angled room corner, the channels alone would leave a gap
 // between them: a slanted tile brings it out to the face over its last sixteenth. The two of a square corner lie in
-// one plane, and so do one and the line across an angled corner. end: [side, how far along it: 0 or 15].
-function endTile([s, u], m, up) {
-  const x = s === 'E' ? 15 : s === 'W' ? 0 : u, z = s === 'S' ? 15 : s === 'N' ? 0 : u;
-  const foot = [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]];
+// one plane, and so do one and the line across an angled corner. end: [side, how far along it: 0 or 15]; from y0 to y1,
+// in a channel n deep.
+export function endTile([s, u], m, y0, y1, n = 1) {
+  const at = v => v ? 16 - n : 0, x = at(s === 'E' ? 1 : s === 'W' ? 0 : u), z = at(s === 'S' ? 1 : s === 'N' ? 0 : u);
+  const foot = [[x, z], [x + n, z], [x, z + n], [x + n, z + n]];
   // the corner at the face and away from the end is left out
   const e = s === 'E' || s === 'W' ? (s === 'E' ? 1 : 0) + (u ? 0 : 2) : (s === 'S' ? 2 : 0) + (u ? 0 : 1);
   foot[e] = foot[e ^ 1];
-  return { box: [x, Math.max(0, 7 + up), z, x + 1, Math.min(16, 9 + up), z + 1], block: m.line, foot };
+  return { box: [x, Math.max(0, y0), z, x + n, Math.min(16, y1), z + n], block: m.line, foot };
 }
 // across a slim bar: the same section, on end
-const across = (u, d, m) => u === 7 || u === 8 ? (d === 0 ? null : d === 3 ? m.lamp : m.line) : u >= 5 && u <= 10 ? m.frame : m.body;
+const across = (u, d, m) => m.twin ? (u === 5 || u === 6 || u === 9 || u === 10 ? (d === 0 ? null : d === 3 ? m.lamp : m.line) : u > 2 && u < 13 ? m.frame : m.body) : u === 7 || u === 8 ? (d === 0 ? null : d === 3 ? m.lamp : m.line) : u >= 5 && u <= 10 ? m.frame : m.body;
 function barAt(sides, m) {
+  const plain = { ...m, lamp: m.line };               // (one lamp lights the block: behind the first side)
   return (x, y, z) => {
-    for (const s of sides) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), m); if (q !== m.body) return q; }
+    for (const s of sides) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), s === sides[0] ? m : plain); if (q !== m.body) return q; }
     return m.body;
   };
 }
@@ -156,9 +166,15 @@ function panelAt(slats, m) {
 
 // ---------------------------------------------------------------- putting them in
 const HUNG = /ladder|torch|sign|vine|lever|button|tripwire/i;    // blocks that hang on the block beside them
+export const hung = p => !!p && HUNG.test(p.id);
 // lines: cell index -> { kind: 'line' (across the wall), 'bar' (upright), 'panel' or 'slats' (a ceiling light, in place of
 // the light block there), line: the block of the line, up: a line's height off the middle, sides: the only sides it may
 // show on, inner: across the angled corner of a room, what: its name for the materials,
+// or 'paint' (finelights.js): paint(m) gives { at, more }, the block at each voxel and any slanted tiles beside, in
+// place of a plain block, of nothing (air) or of any whole block (any); key: a name for its pattern, line: its light,
+// body: the palette index it is cut from, if not the block there, or mat: that block.
+// skip: left out by the Amount setting or the limit: the full glowing block goes there, if there is one (alt: cut to
+// the shape there),
 // full: the palette index of the full glowing block it stands in for, or 0 where it is an addition }.
 // o: { noLights, frame, blocks (DETAIL_BLOCKS as the catalogue has them) }. Changes model.vox and adds to model.pal;
 // gives the number of blocks with detail.
@@ -180,7 +196,15 @@ export function addLines(model, lines, o) {
   };
   // the open sides of each block a line goes on, before any is changed (the line itself may be see-through)
   const open = new Map(), meets = new Map(), wedges = new Set();
+  for (const [i, q] of [...lines]) {
+    if (q.skip) {
+      const v = pal[vox[i]];
+      if (q.alt) vox[i] = q.alt; else if (q.full && v && !v.glow && !v.light && v.shape == null) vox[i] = q.full;
+      lines.delete(i);
+    }
+  }
   for (const [i, q] of lines) {
+    if (q.kind === 'paint') { open.set(i, []); continue; }
     const p = pal[vox[i]], near = SIDES.map(([s, dx, dz]) => [s, next(i, dx, dz)]);
     const free = !near.some(([, j]) => j >= 0 && vox[j] && HUNG.test(pal[vox[j]].id)) && !!q.line && !((q.line.flags | 0) & (4 | 16));
     if (q.kind === 'panel' || q.kind === 'slats') {
@@ -205,10 +229,20 @@ export function addLines(model, lines, o) {
   }
   let n = 0;
   for (const [i, near] of open) {
-    if (!near.length) continue;
+    if (!near.length && lines.get(i).kind !== 'paint') continue;
     const q = lines.get(i), v = vox[i], up = q.up || 0, panel = q.kind === 'panel' || q.kind === 'slats', corner = panel ? null : wedgeCorner(pal[v]);
     const sides = panel || corner ? [] : near.map(([s]) => s), neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
     const line = one(neon ? blocks[neon] : q.line), below = i - WL;
+    if (q.kind === 'paint') {
+      const from = q.mat || pal[q.body || v];
+      vox[i] = entry(`${q.key}|${q.air ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}`, () => {
+        const body = q.air ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
+        const { at, more } = q.paint({ body, frame, line, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
+        return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])] };
+      });
+      n++;
+      continue;
+    }
     const bars = q.kind === 'line' && !corner && !up && lines.get(below)?.kind === 'bar' && open.has(below) ? sides.filter(s => open.get(below).some(e => e[0] === s)) : [];
     const ends = (meets.get(i) || []).filter(([s]) => sides.includes(s));
     // an inside corner: the block in front and one along has a line at this height on the face that looks this way
@@ -218,13 +252,13 @@ export function addLines(model, lines, o) {
         && !sides.includes(dx ? (t > 0 ? 'S' : 'N') : t > 0 ? 'E' : 'W')) ends.push([s, t > 0 ? 15 : 0]);
     }
     ends.sort();
-    vox[i] = entry(`${q.kind}|${ends}|${!!q.inner}|${up}|${q.what}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
+    vox[i] = entry(`${q.kind}|${ends}|${!!q.inner}|${q.posts || ''}|${up}|${q.what}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
       const body = one(pal[v]), frame = o.frame && dull(o.frame) ? one(o.frame) : body;
       // (a line of a lamp block needs none behind it, nor does an unlit one, with no light sources)
-      const m = { body, frame, line, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) };
+      const m = { body, frame, line, twin: o.twin && q.kind !== 'panel' && !q.grp, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) };
       if (panel) return { label: `${line.label || line.id} in a frame`, color: line.color, detail: boxesOf(panelAt(q.kind === 'slats', m)) };
       return { label: `${body.label || body.id} with a ${q.what || (q.kind === 'line' ? 'thin neon line' : 'slim light bar')}`, color: q.kind === 'line' ? body.color : line.color,
-        detail: corner ? wedgeLine(corner, m, up, q.inner) : q.kind === 'line' ? [...boxesOf(lineAt(sides, bars, m, up)), ...ends.map(e => endTile(e, m, up))] : boxesOf(barAt(sides, m)) };
+        detail: corner ? wedgeLine(corner, m, up, q.inner) : q.kind === 'line' ? [...boxesOf(lineAt(sides, bars, m, up, q.posts)), ...ends.map(e => endTile(e, m, 7 + up, 9 + up))] : boxesOf(barAt(sides, m)) };
     });
     n++;
   }
