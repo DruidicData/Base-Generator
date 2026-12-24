@@ -18,9 +18,12 @@ const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== 
 function items(body) {
   const out = [];
   let wrap = null;
+  const texts = /<label class="fld"([^>]*)><span>([^<]*)<\/span><input type="text" id="(\w+)" maxlength="(\d+)" placeholder="([^"]*)"[^>]*><\/label>/g;
+  const at = new Map([...body.matchAll(texts)].map(m => [m.index, clean({ type: 'text', key: m[3], id: attr(m[1], 'id'), label: text(m[2]), max: +m[4], placeholder: m[5], help: attr(m[1], 'title') })]));
   const re = /<label class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><select id="(\w+)"([^>]*)>(.*?)<\/select><\/label>|<div class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><div class="rng"><input type="range" id="(\w+)R" min="(\d+)" max="(\d+)"[^>]*><input class="num" id="(\w+)" type="number" min="(\d+)" max="(\d+)"><\/div><\/div>|<label class="chk"([^>]*)><input type="checkbox" id="(\w+)">([^<]*)<\/label>|<p class="hint( fold)?"([^>]*)>(.*?)<\/p>|<button class="morebtn" type="button" data-win="(\w+)"><b>([^<]*)<\/b><small>([^<]*)<\/small><\/button>|<div class="grp" id="(\w+)">|(<\/div>)|<div class="fld" id="entrF">|<div class="row"><label for="seed">|<div class="fld tcard">|<div class="cutrow">|<div class="rooms" id="roomList">|<table>|<div class="bars"/gs;
   let m;
   while ((m = re.exec(body))) {
+    for (const [i, t] of at) if (i < m.index) { out.push(t); at.delete(i); }
     if (m[4]) {
       const opts = [...m[6].matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map(o => [o[1], text(o[2])]);
       out.push(clean({ type: 'select', key: m[4], id: attr(m[1], 'id'), label: text(m[3]), labelId: attr(m[2], 'id'), options: opts.length ? opts : undefined, help: attr(m[1], 'title') ?? attr(m[5], 'title') }));
@@ -37,6 +40,7 @@ function items(body) {
       out.push(key === 'entrances' ? { type: 'custom', key, id: 'entrF', label: 'Outside entrances' } : { type: 'custom', key });
     }
   }
+  out.push(...at.values());
   return out;
 }
 
@@ -72,7 +76,7 @@ test('every setting a plan holds has a control in settings.js, or a place it is 
   const keys = new Set(all.map(i => i.key));
   const missing = Object.keys(DEFAULT()).filter(k => !keys.has(k) && !(k in ELSEWHERE));
   assert.deepEqual(missing, [], `settings with no control: add them to settings.js, or to ELSEWHERE`);
-  for (const i of all.filter(i => ['select', 'range', 'check'].includes(i.type)))
+  for (const i of all.filter(i => ['select', 'range', 'check', 'text'].includes(i.type)))
     assert.ok(i.key in DEFAULT() || i.key === 'allowSeams', `${i.key}: a control for a setting the plan doesn't hold`);
   for (const k of Object.keys(ELSEWHERE)) assert.ok(k in DEFAULT() && !keys.has(k), `ELSEWHERE.${k}`);
 });

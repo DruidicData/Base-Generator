@@ -3,7 +3,7 @@
 // and what some of them say for a plan. The page's form and the in-game mod's screens both come from this file
 // (MOD-PLAN.md §2.2). tests/settings.test.mjs checks it against index.html and against the settings S holds.
 //   item types: select (options [value, label]; none: filled in by the page), range (slider: the slider's
-//   [min, max]; min/max: the number box's), check, hint (a note; for: the control it explains; fold: folds away),
+//   [min, max]; min/max: the number box's), check, text (max: its most letters), hint (a note; for: the control it explains; fold: folds away),
 //   more (a button opening a window), custom (a control the page draws itself). id: the element the rules show
 //   or hide; labelId: a label the rules change; in: a wrapper the rules show or hide; help: the tooltip.
 import { STYLES, oddSize } from './layout.js';
@@ -235,7 +235,7 @@ export const PANELS = [
       { type: "select", key: "floorBorder", id: "floorBorderF", label: "Floor borders in rooms", options: [["off","Off"],["lines","Lines"],["hazard","Hazard stripes"],["circuit","Circuit lines"]], help: "Set into the floor round each room, level with it, with a square in the corners: a thick and a thin line, slanted stripes between two thin ones, or lines like those on a circuit board, which can glow." },
       { type: "select", key: "windowFrames", id: "windowFramesF", label: "Window frames", options: [["off","Off"],["plain","Plain"],["cross","With glazing bars"],["pointed","Pointed tops"]], help: "A frame in each outside window's own blocks, with the glass set into it." },
       { type: "select", key: "pillarCarve", id: "pillarCarveF", label: "Pillar carving", options: [["plain","Plain"],["tech","Tech strips"],["groove","Dark groove"],["flutes","Fluted"],["bands","Fluted, with bands"]], help: "Cut into the pillars, those in the walls' corners too. Takes the place of the lit lines down the pillars. Round columns have their own shape." },
-      { type: "select", key: "wallPanels", id: "wallPanelsF", label: "Wall panels", options: [["off","Off"],["mix","Tech frames, a mix inside"],["rings","Tech frames with emblems"],["circuits","Tech frames with circuits"],["tech","Tech frames, empty"],["plain","Plain mouldings"]], help: "Panels on the plain walls inside, sized to the wall. Plain mouldings divide the whole wall. Tech frames have cut corners, plates and hatching, with a different design from room to room. Inside, emblems (rings, hexagons, sights, dials), circuit lines, or a mix of both with bar graphs." },
+      { type: "select", key: "wallPanels", id: "wallPanelsF", label: "Wall panels", options: [["off","Off"],["mix","Tech frames, a mix inside"],["rings","Tech frames with emblems"],["circuits","Tech frames with circuits"],["glyphs","Hieroglyphs"],["tech","Tech frames, empty"],["plain","Plain mouldings"]], help: "Panels on the plain walls inside, sized to the wall. Plain mouldings divide the whole wall. Tech frames have cut corners, plates and hatching, with a different design from room to room. Inside, emblems (rings, hexagons, sights, dials), circuit lines, or a mix of both with bar graphs." },
       { type: "select", key: "bandPattern", id: "bandPatternF", label: "Pattern in the accent bands", options: [["off","Off"],["mix","Tech, a mix by room"],["circuit","Circuit lines"],["plates","Angled plates"],["hatch","Hazard stripes"],["chevrons","Chevrons"],["gauge","Gauges"],["key","Greek key"]], help: "Drawn along the walls' accent bands, over several blocks at a time, under the wall panels if there are any. Each kind has several designs, which take turns along a wall." },
       { type: "select", key: "wallAmount", id: "wallAmountF", label: "How much of the walls", options: [["few","One on each wall"],["some","Spread out, plain wall between"],["all","The whole wall"]], help: "How much of each wall the tech panels and the patterns in the accent bands take. Spread out: designs sized to the wall, about one for every 11 blocks, joined by lines, with plain wall between them. One on each wall: only in the middle of walls 6 blocks or longer. The whole wall: every stretch, end to end." },
       { type: "check", key: "doorCrest", id: "doorCrestF", label: "Crests over doorways", help: "An angled plate with wings over each doorway, on both sides of the wall." },
@@ -243,6 +243,13 @@ export const PANELS = [
       { type: "check", key: "skirtLines", id: "skirtLinesF", label: "Line along the skirting", help: "A sunken line along the top of the walls' bottom row." },
       { type: "check", key: "thinRails", id: "thinRailsF", label: "Thin railings", help: "Posts, thin bars and a handrail where the floor's railing blocks go." },
       { type: "check", key: "roofVents", id: "roofVentsF", label: "Roof vents", help: "A few large units with slatted sides and fans, on roofs of 60 blocks or more: 3 to 6 blocks wide, a block high, up to 4 on a roof. They stand on the roof. Not on tombs or a necropolis." },
+    ] },
+    { label: "Showpieces", items: [
+      { type: "select", key: "medallions", id: "medallionsF", label: "Floor medallions", options: [["off","Off"],["mix","A mix by room"],["0","Rings"],["1","Compass"],["2","Orbits"],["3","Squares"],["4","Sun"],["5","Circuit"]], help: "A picture set into the middle of each room's floor, level with it, 3 to 11 blocks across by the size of the room." },
+      { type: "select", key: "screens", id: "screensF", label: "Screens", options: [["off","Off"],["hub","In the core"],["rooms","In every room"]], help: "A dark display on the longest free wall, level with it, 3 to 5 blocks wide: curves, bars, a radar or a reactor, with status lights. For looks only." },
+      { type: "select", key: "directory", id: "directoryF", label: "Maps and room lists", options: [["off","Off"],["map","Floor map"],["list","List of rooms"],["both","Both"]], help: "Set into the wall just inside the ways in, and near the middle of the other floors. The map shows the floor with each room in its own colour, turned so that up is the way you are looking, and an amber square where you stand. The list has the nearest rooms, up to 8, with an arrow to each." },
+      { type: "select", key: "buildingSign", id: "buildingSignF", label: "Building sign", options: [["off","Off"],["white","White letters"],["lit","Lit letters"]], help: "The base's name in large letters in a glowing frame, on the outside wall over each way in, where there is room for it. Level with the wall." },
+      { type: "text", key: "signText", id: "signTextF", label: "Name on the sign", max: 24, placeholder: "Home Base", help: "Up to 24 letters, digits and common marks. A shorter name gets larger letters." },
     ] },
     { label: "Carved shapes", items: [
       { type: "check", key: "arches", id: "archesF", label: "Arched doorways", help: "An arch in the top of each doorway 3 or more high, cut from the Door frames block. 1, 2, 3 or 4 blocks across; a wider doorway gets rounded top corners. Every way through stays 2 blocks high or more." },
@@ -307,11 +314,12 @@ export const WINDOWS = {
 
 // the settings of each kind, as the page lists them
 export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
-export const SELS = ['wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
+export const TEXTS = ['signText'];
+export const SELS = ['medallions', 'screens', 'directory', 'buildingSign', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
 export const CHKS = ['doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
-export const LOCKABLE = [...NUMS, ...SELS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
+export const LOCKABLE = [...NUMS, ...SELS, ...TEXTS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
 
 // the floors above the ground with a plan of their own
 const ownPlans = S => Array.from({ length: S.floors - 1 }, (_, k) => floorPlan(S, k + 1)).filter(f => f.own);
@@ -413,8 +421,10 @@ export function formState(S) {
   h.stairLinesF = fineOff || !multi && !S.basement;
   h.lanternsF = fineOff || S.noLights;
   for (const k of ['roomSigns', 'floorBorder', 'windowFrames', 'pillarCarve', 'wallPanels', 'bandPattern', 'doorCrest', 'skirtLines', 'thinRails', 'roofVents']) h[k + 'F'] = fineOff || k === 'roofVents' && noVents;
+  for (const k of ['medallions', 'screens', 'directory', 'buildingSign']) h[k + 'F'] = fineOff;
+  h.signTextF = fineOff || S.buildingSign === 'off';
   h.wallAmountF = fineOff || ['off', 'plain'].includes(S.wallPanels) && ['off', 'key'].includes(S.bandPattern);
-  h.techLitF = fineOff || S.noLights || !(S.doorCrest || S.pillarCarve === 'tech' || S.floorBorder === 'circuit' || !['off', 'plain'].includes(S.wallPanels) || !['off', 'key'].includes(S.bandPattern));
+  h.techLitF = fineOff || S.noLights || !(S.doorCrest || S.pillarCarve === 'tech' || S.floorBorder === 'circuit' || ['medallions', 'screens', 'directory', 'buildingSign'].some(k => (S[k] || 'off') !== 'off') || !['off', 'plain', 'glyphs'].includes(S.wallPanels) || !['off', 'key'].includes(S.bandPattern));
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;
@@ -450,6 +460,7 @@ export function form(S, tiers = []) {
       if (i.key in st.max) { o.max = st.max[i.key]; o.slider = [i.slider[0], st.max[i.key]]; }
       o.value = S[i.key];
     }
+    if (i.type === 'text') o.value = S[i.key] || '';
     if (i.type === 'check') { o.value = !!S[i.key]; o.off = !!st.off[i.key]; }
     if (i.key === 'entrances') o.value = [...(S.entrances || [])];
     if (i.key === 'seed') o.value = S.seed | 0;
@@ -479,7 +490,8 @@ export function setSetting(S, key, value) {
   } else if (i && i.type === 'select') {
     S[key] = String(value);
     if (key === 'style' && S.style === 'tower' && S.roundRoof === 'dome') S.roundRoof = 'spire';   // towers wear spires
-  } else if (i && i.type === 'check') {
+  } else if (i && i.type === 'text') S[key] = String(value ?? '').trim().slice(0, i.max);
+  else if (i && i.type === 'check') {
     S[key] = !!value;
     // Mirror one axis or Mirror both axes: one or the other
     if (S[key] && (key === 'symmetric' || key === 'mirror')) S[key === 'symmetric' ? 'mirror' : 'symmetric'] = false;

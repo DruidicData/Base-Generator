@@ -10,16 +10,16 @@ import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
-import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, board } from '../docs/js/hud.js';
+import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, LIST_ROWS, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const OFF = { medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
-const TECH = { ...ALL, roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
-const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent/;
+const TECH = { ...ALL, medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
+const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
   const S = { ...DEFAULT(), ...randomSettings(rand, names, {}), noLights: false, fineDetail: 'tiles', detailLimit: '0' };
@@ -51,8 +51,8 @@ test('carved detail: tiles stay inside their block without overlapping, walls ke
         assert.ok(q.every(v => Number.isInteger(v) && v >= 0 && v <= 16) && volume(q) > 0);
         for (const { box: r } of p.detail.slice(i + 1)) assert.ok(![0, 1, 2].every(j => q[j] < r[j + 3] && r[j] < q[j + 3]), p.label);
       }
-      if (!/Thin railing|Roof vent|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
-      if (/floor border/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
+      if (!/Thin railing|Roof vent|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
+      if (/floor border|medallion|screen|floor map|list of rooms|building sign/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
     }
     // open space stays open, but for the vents on the roofs, and what was there still is
     const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v));
@@ -171,9 +171,9 @@ test('tech patterns: every design is drawn at every size, the same from left and
 
 test('tech patterns: on a base mirrored both ways they are mirrored too', () => {
   for (const o of [{}, { wallAmount: 'all' }, { floorBorder: 'hazard', wallPanels: 'rings', bandPattern: 'circuit', wallAmount: 'few' }]) {
-  const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
+  const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', directory: 'off', buildingSign: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
   const cuts = pal.map(p => {
-    if (!p || !p.detail || !/tech|crest|border/.test(p.label)) return null;
+    if (!p || !p.detail || !/tech|crest|border|medallion|screen/.test(p.label)) return null;
     const body = p.label.split(' with ')[0];           // (mirrored rooms may have colours of their own)
     return [(x, z) => [x, z], (x, z) => [15 - x, z], (x, z) => [x, 15 - z]].map(f => { let s = ''; for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const [a, b] = f(x, z); if (x % 15 && z % 15 && y < 15) continue; s += boxAt(p, a, y, b).block.label === body ? '.' : '#'; } return s; });
   });
@@ -184,7 +184,7 @@ test('tech patterns: on a base mirrored both ways they are mirrored too', () => 
     n++;
     if (c[0] !== a?.[1] || c[0] !== b?.[2]) off++;
   }
-  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.03, `${off} of ${n}`);     // (the stairs stand on one side, and the middle row has no mirror of its own)
+  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.04, `${off} of ${n}`);     // (the stairs stand on one side, where the room's screen hangs elsewhere, and the middle row has no mirror of its own)
   }
 });
 
@@ -263,4 +263,99 @@ test('carved detail: roof units are whole, 3 blocks or more each way, few to a r
   const m = base({ ...OFF, roofVents: true, style: 'ring', width: 65, length: 57, symmetric: true }).model, list = units(m), at = new Set(list.map(u => [u.x, u.z, u.w, u.d].join()));
   assert.ok(list.length);
   for (const u of list) assert.ok(at.has([m.W - u.w - u.x, u.z, u.w, u.d].join()) && at.has([u.x, m.L - u.d - u.z, u.w, u.d].join()));
+});
+
+test('showpieces: every medallion is the same from all four sides and fills its circle, and no two are alike', () => {
+  const seen = new Set();
+  for (let k = 0; k < MEDAL_COUNT; k++) for (const n of [3, 4, 7, 11]) {
+    const { W, H, px } = picture(`medal:${k}`, n, n), at = (x, y) => px[x + W * y];
+    let ink = 0, lit = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = at(x, y); if (c) ink++; if (c === LIT) lit++;
+      assert.ok(c === at(W - 1 - x, y) && c === at(x, H - 1 - y) && c === at(y, x), `${k} at ${n}`);
+      if (Math.hypot(x + 0.5 - W / 2, y + 0.5 - H / 2) > W / 2 * 1.09) assert.equal(c, 0);
+    }
+    assert.ok(ink > W * H * 0.1 && ink < W * H * 0.6 && lit > 8, `${k} at ${n}: ${ink / W / H} ${lit}`);
+    const key = n + px.join(''); assert.ok(!seen.has(key)); seen.add(key);
+  }
+});
+
+test('showpieces: medallions lie in the middle of a room, whole, and the lights they cover still light the floor', () => {
+  const S = { style: 'grid', width: 64, length: 48, floors: 1, rooms: 6 }, a = base({ ...S, medallions: 'mix' }), b = base(S), { W, L, vox, pal } = a.model, y = a.model.storeys[0].y;
+  let n = 0;
+  for (const sp of a.plan.lays[0].spaces) {
+    const cells = []; if (!sp.box || sp.kind === 'corridor') continue;
+    for (let z = sp.box.z0; z <= sp.box.z1; z++) for (let x = sp.box.x0; x <= sp.box.x1; x++) if (/floor medallion/.test(pal[vox[x + W * (z + L * y)]]?.label)) cells.push([x, z]);
+    if (!cells.length) continue;
+    n++;
+    const has = new Set(cells.map(String));
+    for (const [x, z] of cells) assert.ok(has.has(String([sp.box.x0 + sp.box.x1 - x, z])) && has.has(String([x, sp.box.z0 + sp.box.z1 - z])), sp.name);
+  }
+  assert.ok(n > 3, String(n)); assert.equal(a.stats.dark, 0); assert.equal(b.stats.dark, 0);
+});
+
+test('showpieces: screens turned the other way round are mirrored, and those for the middle of a wall are the same both ways', () => {
+  for (const [n, rows] of [[3, 2], [4, 3], [5, 3]]) {
+    const flip = q => q.px.map((_, i) => q.px[i - i % q.W + q.W - 1 - i % q.W]);
+    for (let k = 0; k < SCREEN_COUNT[0]; k++) assert.deepEqual(screen(n, rows, k, '<').px, flip(screen(n, rows, k, '')));
+    for (let k = 0; k < SCREEN_COUNT[1]; k++) { const q = screen(n, rows, k, '='); assert.deepEqual(q.px, flip(q)); }
+  }
+});
+
+test('showpieces: the floor map shows the rooms where they are, turned the way you look, and the arrows in the list point to them', () => {
+  // a floor 40 by 20 with a room in its top left corner, and the board at the foot
+  const q = floorMap(5, 3, 40, 20, (x, y) => x < 0 || y < 0 || x >= 40 || y >= 20 ? null : x < 10 && y < 8 ? { id: 1, k: TINTS } : { id: 2, k: LETTER }, [20, 19]);
+  const spot = k => { const l = []; q.px.forEach((p, i) => { if (p === k) l.push([i % q.W, Math.floor(i / q.W)]); }); return [0, 1].map(j => l.reduce((s, c) => s + c[j], 0) / l.length); };
+  const [x, y] = spot(TINTS), [hx, hy] = spot(AMBER);
+  assert.ok(x < q.W * 0.3 && y < q.H / 2, `${x} ${y}`); assert.ok(Math.abs(hx - q.W / 2) < 3 && hy > q.H / 2);
+  // in a build: the room colours on each map, read from the front, lie as the rooms do
+  // (one room far from the middle has light bars of its own block)
+  const S = { style: 'grid', width: 64, length: 48, floors: 1, rooms: 6, directory: 'map' }, first = base(S).plan.lays[0].spaces, off = sp => sp.box && sp.kind === 'room' ? Math.min(Math.abs(sp.box.x0 + sp.box.x1 - 63), Math.abs(sp.box.z0 + sp.box.z1 - 47)) : -1;
+  const mine = first.reduce((a, b) => off(b) > off(a) ? b : a), { model: m } = base({ ...S, roomOverrides: { [roomKey(0, mine.origName || mine.name)]: { bar: { id: 'minecraft:glowstone', meta: 0 } } } }), { W, L, vox, pal } = m;
+  const at = (a, b, c) => a < 0 || c < 0 || a >= W || c >= L ? null : pal[vox[a + W * (c + L * b)]];
+  let maps = 0;
+  for (const [s, dx, dz, rx, rz] of [['S', 0, 1, 1, 0], ['N', 0, -1, -1, 0], ['E', 1, 0, 0, -1], ['W', -1, 0, 0, 1]]) for (let i = 0; i < vox.length; i++) {
+    const X = i % W, Z = ((i / W) | 0) % L, Y = (i / (W * L)) | 0, on = (c, r) => /a floor map/.test(at(X + rx * c, Y + r, Z + rz * c)?.label || '') && !at(X + rx * c + dx, Y + r, Z + rz * c + dz);
+    if (!on(0, 0) || on(-1, 0) || on(0, -1)) continue;
+    let n = 1, rows = 1; while (on(n, 0)) n++; while (on(0, rows)) rows++;
+    if (n < 3) continue;
+    let u0 = 0, r0 = 0, c = 0, dark = 0;
+    for (let r = 0; r < 16 * rows; r++) for (let u = 0; u < 16 * n; u++) {
+      const p = at(X + rx * (u >> 4), Y + rows - 1 - (r >> 4), Z + rz * (u >> 4)), w = rx + rz > 0 ? u & 15 : 15 - (u & 15), [a, b] = dx ? [dx > 0 ? 15 : 0, w] : [w, dz > 0 ? 15 : 0];
+      const q = boxAt(p, a, 15 - (r & 15), b).block;
+      if (q.label === 'Black Concrete') dark++;
+      if (q.id === 'minecraft:glowstone') { u0 += u + 0.5 - 8 * n; r0 += r + 0.5 - 8 * rows; c++; }
+    }
+    if (!dark) continue;                                     // (the back of its wall)
+    maps++;
+    // (right along the wall is right on the map, and through the wall is up)
+    const A = (mine.box.x0 + mine.box.x1 - 63) / 2, B = (mine.box.z0 + mine.box.z1 - 47) / 2;
+    assert.ok(c > 4, s); assert.equal(Math.sign(u0), Math.sign(A * rx + B * rz), s); assert.equal(Math.sign(r0), Math.sign(A * dx + B * dz), s);
+  }
+  assert.ok(maps > 1, String(maps));
+  // (where the way in opens straight into a room, it hangs there)
+  for (const style of ['cross', 'spine', 'ring']) assert.ok(carved(base({ style, width: 61, length: 61, floors: 1, directory: 'both' }).model).some(([p]) => /a floor map/.test(p.label)), style);
+});
+
+test('showpieces: the building sign spells the base\'s name over the ways in, larger when it is short, and a district has it only near its middle', () => {
+  const sign = o => { const m = base({ style: 'ring', width: 65, length: 57, buildingSign: 'white', ...o }).model, list = []; m.pal.forEach((p, v) => { if (p?.detail && /the building sign/.test(p.label)) list.push(m.counts[v]); }); return { m, n: list.reduce((a, b) => a + b, 0) }; };
+  assert.ok(sign({ signText: 'Astra Base' }).n >= 12); assert.equal(sign({ buildingSign: 'off' }).n, 0);
+  assert.equal(schematicNBT(sign({ signText: '' }).m).length, schematicNBT(sign({ signText: 'Home Base' }).m).length);
+  const letters = q => q.px.filter(p => p === LETTER).length, one = s => { const size = 3, tw = textWidth(s) * size, n = Math.ceil((tw + 26) / 16); return marquee(n, 2, { s, x: (16 * n - tw) >> 1, y: 9, size }, pixel); };
+  let dots = 0; for (let r = 0; r < 5; r++) for (let x = 0; x < textWidth('ASTRA'); x++) if (pixel('ASTRA', x, r)) dots++;
+  assert.equal(letters(one('ASTRA')), 9 * dots);
+  assert.ok(sign({ style: 'city', width: 90, length: 90 }).n < 200);
+  const h = q => formState({ ...DEFAULT(), fineDetail: 'tiles', ...q }).hidden.signTextF;
+  assert.equal(h({}), true); assert.equal(h({ buildingSign: 'lit' }), false);
+});
+
+test('showpieces: hieroglyphs fill a panel\'s height, those of one half facing the other\'s, and never glow', () => {
+  for (const [n, rows] of [[2, 2], [3, 3], [5, 4]]) for (let k = 0; k < SIGN_COUNT; k++) {
+    const q = picture(`panel:${PANEL_COUNT}:glyphs:${k}`, n, rows);
+    assert.ok(!q.px.includes(LIT)); for (let y = 0; y < q.H; y++) for (let x = 0; x < q.W; x++) assert.equal(q.px[x + q.W * y], q.px[q.W - 1 - x + q.W * y]);
+    // (signs on both sides of the middle line, in narrow panels too)
+    let ink = 0; for (let y = 9; y < q.H - 9; y++) for (let x = q.W / 2 + 2; x < q.W / 2 + 10; x++) ink += !!q.px[x + q.W * y];
+    assert.ok(ink > 15, `${n} by ${rows}: ${ink}`);
+  }
+  assert.ok(carved(base({ wallPanels: 'glyphs' }).model).some(([p]) => /tech panel/.test(p.label)));
 });

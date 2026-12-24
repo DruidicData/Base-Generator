@@ -17,7 +17,7 @@ import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, se
 import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine, fitLabel, allRoomsNote } from './rooms.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
-import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
+import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, TEXTS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const STORE = 'gtnh-planner-v1';
@@ -142,6 +142,7 @@ function syncControls() {
   if (!st.options.length) for (const [k, v] of Object.entries(STYLES)) st.add(new Option(v.label, k));
   for (const k of NUMS) { $(k).value = S[k]; if ($(k + 'R')) $(k + 'R').value = S[k]; }
   for (const k of SELS) $(k).value = S[k];
+  for (const k of TEXTS) $(k).value = S[k] || '';
   for (const k of CHKS) $(k).checked = !!S[k];
   $('allowSeams').checked = !!S.allowSeams;
   $('noLights').checked = !!S.noLights;
@@ -301,6 +302,7 @@ function bindControls() {
     setSetting(S, k, $(k).value);
     syncControls(); changed();
   });
+  for (const k of TEXTS) $(k).addEventListener('change', () => { setSetting(S, k, $(k).value); $(k).value = S[k]; changed(); });
   for (const k of CHKS) $(k).addEventListener('change', () => {
     setSetting(S, k, $(k).checked);
     for (const o of ['symmetric', 'mirror']) $(o).checked = !!S[o];

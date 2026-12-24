@@ -494,6 +494,11 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - **Lines along corridor and core floors** (off at first): set into the floor beside the walls, level with it.
 - **Lines down the pillars** that stand free, and **Lit stair edges** on the straight stairs between floors. Those steps are tiles in the same block, not stair blocks.
 - **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
+- **Showpieces** (each off at first), all level with the wall or floor:
+  - **Floor medallions:** rings, a compass, orbits, squares, a sun or circuit lines in the middle of each room, 3 to 11 blocks across.
+  - **Screens:** a dark display on the longest free wall of the core or of every room. For looks only.
+  - **Maps and room lists:** inside the ways in, and near the middle of other floors. The map has each room in its light bar colour and an amber square where you stand; up is the way you are looking. The list has the nearest rooms, 4 to 8, with arrows.
+  - **Building sign:** the name you type, in large letters over the ways in, on the outside wall where there is room.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
   - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.

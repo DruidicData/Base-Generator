@@ -101,7 +101,7 @@ I found no Schematica version that draws or prints LittleTiles. That gap is ours
 1. The schematic always holds the full detail, so WorldEdit and Build now place it.
 2. The export notes say how many LittleTiles blocks Schematica will show as empty cubes.
 3. A choice in Export: **Schematica version**, which swaps each LittleTiles block for the plain block.
-4. Later (Phase 6): LittleTiles in the hologram, offered to GTNH's Schematica as a change to the main project rather than kept as a fork.
+4. Later (Phase 7): LittleTiles in the hologram, offered to GTNH's Schematica as a change to the main project rather than kept as a fork.
 
 **The Build now fix** (GTNH-Base-Planner, `Builder.java`, `putTile`): for `savedMultipart`, call `MultipartHelper.createTileFromNBT` and then `sendDescPacket`, when Forge Multipart is installed. Undo uses the same function, so it restored existing microblocks as placeholders. The fix stays, for microblocks already in a world.
 
@@ -273,7 +273,10 @@ Each phase ends in something usable.
 - **Phase 3: richer ArchitectureCraft shapes.** **Built** (section 17). Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
 - **Phase 4: carved and standing-out detail.** **Built** (section 18). Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
-- **Phase 6: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
+  - **Built, first part** (section 19): floor medallions, screens, floor maps and room lists, building signs, hieroglyph panels. All level with the wall or floor.
+  - **To do, second part:** what stands in a room: statues and planets, desks, banners, chains, brick wear, LittleTiles slopes and curves.
+- **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
+- **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
 ## 9. Tests
 
@@ -427,6 +430,17 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **Weight:** a 110 × 110 base with 3 floors and everything on has about 356,000 tiles (490,000 with the walls filled end to end), against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
 - **Stress test in game** (23 December 2026, GTNH-Visual-Lab, pasted with WorldEdit): one 110 × 110 base with 3 floors. No base: 200 to 220 FPS. No tiles: 200 to 210. 254,000 tiles: about 140. 874,000: 80 to 100. 1,211,000: 60 to 70 (57 to 98 in a video of a walk through it). Each paste took 5 to 10 seconds. Settings: render distance 8 (the whole base in range), Angelica with Complementary Reimagined r5.10 + Euphoria Patches (shadows to 128 blocks, detail 3), Distant Horizons on to 256 chunks, VSync off. The cost goes by tiles (0.7 to 0.9 ms a frame for each 100,000), not by blocks. So the limit now counts tiles, 500,000 to start with (it was 20,000 blocks).
 - **Seen in that video and fixed:** lit lines that changed colour half way on walls between two rooms, wall lanterns hung over panels, and lone corners of floor lines between floor lights. **Open:** the lines in the light bars are sunk into the wall, so from a steep angle, as along a corridor, the bars look black.
+
+## 19. Phase 5, first part: what was built
+
+A **Showpieces** group in the Tiles tab, each off at first. `hud.js` draws the pictures and `carving.js` places them.
+
+- **Floor medallions:** six designs, the same from all four sides, sized to the room. Their plates take the first dark or pale block that stands out from the floor and the stripes across it. A floor light one covers gives way to a hidden lamp.
+- **Screens:** five designs (curve, text and bars, tanks, radar, reactor) in a frame of the room's accent. One a room, on its longest free wall; a room that mirrors itself has one on each side.
+- **Maps and room lists:** the map is the real plan of that floor, turned to the way you look, with an amber square for where you stand. The arrows in the list point straight at the rooms, not along the way there.
+- **Building sign:** letters 2 to 4 sixteenths a pixel, the largest that fit over the way in. The name is a new kind of setting, a text box, in the page and the mod.
+- **Hieroglyphs:** 18 signs in columns, as a choice of wall panel.
+- None of this has been seen in game yet.
 
 ## Sources
 

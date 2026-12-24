@@ -233,6 +233,8 @@ const PANELS = [
   },
 ];
 export const PANEL_COUNT = PANELS.length;
+// (a plain double line, for hieroglyphs)
+PANELS.push(q => { const e = q.w - 3, f = q.H - 3; q.stroke([[0, 2], [e, 2], [e, f], [0, f]], 2); if (q.H > 32 && q.w > 16) q.stroke([[0, 6], [e - 4, 6], [e - 4, f - 4], [0, f - 4]], 1); });
 
 // ---------------------------------------------------------------- emblems, by distance from the middle
 // u, v: across and up and down (without sign), y: down from the middle, r and a as a ring has them (a: 0 level to 1 upright)
@@ -274,6 +276,12 @@ const SMALL = [
 function small(q, k, y0 = 1) { SMALL[k].concat([...SMALL[k]].reverse()).forEach((row, y) => [...row].forEach((c, u) => { if (c !== '.') q.set(u, y0 + y, c === '*' ? LIT : PLATE); })); }
 export const SMALL_COUNT = SMALL.length;
 
+// hieroglyphs: 8 rows of 8 pixels each, as bits
+const SIGNS = ['3c4242243c08083e08', '003c42995a24183c', '00006699996600ff', '1010387c10101010', '183c66c3c3663c18', '00183c7effff00ff', '0c1e1a0e0c1c3c7e', '3c3c18183c7e7e3c',
+  '00003048848403fe', '10387cfe7cfe7c10', '66667e3c3c3c3c3c', '1818247e42427e00', '7e8181ff8181817e', '08183878183c7eff', '40e04048548850f0', '003c7e7e7e3c0000', '2070d85c0e071f3e', '1038541010101038']
+  .map(h => h.slice(0, 16).match(/../g).map(b => parseInt(b, 16)));
+export const SIGN_COUNT = SIGNS.length;
+
 // ---------------------------------------------------------------- what else a panel may hold
 const FILLS = {
   emblem(q, k) { const R = Math.min(q.w - 12, (q.H >> 1) - 14, 28); if (R >= 9) ring(q, k % RINGS.length, q.H / 2, R); },
@@ -296,6 +304,15 @@ const FILLS = {
     } else {                                          // hanging from the top and standing on the foot, passing in the middle
       for (let i = 0; i < n; i++) { const u = 3 + 6 * i, d = i % 2, a = d ? f : t, b = y(d ? 0.35 + 0.05 * i : 0.62 - 0.05 * i), g = d ? -1 : 1, s = Math.min(3, Math.abs(b - a) >> 1), h = a + g * (Math.abs(b - a) >> 1); q.stroke([[u, a], [u, h], [u + (d ? -s : s), h + g * s], [u + (d ? -s : s), b]], 1, d ? PLATE : LIT); q.node(u + (d ? -s : s), b, d ? PLATE : LIT); q.rect(u - 1, a - 1, u + 1, a + 1); }
     }
+  },
+  // hieroglyphs in columns between thin lines, those of one half facing the other's
+  glyphs(q, k) {
+    const n = Math.max(1, Math.floor((q.w - 7) / 10)), rows = Math.floor((q.H - (q.H > 32 ? 14 : 10)) / 10), y0 = (q.H - 10 * rows + 2) >> 1;
+    for (let i = 0; i < n; i++) {
+      for (let r = 0; r < rows; r++) { const g = SIGNS[(k * 7 + i * 5 + r * 11 + (i * r) % 3) % SIGNS.length]; g.forEach((b, y) => { for (let u = 0; u < 8; u++) if (b >> u & 1) q.set(2 + 10 * i + u, y0 + 10 * r + y, PLATE); }); }
+      if (i < n - 1) q.rect(10 * i + 10, y0, 10 * i + 10, y0 + 10 * rows - 3);
+    }
+    q.rect(0, y0, 0, y0 + 10 * rows - 3);
   },
   // a bar graph: whole bars, or stacks of short marks
   graph(q, k) {
@@ -433,9 +450,167 @@ export function board(cols, rows, emblem, lines, dot) {
   return q;
 }
 
+// The base's name in large letters, in a frame with a line that may be lit. line: { s, x, y, size }
+export function marquee(cols, rows, line, dot) {
+  const q = pen(16 * cols, 16 * rows, true), { W, H } = q, cut = 7;
+  const inset = (d, k) => { const c = cut - (d >> 1); for (let y = d; y < H - d; y++) q.rect(d + Math.max(0, c - (y - d)), y, W - 1 - d - Math.max(0, c - (H - 1 - d - y)), y, k); };
+  inset(0, PLATE); inset(2, LIT); inset(3, PLATE);
+  // short marks beside the name, and plates on the frame's cut corners
+  const m = H >> 1;
+  for (const i of [-1, 0, 1]) { const l = i ? 2 : 4; q.rect(6, m + 4 * i - 1, 5 + l, m + 4 * i, LIT); q.rect(W - 6 - l, m + 4 * i - 1, W - 7, m + 4 * i, LIT); }
+  for (let i = 0; i < 6; i++) { q.rect(W - 7 - (5 - i), 5 + i, W - 7, 5 + i, i > 3 ? PLATE : LIT); q.rect(6, H - 6 - i, 6 + 5 - i, H - 6 - i, i > 3 ? PLATE : LIT); }
+  const { s, x, y, size } = line;
+  for (let r = 0; r < 5 * size; r++) for (let u = 0; u < W - x; u++) if (dot(s, Math.floor(u / size), Math.floor(r / size))) q.set(x + u, y + r, LETTER);
+  return q;
+}
+
+// ---------------------------------------------------------------- floor medallions, the same from all four sides
+// f: { u, v (across and along, without sign), r, a (0 on one axis to 1 on the other), R }
+const between = (r, a, b) => r >= a && r < b;
+const MEDALS = [
+  // rings with ticks round a hub
+  ({ u, v, r, a, R }) => r < 2 ? LIT : r < 5 ? PLATE : between(r, R - 3, R) ? PLATE : between(r, R - 8, R - 5) ? (Math.abs(a * Math.round(R / 5) % 1 - 0.5) < 0.26 ? PLATE : 0) : between(r, R * 0.68 - 1, R * 0.68 + 1) ? LIT
+    : between(r, R * 0.68 - 4, R * 0.68 - 3) ? PLATE : between(r, R * 0.32 - 2, R * 0.32) ? PLATE : between(r, R * 0.32, R * 0.68 - 4) && Math.min(u, v) < 1 ? PLATE : between(r, R * 0.32, R * 0.5) && Math.abs(u - v) < 1.5 ? LIT : 0,
+  // a compass rose
+  ({ u, v, r, a, R }) => {
+    const L = R * 0.8, m = Math.max(u, v), n = Math.min(u, v), w = R * 0.17, p = (u + v) * 0.7071, o = Math.abs(u - v) * 0.7071, K = R * 0.52;
+    if (r < 1.8) return LIT;
+    if (n < w * (1 - m / L) && m > n) return n < 1 && m < L - 5 ? LIT : PLATE;
+    if (o < w * 0.85 * (1 - p / K)) return o > w * 0.85 * (1 - p / K) - 1.5 ? PLATE : 0;
+    return between(r, R - 2, R) ? PLATE : between(r, R - 6, R - 4) ? (Math.abs(a * Math.max(4, Math.round(R / 6)) % 1 - 0.5) < 0.31 ? PLATE : 0) : between(r, R * 0.62, R * 0.62 + 2) ? LIT : 0;
+  },
+  // planets on their orbits
+  ({ u, v, r, R }) => {
+    const s = 2 + R * 0.05;
+    for (const [d, px, py] of [[0.38, 1, 0], [0.38, 0, 1], [0.64, 0.7071, 0.7071], [0.9, 1, 0], [0.9, 0, 1]]) { const c = Math.hypot(u - px * d * R, v - py * d * R); if (c < s - 1.5) return LIT; if (c < s) return PLATE; if (c < s + 1.6) return 0; }
+    return r < R * 0.13 ? LIT : r < R * 0.13 + 2 ? PLATE : between(r, R * 0.38 - 0.7, R * 0.38 + 0.7) || between(r, R * 0.9 - 1, R * 0.9 + 1) ? PLATE : between(r, R * 0.64 - 1, R * 0.64 + 1) ? LIT : 0;
+  },
+  // squares set in each other, with cut corners
+  ({ u, v, r, R }) => {
+    const h = Math.max(u, v, (u + v) * 0.72) + R * 0.04, d = u + v;
+    return r < 2 ? LIT : between(h, R - 2, R) ? PLATE : between(h, R - 6, R - 4) ? (Math.min(u, v) < R * 0.3 ? PLATE : 0) : between(d, R * 0.86 - 1.4, R * 0.86 + 1.4) ? LIT : between(d, R * 0.7 - 1, R * 0.7 + 1) ? PLATE
+      : between(Math.max(u, v), R * 0.26 - 2, R * 0.26) ? PLATE : Math.max(u, v) < R * 0.12 ? PLATE : 0;
+  },
+  // a sun: rays between two rings
+  ({ r, a, R }) => { const k = Math.max(3, Math.round(R / 14)), t = Math.abs((a * k) % 1 - 0.5) * 2, f = (r - R * 0.34) / (R * 0.48); return r < R * 0.16 ? PLATE : between(r, R * 0.22, R * 0.22 + 2) ? LIT : between(r, R * 0.34 - 2, R * 0.34) ? PLATE : f > 0 && f < 1 && t < 0.85 * (1 - f) ? PLATE : between(r, R * 0.86, R * 0.86 + 1.6) ? LIT : between(r, R - 2.5, R) ? PLATE : 0; },
+];
+// circuit lines running out of a chip in the middle: drawn in one quarter, and turned
+function chipMedal(q, R) {
+  const e = Math.round(R) - 4, c = Math.max(5, Math.round(R * 0.2)), cx = q.w, cy = q.H >> 1, n = Math.max(1, Math.min(4, Math.floor(R / 14))), t = pen(2 * (e + 4), e + 4);
+  t.rect(0, 0, c, c); t.rect(0, 0, c - 3, c - 3, 0); t.rect(0, 0, 1, 1, LIT);
+  for (let i = 0; i < n; i++) {
+    const o = 1 + 3 * i, a = c + 3 + 3 * (n - i), s = Math.min(3 + 4 * i, Math.round(R * 0.4)), far = Math.round(Math.min(e, Math.sqrt(Math.max(0, e * e - (o + s) ** 2)))), k = i % 2 ? PLATE : LIT;
+    if (far < a + s + 3) continue;
+    t.stroke([[c + 2, o], [a, o], [a + s, o + s], [far, o + s]], 1, k); t.node(far, o + s, k);
+  }
+  for (let v = 0; v < e + 4; v++) for (let u = 0; u < e + 4; u++) {
+    const p = (a, b) => t.px[t.w + a + t.W * b], k = p(u, v) || p(v, u) || (between(Math.hypot(u, v), R - 1.6, R) ? PLATE : 0);
+    if (k) for (const x of [cx + u, cx - 1 - u]) for (const y of [cy + v, cy - 1 - v]) if (x >= 0 && y >= 0 && x < q.W && y < q.H) q.px[x + q.W * y] = k;
+  }
+}
+export const MEDAL_COUNT = MEDALS.length + 1;
+function medal(q, k) {
+  const R = Math.min(q.W, q.H) / 2 - 1;
+  if (k === MEDALS.length) { chipMedal(q, R); return; }
+  for (let y = 0; y < q.H; y++) for (let u = 0; u < q.w; u++) { const v = Math.abs(y + 0.5 - q.H / 2), r = Math.hypot(u + 0.5, v); if (r < R + 1) q.set(u, y, MEDALS[k]({ u: u + 0.5, v, r, a: Math.atan2(v, u + 0.5) * 2 / Math.PI, R })); }
+}
+
+// ---------------------------------------------------------------- screens: a dark display in a frame
+// The pixels of a board or a screen: PLATE its dark ground, LIT the room's colour, LETTER white, and
+export const AMBER = 4, FRAME = 5, TINTS = 6;       // (from TINTS on: the colours its place gives)
+// what is on it, drawn from the left inside [0, w) by [0, h)
+const SCREENS = [
+  // a curve over a grid, and a column of status lights
+  (q, X, Y, w, h) => {
+    const g = w - 11;
+    for (let y = h - 1; y >= 0; y -= 6) for (let x = 0; x < g; x += 3) q.set(X + x, Y + y, FRAME);
+    let was = null;
+    for (let x = 0; x < g; x++) { const y = Math.round((h - 3) * (0.5 - 0.3 * Math.sin(x * 0.17) - 0.17 * Math.sin(x * 0.41 + 1))); for (let t = Math.min(was ?? y, y); t <= Math.max(was ?? y, y) + 1; t++) q.set(X + x, Y + t, LIT); was = y; }
+    for (let y = 0, i = 0; y + 3 <= h; y += 5, i++) { q.rect(X + w - 8, Y + y, X + w - 6, Y + y + 2, i % 4 === 2 ? AMBER : LIT); q.rect(X + w - 4, Y + y + 1, X + w - 1 - i % 2, Y + y + 1, LETTER); }
+  },
+  // lines of text beside a bar graph
+  (q, X, Y, w, h) => {
+    const a = Math.round(w * 0.48);
+    for (let y = 0, i = 0; y + 1 < h; y += 4, i++) { q.rect(X, Y + y, X + 1, Y + y + 1, i % 5 === 3 ? AMBER : LIT); const l = Math.round((a - 8) * (0.45 + 0.55 * wave(i))); q.rect(X + 4, Y + y, X + 4 + l, Y + y + 1, LETTER); if (l > 8) q.rect(X + 4 + (l >> 1), Y + y, X + 5 + (l >> 1), Y + y + 1); }
+    q.rect(X + a + 1, Y + h - 1, X + w - 1, Y + h - 1, FRAME);
+    for (let x = a + 2, i = 0; x + 3 <= w; x += 5, i++) { const t = Math.round((h - 3) * (0.25 + 0.75 * wave(i + 4))); q.rect(X + x, Y + h - 2 - t, X + x + 2, Y + h - 3, i % 4 === 1 ? AMBER : LIT); }
+  },
+  // tanks, each filled to its own height, over a row of status lights
+  (q, X, Y, w, h) => {
+    const n = Math.max(2, Math.floor((w + 3) / 12)), t = (w - 3 * (n - 1)) / n, b = h - 5;
+    for (let i = 0; i < n; i++) {
+      const a = X + Math.round(i * (t + 3)), e = X + Math.round(i * (t + 3) + t) - 1, top = Y + Math.round((b - 5) * (1 - 0.25 - 0.65 * wave(i * 2 + 1))) + 2;
+      q.rect(a, Y, e, Y + b - 1, LETTER); q.rect(a + 1, Y + 1, e - 1, Y + b - 2); q.rect(a + 2, top, e - 2, Y + b - 3, i % 3 === 1 ? AMBER : LIT);
+      for (let y = Y + 5; y < Y + b - 4; y += 4) q.set(e - 1, y, LETTER);
+      q.rect(a, Y + h - 3, a + 1, Y + h - 2, i % 3 === 1 ? AMBER : LIT); q.rect(a + 3, Y + h - 3, e, Y + h - 3, FRAME);
+    }
+  },
+];
+// (the same from the left as from the right: these two hang in the middle of a wall)
+const EVEN = [
+  // a radar
+  (q, X, Y, w, h) => {
+    const R = Math.min(w, h) / 2, cx = X + w / 2, cy = Y + h / 2;
+    for (let y = Y; y < Y + h; y++) for (let x = X; x < X + w; x++) { const u = Math.abs(x + 0.5 - cx), v = y + 0.5 - cy, r = Math.hypot(u, v), k = r < 1.6 ? LETTER : r > R - 1.3 && r <= R ? LIT : Math.abs(r - R * 0.55) < 0.6 ? FRAME : r < R && (u < 1 && v < 0 || Math.abs(u + v) < 0.8 && v < 0) ? LIT : Math.hypot(u - R * 0.55, v - R * 0.35) < 1.5 ? AMBER : 0; if (k) q.set(x, y, k); }
+    const side = Math.floor((w - 2 * R) / 2) - 3;
+    if (side > 4) for (let y = 1, i = 0; y + 1 < h; y += 4, i++) { const l = Math.max(3, Math.round(side * (0.4 + 0.6 * wave(i + 2)))), k = i % 4 === 2 ? AMBER : i % 2 ? LETTER : LIT; q.rect(X, Y + y, X + l - 1, Y + y + 1, k); q.rect(X + w - l, Y + y, X + w - 1, Y + y + 1, k); }
+  },
+  // a reactor: a hexagon fed by pipes from both sides
+  (q, X, Y, w, h) => {
+    const R = h / 2, cx = X + w / 2, cy = Y + h / 2;
+    for (let y = Y; y < Y + h; y++) for (let x = X; x < X + w; x++) {
+      const u = Math.abs(x + 0.5 - cx), v = Math.abs(y + 0.5 - cy), d = Math.max(v, 0.87 * u + 0.5 * v), e = w / 2;
+      let k = d > R ? 0 : d > R - 1.6 ? LETTER : d < R * 0.32 ? AMBER : d > R * 0.55 && d < R * 0.55 + 1.6 ? LIT : 0;
+      if (d > R + 1 && u < e) { if (Math.abs(v - 1) < 1 && u < e - 5) k = LIT; else if (u > e - 6 && v < 4) k = u > e - 5 && u < e - 1 && v < 3 ? AMBER : FRAME; else if (Math.abs(v - R * 0.7) < 1 && u > R * 1.2) k = LETTER; }
+      if (k) q.set(x, y, k);
+    }
+  },
+];
+export const SCREEN_COUNT = [SCREENS.length, EVEN.length];
+// the dark ground of a display with cut corners, in a frame
+function display(q) {
+  const { W, H } = q, cut = 5;
+  for (const [d, k] of [[0, FRAME], [2, PLATE]]) for (let y = d; y < H - d; y++) { const c = Math.max(0, cut - (d >> 1) - Math.min(y, H - 1 - y) + d); q.rect(d + c, y, W - 1 - d - c, y, k); }
+  return q;
+}
+// A screen `cols` by `rows` blocks. way: '' or '<' (the other way round), or '=' for one in the middle of its wall
+export function screen(cols, rows, n, way) {
+  const q = display(pen(16 * cols, 16 * rows, true)), { W, H, px } = q, list = way === '=' ? EVEN : SCREENS;
+  q.rect(7, 4, 12, 4, LIT); q.rect(W - 13, 4, W - 8, 4, LIT);
+  list[n % list.length](q, 6, 8, W - 12, H - 14);
+  if (way === '<') { const was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; px[i] = was[i - x + W - 1 - x]; } }
+  return q;
+}
+// an arrow on a board, 5 by 5: ahead, right, back or left
+const ARROW = ['..#..', '.###.', '#.#.#', '..#..', '..#..'];
+const arrow = (q, x, y, dir) => { for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) if (ARROW[[v, 4 - u, 4 - v, u][dir]][[u, v, u, v][dir]] === '#') q.set(x + u, y + v, AMBER); };
+// The list of rooms: title, and `list` of { s (its name), dir (0 ahead, 1 right, 2 back, 3 left) } in `across` columns
+export const LIST_ROWS = 4;
+export function directory(cols, rows, title, list, across, dot) {
+  const q = display(pen(16 * cols, 16 * rows, true)), { W } = q, wide = Math.floor((W - 7) / across);
+  const write = (s, x, y, k) => { for (let r = 0; r < 5; r++) for (let u = 0; u < W - x - 2; u++) if (dot(s, u, r)) q.set(x + u, y + r, k); };
+  write(title, 8, 5, LIT); q.rect(6, 12, W - 7, 12, LIT);
+  list.forEach(({ s, dir }, i) => { const x = 4 + wide * Math.floor(i / LIST_ROWS), y = 16 + 7 * (i % LIST_ROWS); arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
+  return q;
+}
+// The map of a floor: at(x, y): what is there, x and y from 0 to 1 across the board's face: 0 nothing, else the pixel.
+// w, l: how wide and high the floor is, as the board shows it. here: [x, y] of the board itself
+export function floorMap(cols, rows, w, l, at, here) {
+  const q = display(pen(16 * cols, 16 * rows, true)), { W, H } = q, s = Math.min((W - 10) / w, (H - 10) / l), x0 = (W - w * s) / 2, y0 = (H - l * s) / 2;
+  const cell = (x, y) => at(Math.floor((x + 0.5 - x0) / s), Math.floor((y + 0.5 - y0) / s));
+  for (let y = 4; y < H - 4; y++) for (let x = 4; x < W - 4; x++) {
+    const a = cell(x, y), b = cell(x - 1, y), c = cell(x, y - 1);
+    // (where the walls are too thin to show, a gap between two rooms stands for them)
+    if (a && (a.id === (b?.id ?? a.id) && a.id === (c?.id ?? a.id))) q.set(x, y, a.k);
+  }
+  const hx = Math.round(x0 + here[0] * s), hy = Math.round(y0 + here[1] * s);
+  q.rect(hx - 2, hy - 2, hx + 2, hy + 2, PLATE); q.rect(hx - 1, hy - 1, hx + 1, hy + 1, AMBER);
+  return q;
+}
+
 const made = new Map();
 // The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
-// (runsOneWay), 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
+// (runsOneWay), 'medal:<n>', 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
 export function picture(kind, cols, rows) {
   const key = `${kind}|${cols}|${rows}`;
   if (!made.has(key)) {
@@ -446,6 +621,7 @@ export function picture(kind, cols, rows) {
     else if (a === 'band') small(q, (BAND_NAMES.indexOf(b) + +c) % SMALL.length);
     else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c) FILLS[c](q, +d); }
     else if (a === 'wall') wall(q, b % PANELS.length, c % LINKS.length, d);
+    else if (a === 'medal') medal(q, b % MEDAL_COUNT);
     else if (a === 'column') COLUMNS[b % COLUMNS.length](q);
     else CRESTS[b % CRESTS.length](q, +c || 0);
     if (turn && f && f.way) { const { W, px } = q, was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; if (turn === '<' || x >= W / 2) px[i] = was[i - x + W - 1 - x]; } }

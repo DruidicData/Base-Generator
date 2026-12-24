@@ -774,6 +774,12 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
+<!-- test: showpieces: every medallion is the same from all four sides and fills its circle, and no two are alike -->
+<!-- test: showpieces: medallions lie in the middle of a room, whole, and the lights they cover still light the floor -->
+<!-- test: showpieces: screens turned the other way round are mirrored, and those for the middle of a wall are the same both ways -->
+<!-- test: showpieces: the floor map shows the rooms where they are, turned the way you look, and the arrows in the list point to them -->
+<!-- test: showpieces: the building sign spells the base's name over the ways in, larger when it is short, and a district has it only near its middle -->
+<!-- test: showpieces: hieroglyphs fill a panel's height, those of one half facing the other's, and never glow -->
 <!-- check: Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles). -->
 <!-- check: Fine detail is made of about ${String(Math.round(tiles / 1000)).replace(/\B(?=(\d{3})+$)/g, ',')},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles). -->
 <!-- test: tech patterns: their lines give light or not as asked, and a very heavy base gets a warning -->
@@ -789,6 +795,11 @@ Run them with `npm test` (Node 20 or newer).
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
 - Every sign is read back pixel by pixel from the front: it spells its room's name, left to right, and follows a renamed room. Names too long for 3 blocks are cut short.
 - Every tech design is drawn at each size it can take, from 1 to 8 blocks wide: never empty, and no two alike. Most are the same from left and right; those that run one way turn round exactly. On a mirrored base the patterns mirror too.
+- Floor medallions are the same from all four sides and lie whole in the middle of their room. A floor light one covers gives way to a lamp under it, and no floor turns dark.
+- Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
+- The floor map is turned the way you look at it: a room to your right is on its right, and one ahead of you is higher up.
+- The building sign spells the base's name. A district has it only over the ways in nearest its middle.
+- Hieroglyphs fill their panel and never glow.
 - With **Light up the tech patterns** off, or No light sources, no pattern gives light.
 - A base with more than 500,000 tiles (with no limit, or a higher one) gets a warning that it may slow the game down.
 - **How much of the walls:** "Spread out" takes less than three quarters of the blocks that "The whole wall" does, and "One on each wall" fewer still, but never none.
