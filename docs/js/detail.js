@@ -89,17 +89,26 @@ const CUT = 4;                                     // how deep a line is cut: a 
 // A wall block with a line of light across the faces in `sides`: 2 high, in a channel 1 deep, a frame 2 wide above and
 // below, and the lamp right behind the line. It runs round an outside corner. `bars`: the faces a slim bar comes up
 // to from below, which the line then meets. up: how much higher or lower than the middle of the block it runs.
-// ends: [side, how far along it] where the line meets another in an inside corner, or one across an angled room corner: it comes out
-// level with the face there, as the channels alone would leave a gap between them.
-function lineAt(sides, bars, m, up = 0, ends = []) {
+function lineAt(sides, bars, m, up = 0) {
   return (x, h, z) => {
     const y = h - up;
     const d = Math.min(...sides.map(s => depth(s, x, z)));
     if (d >= CUT || y > 10) return m.body;
-    if (y === 7 || y === 8) return d === 0 ? (ends.some(([s, u]) => depth(s, x, z) === 0 && along(s, x, z) === u) ? m.line : null) : d === 3 ? m.lamp : m.line;
+    if (y === 7 || y === 8) return d === 0 ? null : d === 3 ? m.lamp : m.line;
     if (y < 7) for (const s of bars) if (depth(s, x, z) < CUT) { const q = across(along(s, x, z), depth(s, x, z), m); if (q !== m.body) return q; }
     return y >= 5 ? m.frame : m.body;
   };
+}
+// Where a line meets another in an inside corner, or one across an angled room corner, the channels alone would leave a gap
+// between them: a slanted tile brings it out to the face over its last sixteenth. The two of a square corner lie in
+// one plane, and so do one and the line across an angled corner. end: [side, how far along it: 0 or 15].
+function endTile([s, u], m, up) {
+  const x = s === 'E' ? 15 : s === 'W' ? 0 : u, z = s === 'S' ? 15 : s === 'N' ? 0 : u;
+  const foot = [[x, z], [x + 1, z], [x, z + 1], [x + 1, z + 1]];
+  // the corner at the face and away from the end is left out
+  const e = s === 'E' || s === 'W' ? (s === 'E' ? 1 : 0) + (u ? 0 : 2) : (s === 'S' ? 2 : 0) + (u ? 0 : 1);
+  foot[e] = foot[e ^ 1];
+  return { box: [x, Math.max(0, 7 + up), z, x + 1, Math.min(16, 9 + up), z + 1], block: m.line, foot };
 }
 // across a slim bar: the same section, on end
 const across = (u, d, m) => u === 7 || u === 8 ? (d === 0 ? null : d === 3 ? m.lamp : m.line) : u >= 5 && u <= 10 ? m.frame : m.body;
@@ -205,7 +214,8 @@ export function addLines(model, lines, o) {
     // an inside corner: the block in front and one along has a line at this height on the face that looks this way
     if (q.kind === 'line' && !corner) for (const [s, dx, dz] of SIDES) if (sides.includes(s)) for (const t of [-1, 1]) {
       const j = next(i, dx || t, dz || t), r = lines.get(j), back = dx ? (t > 0 ? 'N' : 'S') : t > 0 ? 'W' : 'E';
-      if (r && r.kind === 'line' && (r.up || 0) === up && open.has(j) && !wedges.has(j) && open.get(j).some(e => e[0] === back)) ends.push([s, t > 0 ? 15 : 0]);
+      if (r && r.kind === 'line' && (r.up || 0) === up && open.has(j) && !wedges.has(j) && open.get(j).some(e => e[0] === back)
+        && !sides.includes(dx ? (t > 0 ? 'S' : 'N') : t > 0 ? 'E' : 'W')) ends.push([s, t > 0 ? 15 : 0]);
     }
     ends.sort();
     vox[i] = entry(`${q.kind}|${ends}|${!!q.inner}|${up}|${q.what}|${sides}|${bars}|${v}|${line.id}|${line.meta}`, () => {
@@ -214,7 +224,7 @@ export function addLines(model, lines, o) {
       const m = { body, frame, line, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) };
       if (panel) return { label: `${line.label || line.id} in a frame`, color: line.color, detail: boxesOf(panelAt(q.kind === 'slats', m)) };
       return { label: `${body.label || body.id} with a ${q.what || (q.kind === 'line' ? 'thin neon line' : 'slim light bar')}`, color: q.kind === 'line' ? body.color : line.color,
-        detail: corner ? wedgeLine(corner, m, up, q.inner) : boxesOf(q.kind === 'line' ? lineAt(sides, bars, m, up, ends) : barAt(sides, m)) };
+        detail: corner ? wedgeLine(corner, m, up, q.inner) : q.kind === 'line' ? [...boxesOf(lineAt(sides, bars, m, up)), ...ends.map(e => endTile(e, m, up))] : boxesOf(barAt(sides, m)) };
     });
     n++;
   }

@@ -776,7 +776,7 @@ Run them with `npm test` (Node 20 or newer).
 - In every theme, both the trim and the bars get their lines, and each gives light 15.
 - No floor is dark. With thin lines alone, auto-lighting adds as many floor lights as with full blocks, give or take 3; with the other details too, never more than 3 above. With No light sources, nothing gives light.
 - On a mirrored base the lines mirror too.
-- Where two lines meet in an inside corner, such as round a stepped gallery, they join without a gap.
+- Where two lines meet in an inside corner, such as round a stepped gallery, they join without a gap or a step.
 - Where a slim bar crosses the skirting or an accent stripe, its block is the stripe's own, right up to the bar's frame, and the frame goes on through the stripe.
 - Across an angled corner the tiles fill exactly the space of the slope they stand in for, never overlap, and give light 15.
 - A slanted tile's eight corners span its box, as LittleTiles needs, and give back its outline.

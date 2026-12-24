@@ -66,7 +66,7 @@ test('fine detail: off by default, and while it is off its styles change nothing
 
 test('fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block', () => {
   for (const style of ['thin', 'both']) each({ fineDetail: 'tiles', trimStyle: style, barStyle: style, ...ONLY }, ({ model: m }, S) => {
-    const list = details(m).filter(([p]) => !p.detail.some(d => d.foot));
+    const list = details(m).filter(([p]) => !p.detail.every(d => d.foot));
     assert.ok(m.details > 100 && list.length, `${S.style}: ${m.details}`);
     for (const [p] of list) {
       assert.equal(p.id, TILES_BLOCK);
@@ -90,7 +90,7 @@ test('fine detail: thin lines stand where the full blocks did, and open space, d
       assert.equal(!m.vox[i], !o.vox[i], 'a block came or went');
       const p = m.pal[m.vox[i]], q = o.pal[o.vox[i]];
       // (or go on round a corner, over its pillar or its slope)
-      if (p && p.detail) assert.ok(q.glow || q.light || p.detail.some(d => d.foot) === (q.shape != null) && /neon line/.test(p.label), `${S.style}: ${p.label} in place of ${q.label}`);
+      if (p && p.detail) assert.ok(q.glow || q.light || p.detail.every(d => d.foot) === (q.shape != null) && /neon line/.test(p.label), `${S.style}: ${p.label} in place of ${q.label}`);
     }
     m.pal.forEach((p, v) => { if (p && p.id === 'minecraft:ladder') for (let i = 0; i < m.vox.length; i++) if (m.vox[i] === v) {
       const [dx, dz] = { 2: [0, 1], 3: [0, -1], 4: [1, 0], 5: [-1, 0] }[p.meta];
@@ -134,12 +134,14 @@ test('fine detail: a turned build turns every line with its wall, still exports,
   for (const q of [1, 2, 3]) {
     const t = turnModel(m, q);
     assert.ok(schematicNBT(t).length > 1000);
-    for (const [p, v] of details(m)) for (const { box, block, foot } of p.detail) {
-      // the middle of each box, turned about the middle of the block, is in a box of the same block
-      const mid = j => foot.reduce((n, q) => n + q[j], 0) / 4;
-      let x = foot ? mid(0) : (box[0] + box[3]) / 2, z = foot ? mid(1) : (box[2] + box[5]) / 2;
-      for (let i = 0; i < q; i++) [x, z] = [16 - z, x];
-      assert.equal(boxAt(t.pal[v], x - (foot ? 0.5 : 0), (box[1] + box[4]) / 2, z - (foot ? 0.5 : 0))?.block.id, block.id);
+    for (const [p, v] of details(m)) for (const d of p.detail) {
+      // a sixteenth in the middle of each tile, turned with the block, is in a tile of the same block
+      const mid = j => d.foot ? d.foot.reduce((n, c) => n + c[j], 0) / 4 : (d.box[j ? 2 : 0] + d.box[j ? 5 : 3]) / 2, y = d.box[1];
+      let x = Math.floor(mid(0)), z = Math.floor(mid(1));
+      if (boxAt(p, x, y, z) !== d) { x = Math.ceil(mid(0)) - 1; z = Math.ceil(mid(1)) - 1; }
+      assert.equal(boxAt(p, x, y, z), d);
+      for (let i = 0; i < q; i++) [x, z] = [15 - z, x];
+      assert.equal(boxAt(t.pal[v], x, y, z)?.block.id, d.block.id);
     }
   }
   const full = turnModel(turnModel(m, 1), 3);
@@ -300,7 +302,7 @@ test('fine detail: window and roof edge lines show only outdoors, over each wind
     // each side that is cut has open air in front of it
     for (let i = 0; i < m.vox.length; i++) {
       const p = m.pal[m.vox[i]];
-      if (!p || !p.detail || p.detail.some(d => d.foot)) continue;
+      if (!p || !p.detail || p.detail.every(d => d.foot)) continue;
       const x = i % m.W, z = ((i / m.W) | 0) % m.L;
       for (const [s, dx, dz] of [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]]) if (lit(p, s)) assert.ok(x + dx < 0 || z + dz < 0 || x + dx >= m.W || z + dz >= m.L || !m.vox[i + dx + dz * m.W]);
     }
@@ -335,7 +337,7 @@ test('fine detail: a slim light bar is cut into the wall\'s skirting and accent 
 });
 
 test('fine detail: lines that meet in an inside corner join up, with nothing of the wall between them', () => {
-  const row = p => p && p.detail && /(neon|fascia) line/.test(p.label) && !p.detail.some(d => d.foot);
+  const row = p => p && p.detail && /(neon|fascia) line/.test(p.label) && !p.detail.every(d => d.foot);
   const end = v => v > 0 ? 15 : 0;
   let n = 0;
   each({ fineDetail: 'tiles' }, ({ model: m }) => {
@@ -353,6 +355,8 @@ test('fine detail: lines that meet in an inside corner join up, with nothing of 
           if (boxAt(p, a[0], h, a[1]) || boxAt(q, b[0], h, b[1])) continue;
           const lp = boxAt(p, end(dx + ex), h, end(dz + ez)), lq = boxAt(q, end(-dx - ex), h, end(-dz - ez));
           for (const [c, l] of [[p, lp], [q, lq]]) assert.ok(l && l.block.id !== boxAt(c, 8, 8, 8).block.id, `${c.label} at ${x} ${y} ${z}`);
+          // brought out by a slant, not a step
+          assert.ok(lp.foot && lq.foot);
           n++;
         }
       }

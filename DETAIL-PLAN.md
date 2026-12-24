@@ -365,6 +365,7 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 - **Framed ceiling lights,** plain or with two slats: a panel sunk 1/16 in a frame 2/16 wide, level on top. One block each; the 1 × 2 panels are saved for later.
 - **Window head lines** and **fascia lines,** outside only, in the neon trim's block. The fascia line runs in the course on top of the wall, or right under the roof's 45° edge.
 - **The wall's stripes run right up to a slim light bar** (your note, 23 December 2026). In the skirting and accent rows a bar is cut into that row's own block, not the wall's. Its frame goes on down through them: you picked that over leaving the frame out there, which changes too suddenly, and over stopping the bar above the stripes. The band at the top of the wall was already whole: bars stop below it.
+- **Lines run into inside corners without a step** (your note, 23 December 2026). In game a small raised bit showed beside the angled piece, where a wall's sunken line came out level to meet it. It now comes out along a slant one sixteenth long, in the same plane as the angled piece; the square inside corners round a stepped gallery do the same. Not yet seen in game.
 - **In-game tests are now saved for the end** (your choice, 23 December 2026), unless only the game can prove something. Not in the screenshots so far: framed ceiling lights, bars crossing the wall's stripes, lines joining round a stepped gallery, undo after Build now on slanted tiles, the commands export, a large base's frame rate, and Schematica 1.12.9.
 
 ## Sources
