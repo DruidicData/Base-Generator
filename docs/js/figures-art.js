@@ -50,8 +50,8 @@ const lathe = (p, ink, trim) => at((x, y, z) => { const q = hypot(x, z); for (le
 const FOOT = [[9, 13.4], [12, 13.4], [13, 12.4, 1], [15, 11.6], [18, 8.6], [20, 7.6], [21, 8.6, 1], [22, 8.6]];
 const men = (ink, trim, eye) => [
   // the knight
-  [both(ball(2.9, 50.4, 7, 0.9, 1, 1.4, eye)), both(limb([[2, 54.6, 1.6, 1.7], [2.4, 59.6, 1.4, 0.7]], ink)), both(ball(1.7, 43.6, 15.4, 0.8, 0.7, 1, eye)), block(-3, 3, 41.2, 42.2, 11.6, 18, (x, y, z) => trim),
-    ...Array.from({ length: 7 }, (_, i) => limb([[0, 57 - i * 4.4, -1.2 - i * 1.05 + (i > 4 ? (i - 4) * 1.4 : 0), 1.5], [0, 54.6 - i * 4.4, -5 - i * 0.9 + (i > 4 ? (i - 4) * 1.4 : 0), 1.1]], trim)),
+  [both(ball(2.9, 50.4, 7, 0.9, 1, 1.4, eye)), both(limb([[2, 54.6, 1.6, 1.7], [2.4, 59.6, 1.4, 0.7]], ink)), both(ball(1.7, 43.6, 15.4, 0.8, 0.7, 1, eye)),
+    limb([[0, 58.4, 0.4, 1.3], [0, 52, -2.8, 1.5], [0, 43, -8.2, 1.6], [0, 33, -10.4, 1.6], [0, 25, -8.6, 1.4]], trim),
     limb([[0, 51.6, 3.4, 4.2], [0, 47, 10, 3.4], [0, 43.4, 14.4, 2.7]], ink), limb([[0, 24, -1, 7.6], [0, 33, -3.4, 6.8], [0, 43, -2.4, 5.6], [0, 52, 2, 4.4]], ink), limb([[0, 28, 4, 5.4], [0, 36, 3, 4.6]], ink), lathe([...FOOT, [25, 7.4]], ink, trim)],
   // the queen
   [ball(0, 58.4, 0, 2.2, 2.2, 2.2, trim), at((x, y, z) => { const q = hypot(x, z), g = (atan2(z, x) / PI + 1) * 4 % 1; return y > 49 && y < 56.4 - 3 * abs(g - 0.5) * 2 && q < 5.4 + (y - 49) * 0.42 && q > (y > 54 ? 5 : 0) ? y > 51 && y < 52 ? trim : ink : null; }, 12, 49, 58), lathe([...FOOT, [28, 5], [42, 4], [44, 6.4], [45, 6.8, 1], [46, 6.8], [47, 4.8], [49, 5.4]], ink, trim)],
@@ -122,7 +122,7 @@ export const ART = {
   },
   // a band tied in a knot that has no end
   knot: figure(round, [
-    limb(Array.from({ length: 73 }, (_, i) => { const t = i / 72 * 2 * PI, k = 6.1; return [(sin(t) + 2 * sin(2 * t)) * k, 39 + (cos(t) - 2 * cos(2 * t)) * k, -sin(3 * t) * k * 1.05, 3.3]; }), (x, y, z, t) => { const k = t * 24 % 8; return k < 0.5 ? 'gold' : k > 3.7 && k < 4.3 ? 'glow' : floor(t * 3) % 3 === 1 ? 'bar' : floor(t * 3) % 3 === 2 ? 'pale' : 'accent'; }),
+    limb(Array.from({ length: 73 }, (_, i) => { const t = i / 72 * 2 * PI, k = 6.1; return [(sin(t) + 2 * sin(2 * t)) * k, 39 + (cos(t) - 2 * cos(2 * t)) * k, -sin(3 * t) * k * 1.05, 3.3]; }), (x, y, z, t) => { const k = t * 24 % 8; return k < 0.5 ? 'gold' : k > 3.7 && k < 4.3 ? 'glow' : 'accent'; }),
   ], [at((x, y, z) => { const q = hypot(x, z); return q < (y < 11 ? 9 : y < 13 ? 6 : 3.4) ? y > 11 && y < 12 ? 'line' : 'ink' : null; }, 10, 9, 21)]),
   // wheels that turn one another, on an iron frame
   gears: figure(round, [
