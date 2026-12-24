@@ -13,13 +13,14 @@ import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, LIST_ROWS, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
+import { PIECES, figureAt, suited } from '../docs/js/standing.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const OFF = { centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
-const TECH = { ...ALL, medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
-const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign/;
+const TECH = { ...ALL, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', banners: 'rooms', chains: true, wear: 'some', medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
+const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign|Centrepiece|Desk|Banner|Chain|worn edges/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
   const S = { ...DEFAULT(), ...randomSettings(rand, names, {}), noLights: false, fineDetail: 'tiles', detailLimit: '0' };
@@ -51,11 +52,11 @@ test('carved detail: tiles stay inside their block without overlapping, walls ke
         assert.ok(q.every(v => Number.isInteger(v) && v >= 0 && v <= 16) && volume(q) > 0);
         for (const { box: r } of p.detail.slice(i + 1)) assert.ok(![0, 1, 2].every(j => q[j] < r[j + 3] && r[j] < q[j + 3]), p.label);
       }
-      if (!/Thin railing|Roof vent|Map sign|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
+      if (!/Thin railing|Roof vent|Map sign|Centrepiece|Desk|Banner|Chain|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
       if (/floor border|medallion|screen|floor map|list of rooms|building sign/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
     }
     // open space stays open, but for the vents on the roofs and the map signs outside, and what was there still is
-    const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v)), post = new Set(list.filter(([p]) => p.label === 'Map sign').map(([, v]) => v));
+    const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v)), post = new Set(list.filter(([p]) => /^(Map sign|Centrepiece|Desk|Banner|Chain)$/.test(p.label)).map(([, v]) => v));
     for (let i = 0; i < a.vox.length; i++) {
       const was = i < b.vox.length ? b.vox[i] : 0;
       if (vent.has(a.vox[i])) assert.ok(!was && a.vox[i - WL]); else if (post.has(a.vox[i])) assert.ok(!was); else assert.equal(!a.vox[i], !was, `${S.style} at ${i}`);
@@ -171,7 +172,7 @@ test('tech patterns: every design is drawn at every size, the same from left and
 
 test('tech patterns: on a base mirrored both ways they are mirrored too', () => {
   for (const o of [{}, { wallAmount: 'all' }, { floorBorder: 'hazard', wallPanels: 'rings', bandPattern: 'circuit', wallAmount: 'few' }]) {
-  const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', directory: 'off', buildingSign: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
+  const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', directory: 'off', buildingSign: 'off', centerpiece: 'off', desks: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
   const cuts = pal.map(p => {
     if (!p || !p.detail || !/tech|crest|border|medallion|screen/.test(p.label)) return null;
     const body = p.label.split(' with ')[0];           // (mirrored rooms may have colours of their own)
@@ -405,4 +406,53 @@ test('showpieces: layouts with roads, paths or open yards have map signs outside
     for (const a of signs) for (const b of signs) if (a !== b) assert.ok(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) > 8, style);
   }
   assert.ok(!carved(base({ style: 'grid', directory: 'both' }).model).some(([p]) => /Map sign/.test(p.label)));
+});
+
+const STAND = { style: 'grid', width: 64, length: 50, floors: 1, rooms: 8, roomH: 7, hubH: 7 };
+const cellsOf = (m, re) => { const out = []; m.vox.forEach((v, i) => { if (re.test(m.pal[v]?.label || '')) out.push([i % m.W, (i / (m.W * m.L)) | 0, ((i / m.W) | 0) % m.L]); }); return out; };
+
+test('standing pieces: every figure stands on its foot, inside 3 by 3 blocks and 4 high, and suits its theme', () => {
+  for (const name of PIECES) {
+    let foot = 0, top = 0;
+    for (let y = -2; y < 70; y++) for (let z = -30; z < 30; z++) for (let x = -30; x < 30; x++) if (figureAt(name, x + 0.5, y + 0.5, z + 0.5)) {
+      assert.ok(y < 64 && x >= -24 && x < 24 && z >= -24 && z < 24, `${name} at ${x}, ${y}, ${z}`);
+      if (y === 0) foot++; top = Math.max(top, y);
+    }
+    assert.ok(foot > 500 && top > 45, `${name}: ${foot}, ${top}`);
+  }
+  assert.equal(suited('Castle', 'grid', 5), 'knight'); assert.ok(['jackal', 'obelisk'].includes(suited('Desert tomb', 'tomb', 1))); assert.ok(['planet', 'orrery', 'sentinel'].includes(suited('White lab', 'grid', 2)));
+});
+
+test('standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors', () => {
+  const a = base({ ...STAND, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms' }), { model: m } = a, lay = a.plan.lays[0], Y = m.storeys[0].y, { W, L } = m, at = (x, y, z) => m.vox[x + W * (z + L * y)];
+  const pieces = cellsOf(m, /^Centrepiece$/), desks = cellsOf(m, /^Desk$/), feet = new Set(pieces.map(([x, , z]) => x + W * z));
+  assert.ok(pieces.length > 40 && desks.length > 10);
+  assert.ok(cellsOf(base({ style: 'city', width: 72, length: 80, desks: 'hub' }).model, /^Desk$/).length > 1);
+  lay.spaces.forEach((sp, r) => {
+    const own = pieces.filter(([x, , z]) => lay.type[x + W * z] === FLOOR && lay.sid[x + W * z] === r); if (!own.length) return;
+    const lo = Math.min(...own.map(q => q[0])), hi = Math.max(...own.map(q => q[0])), zo = Math.min(...own.map(q => q[2])), zi = Math.max(...own.map(q => q[2]));
+    assert.equal(lo + hi, sp.box.x0 + sp.box.x1); assert.equal(zo + zi, sp.box.z0 + sp.box.z1);
+    for (let z = zo - 1; z <= zi + 1; z++) for (let x = lo - 1; x <= hi + 1; x++) if (!feet.has(x + W * z)) { assert.equal(lay.sid[x + W * z], r); assert.ok(x >= lo && x <= hi && z >= zo && z <= zi || !at(x, Y + 1, z) && !at(x, Y + 2, z)); }
+  });
+  for (const [x, y, z] of desks) {
+    assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([c, d]) => lay.type[x + c + W * (z + d)] === WALL && !at(x - c, Y + 1, z - d) && !at(x - 2 * c, Y + 1, z - 2 * d)), `${x}, ${y}, ${z}`);
+    for (let c = -2; c <= 2; c++) for (let d = -2; d <= 2; d++) assert.notEqual(lay.type[x + c + W * (z + d)], DOOR);
+  }
+});
+
+test('standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor', () => {
+  for (const roomH of [5, 7, 14]) {
+    const { model: m } = base({ ...STAND, roomH, hubH: roomH, banners: 'rooms', chains: true }), Y = m.storeys[0].y, list = cellsOf(m, /^(Banner|Chain)$/);
+    if (roomH > 5) assert.ok(list.length > 20, String(roomH));
+    for (const [x, y, z] of list) { assert.ok(y > Y + 3, `${roomH}: ${y - Y}`); assert.ok(m.vox[x + m.W * (z + m.L * (y + 1))]); }
+  }
+});
+
+test('standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan', () => {
+  const n = o => cellsOf(base({ ...STAND, ...o }).model, /worn edges/).length;
+  assert.equal(n({}), 0); assert.ok(n({ wear: 'some' }) > 20); assert.ok(n({ wear: 'many' }) > 1.6 * n({ wear: 'some' }));
+  const { model: m } = base({ style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false, floors: 1, wear: 'many' }), list = cellsOf(m, /worn edges/), on = new Set(list.map(String));
+  const off = list.filter(([x, y, z]) => !on.has(String([m.W - 1 - x, y, z]))).length;
+  assert.ok(off <= list.length * 0.04, `${off} of ${list.length}`);
+  assert.equal(formState({ ...DEFAULT(), fineDetail: 'tiles' }).hidden.centerpieceAtF, true); assert.equal(formState({ ...DEFAULT(), fineDetail: 'tiles', centerpiece: 'theme' }).hidden.centerpieceAtF, false);
 });

@@ -274,7 +274,7 @@ Each phase ends in something usable.
 - **Phase 4: carved and standing-out detail.** **Built** (section 18). Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
   - **Built, first part** (section 19): floor medallions, screens, floor maps and room lists, building signs, hieroglyph panels. All level with the wall or floor.
-  - **To do, second part:** what stands in a room: statues and planets, desks, banners, chains, brick wear, LittleTiles slopes and curves.
+  - **Built, second part** (section 20): statues and planets, desks, banners, chains, worn stone. LittleTiles slopes were left out: see Saved for later.
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
@@ -336,6 +336,8 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
+- **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
+- **Drawbridge chains made of links**, like the hanging chains (Phase 6).
 - **Importing 3D models** as statues, as obj2littletiles does.
 - **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
 - **Drawing your own pattern** in the planner on a 16 × 16 grid, for walls and floors.
@@ -445,6 +447,17 @@ A **Showpieces** group in the Tiles tab, each off at first. `hud.js` draws the p
 - **Building sign:** letters 2 to 4 sixteenths a pixel, the largest that fit over the way in. The name is a new kind of setting, a text box, in the page and the mod.
 - **Hieroglyphs:** 18 signs in columns, as a choice of wall panel.
 - None of this has been seen in game yet.
+
+## 20. Phase 5, second part: what was built
+
+A **Standing pieces** group in the Tiles tab, each off at first. All in `standing.js`, placed after everything else, so nothing covers another detail.
+
+- **Centrepieces:** ringed planet, orrery, obelisk, jackal on a shrine, knight and sentinel, or one that suits the theme. Each is a figure in the round, drawn once and scaled: 2 to 5 blocks across by the room's size and height, on a lit eight-sided plinth. In the core (the largest room, in a layout without one), or in every room big enough. Left out where stairs or anything else is in the middle, or there is no clear way round.
+- **Desks:** 2 or 3 blocks wide, against a wall and clear of the doors: under the room's screen, or with two displays of their own.
+- **Banners:** in the room's accent with a gold edge and one of three emblems, hung from the ceiling near both ends of the room.
+- **Chains:** three by each corner. Banners and chains never come lower than 3 blocks above the floor.
+- **Worn stone:** five sets of chips, 2 or 3 sixteenths deep, on about 1 in 14 or 1 in 6 of the walls' plain blocks.
+- A centrepiece 3 blocks across takes 12 to 26 blocks and 300 to 1,350 tiles; the largest, a planet 5 across, 80 blocks and 3,400 tiles. None of this has been seen in game yet.
 
 ## Sources
 

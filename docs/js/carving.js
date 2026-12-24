@@ -4,11 +4,12 @@
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
+import { planStanding, planWear } from './standing.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, LIST_ROWS, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
-export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
-  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines']];
+export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- lettering
 // 5 rows a letter, top first, each row's pixels as bits, and the letter's width
@@ -208,7 +209,7 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // c: what planLights works with: { model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
-export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }) {
+export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf }) {
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -525,6 +526,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       }
     }
 
+    const screenAt = new Map();                                // where a room's screens are: a desk may stand under them
     // ---- screens: in the middle of a room's longest free wall
     if (cfg.screens === 'hub' || cfg.screens === 'rooms') {
       const best = new Map();
@@ -545,6 +547,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         }
       });
       for (const [r, list] of best) for (const { s, cells, rows } of list) {
+        screenAt.set(r, [...(screenAt.get(r) || []), { s, cells }]);
         const { far, way } = placeOf(s, cells), i = (design(r) * 5 + far * 3 >> 1) % SCREEN_COUNT[way === '=' ? 1 : 0];
         mount('screens', 'a screen', s, cells, Y + 2, rows, screen(cells.length, rows, i, way), `${i}|${way}`, { line: roleBlock('bar', r), ink: rim(r) });
       }
@@ -799,7 +802,13 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         add(x, y, z, 'rails', 'Thin railing', `${arms}`, m => ({ at: railing(arms, m) }), { any: true, air: 'cut' });
       });
     }
+
+    // ---- what stands and hangs in the rooms
+    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')) });
   });
+
+  // ---- worn stone, on what is still plain
+  planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });
 
   // ---- roof units: a few on each large flat roof, at the same places on its mirror images
   if (hasVents(cfg)) {

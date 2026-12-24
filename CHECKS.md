@@ -781,6 +781,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: showpieces: the floor map shows the rooms where they are, turned the way you look, and the arrows in the list point to them -->
 <!-- test: showpieces: small buildings get no floor map of their own -->
 <!-- test: showpieces: layouts with roads, paths or open yards have map signs outside, spaced out, off the roads and clear of the doors -->
+<!-- test: standing pieces: every figure stands on its foot, inside 3 by 3 blocks and 4 high, and suits its theme -->
+<!-- test: standing pieces: a centrepiece stands in the middle of its room with a clear way round, a desk against a wall and clear of doors -->
+<!-- test: standing pieces: banners and chains hang from the ceiling, three blocks or more above the floor -->
+<!-- test: standing pieces: worn stone only cuts into walls, more of them on Many, and stays the same on both halves of a mirrored plan -->
 <!-- test: showpieces: the building sign spells the base's name over the ways in, larger when it is short, and a district has it only near its middle -->
 <!-- test: showpieces: hieroglyphs fill a panel's height, those of one half facing the other's, and never glow -->
 <!-- check: Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles). -->
@@ -802,6 +806,8 @@ Run them with `npm test` (Node 20 or newer).
 - Floor medallions are the same from all four sides and lie whole in the middle of their room. A floor light one covers gives way to a lamp under it, and no floor turns dark.
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
+- Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor.
+- Worn stone only cuts into walls, and is the same on both halves of a mirrored plan.
 - The floor map is turned the way you look at it: a room to your right is on its right, and one ahead of you is higher up.
 - The building sign spells the base's name. A district has it only over the ways in nearest its middle.
 - Hieroglyphs fill their panel and never glow.

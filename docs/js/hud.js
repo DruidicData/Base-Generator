@@ -281,6 +281,7 @@ const SIGNS = ['3c4242243c08083e08', '003c42995a24183c', '00006699996600ff', '10
   '00003048848403fe', '10387cfe7cfe7c10', '66667e3c3c3c3c3c', '1818247e42427e00', '7e8181ff8181817e', '08183878183c7eff', '40e04048548850f0', '003c7e7e7e3c0000', '2070d85c0e071f3e', '1038541010101038']
   .map(h => h.slice(0, 16).match(/../g).map(b => parseInt(b, 16)));
 export const SIGN_COUNT = SIGNS.length;
+export const signAt = (n, u, y) => !!(SIGNS[n][y] >> u & 1);     // is this pixel of a sign inked? y from its top
 
 // ---------------------------------------------------------------- what else a panel may hold
 const FILLS = {

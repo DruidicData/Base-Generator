@@ -24,6 +24,9 @@ export const DETAIL_BLOCKS = {
   // a sign's board and its letters, and a floor border where the theme has nothing that stands out
   black: b('etfuturum:concrete', 15, 'Black Concrete', '181717'),
   white: b('etfuturum:concrete', 0, 'White Concrete', 'e4eaeb'),
+  // the trim and the blades of statues, banners and chains
+  gold: b('minecraft:gold_block', 0, 'Block of Gold', 'f9ec4e'),
+  iron: b('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
