@@ -431,6 +431,8 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **Stress test in game** (23 December 2026, GTNH-Visual-Lab, pasted with WorldEdit): one 110 × 110 base with 3 floors. No base: 200 to 220 FPS. No tiles: 200 to 210. 254,000 tiles: about 140. 874,000: 80 to 100. 1,211,000: 60 to 70 (57 to 98 in a video of a walk through it). Each paste took 5 to 10 seconds. Settings: render distance 8 (the whole base in range), Angelica with Complementary Reimagined r5.10 + Euphoria Patches (shadows to 128 blocks, detail 3), Distant Horizons on to 256 chunks, VSync off. The cost goes by tiles (0.7 to 0.9 ms a frame for each 100,000), not by blocks. So the limit now counts tiles, 500,000 to start with (it was 20,000 blocks).
 - **Seen in that video and fixed:** lit lines that changed colour half way on walls between two rooms, wall lanterns hung over panels, and lone corners of floor lines between floor lights. **Kept as it is:** the lines in the light bars are sunk into the wall, so from a steep angle, as along a corridor, the bars look black. The sunken look is intentional (decided 24 December 2026).
 
+- **Pillar carving on angled corners** (24 December 2026): each step of a cut-off corner is a pillar block, and all of them were carved, outside too. On one city plan that was 107,000 to 198,000 tiles, well over half of the total. Now such corners are plain outside and have one carved step inside, and tech strips are for the inside only.
+
 ## 19. Phase 5, first part: what was built
 
 A **Showpieces** group in the Tiles tab, each off at first. `hud.js` draws the pictures and `carving.js` places them.

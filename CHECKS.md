@@ -774,6 +774,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
+<!-- test: carved detail: pillars in a corner cut off in steps are left plain but for the middle step in a room, and tech strips stay off the outside walls -->
 <!-- test: showpieces: every medallion is the same from all four sides and fills its circle, and no two are alike -->
 <!-- test: showpieces: medallions lie in the middle of a room, whole, and the lights they cover still light the floor -->
 <!-- test: showpieces: screens turned the other way round are mirrored, and those for the middle of a wall are the same both ways -->
@@ -795,6 +796,7 @@ Run them with `npm test` (Node 20 or newer).
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
 - Every sign is read back pixel by pixel from the front: it spells its room's name, left to right, and follows a renamed room. Names too long for 3 blocks are cut short.
 - Every tech design is drawn at each size it can take, from 1 to 8 blocks wide: never empty, and no two alike. Most are the same from left and right; those that run one way turn round exactly. On a mirrored base the patterns mirror too.
+- Pillar carving leaves corners that are cut off at an angle plain, but for the middle step inside a room, and tech strips stay off the outside walls.
 - Floor medallions are the same from all four sides and lie whole in the middle of their room. A floor light one covers gives way to a lamp under it, and no floor turns dark.
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - The floor map is turned the way you look at it: a room to your right is on its right, and one ahead of you is higher up.

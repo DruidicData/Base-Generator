@@ -664,18 +664,28 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     });
 
     // ---- pillars: those that stand free, and the ones in the walls' corners
+    // (not where a corner is cut off in steps, or sloped: there every step is a pillar, and carving them all is a jumble:
+    // inside a room only the middle step is carved)
+    const pillarish = q => is(q, palette.pillar) || is(q, palette.support);
+    const stepped = (x, y, z) => T(x, z) === WALL && near8.some(([a, b]) => { const q = p(x + a, y, z + b); return T(x + a, z + b) === WALL && !!q && (q.shape != null || pillarish(q)); });
+    const middle = (x, y, z) => {
+      const sees = (a, b) => T(a, b) === WALL && pillarish(p(a, y, b)) && SIDES.some(([, dx, dz]) => sid(a + dx, b + dz) >= 0 && !v(a + dx, y, b + dz));
+      return sees(x, z) && !SIDES.some(([, dx, dz]) => T(x + dx, z + dz) === OUT) && [1, -1].some(b => sees(x + 1, z + b) && sees(x - 1, z - b));
+    };
+    // (tech strips are for rooms: none on the outside of a wall)
+    const carvedSides = (x, y, z) => openSides(x, y, z).filter(s => { if (cfg.pillarCarve !== 'tech' || T(x, z) !== WALL) return true; const [, dx, dz] = SIDES.find(q => q[0] === s); return sid(x + dx, z + dz) >= 0; });
     if (['groove', 'flutes', 'bands', 'tech'].includes(cfg.pillarCarve)) cells((x, z) => {
-      const carvable = y => (is(p(x, y, z), palette.pillar) || is(p(x, y, z), palette.support)) && solid(x, y, z) && !has(x, y, z) && openSides(x, y, z).length > 0;
+      const carvable = y => pillarish(p(x, y, z)) && solid(x, y, z) && !has(x, y, z) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
       for (let y = Y + 1; y <= top; y++) {
         if (!carvable(y)) continue;
         const y0 = y; while (y < top && carvable(y + 1)) y++;
         if (y - y0 < 1) continue;
         if (cfg.pillarCarve === 'tech') {
           const n = y - y0 + 1, sp = SIDES.map(([, dx, dz]) => sid(x + dx, z + dz)).filter(q => q >= 0).sort((a, b) => design(a) - design(b))[0] ?? null;   // (of the rooms beside it, the same one on a mirrored plan)
-          for (let c = y0; c <= y; c++) for (const q of openSides(x, c, z)) { const k = `${x},${c},${z}`; if (!made.has(k)) made.set(k, { x, y: c, z, grp: 'grooves', what: 'a tech strip', sps: [], faces: [] }); made.get(k).sps.push(sp); made.get(k).faces.push([q, `column:${sp == null ? 0 : design(sp) % COLUMN_COUNT}`, 1, n, 0, y - c]); }
+          for (let c = y0; c <= y; c++) for (const q of carvedSides(x, c, z)) { const k = `${x},${c},${z}`; if (!made.has(k)) made.set(k, { x, y: c, z, grp: 'grooves', what: 'a tech strip', sps: [], faces: [] }); made.get(k).sps.push(sp); made.get(k).faces.push([q, `column:${sp == null ? 0 : design(sp) % COLUMN_COUNT}`, 1, n, 0, y - c]); }
           continue;
         }
-        for (let c = y0; c <= y; c++) { const sides = openSides(x, c, z), end = c === y0 ? -1 : c === y ? 1 : 0; add(x, c, z, 'grooves', 'carving', `${cfg.pillarCarve}|${sides}|${end}`, m => ({ at: pillar(cfg.pillarCarve, sides, end, m) }), { outside: T(x, z) === OUT }); }
+        for (let c = y0; c <= y; c++) { const sides = carvedSides(x, c, z), end = c === y0 ? -1 : c === y ? 1 : 0; add(x, c, z, 'grooves', 'carving', `${cfg.pillarCarve}|${sides}|${end}`, m => ({ at: pillar(cfg.pillarCarve, sides, end, m) }), { outside: T(x, z) === OUT }); }
       }
     });
 

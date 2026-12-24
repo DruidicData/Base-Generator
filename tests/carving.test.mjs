@@ -12,7 +12,7 @@ import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, LIST_ROWS, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
-import { FLOOR } from '../docs/js/layout.js';
+import { FLOOR, WALL, OUT } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -358,4 +358,23 @@ test('showpieces: hieroglyphs fill a panel\'s height, those of one half facing t
     assert.ok(ink > 15, `${n} by ${rows}: ${ink}`);
   }
   assert.ok(carved(base({ wallPanels: 'glyphs' }).model).some(([p]) => /tech panel/.test(p.label)));
+});
+
+test('carved detail: pillars in a corner cut off in steps are left plain but for the middle step in a room, and tech strips stay off the outside walls', () => {
+  for (const shapes of [false, true]) for (const pillarCarve of ['tech', 'groove', 'bands']) {
+    const S = { style: 'city', roomShape: 'octagon', width: 72, length: 80, floors: 2, shapes }, a = base({ ...S, pillarCarve }), { W, L, vox, pal } = a.model, was = base(S).model;
+    let seen = 0, sideBySide = 0;
+    for (let i = 0; i < vox.length; i++) {
+      const q = pal[vox[i]]; if (!q?.detail || !/with (carving|a tech strip)/.test(q.label)) continue;
+      const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0, lay = a.plan.lays[a.model.storeys.reduce((m, st, k) => st.y <= y ? k : m, 0)];
+      const T = (c, d) => c < 0 || d < 0 || c >= W || d >= L ? OUT : lay.type[c + W * d];
+      if (T(x, z) !== WALL) continue;
+      const own = was.pal[was.vox[i]], outside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([c, d]) => T(x + c, z + d) === OUT);
+      if (/with (carving|a tech strip)/.test(pal[vox[i + 1]]?.label || '') || /with (carving|a tech strip)/.test(pal[vox[i + W]]?.label || '')) sideBySide++;
+      seen++;
+      if (outside) for (const c of [-1, 0, 1]) for (const d of [-1, 0, 1]) if ((c || d) && T(x + c, z + d) === WALL) { const o = was.pal[was.vox[i + c + d * W]]; assert.ok(!o || o.shape == null && !(o.id === own.id && o.meta === own.meta), `${pillarCarve} at ${x},${y},${z}`); }
+      if (pillarCarve === 'tech') for (const [s, c, d] of [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]]) if (T(x + c, z + d) === OUT) for (let h = 0; h < 16; h++) for (let u = 0; u < 16; u++) assert.equal(boxAt(q, c > 0 ? 15 : c < 0 ? 0 : u, h, d > 0 ? 15 : d < 0 ? 0 : u).block.id, own.id, s);
+    }
+    if (!shapes) assert.ok(seen > 20 && sideBySide < seen * 0.1, `${pillarCarve}: ${sideBySide} of ${seen}`);
+  }
 });
