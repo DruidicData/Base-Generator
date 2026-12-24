@@ -426,6 +426,8 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **More designs** (the same day, from the two sheets you liked best): circuit lines with end nodes, passing lines, three-line buses and chips; 11 large and 6 small emblems; bar graphs; circuit boards in panels; circuit lines in floors. Some run one way: they start from the plot's outside, so mirrored plans still match.
 - **Phase 5** can use the same rings for floor medallions and the same frames for building signs and screens.
 - **Weight:** a 110 × 110 base with 3 floors and everything on has about 356,000 tiles (490,000 with the walls filled end to end), against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
+- **Stress test in game** (23 December 2026, GTNH-Visual-Lab, pasted with WorldEdit): one 110 × 110 base with 3 floors. No base: 200 to 220 FPS. No tiles: 200 to 210. 254,000 tiles: about 140. 874,000: 80 to 100. 1,211,000: 60 to 70 (57 to 98 in a video of a walk through it). Each paste took 5 to 10 seconds. Settings: render distance 8 (the whole base in range), Angelica with Complementary Reimagined r5.10 + Euphoria Patches (shadows to 128 blocks, detail 3), Distant Horizons on to 256 chunks, VSync off. The cost goes by tiles (0.7 to 0.9 ms a frame for each 100,000), not by blocks. Suggested, not decided: a limit on tiles, 500,000 to start with.
+- **Seen in that video and fixed:** lit lines that changed colour half way on walls between two rooms, wall lanterns hung over panels, and lone corners of floor lines between floor lights. **Open:** the lines in the light bars are sunk into the wall, so from a steep angle, as along a corridor, the bars look black.
 
 ## Sources
 

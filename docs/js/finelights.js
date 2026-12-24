@@ -176,9 +176,13 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     }
 
     // ---- floor edge lines: corridors and halls
+    // (not a corner by itself, between strips of floor lights)
+    const edge = (x, z) => { const sp = room(x, z); return !!sp && sp.kind !== 'room' && !bridge(sp) && !has(x, Y, z) && solid(x, Y, z) && !whole(p(x, Y + 1, z)); };
+    const beside = (x, z) => [-1, 0, 1].some(a => [-1, 0, 1].some(b => wallish(x + a, z + b)));
+    const runs = new Set();
+    if (cfg.floorLines) cells((x, z) => { if (edge(x, z) && beside(x, z) && DIRS.some(([, a, b]) => edge(x + a, z + b) && beside(x + a, z + b))) runs.add(idx(x, Y, z)); });
     if (cfg.floorLines) cells((x, z) => {
-      const sp = room(x, z);
-      if (!sp || sp.kind === 'room' || bridge(sp) || has(x, Y, z) || !solid(x, Y, z) || whole(p(x, Y + 1, z))) return;
+      if (!runs.has(idx(x, Y, z))) return;
       const walls = [];
       for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if ((a || b) && wallish(x + a, z + b)) walls.push([a, b]);
       if (walls.length) add(x, Y, z, 'floor', 'a floor line', walls.join(';'), m => ({ at: floorEdge(walls, m) }));

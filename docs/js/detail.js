@@ -237,11 +237,12 @@ export function addLines(model, lines, o) {
     const q = lines.get(i), v = vox[i], up = q.up || 0, panel = q.kind === 'panel' || q.kind === 'slats', corner = panel ? null : wedgeCorner(pal[v]);
     const sides = panel || corner ? [] : near.map(([s]) => s), neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
     const line = one(neon ? blocks[neon] : q.line), below = i - WL;
+    const tints = (q.tints || []).map(r => one(r.id === 'chisel:neonite' && BRIGHT[r.meta] ? blocks[BRIGHT[r.meta]] : r));     // (the colours of each face's own room)
     if (q.kind === 'paint') {
       const from = q.mat || pal[q.body || v];
-      vox[i] = entry(`${q.key}|${q.air && !q.mat ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}|${q.ink ? `${q.ink.id}|${q.ink.meta}` : ''}`, () => {
+      vox[i] = entry(`${q.key}|${q.air && !q.mat ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}|${q.ink ? `${q.ink.id}|${q.ink.meta}` : ''}|${tints.map(r => `${r.id}|${r.meta}`)}`, () => {
         const body = q.air && !q.mat ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
-        const { at, more } = q.paint({ body, frame, line, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
+        const { at, more } = q.paint({ body, frame, line, tints, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
         return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])],
           under: q.grp === 'borders' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
       });

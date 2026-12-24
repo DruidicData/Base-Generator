@@ -198,6 +198,32 @@ test('tech patterns: how much of the walls they take: plain wall is left between
   }
 });
 
+test('tech patterns: on a wall between two rooms each side keeps its own room\'s colours, no panel lies behind a wall lantern, and floor lines have no lone corners', () => {
+  const { model: m, plan } = base({ ...TECH, wallAmount: 'all', lanterns: 'wall', floorLines: true, width: 72, length: 56, rooms: 10 }), { W, L, vox, pal } = m, lay = plan.lays[0], used = new Map();
+  const at = (x, y, z) => pal[vox[x + W * (z + L * y)]], step = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] };
+  // the blocks seen on the face of p that looks along (a, b)
+  const face = (p, a, b) => { const out = new Set(); for (let u = 0; u < 16; u++) for (let h = 0; h < 16; h++) out.add(boxAt(p, a > 0 ? 15 : a < 0 ? 0 : u, h, b > 0 ? 15 : b < 0 ? 0 : u)?.block.label); return out; };
+  let lanterns = 0, both = 0;
+  for (let y = 1; y < m.storeys[1].y; y++) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const p = at(x, y, z);
+    if (p?.label === 'Wall lantern') { lanterns++; for (const [a, b] of Object.values(step)) if (face(p, a, b).size > 1 && /tech panel/.test(at(x + a, y, z + b)?.label)) assert.equal(face(at(x + a, y, z + b), -a, -b).size, 1, `panel behind the lantern at ${x},${y},${z}`); }
+    if (/with a floor line/.test(p?.label)) assert.ok(Object.values(step).some(([a, b]) => /with a floor line/.test(at(x + a, y, z + b)?.label)), `lone corner at ${x},${y},${z}`);
+    if (!/tech band/.test(p?.label)) continue;
+    let sides = 0;
+    for (const [s, [a, b]] of Object.entries(step)) {
+      const room = lay.sid[x + a + W * (z + b)];
+      if (at(x + a, y, z + b) || room < 0) continue;
+      sides++;
+      if (!used.has(room)) used.set(room, new Set());
+      for (const q of face(p, a, b)) if (/Neonite/.test(q)) used.get(room).add(q);
+    }
+    both += sides > 1;
+  }
+  assert.ok(lanterns > 5 && both > 5 && used.size > 4, `${lanterns} ${both} ${used.size}`);
+  for (const [room, set] of used) assert.equal(set.size, 1, `${lay.spaces[room].name}: ${[...set].join(', ')}`);       // (one colour of line in each)
+  assert.ok(new Set([...used.values()].map(q => [...q][0])).size > 3);
+});
+
 test('carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan', () => {
   // every unit of a build, as { x, z, y, w, d }: blocks of 'Roof vent' that touch
   const units = ({ W, L, vox, pal }) => {

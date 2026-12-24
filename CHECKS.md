@@ -770,6 +770,7 @@ Run them with `npm test` (Node 20 or newer).
 *Room signs, floor borders, window frames, carved pillars, wall panels, patterns in the accent bands, crests over doorways, skirting lines, thin railings and roof vents.*
 
 <!-- test: tech patterns: how much of the walls they take: plain wall is left between designs, one on a wall takes the least, and small walls still get one -->
+<!-- test: tech patterns: on a wall between two rooms each side keeps its own room's colours, no panel lies behind a wall lantern, and floor lines have no lone corners -->
 <!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->
@@ -790,6 +791,7 @@ Run them with `npm test` (Node 20 or newer).
 - With **Light up the tech patterns** off, or No light sources, no pattern gives light.
 - A base with more than 200,000 tiles gets a warning that it may slow the game down.
 - **How much of the walls:** "Spread out" takes less than three quarters of the blocks that "The whole wall" does, and "One on each wall" fewer still, but never none.
+- A wall between two rooms has each side in its own room's colours. With the whole wall filled, panels make way for wall lanterns. A floor line is never a lone corner between floor lights.
 - Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base. Tombs and necropolises have none.
 - Four turns give back the original.
 - Past **Most detailed blocks**, whole kinds are left out, skirting lines first and room signs last.
