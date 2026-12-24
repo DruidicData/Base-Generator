@@ -92,7 +92,16 @@ const inBlock = (key, at) => {
   return filled.get(key);
 };
 const PAINTS = ['red', 'orange', 'yellow', 'lime', 'green', 'moss', 'sky', 'blue', 'purple', 'brown', 'gray', 'copper', 'wood', 'sand', 'glass', 'water'];
-const inks = (m, lit) => ({ ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
+// The light nearest a colour by hue, and what stands in for each when the base has no lights of its own
+const HUES = [[7, 'shineRed'], [31, 'shineOrange'], [47, 'amber'], [106, 'shineGreen'], [163, 'shineTeal'], [205, 'shineBlue'], [251, 'shineIndigo'], [297, 'shinePurple'], [367, 'shineRed']];
+export function shineFor(color) {
+  const [r, g, b] = [0, 2, 4].map(i => parseInt((color || 'ffffff').slice(i, i + 2), 16)), hi = max(r, g, b), d = hi - min(r, g, b);
+  if (d < hi * 0.15) return 'shineWhite';
+  const h = 60 * (hi === r ? (g - b) / d + 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) % 360;
+  return HUES.reduce((a, q) => abs(q[0] - h) < abs(a[0] - h) ? q : a)[1];
+}
+const LIGHTS = { redlight: ['shineRed', 'red'], orangelight: ['shineOrange', 'orange'], amberlight: ['amber', 'yellow'], greenlight: ['shineGreen', 'lime'], bluelight: ['shineBlue', 'sky'], whitelight: ['shineWhite', 'white'] };
+const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(shineFor(m.line.color)), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
 export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';

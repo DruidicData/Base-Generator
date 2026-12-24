@@ -27,5 +27,5 @@ export function emblem(x, y, z) {
     return sin(2 * lon + 0.6) * cos(3 * lat) + 0.8 * sin(3 * lon + 5 * lat) + 0.4 * cos(6 * lon - 6 * lat) > 0.3 ? 'moss' : abs(lat) > 0.86 ? 'pale' : 'sky';
   }
   // what it stands on
-  return y < 17 && abs(z) < 4.5 - (y - 9) * 0.2 && abs(x) < 8 - (y - 9) * 0.35 ? y > 11 && y < 12 ? 'line' : 'ink' : null;
+  return y < 17 && abs(z) < 4.5 - (y - 9) * 0.2 && abs(x) < 8 - (y - 9) * 0.35 ? y > 11 && y < 12 ? 'glow' : 'ink' : null;
 }

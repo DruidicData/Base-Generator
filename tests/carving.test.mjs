@@ -8,10 +8,11 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { schematicNBT } from '../docs/js/schematic.js';
 import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
-import { boxAt, volume, depth, along, boxesOf, detailFaces } from '../docs/js/detail.js';
+import { boxAt, volume, depth, along, boxesOf, detailFaces, DETAIL_BLOCKS } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel, shorten, fillList, LIST_ROWS, serifFor } from '../docs/js/lettering.js';
 import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LINK_COUNT, LIT, LETTER, AMBER, TINTS, MEDAL_COUNT, SCREEN_COUNT, SIGN_COUNT, board, marquee, screen, directory, floorMap } from '../docs/js/hud.js';
 import { setRoomPiece } from '../docs/js/rooms.js';
+import { shineFor } from '../docs/js/standing.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
 import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from '../docs/js/pieces.js';
@@ -31,7 +32,7 @@ while (plans.length < 6) {
 const make = (k, o) => { const key = k + JSON.stringify(o); if (!done.has(key)) done.set(key, compute({ ...plans[k], ...o }, cat)); return done.get(key); };
 const carved = m => m.pal.map((p, v) => [p, v]).filter(([p, v]) => p && p.detail && NAMES.test(p.label) && m.counts[v]);
 // one plain base with rooms on two floors
-const base = o => { const S = { ...DEFAULT(), style: 'grid', width: 48, length: 40, floors: 2, fineDetail: 'tiles', detailLimit: '0', ...OFF, ...o }; S.palette = { ...presets(cat)[S.preset] }; return compute(S, cat); };
+const base = o => { const S = { ...DEFAULT(), style: 'grid', width: 48, length: 40, floors: 2, fineDetail: 'tiles', detailLimit: '0', ...OFF, ...o }; S.palette = { ...presets(cat)[S.preset], ...o.palette }; return compute(S, cat); };
 
 test('carved detail: off by default, and nothing is carved while Fine detail is off', () => {
   const d = DEFAULT();
@@ -452,9 +453,21 @@ test('centrepieces: to suit the theme, a mix, a piece by name and a room\'s own 
   const S = { ...DEFAULT(), roomOverrides: {}, roomNames: {} }; setRoomPiece(S, 0, names[0], 'racks'); setRoomPiece(S, 0, names[1], 'none'); setRoomPiece(S, 0, names[2], 'no such piece');
   assert.equal(Object.keys(S.roomOverrides).length, 2);
   const now = cells(base({ ...STAND, centerpiece: 'planet', centerpieceAt: 'rooms', roomOverrides: S.roomOverrides }));
-  assert.ok(/Lime Concrete/.test(now[names[0]].join()) && !now[names[1]]); for (const n of names.slice(2)) assert.deepEqual(now[n], was[n]);
+  assert.ok(/Froglight/.test(now[names[0]].join()) && !now[names[1]]); for (const n of names.slice(2)) assert.deepEqual(now[n], was[n]);
   assert.deepEqual(Object.keys(cells(base({ ...STAND, roomOverrides: S.roomOverrides }))), [names[0]]);
   setRoomPiece(S, 0, names[0], ''); setRoomPiece(S, 0, names[1], ''); assert.deepEqual(S.roomOverrides, {});
+});
+
+test('centrepieces: their lights shine and take the room\'s colour, without lights they are plain, and their glass has no edge', () => {
+  for (const [color, light] of [['ab2aa3', 'shinePurple'], ['2b75b7', 'shineBlue'], ['61d868', 'shineGreen'], ['ff9072', 'shineRed'], ['f0f0f0', 'shineWhite'], ['', 'shineWhite'], [undefined, 'shineWhite']]) { assert.equal(shineFor(color), light, color); assert.ok(DETAIL_BLOCKS[light].light >= 14); }
+  const parts = more => { const { model: m } = base({ ...STAND, centerpieceAt: 'rooms', ...more }); return cellsOf(m, /^Centrepiece$/).map(([x, y, z]) => m.pal[m.vox[x + m.W * (z + m.L * y)]].detail.map(d => d.block)); };
+  // every server front has its points of light, in more than one colour
+  const lit = parts({ centerpiece: 'racks' }).flat().filter(b => b.id === 'chisel:froglight'); assert.ok(new Set(lit.map(b => b.meta)).size > 2);
+  for (const q of ['racks', 'plasma', 'reactor']) for (const off of [{ noLights: true }, { techLit: false }]) assert.ok(!parts({ centerpiece: q, ...off }).flat().some(b => b.id === 'chisel:froglight'), q);
+  const panes = parts({ centerpiece: 'terrarium' }).flat().filter(b => b.flags & 1); assert.ok(panes.length && panes.every(b => b.id === 'chisel:glass' && b.meta === 6));
+  // window frames: clear glass is cut from the one with no edge, coloured glass stays
+  const pane = window => { const S = base({ ...STAND, centerpiece: 'off', windowFrames: 'plain', palette: { window } }).model; return new Set(cellsOf(S, /frame/i).flatMap(([x, y, z]) => S.pal[S.vox[x + S.W * (z + S.L * y)]].detail.map(d => d.block)).filter(b => b.flags & 1).map(b => `${b.id}:${b.meta | 0}`)); };
+  assert.deepEqual([...pane({ id: 'ExtraUtilities:decorativeBlock2', meta: 0 })], ['chisel:glass:6']); assert.deepEqual([...pane({ id: 'minecraft:stained_glass', meta: 14 })], ['minecraft:stained_glass:14']);
 });
 
 test('glass tiles: what is behind the glass shows, a pane has no seams between blocks, and no theme has streaked windows', () => {

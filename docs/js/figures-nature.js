@@ -33,7 +33,7 @@ const GARDENS = [
   (x, y, z) => {
     const h = 2.2 + 1.3 * sin(x * 0.3 - z * 0.24);
     if (y < h) return y > h - 1.2 ? 'purple' : 'brown';
-    for (const [a, b, t, r, c, dot] of [[-5, -4, 15, 7, 'red', 'pale'], [7, 1, 9, 4.8, 'line', 'pale'], [-3, 8, 6, 3.4, 'line', null], [9, 9, 4, 2.4, 'orange', null], [4, -9, 12, 3.6, 'orange', 'pale']]) {
+    for (const [a, b, t, r, c, dot] of [[-5, -4, 15, 7, 'red', 'whitelight'], [7, 1, 9, 4.8, 'line', 'glow'], [-3, 8, 6, 3.4, 'line', 'glow'], [9, 9, 4, 2.4, 'orange', null], [4, -9, 12, 3.6, 'orange', 'pale']]) {
       if (hypot(x - a, z - b) < r * 0.2 + 0.4 && y < t + 1) return 'pale';
       if (y > t && ball(x, y, z, a, t, b, r, r * 0.72)) return dot && y > t + 1 && chance(floor((x - a) / 2.4), floor((z - b) / 2.4), floor(y / 2.4)) > 0.74 ? dot : c;
     }
@@ -47,7 +47,7 @@ export const NATURE = {
     const a = abs(x), b = abs(z), m = max(a, b);
     if (y < 10) return y < 3 ? m < 20 ? 'body' : null : y > 5 && y < 6 && m > 18 ? m < 19 ? 'line' : null : m < 19 ? 'ink' : null;
     if (m >= 19 || y >= 49) return null;
-    if (y > 45) return y < 46 && m < 15 ? 'line' : 'ink';
+    if (y > 45) return y < 46 && m < 15 ? 'whitelight' : 'ink';
     if (a > 17.5 && b > 17.5) return 'ink';
     if (m > 18) return 'glass';
     return m < 17.9 ? GARDENS[turn % 3](x, y - 10, z) : 'glass';
@@ -58,7 +58,7 @@ export const NATURE = {
     if (y < 10) {
       if (o >= 23.5) return null;
       if (o > 20.5) return y > 8.5 && o < 23 && o > 21 ? 'ink' : 'body';
-      return y < 2 ? 'body' : y < 6 ? 'sky' : y < 7 ? 'water' : null;
+      return y < 2 ? 'body' : y < 6 ? y > 5 && abs(q - 14) < 1.3 && abs(((atan2(z, x) / PI + 1) * 4) % 1 - 0.5) < 0.12 ? 'bluelight' : 'sky' : y < 7 ? 'water' : null;
     }
     for (const [h, r, t] of [[30, 13, 6], [46, 7.5, 4]]) {
       const w = r * Math.sqrt(max(0, 1 - ((h - y) / t) ** 2));

@@ -3,7 +3,7 @@
 // the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
-import { SIDES, depth, whole, dull } from './detail.js';
+import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
@@ -102,7 +102,7 @@ function frame(axis, near, style, head, m) {
     }
     if (d < 6 || d > 9) return null;
     if (style === 'cross' && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
-    return d === 7 || d === 8 ? m.body : null;
+    return d === 7 || d === 8 ? isClear(m.body) ? m.block('glass') : m.body : null;
   };
 }
 // a sunken moulding 3 in from the edge of a panel: faces: [side, near]

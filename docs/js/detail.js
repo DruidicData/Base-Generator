@@ -21,6 +21,15 @@ export const DETAIL_BLOCKS = {
   neon7: b('chisel:neonite', 7, 'Neonite (blue)', '2b75b7', { flags: 8 }),
   // the light in a lantern
   amber: b('chisel:froglight', 4, 'Froglight', 'dbc267', { light: 15 }),
+  // small lights that shine: a tile is drawn lit only if its own block gives light, which neonite doesn't (standing.js, inks)
+  shineRed: b('chisel:froglight', 7, 'Froglight (red)', 'ff735b', { light: 15 }),
+  shineOrange: b('chisel:froglight', 9, 'Froglight (orange)', 'e18525', { light: 15 }),
+  shineGreen: b('chisel:froglight', 5, 'Froglight (green)', '7ebe6a', { light: 15 }),
+  shineTeal: b('chisel:froglight', 6, 'Froglight (teal)', '219a7e', { light: 15 }),
+  shineBlue: b('chisel:froglight', 0, 'Froglight (light blue)', 'c4dcea', { light: 15 }),
+  shineIndigo: b('chisel:froglight', 3, 'Froglight (indigo)', '9e90dc', { light: 15 }),
+  shinePurple: b('chisel:froglight', 1, 'Froglight (light purple)', 'e7c4e9', { light: 15 }),
+  shineWhite: b('chisel:froglight', 2, 'Froglight (white)', 'cfcaee', { light: 15 }),
   // a sign's board and its letters, and a floor border where the theme has nothing that stands out
   black: b('etfuturum:concrete', 15, 'Black Concrete', '181717'),
   white: b('etfuturum:concrete', 0, 'White Concrete', 'e4eaeb'),
@@ -42,10 +51,13 @@ export const DETAIL_BLOCKS = {
   copper: b('etfuturum:copper_block', 0, 'Block of Copper', 'c06b4f'),
   wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
   sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),
-  glass: b('TConstruct:GlassBlock', 0, 'Clear Glass', 'd7ebee', { flags: 1 }),
+  // (of the clear glasses, the one with no edge when cut into tiles)
+  glass: b('chisel:glass', 6, 'Borderless Glass', '818e92', { flags: 1 }),
   water: b('minecraft:stained_glass', 3, 'Light Blue Stained Glass', '6699d8', { flags: 1 }),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
+// Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the borderless one
+export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderless glass|glass — borderless glass)$/i.test(p.label || '');
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
 const BRIGHT = { 8: 'neon7', 9: 'neon7', 10: 'neon7', 11: 'neon12' };
 // a plain full block, which tiles can be cut from: not glass, a slab, a shape or a block with a tile entity
