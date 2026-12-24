@@ -1,6 +1,10 @@
 // Canvas renderers: top-down layer plan and isometric 3D view.
 import { solidAt, matrix, SHAPE } from './shapes.js';
 import { detailFaces, boxAt } from './detail.js';
+
+// The height of the ground plane: the main floor, or, with a cut at or below it, under everything, so it never lies
+// over the rooms below ground that the cut opens up.
+export const groundAt = (floorY, cut) => cut > floorY ? floorY : 0;
 import { MODELS } from './acmodels.js';
 
 const hexRGB = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -357,7 +361,7 @@ export function drawIso(cv, model, opt = {}) {
   };
   if (opt.ground) {
     ctx.fillStyle = opt.ground;
-    const g = Math.min(opt.groundY | 0, cut);       // ground level: the main floor, above any basement
+    const g = groundAt(opt.groundY | 0, cut);
     const p0 = P(0, 0, g), p1 = P(Wr, 0, g), p2 = P(Wr, Lr, g), p3 = P(0, Lr, g);
     ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
   }

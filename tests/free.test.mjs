@@ -97,3 +97,10 @@ test('free view textures: the smaller copies for far blocks average each tile on
     assert.deepEqual(got, flat[t] || (t === 1 ? [128, 128, 128, 255] : [40, 120, 200, 128]), `tile ${t}, ${m.w} wide`);
   }
 });
+
+test('free view: with a cut at or below the main floor the ground lies under everything, so the rooms below ground can be seen', () => {
+  const m = { ...tiny([[1, 0, 1, 1], [1, 1, 1, 1], [1, 2, 1, 1], [1, 3, 1, 1]]), floorY: 2 }, at = o => buildMesh(m, o).ground.map(p => p[1]);
+  assert.deepEqual(at({}), [2, 2, 2, 2]);                   // the whole build: at the main floor
+  assert.deepEqual(at({ cut: 3 }), [2, 2, 2, 2]);
+  for (const cut of [2, 1]) assert.deepEqual(at({ cut }), [0, 0, 0, 0]);
+});

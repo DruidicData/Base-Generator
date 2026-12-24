@@ -2,6 +2,7 @@
 // buildMesh turns the model into triangles (only the faces that can be seen); createFreeView draws them.
 import { shapeFaces, isLit } from './render.js';
 import { detailFaces } from './detail.js';
+import { groundAt } from './render.js';
 
 // ---------------------------------------------------------------- mesh
 // The six faces of a cube: the neighbour it looks towards, its corners (unit cube) with texture
@@ -130,7 +131,7 @@ export function buildMesh(model, opt = {}) {
       out.poly(f.c.map(q => [x + q[0], y + q[1], z + q[2]]), uv, colour(v, f.k, LV ? lightAt(x, y, z, f.d[0], f.d[1], f.d[2]) : 15));
     }
   }
-  const g = Math.min(model.floorY | 0, cut);
+  const g = groundAt(model.floorY | 0, cut);
   const ground = opt.ground === false ? null : [[0, g, 0], [W, g, 0], [W, g, L], [0, g, L]];
   return { solid: solid.done(), glass: glass.done(), ground, groundColour: LV ? GROUND.map(c => Math.round(c * 0.45)) : GROUND };
 }

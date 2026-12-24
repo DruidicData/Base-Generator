@@ -903,6 +903,7 @@ Run them with `npm test` (Node 20 or newer).
 - Glass is drawn last, with blending, and a solid block next to glass still shows that face.
 - Texture coordinates stay inside the texture sheet, and none are used with textures off.
 - On a real plan, every triangle is valid and inside the build, and a cut gives fewer triangles.
+<!-- test: free view: with a cut at or below the main floor the ground lies under everything, so the rooms below ground can be seen -->
 <!-- test: free view textures: the smaller copies for far blocks average each tile on its own, clear texels not darkening the rest -->
 - The smaller copies of the textures that far blocks are drawn with average each block's texture on its own, never two together, and clear parts (bars, leaves) don't darken the rest.
 <!-- test: free view lighting: a face is as bright as the light in front of it, glowing blocks and cut faces stay bright, and off changes nothing -->
