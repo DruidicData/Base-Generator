@@ -4,7 +4,7 @@
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, dull } from './detail.js';
-import { picture, BAND_NAMES, PANEL_COUNT, PLATE } from './hud.js';
+import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, PLATE } from './hud.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
 export const CARVED_GROUPS = [['signs', 'room signs'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
@@ -60,7 +60,9 @@ function sign(s, i, text, lit, m) {
 }
 // a border in the top of a floor block, D from the walls round it: a thick line, a thin one, and a square in the corners
 // (hazard: slanted stripes between two thin lines, leaning the other way past the middle of the plot: flip)
-function border(walls, m, hazard, flip) {
+// (circuit: only the marker in a corner, and a line round an outside one: the circuit lines run between)
+function border(walls, m, style, flip) {
+  const hazard = style === 'hazard';
   const reach = (x, z) => walls.map(([a, b]) => Math.max(a < 0 ? x : a > 0 ? 15 - x : 0, b < 0 ? z : b > 0 ? 15 - z : 0));
   const ew = walls.find(w => !w[1]), ns = walls.find(w => !w[0]);
   return (x, y, z) => {
@@ -70,6 +72,7 @@ function border(walls, m, hazard, flip) {
       if (Math.max(a, b) < 11 && Math.min(a, b) > 1) { const r = Math.max(Math.abs(a - 6), Math.abs(b - 6)); if (r < 5) return r < 2 || r === 4 ? m.line : m.body; }
     }
     const D = Math.min(...reach(x, z));
+    if (style === 'circuit') return !(ew && ns) && (D === 7 || D === 8) ? m.line : m.body;
     if (hazard) return D === 2 || D === 9 || D > 3 && D < 8 && ((flip[0] ? 15 - x : x) + (flip[1] ? 15 - z : z)) % 8 < 4 ? m.line : m.body;
     return D > 2 && D < 6 || D === 8 ? m.line : m.body;
   };
@@ -127,14 +130,15 @@ function key(sides, m) {
     return m.frame;
   };
 }
-// part of a picture (hud.js) on each of `faces`: [side, kind, cols, rows, col, row], the block's place counted from its top left
+// part of a picture (hud.js) on each of `faces`: [side, kind, cols, rows, col, row, floor], the block's place counted from its
+// top left. floor: set into the top of a floor block instead, the picture's top towards the wall whose side it is
 function drawn(faces, m) {
-  const f = faces.map(([s, kind, cols, rows, c, r]) => ({ s, q: picture(kind, cols, rows), c: 16 * c, r: 16 * r }));
-  const pixel = ({ s, q, c, r }, x, y, z) => q.px[c + across(s, x, z) + q.W * (r + 15 - y)];
+  const f = faces.map(([s, kind, cols, rows, c, r, floor]) => ({ s, floor, q: picture(kind, cols, rows), c: 16 * c, r: 16 * r }));
+  const pixel = ({ s, q, c, r, floor }, x, y, z) => q.px[c + across(s, x, z) + q.W * (r + (floor ? 15 - depth(s, x, z) : 15 - y))];
   // (a lamp behind, where any of it is a line)
   const lit = m.lamp !== m.line && f.some(({ q, c, r }) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (q.px[c + x + q.W * (r + y)] > PLATE) return true; return false; });
   return (x, y, z) => {
-    for (const e of f) if (!depth(e.s, x, z)) { const k = pixel(e, x, y, z); if (k) return k === PLATE ? m.ink : m.line; }
+    for (const e of f) if (e.floor ? y === 15 : !depth(e.s, x, z)) { const k = pixel(e, x, y, z); if (k) return k === PLATE ? m.ink : m.line; }
     return lit && x > 6 && x < 9 && y > 6 && y < 9 && z > 6 && z < 9 ? m.lamp : m.body;
   };
 }
@@ -190,8 +194,9 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
             const r = of(u);
             if (r == null) continue;
             let n = 1; while (of(u + n) === r) n++;
-            // (cut at the same places from both ends)
-            const parts = Math.ceil(n / most), cut = Array.from({ length: parts + 1 }, (_, i) => { const t = i * n / parts; return u + (t <= n / 2 ? Math.ceil(t - 0.5) : Math.floor(t + 0.5)); });
+            // (cut at the same places from both ends, and where it can't be, counted from the plot's outside)
+            const parts = Math.ceil(n / most), to = i => { const t = i * n / parts; return t <= n / 2 ? Math.ceil(t - 0.5) : Math.floor(t + 0.5); };
+            const cut = Array.from({ length: parts + 1 }, (_, i) => u + (2 * u + n > N ? n - to(parts - i) : to(i)));
             for (let i = 0; i < parts; i++) { const list = Array.from({ length: cut[i + 1] - cut[i] }, (_, j) => at(cut[i] + j)); f(s, s === 'S' || s === 'W' ? list : list.reverse(), r); }
             u += n - 1;
           }
@@ -204,9 +209,15 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
     const inkOn = (q, s) => [palette.frame, roleBlock('accent', s), palette.pillar].find(r => dull(r) && Math.abs(bright(r) - bright(q)) > 40) || palette.detail[bright(q) > 110 ? 'black' : 'white'];
     // the pictures of this floor, by block: one block may have one on each side
     const made = new Map();
-    const draw = (grp, what, s, list, y1, rows, kind, sp) => list.forEach(([x, z], c) => {
+    // Where a bay lies along its wall: how far its middle is from the plot's, and how its picture runs: a design that runs one
+    // way starts from the outside, or runs out from the middle if the bay is on the plot's middle line, so mirrored plans stay mirrored.
+    const placeOf = (s, list) => {
+      const k = s === 'S' || s === 'N' ? 0 : 1, off = list[0][k] + list[list.length - 1][k] - (k ? L : W) + 1;
+      return { far: Math.abs(off) >> 3, way: !off ? '=' : off < 0 === (s === 'S' || s === 'W') ? '' : '<' };
+    };
+    const draw = (grp, what, s, list, y1, rows, kind, sp, floor) => list.forEach(([x, z], c) => {
       for (let r = 0; r < rows; r++) {
-        const y = y1 - r, k = `${x},${y},${z}`, face = [s, kind, list.length, rows, c, r];
+        const y = y1 - r, k = `${x},${y},${z}`, face = [s, kind, list.length, rows, c, r, ...(floor ? [1] : [])];
         if (!inked(face)) continue;
         if (!made.has(k)) made.set(k, { x, y, z, grp, what, sp, faces: [] });
         made.get(k).faces.push(face);
@@ -214,7 +225,7 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
     });
     const place = () => {
       for (const { x, y, z, grp, what, sp, faces } of made.values()) if (!has(x, y, z)) {
-        const ink = inkOn(p(x, y, z), sp);
+        const ink = grp === 'borders' ? lineOf(sp).find((q, i) => i || !is(p(x, y, z), q)) : inkOn(p(x, y, z), sp);
         add(x, y, z, grp, what, `${faces.map(f => f.join()).join(';')}|${lit}`, m => ({ at: drawn(faces, lit ? m : { ...m, lamp: m.line }) }), { ink, line: roleBlock(grp === 'grooves' ? 'trim' : 'bar', sp) });
       }
       made.clear();
@@ -264,7 +275,7 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
           const list = Array.from({ length: w + 2 }, (_, i) => [x + dx * (i - 1), z + dz * (i - 1)]);
           const free = y => y <= top && list.every(([a, b]) => wallish(a, b) && solid(a, y, b) && !has(a, y, b) && !v(a + fx, y, b + fz));
           const y = [Y + h + 1, Y + h + 2, Y + h + 3].find(free);
-          if (y) draw('crests', 'a door crest', s, s === 'S' || s === 'W' ? list : list.reverse(), y, 1, 'crest', sp);
+          if (y) draw('crests', 'a door crest', s, s === 'S' || s === 'W' ? list : list.reverse(), y, 1, `crest:${design(sp) % CREST_COUNT}:${design(sp)}`, sp);
         }
       });
       place();
@@ -272,7 +283,7 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
 
     // ---- floor borders: rooms, and the core unless it has floor edge lines
     // (one colour a room, by what most of its floor is made of)
-    const hazard = cfg.floorBorder === 'hazard', borders = hazard || cfg.floorBorder === 'lines';
+    const style = cfg.floorBorder, borders = ['lines', 'hazard', 'circuit'].includes(style);
     const floors = new Map(), lines = new Map();
     if (borders) cells((x, z) => { const s = sid(x, z), q = p(x, Y, z); if (s < 0 || !solid(x, Y, z)) return; const m = floors.get(s) || new Map(), b = `${q.id}|${q.meta}`; m.set(b, { q, n: (m.get(b)?.n || 0) + 1 }); floors.set(s, m); });
     const lineOf = s => {
@@ -283,13 +294,25 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
       }
       return lines.get(s);
     };
+    // (circuit lines run along each straight stretch, set into the floor beside the wall)
+    const straight = (x, z) => { const n = near8.filter(([a, b]) => wallish(x + a, z + b)), o = n.filter(([a, b]) => !a || !b); return o.length === 1 && n.every(([a, b]) => o[0][0] ? a === o[0][0] : b === o[0][1]); };
+    if (style === 'circuit') {
+      bays((x, z, dx, dz) => {
+        const a = x + dx, b = z + dz, sp = room(a, b);
+        return wallish(x, z) && sp && sp.kind !== 'corridor' && !sp.bridge && !has(a, Y, b) && solid(a, Y, b) && !whole(p(a, Y + 1, b)) && straight(a, b) ? String(sid(a, b)) : null;
+      }, 5, (s, list, r) => {
+        const [, dx, dz] = SIDES.find(q => q[0] === s), { far, way } = placeOf(s, list), kind = bandKind('circuit', design(r) + far);
+        draw('borders', 'a floor border', s, list.map(([x, z]) => [x + dx, z + dz]), Y, 1, kind + (runsOneWay(kind) ? way : ''), +r, true);
+      });
+      place();
+    }
     // (across a strip of the line's own block, the floor's colour takes its place)
     if (borders) cells((x, z) => {
       const sp = room(x, z);
       if (!sp || sp.kind === 'corridor' || sp.bridge || has(x, Y, z) || !solid(x, Y, z) || whole(p(x, Y + 1, z))) return;
       const walls = near8.filter(([a, b]) => wallish(x + a, z + b));
-      if (!walls.length) return;
-      add(x, Y, z, 'borders', 'a floor border', `${walls.join(';')}|${hazard && `${2 * x >= W}|${2 * z >= L}`}`, m => ({ at: border(walls, m, hazard, [2 * x >= W, 2 * z >= L]) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
+      if (!walls.length || style === 'circuit' && straight(x, z)) return;
+      add(x, Y, z, 'borders', 'a floor border', `${walls.join(';')}|${style}|${style === 'hazard' && `${2 * x >= W}|${2 * z >= L}`}`, m => ({ at: border(walls, m, style, [2 * x >= W, 2 * z >= L]) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
     });
 
     // ---- window frames
@@ -314,7 +337,7 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
     });
 
     // ---- wall panels: on the plain wall inside, from above the skirting to under the bands
-    if (['plain', 'tech', 'rings'].includes(cfg.wallPanels)) {
+    if (['plain', 'tech', 'rings', 'circuits', 'mix'].includes(cfg.wallPanels)) {
       const not = ['skirting', 'pillar', 'base', 'frame', 'accent', 'trim', 'support'], faces = new Map();
       const plain = (x, y, z) => T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !partOf(x, y, z, not);
       bays((x, z, dx, dz) => {                                   // the plain blocks of this column, from and to, and the room
@@ -330,7 +353,10 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
         const [lo, hi, r] = t.split(',').map(Number), n = list.length;
         if (cfg.wallPanels !== 'plain') {
           if (n < 2 && hi - lo < 2) return;
-          draw('panels', 'a tech panel', s, list, hi, hi - lo + 1, `panel:${design(r) % PANEL_COUNT}${cfg.wallPanels === 'rings' && n > 2 ? ':' + design(r) % 3 : ''}`, r);
+          const i = design(r) + placeOf(s, list).far, rows = hi - lo + 1;
+          // what is in the frame: a mix goes from emblem to circuits to bar graph (nothing in a small one, which would look crowded)
+          const fill = rows < 3 || n * rows < 8 ? null : cfg.wallPanels === 'mix' ? n < 3 ? 'circuit' : ['emblem', 'circuit', 'graph'][i % 3] : { rings: 'emblem', circuits: 'circuit' }[cfg.wallPanels];
+          draw('panels', 'a tech panel', s, list, hi, rows, `panel:${design(r) % PANEL_COUNT}${fill && (n > 2 || fill === 'circuit') ? `:${fill}:${fill === 'emblem' ? i % RING_COUNT : Math.floor(i / 3) % 6}` : ''}`, r);
           return;
         }
         list.forEach(([x, z], c) => {
@@ -352,7 +378,11 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
       for (let y = Y + 2; y <= top; y++) bays((x, z, dx, dz) => {
         const r = sid(x + dx, z + dz);
         return r >= 0 && T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !v(x + dx, y, z + dz) && partOf(x, y, z, ['accent']) ? String(r) : null;
-      }, 5, (s, list, r) => draw('keys', 'a tech band', s, list, y, 1, `band:${pattern === 'mix' ? BAND_NAMES[design(r) % BAND_NAMES.length] : pattern}`, +r));
+      }, 5, (s, list, r) => {
+        // (a room keeps to one family, and its designs take turns along the wall)
+        const { far, way } = placeOf(s, list), kind = bandKind(pattern === 'mix' ? BAND_NAMES[design(r) % BAND_NAMES.length] : pattern, design(r) + far);
+        draw('keys', 'a tech band', s, list, y, 1, kind + (runsOneWay(kind) ? way : ''), +r);
+      });
       place();
     }
     // ---- a Greek key there, and a line along the top of the skirting
@@ -377,8 +407,8 @@ export function planCarving({ model, cfg, palette, plans, roleBlock, onFloor, no
         const y0 = y; while (y < top && carvable(y + 1)) y++;
         if (y - y0 < 1) continue;
         if (cfg.pillarCarve === 'tech') {
-          const s = SIDES.filter(([, dx, dz]) => sid(x + dx, z + dz) >= 0), n = y - y0 + 1;
-          for (let c = y0; c <= y; c++) for (const q of openSides(x, c, z)) { const k = `${x},${c},${z}`; if (!made.has(k)) made.set(k, { x, y: c, z, grp: 'grooves', what: 'a tech strip', sp: s.length ? sid(x + s[0][1], z + s[0][2]) : null, faces: [] }); made.get(k).faces.push([q, 'column', 1, n, 0, y - c]); }
+          const n = y - y0 + 1, sp = SIDES.map(([, dx, dz]) => sid(x + dx, z + dz)).filter(q => q >= 0).sort((a, b) => design(a) - design(b))[0] ?? null;   // (of the rooms beside it, the same one on a mirrored plan)
+          for (let c = y0; c <= y; c++) for (const q of openSides(x, c, z)) { const k = `${x},${c},${z}`; if (!made.has(k)) made.set(k, { x, y: c, z, grp: 'grooves', what: 'a tech strip', sp, faces: [] }); made.get(k).faces.push([q, `column:${sp == null ? 0 : design(sp) % COLUMN_COUNT}`, 1, n, 0, y - c]); }
           continue;
         }
         for (let c = y0; c <= y; c++) { const sides = openSides(x, c, z), end = c === y0 ? -1 : c === y ? 1 : 0; add(x, c, z, 'grooves', 'carving', `${cfg.pillarCarve}|${sides}|${end}`, m => ({ at: pillar(cfg.pillarCarve, sides, end, m) }), { outside: T(x, z) === OUT }); }

@@ -10,7 +10,7 @@ import { formState } from '../docs/js/settings.js';
 import { turnModel } from '../docs/js/turn.js';
 import { boxAt, volume, depth, along } from '../docs/js/detail.js';
 import { cleanName, layOut, textWidth, pixel } from '../docs/js/carving.js';
-import { picture, BAND_NAMES, PANEL_COUNT, LIT } from '../docs/js/hud.js';
+import { picture, bandKind, bandCount, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, SMALL_COUNT, LIT } from '../docs/js/hud.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR } from '../docs/js/layout.js';
 
@@ -18,7 +18,7 @@ const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', i
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const OFF = { roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
-const TECH = { ...ALL, roomSigns: 'lit', floorBorder: 'hazard', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'rings', bandPattern: 'mix' };
+const TECH = { ...ALL, roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
 const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent/;
 const rand = seeded(83), names = Object.keys(presets(cat)), plans = [], done = new Map();
 while (plans.length < 6) {
@@ -136,20 +136,33 @@ test('carved detail: Amount and the limit leave out whole kinds, wall details be
   assert.ok(kinds(some).has('room sign') && !kinds(some).has('skirting line'));
 });
 
-test('tech patterns: every design is drawn at every size, the same from left and right, and keeps clear of its edges', () => {
-  const kinds = [...BAND_NAMES.map(b => ['band:' + b, [1, 2, 3, 4, 5], [1]]), ['crest', [3, 4, 5, 6, 8], [1]], ['column', [1], [2, 3, 5, 9, 14]],
-    ...Array.from({ length: PANEL_COUNT }, (_, i) => ['panel:' + i, [1, 2, 3, 4], [2, 3, 4, 7, 12]]), ...[0, 1, 2].map(i => ['panel:0:' + i, [3, 4], [3, 5, 8]])];
+test('tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges', () => {
+  const some = n => Array.from({ length: n }, (_, i) => i);
+  const bands = BAND_NAMES.flatMap(b => some(bandCount(b)).map(i => `band:${b}:${i}`));
+  const kinds = [...bands.map(b => [b, [1, 2, 3, 4, 5], [1]]), ...some(CREST_COUNT).flatMap(i => some(SMALL_COUNT).map(k => [`crest:${i}:${k}`, [3, 4, 5, 6, 8], [1]])), ...some(COLUMN_COUNT).map(i => ['column:' + i, [1], [2, 3, 5, 9, 14]]),
+    ...some(PANEL_COUNT).map(i => ['panel:' + i, [1, 2, 3, 4], [2, 3, 4, 7, 12]]), ...some(RING_COUNT).map(i => ['panel:0:emblem:' + i, [3, 4], [3, 5, 8]]), ...some(3).flatMap(i => [['panel:1:circuit:' + i, [2, 3, 4], [3, 4, 5, 9]], ['panel:2:graph:' + i, [3, 4], [3, 5, 8]]])];
+  assert.ok(bands.length >= 18 && RING_COUNT >= 10);
+  const flip = ({ W, px }) => px.map((_, i) => px[i - i % W + W - 1 - i % W]), seen = new Map();
   for (const [kind, cols, rows] of kinds) for (const c of cols) for (const r of rows) {
     if (c === 1 && r === 2 && kind.startsWith('panel')) continue;                 // (too small for a panel: carving.js leaves it out)
-    const { W, H, px } = picture(kind, c, r);
+    const q = picture(kind, c, r), { W, H, px } = q, name = `${kind} ${c}x${r}`;
     assert.equal(px.length, W * H); assert.equal(W, 16 * c); assert.equal(H, 16 * r);
-    assert.ok(px.filter(Boolean).length > W * H * 0.02, `${kind} ${c}x${r}`);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { assert.equal(px[x + W * y], px[W - 1 - x + W * y]); if (px[x + W * y] === LIT) assert.ok(x > 0 && y > 0 && y < H - 1, `${kind} ${c}x${r}`); }
+    assert.ok(px.filter(Boolean).length > W * H * 0.02, name);
+    px.forEach((k, i) => { if (k === LIT) assert.ok(i % W > 0 && i % W < W - 1 && i >= W && i < W * (H - 1), name); });
+    if (!runsOneWay(kind) || c === 1) assert.deepEqual(px, flip(q), name);
+    else {
+      assert.notDeepEqual(px, flip(q), name); assert.deepEqual(picture(kind + '<', c, r).px, flip(q), name);
+      const m = picture(kind + '=', c, r); assert.deepEqual(m.px, flip(m), name);
+    }
+    // no two designs are the same picture
+    if (c === 4 && r < 6 && !kind.startsWith('crest')) { const key = r + '|' + px.join(''); assert.ok(!seen.has(key), `${name} is ${seen.get(key)}`); seen.set(key, name); }
   }
+  for (const b of ['mix', ...BAND_NAMES]) for (const n of [0, 7, 40]) assert.ok(bands.includes(bandKind(b, n)));
 });
 
 test('tech patterns: on a base mirrored both ways they are mirrored too', () => {
-  const { model: { W, L, H, vox, pal } } = base({ ...TECH, roomSigns: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
+  for (const o of [{}, { floorBorder: 'hazard', wallPanels: 'rings', bandPattern: 'circuit' }]) {
+  const { model: { W, L, H, vox, pal } } = base({ ...TECH, ...o, roomSigns: 'off', style: 'ring', width: 65, length: 57, symmetric: true, perRoom: false });
   const cuts = pal.map(p => {
     if (!p || !p.detail || !/tech|crest|border/.test(p.label)) return null;
     const body = p.label.split(' with ')[0];           // (mirrored rooms may have colours of their own)
@@ -162,14 +175,15 @@ test('tech patterns: on a base mirrored both ways they are mirrored too', () => 
     n++;
     if (c[0] !== a?.[1] || c[0] !== b?.[2]) off++;
   }
-  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.04, `${off} of ${n}`);     // (the stairs stand on one side, and the middle row has no mirror of its own)
+  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.03, `${off} of ${n}`);     // (the stairs stand on one side, and the middle row has no mirror of its own)
+  }
 });
 
 test('tech patterns: their lines give light or not as asked, and a very heavy base gets a warning', () => {
-  const light = o => carved(base({ ...OFF, wallPanels: 'tech', bandPattern: 'circuit', doorCrest: true, ...o }).model).some(([p]) => /tech|crest/.test(p.label) && p.light > 0);
+  const light = o => carved(base({ ...OFF, wallPanels: 'circuits', bandPattern: 'circuit', floorBorder: 'circuit', doorCrest: true, ...o }).model).some(([p]) => /tech|crest|border/.test(p.label) && p.light > 0);
   assert.equal(light({}), true); assert.equal(light({ techLit: false }), false); assert.equal(light({ noLights: true }), false);
   const h = q => formState({ ...DEFAULT(), fineDetail: 'tiles', ...q }).hidden.techLitF;
-  assert.equal(h({}), true); assert.equal(h({ bandPattern: 'key' }), true); assert.equal(h({ bandPattern: 'mix' }), false); assert.equal(h({ wallPanels: 'rings', noLights: true }), true);
+  assert.equal(h({}), true); assert.equal(h({ bandPattern: 'key' }), true); assert.equal(h({ bandPattern: 'mix' }), false); assert.equal(h({ floorBorder: 'circuit' }), false); assert.equal(h({ wallPanels: 'rings', noLights: true }), true);
   const heavy = o => base({ ...TECH, width: 90, length: 90, ...o }).model.warnings.some(w => /made of about \d+,000 tiles/.test(w));
   assert.equal(heavy({}), true); assert.equal(heavy(OFF), false);
 });

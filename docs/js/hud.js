@@ -1,13 +1,13 @@
-// Futuristic line work for walls, pillars and doorways, as on instrument displays: angled lines, plates with cut
-// corners, hatching, chevrons, gauges and rings. Each design is a picture in sixteenths of a block that runs over
-// several blocks and is the same from the left as from the right, so mirrored plans stay mirrored. carving.js cuts it
-// into the blocks. Plain JavaScript, no browser APIs: the in-game mod runs it too.
+// Futuristic line work for walls, floors, pillars and doorways, as on instrument displays: circuit lines, plates with cut
+// corners, hatching, chevrons, gauges, bar graphs and small emblems. Each design is a picture in sixteenths of a block
+// that runs over several blocks. Most are the same from the left as from the right; the others run one way, and carving.js
+// turns them so that mirrored plans stay mirrored. It also cuts them into the blocks. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 export const PLATE = 1, LIT = 2;                    // a pixel: 0 the block itself, a plate, or a line that may be lit
 
-// A picture W by H, drawn in halves: u counts out from the middle, y down from the top.
-function pen(W, H) {
-  const px = new Uint8Array(W * H), w = W >> 1;
-  const set = (u, y, k) => { if (u < 0 || y < 0 || u >= w || y >= H) return; px[w + u + W * y] = k; px[w - 1 - u + W * y] = k; };
+// A picture W by H, y down from the top. Drawn in halves (u counts out from the middle), or one way (u from its start).
+function pen(W, H, way) {
+  const px = new Uint8Array(W * H), w = way ? W : W >> 1;
+  const set = (u, y, k) => { if (u < 0 || y < 0 || u >= w || y >= H) return; if (way) { px[u + W * y] = k; return; } px[w + u + W * y] = k; px[w - 1 - u + W * y] = k; };
   const rect = (u0, y0, u1, y1, k = PLATE) => { for (let y = y0; y <= y1; y++) for (let u = Math.max(0, u0); u <= u1; u++) set(u, y, k); };
   // a line t thick through points that lie level, upright or at 45° to each other
   const stroke = (pts, t, k = PLATE) => {
@@ -19,64 +19,171 @@ function pen(W, H) {
   };
   // a line of light in a dark channel
   const trace = (pts, t = 2) => { stroke(pts, t + 2); stroke(pts, t, LIT); };
-  // slanted stripes, leaning towards the middle
+  // the round end of a circuit line: 5 across, lit in the middle
+  const node = (u, y, k = LIT) => { rect(u - 2, y - 1, u + 2, y + 1); rect(u - 1, y - 2, u + 1, y + 2); set(u, y, k); set(u - 1, y, k); set(u + 1, y, k); set(u, y - 1, k); set(u, y + 1, k); };
+  // slanted stripes, leaning towards the middle (or the start)
   const hatch = (u0, y0, u1, y1, step = 6, on = 3, k = PLATE) => { for (let y = y0; y <= y1; y++) for (let u = Math.max(0, u0); u <= u1; u++) if ((((u - u0) - (y1 - y)) % step + step) % step < on) set(u, y, k); };
+  // a row of n small squares from u, every other one lit
+  const squares = (u, y, n, step = 5) => { for (let i = 0; i < n; i++) { rect(u + i * step, y, u + i * step + 2, y + 2); if (i % 2 === 0) set(u + i * step + 1, y + 1, LIT); } };
   // a plate on the middle, u wide at y0 and one narrower (or wider, grow 1) with each row
   const plate = (u, y0, y1, grow = -1, k = PLATE) => { for (let y = y0; y <= y1; y++) rect(0, y, u + grow * (y - y0), y, k); };
-  return { W, H, w, px, set, rect, stroke, trace, hatch, plate };
+  return { W, H, w, px, set, rect, stroke, trace, node, hatch, squares, plate };
 }
+const oneWay = f => Object.assign(f, { way: true });
+// a height for bar i of a graph, 0 to 1: the same each time
+const wave = i => (Math.abs(Math.sin(i * 1.9 + 0.7)) * 0.6 + Math.abs(Math.sin(i * 0.53 + 2)) * 0.4);
 
-// ---------------------------------------------------------------- bands, one block high
+// ---------------------------------------------------------------- bands, one block high, 2 blocks long or more: families of designs
 const BANDS = {
-  // a line that steps up round a plate in the middle, with a stop at each end
-  circuit(q) {
-    const e = q.w - 4, b = Math.round(q.w * 0.42);
-    if (q.w < 16) { q.trace([[e, 10], [4, 10], [0, 6]]); return; }
-    q.trace([[e, 10], [b + 5, 10], [b, 5], [0, 5]]);
-    q.rect(e - 2, 8, e + 2, 12); q.rect(e - 1, 9, e, 11, LIT);
-    if (q.w > 20) q.hatch(b + 7, 3, e - 1, 6, 5, 2);
-    q.plate(b - 4, 9, 12);
-    if (b > 9) q.rect(0, 10, b - 9, 10, LIT);
-  },
-  // hatching between two rails, round a lit mark
-  hatch(q) {
-    const e = q.w - 2;
-    q.rect(0, 1, e, 1); q.rect(0, 14, e, 14);
-    if (q.w > 12) q.hatch(12, 4, e, 11, 8, 4);
-    for (let y = 3; y <= 12; y++) q.rect(0, y, Math.min(q.w - 2, 9) - Math.abs(y - 7.5 | 0) + 0, y);
-    q.rect(0, 7, 4, 8, LIT);
-  },
-  // arrowheads pointing out from the middle, the first of each three lit
-  chevrons(q) {
-    const e = q.w - 2;
-    q.rect(0, 1, e, 1); q.rect(0, 14, e, 14);
-    for (let y = 3; y <= 12; y++) for (let u = 0; u <= e; u++) { const a = u + Math.floor(Math.abs(y - 7.5)); if (a > 4 && a % 8 >= 4) q.set(u, y, (a >> 3) % 3 === 1 ? LIT : PLATE); }
-    q.rect(0, 7, 1, 8);
-  },
-  // a heavy plate hung from the top, a thin line stepping round under it
-  plates(q) {
-    const e = q.w - 2, b = Math.round(q.w * 0.5);
-    q.rect(0, 1, e, 1);
-    q.plate(b, 1, 6);
-    if (b > 8) q.rect(0, 3, b - 6, 4, LIT);
-    if (q.w < 16) { q.rect(0, 12, e, 13); return; }
-    q.stroke([[e, 7], [b + 5, 7], [b, 12], [0, 12]], 1);
-    q.stroke([[e, 13], [b + 7, 13]], 2); 
-    if (q.w > 20) q.hatch(b + 7, 3, e, 5, 4, 2);
-    q.plate(Math.max(3, b - 9), 14, 15, 1);
-  },
-  // a gauge: a bar with pointed ends, and marks lit along it
-  gauge(q) {
-    const e = q.w - 2;
-    for (let y = 2; y <= 13; y++) q.rect(0, y, e - Math.max(0, 5 - Math.min(y - 2, 13 - y)), y);
-    if (q.w < 12) { q.rect(0, 7, 2, 8, LIT); return; }
-    for (let y = 5; y <= 10; y++) for (let u = 4; u < e - 5; u++) if ((u + (y >> 1)) % 5 < 2) q.set(u, y, u < q.w * 0.6 ? LIT : 0);
-    q.rect(0, 5, 1, 10, 0);
-  },
+  circuit: [
+    // a line that steps up round a plate in the middle, with a stop at each end
+    q => {
+      const e = q.w - 4, b = Math.round(q.w * 0.42);
+      if (q.w < 16) { q.trace([[e, 10], [4, 10], [0, 6]]); return; }
+      q.trace([[e, 10], [b + 5, 10], [b, 5], [0, 5]]);
+      q.rect(e - 2, 8, e + 2, 12); q.rect(e - 1, 9, e, 11, LIT);
+      if (q.w > 20) q.hatch(b + 7, 3, e - 1, 6, 5, 2);
+      q.plate(b - 4, 9, 12);
+      if (b > 9) q.rect(0, 10, b - 9, 10, LIT);
+    },
+    // a line that steps up, over a hatched block
+    oneWay(q => {
+      const e = q.W - 5, a = Math.round(q.W * 0.3);
+      q.trace([[4, 11], [a, 11], [a + 6, 5], [e, 5]]); q.node(4, 11); q.node(e, 5);
+      q.hatch(a + 11, 9, e, 12, 6, 3);
+      if (q.W > 40) q.squares(5, 4, Math.min(4, (a - 5) / 5 | 0));
+    }),
+    // two lines that pass each other, each stopping short
+    oneWay(q => {
+      const e = q.W - 5, b = Math.round(q.W * 0.45);
+      q.trace([[4, 4], [b - 4, 4], [b + 3, 11], [e, 11]]); q.node(4, 4); q.node(e, 11);
+      q.stroke([[3, 11], [b - 6, 11]], 2); q.node(b - 6, 11, PLATE);
+      q.stroke([[b + 6, 4], [e - 4, 4]], 2); q.node(b + 6, 4, PLATE);
+      if (q.W > 48) q.hatch(e - 13, 3, e - 5, 6, 5, 2);
+    }),
+    // a line over a heavy slanted plate
+    q => {
+      const e = q.w - 5, a = Math.max(4, Math.round(q.w * 0.35));
+      q.trace([[e, 11], [a + 7, 11], [a, 4], [0, 4]]); q.node(e, 11);
+      q.plate(a - 2, 8, 12, 1);
+      if (q.w > 26) q.squares(a + 12, 4, Math.min(3, (e - a - 10) / 5 | 0));
+      if (a > 6) q.rect(0, 10, a - 5, 10, LIT);
+    },
+    // three thin lines stepping down together, with staggered ends
+    oneWay(q => {
+      const a = Math.round(q.W * 0.35), e = q.W - 4;
+      for (const i of [0, 1, 2]) {
+        const y = 2 + 3 * i, u = a - 2 * i;
+        q.stroke([[3 + 5 * i, y], [u, y], [u + 5, y + 5], [e - 5 * (2 - i), y + 5]], 1, i === 1 ? LIT : PLATE);
+        q.rect(e - 5 * (2 - i) - 1, y + 4, e - 5 * (2 - i) + 1, y + 6); q.rect(2 + 5 * i, y - 1, 4 + 5 * i, y + 1);
+      }
+      q.rect(4, 11, a - 8, 13); if (a > 16) q.rect(6, 12, a - 10, 12, LIT);
+      if (q.W > 40) q.hatch(a + 14, 1, e - 3, 3, 5, 2);
+    }),
+    // a chip with its pins, and lines running out of it both ways
+    q => {
+      const e = q.w - 5;
+      q.rect(0, 2, 7, 13); q.rect(0, 5, 4, 10, 0); q.rect(0, 6, 3, 9, LIT);
+      if (q.w < 18) { q.rect(8, 7, q.w - 3, 8); return; }
+      q.trace([[8, 8], [12, 8], [15, 5], [e, 5]], 1); q.node(e, 5);
+      q.stroke([[8, 4], [10, 4], [12, 2], [e - 5, 2]], 1); q.stroke([[8, 11], [13, 11], [15, 13], [e - 3, 13]], 1);
+      if (q.w > 28) { q.rect(e - 5, 12, e - 2, 14); q.squares(17, 9, Math.min(3, (e - 20) / 5 | 0)); }
+    },
+  ],
+  hatch: [
+    // hatching between two rails, round a lit mark
+    q => {
+      const e = q.w - 2;
+      q.rect(0, 1, e, 1); q.rect(0, 14, e, 14);
+      if (q.w > 12) q.hatch(12, 4, e, 11, 8, 4);
+      for (let y = 3; y <= 12; y++) q.rect(0, y, Math.min(q.w - 2, 9) - Math.abs(y - 7.5 | 0) + 0, y);
+      q.rect(0, 7, 4, 8, LIT);
+    },
+    // broad slanted blocks, the first few lit
+    oneWay(q => { q.rect(2, 1, q.W - 3, 1); q.rect(2, 14, q.W - 3, 14); for (let y = 4; y <= 11; y++) for (let u = 2; u < q.W - 2; u++) { const a = u + y - 4; if (a % 10 < 6 && a > 8 && a - a % 10 + 6 < q.W - 1) q.set(u, y, a < 30 ? (y > 5 && y < 10 && a % 10 > 0 && a % 10 < 5 ? LIT : PLATE) : PLATE); } }),
+    // a line that turns into slanted blocks
+    oneWay(q => {
+      const a = Math.round(q.W * 0.4), e = q.W - 3;
+      q.trace([[4, 5], [a - 6, 5], [a, 11], [e, 11]]); q.node(4, 5);
+      q.hatch(a + 3, 3, e, 7, 9, 6); q.rect(3, 10, a - 8, 12);
+    }),
+  ],
+  chevrons: [
+    // arrowheads pointing out from the middle, the first of each three lit
+    q => {
+      const e = q.w - 2;
+      q.rect(0, 1, e, 1); q.rect(0, 14, e, 14);
+      for (let y = 3; y <= 12; y++) for (let u = 0; u <= e; u++) { const a = u + Math.floor(Math.abs(y - 7.5)); if (a > 4 && a % 8 >= 4) q.set(u, y, (a >> 3) % 3 === 1 ? LIT : PLATE); }
+      q.rect(0, 7, 1, 8);
+    },
+    // arrowheads all pointing one way
+    oneWay(q => { q.rect(2, 1, q.W - 3, 1); q.rect(2, 14, q.W - 3, 14); for (let y = 3; y <= 12; y++) for (let u = 2; u < q.W - 2; u++) { const a = u + Math.floor(Math.abs(y - 7.5)); if (a > 5 && (a | 7) < q.W - 1 && a % 8 >= 4) q.set(u, y, (a >> 3) % 4 === 1 ? LIT : PLATE); } }),
+    // groups of three, with a line that steps between them
+    q => {
+      const e = q.w - 5, g = Math.max(6, Math.round(q.w * 0.42));
+      q.trace([[0, 4], [4, 4], [8, 8], [g + 2, 8]], 1); q.plate(3, 9, 12);
+      for (let y = 3; y <= 12; y++) for (let i = 0; i < 3; i++) { const u = g + 6 * i + 5 - Math.floor(Math.abs(y - 7.5)); if (u + 2 < q.w - 1) q.rect(u, y, u + 2, y, i === 1 ? LIT : PLATE); }
+      if (e > g + 24) { q.stroke([[g + 22, 8], [e, 8]], 1); q.node(e, 8); }
+    },
+  ],
+  plates: [
+    // a heavy plate hung from the top, a thin line stepping round under it
+    q => {
+      const e = q.w - 2, b = Math.round(q.w * 0.5);
+      q.rect(0, 1, e, 1);
+      q.plate(b, 1, 6);
+      if (b > 8) q.rect(0, 3, b - 6, 4, LIT);
+      if (q.w < 16) { q.rect(0, 12, e, 13); return; }
+      q.stroke([[e, 7], [b + 5, 7], [b, 12], [0, 12]], 1);
+      q.stroke([[e, 13], [b + 7, 13]], 2); 
+      if (q.w > 20) q.hatch(b + 7, 3, e, 5, 4, 2);
+      q.plate(Math.max(3, b - 9), 14, 15, 1);
+    },
+    // a slab that narrows to a line
+    oneWay(q => {
+      const a = Math.round(q.W * 0.45), e = q.W - 3;
+      for (let y = 3; y <= 9; y++) q.rect(2, y, a - (y - 3), y); q.rect(5, 5, a - 9, 6, LIT);
+      q.stroke([[a - 4, 3], [e, 3]], 2); q.stroke([[3, 13], [a - 4, 13], [a + 2, 7], [e, 7]], 1);
+      q.hatch(a + 6, 10, e, 13, 5, 2);
+    }),
+    // two wings that meet in a point
+    q => {
+      const e = q.w - 2;
+      for (let i = 0; i <= 6; i++) q.rect(i, 3 + i, Math.max(i + 3, e - 6 + i - 4), 3 + i);
+      q.rect(e - 3, 3, e, 4); q.stroke([[0, 13], [4, 13], [8, 13], [e, 13]], 1); q.plate(3, 1, 3, -1, LIT);
+      if (q.w > 14) q.rect(9, 5, e - 9, 6, LIT);
+      if (q.w > 24) q.squares(e - 12, 10, 2);
+    },
+  ],
+  gauge: [
+    // a bar with pointed ends, and marks lit along it
+    q => {
+      const e = q.w - 2;
+      for (let y = 2; y <= 13; y++) q.rect(0, y, e - Math.max(0, 5 - Math.min(y - 2, 13 - y)), y);
+      if (q.w < 12) { q.rect(0, 7, 2, 8, LIT); return; }
+      for (let y = 5; y <= 10; y++) for (let u = 4; u < e - 5; u++) if ((u + (y >> 1)) % 5 < 2) q.set(u, y, u < q.w * 0.6 ? LIT : 0);
+      q.rect(0, 5, 1, 10, 0);
+    },
+    // a bar graph
+    q => { const e = q.w - 3; q.rect(0, 14, e, 14); for (let i = 0; 3 * i + 1 <= e; i++) { const h = 2 + Math.round(9 * wave(i)); q.rect(3 * i, 13 - h, 3 * i + 1, 13); if (h > 5) q.rect(3 * i, 13 - h, 3 * i + 1, 14 - h, LIT); } },
+    // a loading bar in a frame
+    oneWay(q => {
+      const e = q.W - 3;
+      q.stroke([[6, 3], [e, 3], [e, 9], [e - 4, 13], [2, 13], [2, 7], [6, 3]], 1);
+      for (let u = 5, i = 0; u + 2 < e - 4; u += 5, i++) q.rect(u, 6, u + 2, 10, u < q.W * 0.6 ? LIT : PLATE);
+    }),
+  ],
 };
 export const BAND_NAMES = Object.keys(BANDS);
+// the design of a family ('mix': of all of them) for this number, as picture() has it
+export function bandKind(name, n) {
+  const all = name === 'mix' ? BAND_NAMES.flatMap(b => BANDS[b].map((_, i) => [b, i])) : BANDS[name].map((_, i) => [name, i]), [b, i] = all[n % all.length];
+  return `band:${b}:${i}`;
+}
+export const bandCount = name => BANDS[name].length;
+// does it run one way? Then its kind takes '<' at the end to run the other way, or '=' to run out from the middle
+export const runsOneWay = kind => { const [a, b, c] = kind.split(':'); return a === 'band' && !!BANDS[b][c].way; };
 
-// ---------------------------------------------------------------- panels: a frame round a bay of wall
 const PANELS = [
   // thick corners, joined by thin lines, with a hatched foot
   q => {
@@ -126,20 +233,78 @@ const PANELS = [
   },
 ];
 export const PANEL_COUNT = PANELS.length;
-// rings for the middle of a large panel: r out from the middle, a along the ring (0 to 1 from level to upright)
+
+// ---------------------------------------------------------------- emblems, by distance from the middle
+// u, v: across and up and down (without sign), y: down from the middle, r and a as a ring has them (a: 0 level to 1 upright)
 const RINGS = [
-  (r, a, R) => r < 2.2 ? LIT : r > R - 1.2 ? PLATE : r > R - 5 && r < R - 2 ? (a > 0.62 || a < 0.38 ? PLATE : 0) : r > R * 0.42 && r < R * 0.42 + 1.8 ? LIT : 0,
-  (r, a, R) => r < 1.5 ? LIT : r > R - 3 ? (a > 0.3 && a < 0.8 ? PLATE : r > R - 1.2 ? PLATE : 0) : r > R - 6.5 && r < R - 4.6 ? LIT : r > R * 0.3 && r < R * 0.55 ? (a * 6 % 1 < 0.5 ? PLATE : 0) : 0,
-  (r, a, R) => r > R - 4 ? (a * 9 % 1 < 0.55 ? PLATE : 0) : r > R - 7.5 && r < R - 5.6 ? (a > 0.2 ? LIT : 0) : r < R * 0.36 && r > R * 0.36 - 3 ? PLATE : r < 1.5 ? LIT : 0,
+  ({ r, a, R }) => r < 2.2 ? LIT : r > R - 1.2 ? PLATE : r > R - 5 && r < R - 2 ? (a > 0.62 || a < 0.38 ? PLATE : 0) : r > R * 0.42 && r < R * 0.42 + 1.8 ? LIT : 0,
+  ({ r, a, R }) => r < 1.5 ? LIT : r > R - 3 ? (a > 0.3 && a < 0.8 ? PLATE : r > R - 1.2 ? PLATE : 0) : r > R - 6.5 && r < R - 4.6 ? LIT : r > R * 0.3 && r < R * 0.55 ? (a * 6 % 1 < 0.5 ? PLATE : 0) : 0,
+  ({ r, a, R }) => r > R - 4 ? (a * 9 % 1 < 0.55 ? PLATE : 0) : r > R - 7.5 && r < R - 5.6 ? (a > 0.2 ? LIT : 0) : r < R * 0.36 && r > R * 0.36 - 3 ? PLATE : r < 1.5 ? LIT : 0,
+  // hexagons: with heavy sides, round a cross, and three inside each other
+  ({ u, v, R }) => { const h = Math.max(v, 0.87 * u + 0.5 * v) + R * 0.12; return h > R ? 0 : h > R - 1.4 ? PLATE : h > R - 5 && h < R - 2.4 && v < R * 0.45 ? PLATE : h > R * 0.45 && h < R * 0.45 + 1.8 ? LIT : h < R * 0.24 ? PLATE : 0; },
+  ({ u, v, r, R }) => { const h = Math.max(u, 0.87 * v + 0.5 * u) + R * 0.12; return h > R ? 0 : h > R - 3 ? PLATE : r > R * 0.32 && r < R * 0.32 + 1.8 ? LIT : (u < 1 || v < 1) && r > R * 0.32 ? PLATE : r < 1.5 ? LIT : 0; },
+  ({ u, v, R }) => { const h = Math.max(v, 0.87 * u + 0.5 * v) + R * 0.12; return h > R ? 0 : h > R - 1.6 ? PLATE : h > R - 5.4 && h < R - 3.4 ? (v > 2 ? PLATE : 0) : h > R - 9 && h < R - 7.2 ? LIT : 0; },
+  // a sight: four corners round a ring
+  ({ u, v, r, R }) => { const m = Math.max(u, v) + R * 0.12; return m <= R && m > R - 2.6 && Math.min(u, v) > R * 0.42 ? PLATE : r > R * 0.5 && r < R * 0.5 + 1.8 ? LIT : (u < 1 || v < 1) && r > R * 0.5 && r < R * 0.8 ? PLATE : r < 1.5 ? LIT : 0; },
+  // a triangle in a triangle
+  ({ u, y, R }) => { const w = y + R * 0.18, d = Math.max(w, 0.87 * u - 0.5 * w), n = R * 0.52; return d > n ? 0 : d > n - 2 ? PLATE : d < n - 4.4 && d > n - 6.2 ? LIT : d > n - 4.4 && w > n - 4.4 && u > R * 0.35 ? PLATE : 0; },
+  // an orbit with three small planets
+  ({ u, y, r, R }) => { const o = R - 3.4, p = Math.min(Math.hypot(u, y + o), Math.hypot(u - o * 0.87, y - o * 0.5)); return p < 1.7 ? LIT : p < 3.4 ? PLATE : p < 4.6 ? 0 : Math.abs(r - o) < 0.7 ? PLATE : r < R * 0.32 ? (r < R * 0.32 - 2 ? LIT : PLATE) : r > R * 0.52 && r < R * 0.52 + 1.2 ? PLATE : 0; },
+  // a ring held at the sides, with an arc above and one below
+  ({ u, v, r, a, R }) => r > R - 1.3 ? PLATE : r > R - 4 && a < 0.35 ? PLATE : r > R - 6 && r < R - 4.2 && a > 0.55 ? LIT : v < 1 && u < R * 0.4 ? PLATE : r < 2.6 ? PLATE : 0,
+  // a dial
+  ({ u, y, r, a, R }) => y > R * 0.55 ? 0 : r > R - 2 ? PLATE : r > R - 5.5 && r < R - 2.8 && a * 7 % 1 < 0.35 ? PLATE : u < 1 && y < 0 && r < R - 6 ? LIT : r < 2.6 ? PLATE : 0,
 ];
-function ring(q, k) {
-  const R = Math.min(q.w - 12, (q.H >> 1) - 14, 22), m = q.H / 2;
-  if (R < 9) return;
-  for (let y = 0; y < q.H; y++) for (let u = 0; u < q.w; u++) {
-    const v = Math.abs(y + 0.5 - m), r = Math.hypot(u + 0.5, v), c = r <= R ? RINGS[k](r, Math.atan2(v, u + 0.5) * 2 / Math.PI, R) : 0;
-    if (c) q.set(u, y, c); else if (r > R && r < R + 4 && (u < 1 || v < 1)) q.set(u, y, PLATE);    // (a tick at each quarter)
+export const RING_COUNT = RINGS.length;
+function ring(q, k, m, R) {
+  for (let y = Math.floor(m - R - 5); y < m + R + 5; y++) for (let u = 0; u < q.w; u++) {
+    const w = y + 0.5 - m, v = Math.abs(w), r = Math.hypot(u + 0.5, v), c = r <= R ? RINGS[k]({ r, a: Math.atan2(v, u + 0.5) * 2 / Math.PI, R, u: u + 0.5, v, y: w }) : 0;
+    if (c) q.set(u, y, c); else if (k < 3 && r > R && r < R + 4 && (u < 1 || v < 1)) q.set(u, y, PLATE);    // (a tick at each quarter)
   }
 }
+// small ones, for one block: rows of a half, from the middle out. o a plate, * a line
+const SMALL = [
+  ['', 'ooooo', '....oo', '.....oo', '.**...oo', '.***...o', '.*o*...o'],                              // hexagon
+  ['o', 'o', 'oooo', '...oo', '.....o', '.**..o', 'o**..ooo'],                                         // cross-hair
+  ['', '..oooo', '.....o', '.....o', '***..o', '...*', '*..*'],                                         // corners
+  ['', 'ooo', '...oo', '**...o', '..*..o', '...*..o', 'o..*..o'],                                      // rings
+  ['', 'o', 'oo', '*oo', '**oo', '***oo', '****oo'],                                                  // diamond
+  ['', 'oooooo', 'o....o', '......', '***..o', '***..o', '***..o'],                                   // chip
+];
+function small(q, k, y0 = 1) { SMALL[k].concat([...SMALL[k]].reverse()).forEach((row, y) => [...row].forEach((c, u) => { if (c !== '.') q.set(u, y0 + y, c === '*' ? LIT : PLATE); })); }
+export const SMALL_COUNT = SMALL.length;
+
+// ---------------------------------------------------------------- what else a panel may hold
+const FILLS = {
+  emblem(q, k) { const R = Math.min(q.w - 12, (q.H >> 1) - 14, 22); if (R >= 9) ring(q, k % RINGS.length, q.H / 2, R); },
+  // circuit lines
+  circuit(q, k) {
+    const e = q.w - 12, t = 12, f = q.H - 13;
+    if (q.w < 24) { q.stroke([[0, t], [0, f]], 1, LIT); q.node(0, t + 1); q.node(0, f - 1); return; }   // (too narrow for more)
+    const n = Math.min(5, Math.floor(e / 6) + 1), y = i => Math.round(t + (f - t) * i);
+    if (k % 3 === 0) {                                // rising from the foot, turning outwards, each to its own height
+      for (let i = 0; i < n; i++) { const u = 1 + 4 * i, o = Math.min(e, 2 + 7 * i), b = y(0.72 - 0.08 * i), h = y([0.05, 0.4, 0.15, 0.5, 0.25][i]); q.stroke([[u, f], [u, b], [o, b - (o - u)], [o, Math.min(h, b - (o - u) - 3)]], 1, i % 2 ? PLATE : LIT); q.node(o, Math.min(h, b - (o - u) - 3), i % 2 ? PLATE : LIT); }
+      q.rect(0, f, Math.min(e, 4 * n), f + 2);
+    } else if (k % 3 === 1) {                         // a chip in the middle, lines running to the sides
+      const m = q.H >> 1, c = Math.min(7, e - 6 < 5 ? 4 : 7);
+      q.rect(0, m - c, c, m + c - 1); q.rect(0, m - c + 3, c - 3, m + c - 4, 0); q.rect(0, m - 2, Math.max(1, c - 5), m + 1, LIT);
+      for (const [i, d] of [[0, 1], [1, 3]]) for (const g of [-1, 1]) {
+        const a = m + g * (2 + 3 * i) - (g < 0 ? 1 : 0), r = Math.max(0, Math.min(3 + 4 * d, Math.min(e - c - 3, (q.H >> 1) - 18)));
+        q.stroke([[c + 1, a], [c + 2, a], [c + 2 + r, a + g * r], [e, a + g * r]], 1, i ? PLATE : LIT); q.node(e, a + g * r, i ? PLATE : LIT);
+      }
+      if (q.H > 60) for (const g of [-1, 1]) { const a = g < 0 ? m - c - 1 : m + c; q.stroke([[2, a], [2, a + g * 6], [6, a + g * 10], [6, a + g * Math.max(12, (q.H >> 1) - c - 14)]], 1); q.node(6, a + g * Math.max(12, (q.H >> 1) - c - 14), PLATE); }
+    } else {                                          // hanging from the top and standing on the foot, passing in the middle
+      for (let i = 0; i < n; i++) { const u = 3 + 6 * i, d = i % 2, a = d ? f : t, b = y(d ? 0.35 + 0.05 * i : 0.62 - 0.05 * i), g = d ? -1 : 1, s = Math.min(3, Math.abs(b - a) >> 1), h = a + g * (Math.abs(b - a) >> 1); q.stroke([[u, a], [u, h], [u + (d ? -s : s), h + g * s], [u + (d ? -s : s), b]], 1, d ? PLATE : LIT); q.node(u + (d ? -s : s), b, d ? PLATE : LIT); q.rect(u - 1, a - 1, u + 1, a + 1); }
+    }
+  },
+  // a bar graph: whole bars, or stacks of short marks
+  graph(q, k) {
+    const e = q.w - 11, f = q.H - 12, h = Math.min(q.H - 26, 40);
+    if (e < 8 || h < 10) return;
+    q.rect(0, f + 1, e, f + 1);
+    for (let i = 0; 5 * i + 3 <= e; i++) { const t = Math.round(h * (0.25 + 0.75 * wave(i + 3 * k))); for (let y = 0; y < t; y++) if (k % 2 || y % 3 < 2) q.rect(5 * i, f - y - 1, 5 * i + 3, f - y - 1, y > t - 4 ? LIT : PLATE); }
+  },
+};
 
 // ---------------------------------------------------------------- pillars and doorways
 // a face of a pillar: a channel of light that opens into a plate at the head, the foot and between
@@ -150,6 +315,23 @@ function column(q) {
   q.rect(0, 5, 0, f - 5, LIT);
   for (let i = 0; i < n; i++) { const a = i ? mid[i - 1] + 9 : 14, b = i < n - 1 ? mid[i] - 10 : f - 14; if (b - a > 6) q.hatch(4, a, 5, b, 4, 2); q.rect(6, a - 1, 6, b + 1); }
 }
+const COLUMNS = [column,
+  // circuit lines that part and meet again, with a stop where they do
+  q => {
+    const f = q.H - 3, n = Math.max(1, Math.round(q.H / 28)), at = i => Math.round(2 + (f - 2) * i / n);
+    for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1); if (b - a < 16) { q.trace([[0, a], [0, b]], 1); continue; } q.trace([[0, a + 2], [4, a + 6], [4, b - 6], [0, b - 2]], 1); if (b - a > 22) { q.rect(0, a + 9, 0, b - 9); } }
+    for (let i = 0; i <= n; i++) { const y = Math.max(3, Math.min(q.H - 4, at(i))); q.plate(2, y - 2, y + 2, 0); q.rect(0, y - 1, 1, y + 1, LIT); }
+  },
+  // arrowheads rising between two rails
+  q => { q.rect(6, 2, 6, q.H - 3); for (let y = 3; y < q.H - 3; y++) for (let u = 0; u < 5; u++) { const a = q.H - y + 40 - u; if (a % 7 < 3) q.set(u, y, Math.floor(a / 7) % 3 === 0 ? LIT : PLATE); } },
+  // small emblems one above another, joined by a line
+  q => {
+    const n = Math.max(1, Math.floor(q.H / 32)), at = i => Math.round((i + 0.5) * q.H / n) - 7;
+    q.rect(0, 2, 0, q.H - 3); q.rect(0, 2, 4, 3); q.rect(0, q.H - 4, 4, q.H - 3);
+    for (let i = 0; i < n; i++) { q.rect(0, at(i) - 2, 7, at(i) + 15, 0); small(q, (i + n) % SMALL.length, at(i)); }
+  },
+];
+export const COLUMN_COUNT = COLUMNS.length;
 // over a doorway: wings that rise to a crest in the middle
 function crest(q) {
   const e = q.w - 2, b = Math.round(q.w * 0.4);
@@ -161,16 +343,29 @@ function crest(q) {
   q.stroke([[e, 5], [b + 1, 5], [b - 2, 2], [5, 2]], 1);
 }
 
+const CRESTS = [crest,
+  // a line with a peak
+  q => { const e = q.w - 2; q.stroke([[e, 12], [9, 12], [0, 3]], 2); q.plate(2, 9, 13, 1); q.rect(0, 11, 3, 12, LIT); q.stroke([[e - 4, 9], [12, 9]], 1); q.rect(e - 2, 8, e, 9); },
+  // a small emblem between two circuit lines
+  (q, k) => { const e = q.w - 5; small(q, k % SMALL.length); q.trace([[10, 8], [Math.max(12, e - 12), 8], [Math.max(12, e - 12) + 4, 12], [e, 12]], 1); q.node(e, 12); q.stroke([[11, 4], [e - 3, 4]], 1); q.hatch(Math.max(13, e - 9), 2, e - 1, 5, 4, 2); },
+];
+export const CREST_COUNT = CRESTS.length;
+
 const made = new Map();
-// The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<name>', 'panel:<n>', 'panel:<n>:<ring>', 'column' or 'crest'.
+// The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
+// (runsOneWay), 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>' or 'crest:<n>:<emblem>'.
 export function picture(kind, cols, rows) {
   const key = `${kind}|${cols}|${rows}`;
   if (!made.has(key)) {
     if (made.size > 400) made.clear();
-    const q = pen(16 * cols, 16 * rows), [a, b, c] = kind.split(':');
-    if (a === 'band') BANDS[b](q);
-    else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c != null) ring(q, c % RINGS.length); }
-    else (a === 'column' ? column : crest)(q);
+    const turn = /[<=]$/.test(kind) ? kind.slice(-1) : '', [a, b, c, d] = kind.replace(/[<=]$/, '').split(':');
+    const f = a === 'band' && cols > 1 ? BANDS[b][c] : null, q = pen(16 * cols, 16 * rows, !!f && f.way);
+    if (f) f(q);
+    else if (a === 'band') small(q, (BAND_NAMES.indexOf(b) + +c) % SMALL.length);
+    else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c) FILLS[c](q, +d); }
+    else if (a === 'column') COLUMNS[b % COLUMNS.length](q);
+    else CRESTS[b % CRESTS.length](q, +c || 0);
+    if (turn && f && f.way) { const { W, px } = q, was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; if (turn === '<' || x >= W / 2) px[i] = was[i - x + W - 1 - x]; } }
     made.set(key, q);
   }
   return made.get(key);

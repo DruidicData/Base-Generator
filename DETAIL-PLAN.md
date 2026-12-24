@@ -323,7 +323,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
 - **Signs outside** over a building's own doors, and signs for corridors.
 - **Counting boxes, not only blocks, towards the limit.** Signs, tech bands, crests and strips take about 50 boxes a block and tech panels about 25, against 5 to 11 for the lights. For now a warning shows past 200,000 tiles.
-- **More tech patterns:** a different top and bottom for signs, asymmetric lines with a stop at one end, loading bars with a number, and patterns on ceilings and outside walls.
+- **More tech patterns:** frames for signs, loading bars with a number, and patterns on ceilings and outside walls.
 - **Window frames for windows onto courtyards and between rooms.**
 - **Ceiling light panels of 1 × 2 blocks.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
@@ -422,8 +422,9 @@ Added after you called the key pattern lazy and sent six sheets of futuristic in
 - **One picture runs over several blocks:** up to 5 along an accent band, up to 4 wide and the full height on a wall panel, the whole height of a pillar, and a doorway's width and one block each side for a crest.
 - **Colours:** the plates take the Door frames block, or the next part that stands out from the wall; the thin lines take the room's light bar block, with a hidden lamp.
 - **Each room has its own design,** picked by its size and place, so mirrored rooms match.
+- **More designs** (the same day, from the two sheets you liked best): circuit lines with end nodes, passing lines, three-line buses and chips; 11 large and 6 small emblems; bar graphs; circuit boards in panels; circuit lines in floors. Some run one way: they start from the plot's outside, so mirrored plans still match.
 - **Phase 5** can use the same rings for floor medallions and the same frames for building signs and screens.
-- **Weight:** a 110 × 110 base with 3 floors and everything on has about 425,000 tiles, against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
+- **Weight:** a 110 × 110 base with 3 floors and everything on has about 490,000 tiles, against about 89,000 with the lights alone. Phase 0 tested about 100,000, so the frame rate needs a test in game.
 
 ## Sources
 

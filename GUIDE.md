@@ -496,12 +496,12 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board, in white or lit letters, with a tab in the room's colour. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
-  - **Floor borders in rooms:** a thick and a thin line, or **Hazard stripes**, round each room, with a square in the corners.
+  - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.
   - **Window frames:** plain, with glazing bars, or with pointed tops, on the outside windows.
-  - **Pillar carving:** **Tech strips** (a channel of light between angled plates), a dark groove, flutes, or flutes with bands. It takes the place of the lit lines down the pillars.
-  - **Wall panels:** **Tech frames** (five designs, a room at a time), the same **with rings** in the panels 3 or more wide, or **Plain mouldings**.
-  - **Pattern in the accent bands:** circuit lines, angled plates, hazard stripes, chevrons, gauges, a mix of them by room, or a Greek key. Needs **Accent bands** (Details).
-  - **Crests over doorways:** an angled plate with wings over each door, where the wall has room.
+  - **Pillar carving:** **Tech strips** (a channel of light between angled plates, linked circuit loops, rising arrowheads, or small emblems, by room), a dark groove, flutes, or flutes with bands. It takes the place of the lit lines down the pillars.
+  - **Wall panels:** **Tech frames** (five designs, a room at a time), empty, **with emblems** (rings, hexagons, sights, a triangle, an orbit, dials), **with circuits**, or with **a mix inside**, which adds bar graphs. Small panels stay empty. Or **Plain mouldings**.
+  - **Pattern in the accent bands:** circuit lines, angled plates, hazard stripes, chevrons, gauges, a mix of them by room, or a Greek key. Each kind has 3 to 6 designs, which take turns along a wall. A stretch one block long gets a small emblem. Needs **Accent bands** (Details).
+  - **Crests over doorways:** angled wings, a peak, or a small emblem between circuit lines over each door, where the wall has room.
   - **Light up the tech patterns** (on at first): their thin lines glow in the room's light bar colour.
   - **Line along the skirting.**
   - With everything on, a large base can have several hundred thousand tiles. Past 200,000 a note warns that it may slow the game down.
