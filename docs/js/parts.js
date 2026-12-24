@@ -117,7 +117,7 @@ export function adaptNote(swaps, cat) {
 // the blocks a detailed block is cut from, with the share of a full block each takes (a block cuts into 4,096 tiles)
 const cutFrom = p => p.detail.map(({ box, block }) => [block, volume(box) / 4096]);
 // one row per block and shape, most first: slopes facing different ways count together, and the blocks that
-// LittleTiles and microblocks are cut from by their volume, added to the whole blocks and rounded up
+// LittleTiles are cut from by their volume, added to the whole blocks and rounded up
 export function materials(m) {
   const rows = new Map(), cut = new Map();
   m.pal.forEach((p, i) => {

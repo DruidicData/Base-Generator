@@ -756,8 +756,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->
 <!-- test: fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block -->
 <!-- test: fine detail: thin lines stand where the full blocks did, and open space, doorways and what hangs on a wall stay as they were -->
-<!-- test: fine detail: microblock lights sit level with the wall: nothing in open space, every open side lit, and only parts and blocks Forge Multipart takes -->
-<!-- test: fine detail: the schematic holds each block's tiles or strips as the two mods save them, read back box for box -->
+<!-- test: fine detail: the schematic holds each block's tiles as LittleTiles saves them, read back box for box -->
 <!-- test: fine detail: a turned build turns every line with its wall, still exports, and four turns give it back -->
 <!-- test: fine detail: thin lights light the base as full blocks do, and no light sources leaves none lit -->
 <!-- test: fine detail: on a base mirrored both ways the lines are mirrored too -->
@@ -766,8 +765,7 @@ Run them with `npm test` (Node 20 or newer).
 - It is off by default. While it is off, or set to full blocks, the schematic is byte for byte the same.
 - LittleTiles: no box overlaps another or leaves its block, the middle half of each wall block stays solid, at most an eighth is cut away, and there are at most 40 boxes in a block.
 - A thin line only takes the place of a glowing block. No block appears or disappears, and no ladder hangs on tiles.
-- Microblocks: nothing sticks out of the wall and no block appears or disappears. Every open side of the block shows its light, and no lamp is left as a glowing floor under open space. Every part is cut from a block on Forge Multipart's list (`docs/js/micromats.js`), and none overlap but two lamp strips meeting at an outside corner. A wall block that isn't on the list gets the nearest in colour that is.
-- Every tile entity in the schematic is read back and compared box for box, and microblock slots are checked against Forge Multipart's own shapes. The commands export carries the same data.
+- Every tile entity in the schematic is read back and compared box for box. The commands export carries the same data.
 - Turned bases keep each line on its wall, and four turns give back the original.
 - In every theme, both the trim and the bars get their lines, and each gives light 15.
 - No floor is dark. Auto-lighting adds as many floor lights as with full blocks, give or take 3. With No light sources, nothing gives light.

@@ -1,14 +1,13 @@
-# Plan: fine detail with LittleTiles and Forge microblocks
+# Plan: fine detail with LittleTiles
 
-Status: Phase 0 was tested in game on 22 and 23 December 2026, and its condition is met: WorldEdit pastes LittleTiles correctly (section 13). Phase 1 is built (section 14): tested in the planner and in game. The save formats were read from the mods' source code: LittleTiles 1.6.67 (the version in the pack), Forge Multipart 1.7.18 (also the pack's version) and WorldEdit for GTNH.
+Status: Phase 0 was tested in game on 22 and 23 December 2026, and its condition is met: WorldEdit pastes LittleTiles correctly (section 13). Phase 1 is built (section 14): tested in the planner and in game. **Forge microblocks were dropped on 23 December 2026** (section 11); what the plan says about them in sections 3 and 13 is kept as a record. The save formats were read from the mods' source code: LittleTiles 1.6.67 (the version in the pack), Forge Multipart 1.7.18 (also the pack's version) and WorldEdit for GTNH.
 
 ## 1. The goal
 
 Bases today are built from whole blocks and about ten ArchitectureCraft shapes. This plan adds detail smaller than a block: mouldings, panelling, window tracery, inlaid floors, carved capitals and statues.
 
 - **LittleTiles** is the main target: boxes on a grid of 16 to a block, several materials in one block space.
-- **Forge microblocks** are the simpler second choice: a grid of 8 to a block and a fixed set of shapes. Two published forks can print them in survival.
-- **More ArchitectureCraft shapes** fill the gap between the two and need no new file format.
+- **More ArchitectureCraft shapes** carry the curves that boxes can't and need no new file format.
 
 Every option starts switched off, so old share links and project files build exactly as before.
 
@@ -53,7 +52,7 @@ t0, t1, ...: {
 - Usable materials are full blocks without a tile entity, plus glass and stained glass. That rules out our glowing ArchitectureCraft blocks, so glowing detail must use blocks that give light by themselves (section 5).
 - A sample saved in game by Schematica is in SoulessRaven's fork of gtnh-blueprint. Its fields and number types match the ones above.
 
-### Forge microblocks
+### Forge microblocks (dropped)
 
 Block `ForgeMultipart:block`, with this tile entity:
 
@@ -101,14 +100,14 @@ I found no Schematica version that draws or prints LittleTiles. That gap is ours
 
 1. The schematic always holds the full detail, so WorldEdit and Build now place it.
 2. The export notes say how many LittleTiles blocks Schematica will show as empty cubes.
-3. A choice in Export: **Schematica version**, which swaps LittleTiles detail for microblocks where the shape fits, and for the plain block where it doesn't.
+3. A choice in Export: **Schematica version**, which swaps each LittleTiles block for the plain block.
 4. Later (Phase 6): LittleTiles in the hologram, offered to GTNH's Schematica as a change to the main project rather than kept as a fork.
 
-**The Build now fix** (GTNH-Base-Planner, `Builder.java`, `putTile`): for `savedMultipart`, call `MultipartHelper.createTileFromNBT` and then `sendDescPacket`, when Forge Multipart is installed. Undo uses the same function, so today it would also restore existing microblocks as placeholders.
+**The Build now fix** (GTNH-Base-Planner, `Builder.java`, `putTile`): for `savedMultipart`, call `MultipartHelper.createTileFromNBT` and then `sendDescPacket`, when Forge Multipart is installed. Undo uses the same function, so it restored existing microblocks as placeholders. The fix stays, for microblocks already in a world.
 
 ## 4. How it fits the code
 
-One representation serves both mods. A palette entry may carry a list of boxes:
+A palette entry may carry a list of boxes:
 
 ```js
 { id, meta, label, ..., detail: [ { box: [x0, y0, z0, x1, y1, z1], id, meta, tile, color } ] }   // sixteenths
@@ -118,10 +117,10 @@ One representation serves both mods. A palette entry may carry a list of boxes:
 
 | File | Change |
 |---|---|
-| `docs/js/detail.js` (new) | Box helpers, the detail patterns, merging boxes, the microblock and LittleTiles converters |
+| `docs/js/detail.js` (new) | Box helpers, the detail patterns, merging boxes, the LittleTiles converter |
 | `build.js` | A detail pass after every other building pass. About 40 places test `shape == null` to mean "a full block"; running last keeps them all correct |
 | `pipeline.js` | Lighting runs after the detail pass, with detailed blocks see-through |
-| `schematic.js` | The two tile entities, and the same tags in the setblock list. Microblocks need a list of compounds inside the tile entity, which the NBT writer already supports |
+| `schematic.js` | The tile entity, and the same tags in the setblock list |
 | `turn.js` | Turn the boxes a quarter at a time. This is exact, unlike shapes that need an orientation search |
 | `free.js`, `render.js` | Draw boxes with a texture per box; both assume one texture per palette entry today. The layer view shows a cut at mid height, as slopes do |
 | `parts.js` | Materials by volume: 4,096 tiles make one block. The stage needed includes the mod's tools |
@@ -129,17 +128,14 @@ One representation serves both mods. A palette entry may carry a list of boxes:
 | `check.js`, `tests/`, `CHECKS.md` | Section 9 |
 | `tools/core-bundle` | The mod gets the generator changes through the bundle; its GUI picks the settings up from `form()` |
 
-**Choosing the mod.** Each pattern is written once, in sixteenths. The LittleTiles converter takes any pattern. The microblock converter takes only patterns that fit its shapes; the others are hidden when Microblocks is chosen.
-
 ## 5. Lighting with tiles
 
 This is the first real use of the format, as a replacement for, or an addition to, the neon trim and the vertical light bars.
 
-**How light works in both mods** (from their code, and confirmed in Phase 0)
+**How light works** (from their code, and confirmed in Phase 0)
 
 - A LittleTiles block gives as much light as its brightest tile. One tile a sixteenth thick, cut from a block of light 15, lights the room as a full block does.
 - Tiles cut from a light-giving block are drawn at full brightness, so they look lit.
-- Microblocks work the same way: the block gives the light of its brightest part.
 - Light itself is white in the normal game. The colour comes from the texture.
 
 **Which blocks**
@@ -186,8 +182,6 @@ Neonite's 16 colours run from 0 coral, 1 orange, 2 yellow and 3 cream, through 4
 
 **Settings.** **Neon trim** and **Vertical light bars** each get a style: **Full blocks** (today's, the default), **Thin lines**, or **Both** (a full-block bar with thin lines beside it). **No light sources** turns the strips into plain tiles.
 
-**With microblocks,** a strip can only run along a block's edge, so thin lines sit in corners and under ceilings, not in the middle of a wall. The block must also be on Forge Multipart's list. In the test, vanilla glowstone and Chisel's glowstone, lantern, froglight, Futura Circuit and Hex Plating worked. **Neonite, Colored Glowstone and sea lantern don't**, so coloured neon needs LittleTiles.
-
 **Fewer light blocks.** Thin lines give the same light 15 as full bars, so **Add floor lights at any dark spots** should add no more floor lights than today. The ratchet's `autoLights` figure will show it.
 
 **What the reference pictures show** (18 files, 22 December 2026; sizes are judged by eye)
@@ -211,7 +205,7 @@ The Norse halls do the same with amber light framed in copper or stone, so the l
 
 ## 6. The other details
 
-**L** needs LittleTiles. **B** works in both.
+In the tables, **L** and **B** no longer matter: everything uses LittleTiles. (**B** marked what microblocks could also have done.)
 
 ### Carved into walls, floors and pillars
 
@@ -256,7 +250,7 @@ A new **Fine detail** group:
 
 | Setting | Choices | Starts at |
 |---|---|---|
-| Fine detail | Off, Forge microblocks, LittleTiles | Off |
+| Fine detail | Off, LittleTiles | Off |
 | Amount | Focal points, Rooms and fronts, Everywhere | Focal points |
 | Neon trim style, Light bar style | Full blocks, Thin lines, Both | Thin lines (they do nothing until Fine detail is on) |
 | One tick box per detail in sections 5 and 6 | On, off | The theme's own set |
@@ -275,9 +269,8 @@ Each phase ends in something usable.
 - **Phase 1: the plumbing and thin neon.** The `detail` palette entries, both exporters, turning, the views, materials, light and checks. The first details are the **thin neon line** and the **slim light bar**. In the mod: the Build now fix.
 - **Phase 2: the rest of the lighting.** Framed ceiling lights, window head lines and fascia lines first, as the reference pictures lean on them most. Then double bars, cove lights, floor edge lines, ceiling slots, outlines, pillar and stair edges, wall and hanging lanterns. The limit and the Amount setting.
   - **To work out: the trim line carried on across the corners** (your note, 23 December 2026). It stops at two kinds of corner:
-    - *Angled room corners.* The corner is an ArchitectureCraft slope, which can't share its block with tiles. At the line's height, build that one block wholly from tiles instead, the slope and the line together. Two ways to try: LittleTiles' own slanted cut-outs, which are smooth but whose format is untested; or steps of 1/16, which work today but look slightly jagged and use more boxes. For microblocks, which have no slant, perhaps a glowing slope as with full-block trim.
+    - *Angled room corners.* The corner is an ArchitectureCraft slope, which can't share its block with tiles. At the line's height, build that one block wholly from tiles instead, the slope and the line together. Two ways to try: LittleTiles' own slanted cut-outs, which are smooth but whose format is untested; or steps of 1/16, which work today but look slightly jagged and use more boxes.
     - *Corner pillars* on square outside corners. The line can be cut into the pillar block, as it already wraps round an outside corner.
-  - **Also:** the microblock lines look slightly dashed, probably from the edge of the lamp's texture. Try a lamp with a plainer edge.
 - **Phase 3: richer ArchitectureCraft shapes.** Moved up from Phase 4, because they carry the curves that boxes can't: arches, columns and cornices, with lit lines in the blocks beside them. A shape and tiles can't share one block space.
 - **Phase 4: carved and standing-out detail.** Floor borders, room signs, pillar grooves and window frames first; then panelling, fluted pillars, friezes, pillar bands, roof vents, skirting, cornices, railings and capitals. Signs moved up from Phase 5, because lettering is in most of the reference pictures. They need a small pixel alphabet, which every later sign reuses.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
@@ -288,7 +281,7 @@ Each phase ends in something usable.
 - **Round trip:** write each part and box, read the file back, compare.
 - **Turning:** four quarter turns give the starting model; two agree with a half turn.
 - **Unchanged plans:** with Fine detail off, the parity schematics are byte for byte the same.
-- **Safety:** no detail in a doorway, stair, ladder or machine pad; nothing attached to a carved block; every carved wall keeps its core; no overlapping microblocks; every microblock material is on the pack's list.
+- **Safety:** no detail in a doorway, stair, ladder or machine pad; nothing attached to a carved block; every carved wall keeps its core.
 - **Light:** a thin line lights its room as the full bar does; **No light sources** leaves no light-giving tile.
 - **Ratchet:** boxes per detailed block, and added floor lights with thin lines on.
 - **In game:** the mod's autotest builds a detailed base, compares it, undoes it and compares again.
@@ -310,12 +303,16 @@ Each phase ends in something usable.
 Answered on 22 December 2026:
 
 - **Placing:** mostly Build now and WorldEdit. Schematica must still be supported, using existing GitHub projects before changing it ourselves (section 3).
-- **Priority:** lit tiles and microblocks as better lighting, replacing or joining the neon strips and light bars (section 5). Reference pictures received; what they show is in section 5.
+- **Priority:** lit tiles as better lighting, replacing or joining the neon strips and light bars (section 5). Reference pictures received; what they show is in section 5.
 - **ArchitectureCraft shapes:** earlier, where they help LittleTiles. They are now Phase 3.
+
+Decided on 23 December 2026:
+
+- **Forge microblocks are dropped.** They fit only about a third of the later details, have no slants and no proven coloured light, and only take blocks on Forge Multipart's list. What is lost is survival printing with Schematica 1.12.9.
+- **Off `main`** until all the phases are complete, in the planner and the mod. The work is on the branch `claude/fine-detail` in both.
 
 Assumed until you say otherwise:
 
-- LittleTiles is the main target, with microblocks built alongside.
 - Detail is carved in by default, so rooms keep their floor space.
 
 ## 12. Saved for later
@@ -323,7 +320,7 @@ Assumed until you say otherwise:
 Nothing here is dropped. Options not picked for a phase are added to this list, and each moves out when it is built.
 
 - **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
-- **Coloured microblock lines.** Extra Utilities' coloured glowstone and Chisel's neonite do seem to be on Forge Multipart's list, but under other names than Phase 0 tried (made from the block's unlocalised name). Needs a small test in game.
+- **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
@@ -351,16 +348,14 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 **Not settled yet**
 
 - **The look and the frame rate with shaders on.** The instance normally runs Complementary Reimagined; the test had it off.
-- **The full list of microblock materials.** The block dump crashed under the Vulkan renderer. It now writes that list before the step that crashed.
 - **Schematica 1.12.9,** and our mod's Build now.
 - **Undo after leaving and rejoining the world:** WorldEdit reported success, but the paste was still there.
 
 ## 14. Phase 1: what was built
 
-- `docs/js/detail.js`: detailed blocks, the two exports, turning and the faces the views draw. Lines are painted on a 16 × 16 × 16 grid and turned into as few boxes as possible (7 for a line on one side of a wall, 12 on both sides).
+- `docs/js/detail.js`: detailed blocks, the export, turning and the faces the views draw. Lines are painted on a 16 × 16 × 16 grid and turned into as few boxes as possible (7 for a line on one side of a wall, 12 on both sides).
 - **Thin neon line and slim light bar,** in LittleTiles: 2/16 wide, sunk 1/16, in a frame 2/16 wide each side, 4/16 deep, with the lamp behind. The bar runs up into the line.
-- **With microblocks** a line can't sit in the middle of a wall. The first version put strips in the open block in front of it, and they stuck out, which you didn't like. Now the wall block itself is cut: for the trim, 14/16 wall with 2/16 of lamp on top; for a bar, a lamp strip at each end of the face and a 12/16 post of the frame block between them, 2/16 back. Nothing sticks out.
-- `docs/js/micromats.js` is the list of blocks microblocks can be cut from, written by `tools/micro-materials.mjs` from the pack's `microblocks.cfg`, Forge Multipart's own list and Chisel's code.
+- **Forge microblocks** were built too, first standing out from the wall and then level with it, and worked in game. They were then dropped (section 11).
 - The walls are built plain, and the lines go in last. A wall block that something else was built into loses its line, and one with a ladder on it gets its full glowing block back.
 - **Tried in game** in GTNH-Visual-Lab on 23 December 2026: LittleTiles, the flush microblocks and Build now with the fix all worked, with shaders on too: three small bases side by side, no missing textures seen, 158 FPS at the spot of the screenshot. **Not yet:** the commands export, and the frame rate in a large base.
 

@@ -290,8 +290,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
   // Fine detail (detail.js): the neon trim and the wall light bars as thin lines, in place of the full glowing blocks
   // ('thin') or beside them ('both'). The walls are built as if there were none; `thin` keeps the cells that take a
-  // line, which goes in last of all. (Microblocks have no unlit line, so without light sources they change nothing.)
-  const fine = cfg.fineDetail === 'tiles' || (cfg.fineDetail === 'micro' && !noLights) ? cfg.fineDetail : null;
+  // line, which goes in last of all.
+  const fine = cfg.fineDetail === 'tiles';
   const lineStyle = k => fine && ['thin', 'both'].includes(cfg[k]) ? cfg[k] : 'full';
   const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
   // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
@@ -535,7 +535,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
   if (thin.size) {
-    model.details = addLines(model, thin, { mode: fine, noLights, frame: palette.frame, lamp: palette.light, blocks: palette.detail, like: palette.cutLike });
+    model.details = addLines(model, thin, { noLights, frame: palette.frame, blocks: palette.detail });
     model.counts = new Uint32Array(pal.length);
     for (let i = 0; i < model.vox.length; i++) model.counts[model.vox[i]]++;
   }
@@ -829,8 +829,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         }
         else if (y === h - 1 && cfg.bands && h >= 6) r = role('accent', own);
         else if (isBar && y <= h - 1) {
-          // (a microblock bar is two strips either side of a column of the frame block)
-          r = barStyle !== 'thin' ? role('bar', own) : fine === 'micro' ? role('frame', own) : role('wall', own);
+          r = barStyle !== 'thin' ? role('bar', own) : role('wall', own);
           if (barStyle === 'thin') thinAt(x, Y + y, z, 'bar', 'bar', own, r);
           else if (barStyle === 'both') for (const d of [-1, 1]) if (Tk(x + (horiz ? d : 0), z + (horiz ? 0 : d)) === WALL) thinAt(x + (horiz ? d : 0), Y + y, z + (horiz ? 0 : d), 'bar', 'bar', own, 0);
         }

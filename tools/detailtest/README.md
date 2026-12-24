@@ -2,6 +2,8 @@
 
 This checks, before any planner code is written, that LittleTiles and Forge microblocks written by us load, look right and give light in game. See `DETAIL-PLAN.md`, Phases.
 
+Microblocks were dropped from the planner after Phase 1; their tests are kept here as a record.
+
 Use a throwaway creative world in GTNH-Visual-Lab, superflat if possible.
 
 ## Make the files
@@ -67,10 +69,6 @@ Copy the first two files to `.minecraft\schematics` and load them. In 1.12.8, wh
 
 - Do microblocks show in the hologram?
 - Do LittleTiles show as empty outlined cubes, as SoulessRaven's notes say?
-
-## The list of microblock materials
-
-`tools/blockdump` now also writes `microblocks.jsonl`: every material microblocks can be cut from. Build it and run it once as the main README describes under Rebuilding the block list, then take the mod out again. Only `microblocks.jsonl` is needed this time.
 
 ## Not tested here
 

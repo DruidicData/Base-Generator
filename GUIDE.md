@@ -476,18 +476,13 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 ### Fine detail
 
-Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, with one of two mods from the pack:
-
-| Choice | What you get |
-|---|---|
-| **LittleTiles** | Lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light. |
-| **Forge microblocks** | Lines 2 sixteenths of a block wide, level with the wall: one along the top of the wall, and two either side of a dark, slightly set-back column for each light bar. They are white or warm, as there is no neonite in microblocks. A wall block that Forge Multipart can't cut gets the nearest one in colour that it can. |
+Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
 - **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**.
 - Thin lights give as much light as full blocks do.
 - The darkest neonite colours look unlit as a thin line, so they become the nearest bright blue or purple.
-- A wall block with a ladder on it keeps its full block, and angled room corners keep a plain slope. With **No light sources at all**, LittleTiles lines are there but unlit, and microblocks change nothing.
-- **Placing it:** WorldEdit's `//paste` keeps the tiles. Schematica's survival printer can't place LittleTiles; GTNH's Schematica 1.12.9 can print microblocks.
+- A wall block with a ladder on it keeps its full block, and angled room corners keep a plain slope. With **No light sources at all**, the lines are there but unlit.
+- **Placing it:** WorldEdit's `//paste` keeps the tiles. Schematica's survival printer can't place LittleTiles.
 - **Materials** counts the blocks the tiles are cut from, by volume.
 - Randomize leaves Fine detail as you set it.
 
