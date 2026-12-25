@@ -487,18 +487,21 @@ In the **Tiles** tab, but made of ArchitectureCraft shapes, so they work without
 
 In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
-- **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, **Long slots** (3 blocks long, along the room), or **Full blocks**. They are level on top, so the floor over it stays flat.
+- **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, **Framed, two blocks long**, **Long slots** (3 blocks long, along the room), or **Full blocks**. They are level on top, so the floor over it stays flat.
 - **Lines over the windows** and **Line round the roof edge** add lines outside, in the Neon trim block. Both start on once Fine detail is on.
 - **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**. The bars can also be **Double slim bars**.
+- **Line colours:** **Colour of thin lines** and **Colour of slim light bars** each offer 14 colours in place of the block's own. They are dyed white concrete, lit from behind. Full blocks keep their own colour.
 - **Lines round openings:** a lit line in a frame round each doorway (the default once Fine detail is on), each outside window, or both.
 - **Cove lights:** light behind a lip at the top of the walls. Only without ceiling chamfers, which cover that spot.
 - **Lines along corridor and core floors** (off at first): set into the floor beside the walls, level with it.
-- **Lines down the pillars** that stand free, and **Lit stair edges** on the straight stairs between floors. Those steps are tiles in the same block, not stair blocks.
+- **Lines down the pillars** that stand free, and **Lit stair edges** on the stairs between floors, straight or spiral, a tomb's way back and a pyramid's stairs. Those steps are tiles in the same block, not stair blocks.
 - **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
 - **Showpieces** (each off at first), all level with the wall or floor:
   - **Floor medallions:** rings, a compass, orbits, squares, a sun or circuit lines in the middle of each room, 3 to 11 blocks across.
   - **Screens:** a dark display on the longest free wall of the core or of every room. For looks only.
   - **Maps and room lists:** inside the ways in, and near the middle of other floors. The map has each room in its light bar colour and an amber square where you stand; up is the way you are looking. The list has the nearest rooms, 4 to 8, with arrows.
+  - **Names on the buildings:** in a base of several buildings, each one's name over its own outside doors, after its hall or its largest room.
+  - **Direction signs:** where corridors meet, a thin board hung across each, with arrows to the nearest rooms each way. The corridor needs to be 3 blocks wide and 4 high, or 5 high for four names.
   - **Building sign:** the name you type, in large letters over the ways in, on the outside wall where there is room.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.

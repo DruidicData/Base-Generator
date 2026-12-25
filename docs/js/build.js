@@ -4,7 +4,7 @@ import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, 
 import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
-import { addLines, whole, gardenLight } from './detail.js';
+import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
@@ -307,7 +307,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const band = AC && BANDS.includes(cfg.carvedBand) ? cfg.carvedBand : null, bandAt = [];
   const steps = [];                                // the stair blocks of the flights, for their lit edges
   // (the other details, in detail.js too: framed ceiling lights, a line over each outside window, one round the roof edge)
-  const ceilStyle = fine && ['framed', 'slats', 'slots'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
+  const ceilStyle = fine && ['framed', 'slats', 'slots', 'wide'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
   const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
   // where the plain features stand that Fine detail can redo (features.js), and the block each begins with
   const notes = Object.assign([], { ground: lay.ground });
@@ -318,8 +318,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   // something else is built in later loses its line (dropLines).
   // more: { up, sides, what } as addLines has them; with it no full block takes the line's place where it can't go.
   const thinAt = (x, y, z, kind, name, s, was, more) => {
-    if (inb(x, z) && y >= 0 && y < H && (was || !thin.has(idx(x, y, z)))) thin.set(idx(x, y, z), { kind, line: roleBlock(name, s), full: was && !more ? role(name, s) : 0, was, ...more });
+    if (inb(x, z) && y >= 0 && y < H && (was || !thin.has(idx(x, y, z)))) thin.set(idx(x, y, z), { kind, line: name === 'trim' && trimTint || roleBlock(name, s), full: was && !more ? role(name, s) : 0, was, ...more });
   };
+  const trimTint = fine ? lineBlock(cfg.lineTint) : null;
   const dropLines = () => { for (const [i, q] of thin) if (q.was && vox[i] !== q.was) thin.delete(i); };
   // crenellated parapets (battlements): [merlon, crenel] lengths; a castle has them unless set to plain
   const cren = ({ '1-1': [1, 1], '2-1': [2, 1], '3-2': [3, 2] })[cfg.crenels] || (cfg.crenels !== 'plain' && STYLES[cfg.style]?.castle ? [1, 1] : null);
@@ -571,7 +572,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
+  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
   if (thin.size) {
     // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
     const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];
@@ -796,7 +797,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (!(up && up.type[at(x, z)] === VOID)) {
           const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
           set(x, h + 1, z, c); if (glassRoof) glazed(x, Y + h + 1, z);
-          if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ({ slats: 'slats', slots: 'slot' })[ceilStyle] || 'panel', 'light', s, c, { space: sp, k: st.k });
+          if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ({ slats: 'slats', slots: 'slot', wide: 'wide' })[ceilStyle] || 'panel', 'light', s, c, { space: sp, k: st.k });
           if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
         }
         continue;
@@ -1460,6 +1461,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         const [x, z] = cell(t, d), bal = t < x0 || t > x1;
         for (let y = d < 0 ? y0 : y0 + sd + 1; y < yTop; y++) setAbs(x, y, z, fill);
         if (hd > sd || d < 0 || prev < hd || bal) setAbs(x, yTop, z, !bal && prev < hd ? step : fill);
+        if (!bal && prev < hd && inb(x, z)) steps.push(idx(x, yTop, z));
         for (let y = yTop + 1; y <= yTop + 4; y++) setAbs(x, y, z, 0);
         // the balustrade: level with the steps, sloped where they climb, a lamp standing on it every few blocks where it is level
         if (bal && next > hd && AC) setAbs(x, yTop, z, shapedRole('base', null, wedgeUp(IN)));
@@ -1481,6 +1483,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (!inb(x, z)) continue;
           for (let y = y0; y < y0 + hj; y++) setAbs(x, y, z, fill);
           setAbs(x, y0 + hj, z, !bal ? up : AC ? shapedRole('base', null, wedgeUp(asc)) : fill);
+          if (!bal) steps.push(idx(x, y0 + hj, z));
           for (let y = y0 + hj + 1; y <= y0 + hj + 4; y++) setAbs(x, y, z, 0);
         }
       }
@@ -1915,7 +1918,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let i = 1; i < rise; i++) for (let x = gx0; x <= gx1; x++) {
         const z = zD - i, y = st.y + i;
         for (let yy = st.y + 1; yy < y; yy++) setAbs(x, yy, z, role('wall'));
-        setAbs(x, y, z, step);
+        setAbs(x, y, z, step); steps.push(idx(x, y, z));
         for (let yy = y + 1; yy <= y + 3; yy++) { if (yy === ceil && vox[idx(x, yy, z)]) hole.push([x, z]); if (vox[idx(x, yy, z)]) cleared.push([x, yy, z]); setAbs(x, yy, z, 0); }
       }
       // rails round the opening in the floor above
@@ -2186,7 +2189,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (let i = 0; i < n; i++) {
       const [dx, dz] = RING[(foot + 1 + i) % 8], [nx, nz] = RING[(foot + 2 + i) % 8];
       const d = nx > dx ? 'E' : nx < dx ? 'W' : nz > dz ? 'S' : 'N';
-      setAbs(cx + dx, y0 + 1 + i, cz + dz, stairRef(ascOf(d), false));
+      setAbs(cx + dx, y0 + 1 + i, cz + dz, stairRef(ascOf(d), false)); steps.push(idx(cx + dx, y0 + 1 + i, cz + dz));
     }
     // the landing at the top, and the doorway out of the hut beside it
     const [lx, lz] = RING[(foot + 1 + n) % 8];
@@ -4173,7 +4176,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const k = (s0 + i) % 8, [dx, dz] = RING[k], [nx, nz] = RING[(k + 1) % 8];
       const sv = ref({ ...stb, meta: /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | metaOf(nx - dx, nz - dz) : stb.meta | 0 });
       pal[sv].fixed = true;
-      setAbs(cx + dx, yL + 1 + i, cz + dz, sv);
+      setAbs(cx + dx, yL + 1 + i, cz + dz, sv); steps.push(idx(cx + dx, yL + 1 + i, cz + dz));
     }
     // (the way the railing climbs beside each step, for railings.js: past a corner step it turns the corner)
     const railed = [], edges = [], sideOf = (dx, dz) => dx > 0 ? 'E' : dx < 0 ? 'W' : dz > 0 ? 'S' : 'N', back = { W: 'E', E: 'W', N: 'S', S: 'N' };

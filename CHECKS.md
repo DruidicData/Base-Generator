@@ -911,6 +911,21 @@ Run them with `npm test` (Node 20 or newer).
 - The materials list adds up each block's share by volume and rounds up.
 - Twenty randomly painted blocks come back from their boxes unchanged. The free view leaves out faces between boxes and faces against a full block.
 
+### Lights and signs
+<!-- test: lit stair edges: on spiral stairs, a tomb's way back and a pyramid's front stair, and none with the setting off -->
+<!-- test: ceiling lights two blocks long: the light's block and half of each beside it, level with the ceiling and as many as the framed ones -->
+<!-- test: line colours: thin lines and slim bars take the colours chosen, full blocks and every other setting stay as they were -->
+<!-- test: names on the buildings: over their doors, outside, level with the wall, and none on a base of one building -->
+<!-- test: direction signs: whole boards hung over corridors under the ceiling, 3 blocks or more to walk under, mirrored on a mirrored plan -->
+<!-- test: lights and signs: random bases with all of it on have no problem they did not have without -->
+*A tower, a tomb, a pyramid, a ring, a grid, a town and factory halls, and random bases.*
+- **Lit stair edges** go on spiral stairs, a tomb's way back and a pyramid's front stair as well as straight stairs. Each stands where a stair block stood, and none are made with the setting off.
+- A ceiling light **two blocks long** takes the light's block and half of each beside it. It is open below, and there is one for each framed light that has room.
+- **Line colours** change only the colour: no other block moves. With No light sources on, the colours stay and give no light.
+- **Names on the buildings** are over a building's outside doors, and a base of one building gets none.
+- **Direction signs** hang only in corridors, at least 3 blocks clear of the floor, held up by the ceiling, with nothing under them. On a mirrored plan they are mirrored. Checked with ceilings 4, 6 and 14 high.
+- Random bases with all of it on have no problem they did not have without.
+
 ### Themes
 <!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy but in Jungle temple; the classic and magical themes are there -->
 - Every theme sets a block for every part (Tower roofs and Worn blocks may be left unset), and every block is in the pack.

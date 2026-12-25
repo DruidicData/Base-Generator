@@ -598,6 +598,13 @@ export function directory(cols, rows, title, list) {
   list.forEach(({ s, dir, x, row }) => { const y = 16 + 7 * row; arrow(q, x, y, dir); write(s, x + 7, y, LETTER); });
   return q;
 }
+// A direction sign: up to two names on each block of its height, { s, dir }, each after its arrow. lit: the names in the line's light
+export function pointers(cols, rows, list, lit) {
+  const q = pen(16 * cols, 16 * rows, true), { W, H } = q, step = 7, y0 = (H - (step * list.length - 2)) >> 1;
+  for (const [d, k] of [[0, FRAME], [1, PLATE]]) for (let y = d; y < H - d; y++) { const c = Math.max(0, 2 - Math.min(y, H - 1 - y) + d); q.rect(d + c, y, W - 1 - d - c, y, k); }
+  list.forEach(({ s, dir }, i) => { const y = y0 + step * i; arrow(q, 4, y, dir); for (let r = 0; r < 5; r++) for (let u = 0; u < W - 15; u++) if (pixel(s, u, r)) q.set(12 + u, y + r, lit ? LIT : LETTER); });
+  return q;
+}
 // The map of a floor: at(x, y): what is there, x and y from 0 to 1 across the board's face: 0 nothing, else the pixel.
 // w, l: how wide and high the floor is, as the board shows it. here: [x, y] of the board itself
 export function floorMap(cols, rows, w, l, at, here) {

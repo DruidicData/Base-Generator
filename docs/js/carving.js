@@ -8,6 +8,7 @@ import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
 import { planPlants } from './plants.js';
+import { waySigns } from './waysigns.js';
 import { stained, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
@@ -379,6 +380,23 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       for (let r = 0; r < rows; r++) add(x, y + rows - 1 - r, z, grp, what, `${s}|${c}|${r}|${list.length}|${rows}|${lit}|${key}`, m => ({ at: shown(s, c, r, q, lit ? m : { ...m, lamp: m.line }) }), more);
     });
 
+    // The buildings on this floor: rooms joined by doors, each by its hall or its largest room
+    const buildingsOf = () => {
+      const part = new Int32Array(W * L).fill(-1), list = new Map(), into = (x, z) => x >= 0 && z >= 0 && x < W && z < L && T(x, z) !== OUT && T(x, z) !== WALL;
+      let id = 0;
+      cells((x, z) => {
+        if (!into(x, z) || part[x + W * z] >= 0) return;
+        const todo = [[x, z]]; part[x + W * z] = id;
+        while (todo.length) {
+          const [a, b] = todo.pop(), sp = room(a, b), size = q => (q.kind === 'hub' ? 1e6 : 0) + (q.area | 0);
+          if (sp && sp.box && sp.kind !== 'corridor' && !sp.bridge && cleanName(sp.name) && (!list.has(id) || size(sp) > size(list.get(id)))) list.set(id, sp);
+          for (const [, dx, dz] of SIDES) { const c = a + dx, d = b + dz; if (into(c, d) && part[c + W * d] < 0) { part[c + W * d] = id; todo.push([c, d]); } }
+        }
+        id++;
+      });
+      return { list, partOf: (x, z) => part[x + W * z] };
+    };
+
     // ---- the building sign: the base's name in large letters over the ways in, outside
     const named = cfg.buildingSign === 'white' || cfg.buildingSign === 'lit' ? cleanName(cfg.signText) || 'HOME BASE' : '';
     const ways = [];                                         // (in a district, only the ways in nearest its middle)
@@ -411,6 +429,31 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         }
       }
     });
+
+    // ---- direction signs over the corridors
+    if (cfg.wayFinding === 'white' || cfg.wayFinding === 'lit') waySigns({ P, Y, W, L, high: sp => heightOf(k, sp), v, p, has, add, standing, lit: cfg.wayFinding === 'lit' && !noLights, mat: palette.detail.black, ink: rimOf(null) });
+
+    // ---- a building's own name over its doors, where the base has several
+    if (!k && (cfg.nameplates === 'white' || cfg.nameplates === 'lit')) {
+      const { list, partOf } = buildingsOf(), glow = cfg.nameplates === 'lit' && !noLights;
+      if (list.size > 1) cells((x, z, t) => {
+        if (t === DOOR) for (const [s, fx, fz] of SIDES) {
+          const dx = fx ? 0 : 1, dz = fx ? 1 : 0;
+          if (T(x + fx, z + fz) !== OUT || T(x - dx, z - dz) === DOOR) continue;
+          const sp = list.get(partOf(x, z)), name = sp && cleanName(sp.name); if (!name) continue;
+          let w = 1, h = 0; while (T(x + dx * w, z + dz * w) === DOOR) w++;
+          while (h < 40 && inside(x, Y + h + 1, z) && !v(x, Y + h + 1, z)) h++;
+          if (h < 2) continue;
+          const to = P.spaces.indexOf(sp), row = (a, n) => { const l = Array.from({ length: n }, (_, i) => [x + dx * (a + i), z + dz * (a + i)]); return s === 'S' || s === 'W' ? l : l.reverse(); };
+          const large = [13, 10].map(size => { const tw = textWidth(name, size, serif); let n = Math.ceil((tw + 26) / 16); if ((n - w) % 2) n++; return { n, rows: 2, draw: () => marquee(n, 2, { s: name, x: (16 * n - tw) >> 1, y: 16 - (size >> 1), h: size, serif }) }; });
+          const some = [...large, ...layOut(name, serif).map(b => ({ n: b.n, rows: b.rows, draw: () => board(b.n, b.rows, b.emblem ? design(to) % SMALL_COUNT : -1, b.lines) }))].filter(q => (q.n - w) % 2 === 0);
+          const at = some.flatMap(q => [2, 1, 3, 4].map(u => [q, Y + h + u])).find(([q, y]) => y + q.rows < H && standsOn(s, row((w - q.n) / 2, q.n), y, q.rows, true));
+          if (!at) continue;
+          const [q, y] = at, pic = q.draw(); if (glow) pic.px.forEach((c, i) => { if (c === LETTER) pic.px[i] = 2; });
+          mount('signs', 'a building\'s name', s, row((w - q.n) / 2, q.n), y, q.rows, pic, `own|${glow}|${name}`, { entry: true, outside: true, line: roleBlock('bar', to), sign: name });
+        }
+      });
+    }
 
     // ---- maps and lists of rooms: beside the ways in, and on other floors by the middle
     const guide = ['map', 'list', 'both'].includes(cfg.directory) ? cfg.directory : '';

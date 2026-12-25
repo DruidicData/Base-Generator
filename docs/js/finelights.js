@@ -4,11 +4,11 @@
 // Amount setting and the block limit don't allow. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { planCarving, CARVED_GROUPS } from './carving.js';
-import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile } from './detail.js';
+import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile, lineBlock } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
 const GROUPS = [['bars', 'wall light bars'], ['trim', 'neon trim'], ['ceil', 'ceiling lights'], ['doors', 'doorway lines'], ['lanterns', 'lanterns'],
-  ['stairs', 'stair edges'], ['pillars', 'pillar lines'], ['cove', 'cove lights'], ['windows', 'window lines'], ['roof', 'the roof edge line'], ['floor', 'floor edge lines'], ...CARVED_GROUPS];
+  ['ways', 'direction signs'], ['stairs', 'stair edges'], ['pillars', 'pillar lines'], ['cove', 'cove lights'], ['windows', 'window lines'], ['roof', 'the roof edge line'], ['floor', 'floor edge lines'], ...CARVED_GROUPS];
 export const groupOf = q => q.grp || (q.kind === 'bar' ? 'bars' : q.kind === 'line' ? (q.what === 'window head line' ? 'windows' : q.what === 'fascia line' ? 'roof' : 'trim') : 'ceil');
 
 // ---------------------------------------------------------------- patterns
@@ -42,10 +42,11 @@ function floorEdge(walls, m) {
     return D === 3 || D === 4 ? (y === 15 ? m.line : m.lamp) : y === 15 && (D === 2 || D === 5) ? m.frame : m.body;
   };
 }
-// Part of a slot in the ceiling, 4 wide in a frame, sunk 1: it runs along axis from u0 to u1 in this block.
-function slot(axis, u0, u1, m) {
+// Part of a slot in the ceiling, 4 wide in a frame, sunk 1: it runs along axis from u0 to u1 in this block. wide: a panel's width, 12
+function slot(axis, u0, u1, m, wide) {
+  const e = wide ? 2 : 6;
   return (x, y, z) => {
-    const u = axis === 'x' ? x : z, v = axis === 'x' ? z : x, out = Math.max(6 - v, v - 9, u0 - u, u - u1);
+    const u = axis === 'x' ? x : z, v = axis === 'x' ? z : x, out = Math.max(e - v, v - 15 + e, u0 - u, u - u1);
     if (y > 3 || out > 2) return m.body;
     return out > 0 ? m.frame : y === 0 ? null : y === 3 ? m.lamp : m.line;
   };
@@ -243,16 +244,18 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
 
   // ---- long slots in the ceiling: the light's block and one either side of it, along the room
   for (const [i, q] of [...thin]) {
-    if (q.kind !== 'slot') continue;
+    if (q.kind !== 'slot' && q.kind !== 'wide') continue;
+    const wide = q.kind === 'wide';
     const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0, b = q.space.box, P = plans[q.k], ew = b.x1 - b.x0 >= b.z1 - b.z0;
     const ok = (a, c) => P.T(a, c) === FLOOR && P.spaces[P.SID(a, c)] === q.space && solid(a, y, c) && !v(a, y - 1, c) && !has(a, y, c) && (!v(a, y + 1, c) || whole(p(a, y + 1, c)));
     const [lo, hi] = [-1, 1].map(d => ok(x + (ew ? d : 0), z + (ew ? 0 : d)));
     const over = v(x, y + 1, z);
-    if (!lo && !hi || !whole(pal[vox[i]]) || v(x, y - 1, z) || over && !whole(pal[over]) || isHung(x, y, z)) { q.kind = 'panel'; continue; }
-    const axis = ew ? 'x' : 'z', put = (d, u0, u1, more) => add(x + (ew ? d : 0), y, z + (ew ? 0 : d), 'ceil', 'a ceiling slot', `${axis}|${u0}|${u1}`, m => ({ at: slot(axis, u0, u1, m) }), { line: q.line, ...more });
+    if ((wide ? !lo || !hi : !lo && !hi) || !whole(pal[vox[i]]) || v(x, y - 1, z) || over && !whole(pal[over]) || isHung(x, y, z)) { q.kind = 'panel'; continue; }
+    const axis = ew ? 'x' : 'z', put = (d, u0, u1, more) => add(x + (ew ? d : 0), y, z + (ew ? 0 : d), 'ceil', wide ? 'a wide ceiling light' : 'a ceiling slot', `${axis}|${u0}|${u1}|${wide}`, m => ({ at: slot(axis, u0, u1, m, wide) }), { line: q.line, ...more });
     const side = lo ? -1 : 1;
     put(0, lo ? 0 : 3, hi ? 15 : 12, { body: v(x + (ew ? side : 0), y, z + (ew ? 0 : side)), any: true });
-    if (lo) put(-1, 5, 15); if (hi) put(1, 0, 10);
+    // (a wide panel is 2 blocks long: the light's block and half of each beside it)
+    if (lo) put(-1, wide ? 10 : 5, 15); if (hi) put(1, 0, wide ? 5 : 10);
   }
 
   // ---- stair edges: the blocks of the flights, in tiles of the block their stairs are made of
@@ -264,6 +267,10 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
   }
 
   planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf, notes, idx });
+
+  // ---- slim bars in a colour of their own
+  const tint = lineBlock(cfg.barTint);
+  if (tint) for (const q of thin.values()) if (q.kind === 'bar') q.line = tint;
 
   // ---- how much of it: the Amount setting
   const amount = cfg.detailAmount || 'all';

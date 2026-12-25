@@ -12,6 +12,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Signs in tiles** (off at first): **Names on the buildings**, over each building's own doors where a base has several, and **Direction signs** hung where corridors meet, with arrows to the nearest rooms each way.
+- **Line colours** in the Tiles tab: 14 colours for the thin lines and, apart, for the slim light bars. **Ceiling lights** can be framed panels two blocks long. **Lit stair edges** also go on spiral stairs, a tomb's way back and a pyramid's stairs.
 - **Inside the courtyards** (Details, off at first): small doorways into every courtyard 7 or more blocks across, on Ring and Cross plans, and a **garden**, a **water court**, a **monument court** or a **tech yard** inside, or one to suit the theme. With Fine detail on, their lamps, fountains and middle pieces are made in small tiles, and plants grow there.
 - **Fine detail**, a new tab, **Tiles** (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners, and the wall's coloured stripes run right up to a slim bar.
 - With Fine detail on: **ceiling lights** as sunken panels in a frame, plain or with slats, a line **over each outside window** and a line **round the roof edge**.

@@ -281,6 +281,7 @@ Each phase ends in something usable.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
 - **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
 - **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Built on 25 December 2026.
+- **From Saved for later: lights and signs** (section 29). Built on 25 December 2026.
 
 ## 9. Tests
 
@@ -327,18 +328,14 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 **The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
 
-- **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
-- **Signs outside** over a building's own doors, and signs for corridors.
 - **More tech patterns:** loading bars with a number, and patterns on ceilings and outside walls.
 - **Window frames for windows onto courtyards and between rooms.**
-- **Ceiling light panels of 1 × 2 blocks.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
 - **Arched windows.** ArchitectureCraft's arches hold no glass, so an arched window would be open to the weather. The mod's own window shapes could do it, with their second material (`Name2`, `Data2`).
 - **Arches between columns, and ribs across corridors.**
 - **Balustrades and banisters** in ArchitectureCraft shapes, in place of the railings. They join their neighbours, so they need the sideways shift and `Disconnected`.
-- **Lit edges on other stairs:** spiral stairs, a tomb's and a pyramid's.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
@@ -745,6 +742,16 @@ Built on 25 December 2026, all four looks: `docs/js/yards.js` (the ways in and t
 - The middle piece in fine detail is the plan's own centrepiece, else a statue or a machine. The benches of the drawing were left out: in ordinary blocks they were only steps.
 - The trees are real logs and leaves that don't decay. The planner's views draw the leaves with a moss texture, as the game's own is grey until it is tinted.
 - **For later:** a look of its own for each courtyard, in the Rooms tab; benches in small tiles.
+
+## 29. Lights and signs
+
+The first group from Saved for later, picked on 25 December 2026 and built that day after pictures of all four. **Not seen in game yet**, the line colours above all.
+
+- **Lit stair edges** on spiral stairs, a tomb's way back and a pyramid's stairs: the same setting and the same step.
+- **Ceiling lights two blocks long** (`ceilStyle: 'wide'`): the light's block and half of each beside it, so a panel stays on its light's middle and mirrored plans stay mirrored. Where a side has no room, it is the square panel.
+- **Line colours** (`lineTint`, `barTint`): 14 colours, dyed white concrete with the lamp behind. The pictures on walls and signs keep the room's colours.
+- **Names on the buildings** (`nameplates`): the building sign's board, smaller, or a room sign's board where that doesn't fit.
+- **Direction signs** (`wayFinding`, `docs/js/waysigns.js`): the way to each room is walked through the corridors, not taken as the crow flies. Every corridor into a crossing gets a board if it has room, which may be too many: fewer is a small change.
 
 ## Sources
 

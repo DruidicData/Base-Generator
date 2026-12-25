@@ -86,6 +86,10 @@ export const DETAIL_BLOCKS = {
   tintSmoke: dyed('303030'),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
+// The colours a thin line can have in place of its block's: dyed white concrete, lit from behind. [name, colour]
+export const LINE_COLOURS = { white: ['White', 'f4fbff'], ice: ['Ice blue', 'b4e6ff'], cyan: ['Cyan', '2fe6ff'], teal: ['Teal', '1fd6b0'], green: ['Green', '35e05a'], lime: ['Lime', 'a8f02a'], yellow: ['Yellow', 'ffe83a'], amber: ['Amber', 'ffb52e'],
+  orange: ['Orange', 'ff7a1f'], red: ['Red', 'ff3b30'], pink: ['Pink', 'ff7ac0'], magenta: ['Magenta', 'f03cff'], purple: ['Purple', '9a4dff'], blue: ['Blue', '3f78ff'] };
+export const lineBlock = k => LINE_COLOURS[k] ? { ...painted(LINE_COLOURS[k][1]), flags: 8 } : null;
 // Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the clearest one
 export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderless glass|glass — borderless glass|quite clear glass)$/i.test(p.label || '');
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead

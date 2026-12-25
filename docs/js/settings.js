@@ -252,6 +252,8 @@ export const PANELS = [
       { type: "select", key: "screens", id: "screensF", label: "Screens", options: [["off","Off"],["hub","In the core"],["rooms","In every room"]], help: "A dark display on the longest free wall, level with it, 3 to 5 blocks wide: curves, bars, a radar or a reactor, with status lights. For looks only." },
       { type: "select", key: "directory", id: "directoryF", label: "Maps and room lists", options: [["off","Off"],["map","Floor map"],["list","List of rooms"],["both","Both"]], help: "Set into the wall just inside the ways in, and near the middle of the other floors. Only buildings with four rooms or more get them. Layouts with roads, paths or open yards also have map signs outside, at crossroads and turns, with a list of the nearest buildings. The map shows the floor with each room in its own colour, turned so that up is the way you are looking, and an amber square where you stand. The list has the nearest rooms, up to 8, with an arrow to each." },
       { type: "select", key: "buildingSign", id: "buildingSignF", label: "Building sign", options: [["off","Off"],["white","White letters"],["lit","Lit letters"]], help: "The base's name in large letters in a glowing frame, on the outside wall over each way in, where there is room for it. Level with the wall." },
+      { type: "select", key: "nameplates", id: "nameplatesF", label: "Names on the buildings", options: [["off","Off"],["white","White letters"],["lit","Lit letters"]], help: "In a base of several buildings: each one's name over its own doors, outside, after its hall or its largest room. Level with the wall." },
+      { type: "select", key: "wayFinding", id: "wayFindingF", label: "Direction signs", options: [["off","Off"],["white","White letters"],["lit","Lit letters"]], help: "Where corridors meet: a thin board hung across the corridor under the ceiling, with arrows to the nearest rooms each way. The corridor needs to be 4 blocks high, or 5 for a larger sign." },
       { type: "text", key: "signText", id: "signTextF", label: "Name on the sign", max: 24, placeholder: "Home Base", help: "Up to 24 letters, digits and common marks. A shorter name gets larger letters." },
     ] },
     { label: "Standing pieces", items: [
@@ -281,7 +283,11 @@ export const PANELS = [
     { label: "Lights in place of full blocks", items: [
       { type: "select", key: "trimStyle", id: "trimStyleF", label: "Neon trim", options: [["full", "Full blocks"], ["thin", "Thin lines"], ["both", "Both"]], help: "The strip under the ceiling chamfers and along atrium galleries. Both: the full blocks, with a thin line under them." },
       { type: "select", key: "barStyle", id: "barStyleF", label: "Wall light bars", options: [["full", "Full blocks"], ["thin", "Slim bars"], ["double", "Double slim bars"], ["both", "Both"]], help: "The vertical light bars on the walls. Both: the full bar, with a slim one either side." },
-      { type: "select", key: "ceilStyle", id: "ceilStyleF", label: "Ceiling lights", options: [["full", "Full blocks"], ["framed", "Framed panels"], ["slats", "Framed, with slats"], ["slots", "Long slots"]], help: "The light blocks in the ceiling grid as sunken panels in a dark frame. Over a room, the panel is also the floor of the room above, level with it." },
+      { type: "select", key: "ceilStyle", id: "ceilStyleF", label: "Ceiling lights", options: [["full", "Full blocks"], ["framed", "Framed panels"], ["slats", "Framed, with slats"], ["wide", "Framed, two blocks long"], ["slots", "Long slots"]], help: "The light blocks in the ceiling grid as sunken panels in a dark frame. Over a room, the panel is also the floor of the room above, level with it." },
+    ] },
+    { label: "Line colours", items: [
+      { type: "select", key: "lineTint", id: "lineTintF", label: "Colour of thin lines", options: [["own", "As the neon trim"], ["white", "White"], ["ice", "Ice blue"], ["cyan", "Cyan"], ["teal", "Teal"], ["green", "Green"], ["lime", "Lime"], ["yellow", "Yellow"], ["amber", "Amber"], ["orange", "Orange"], ["red", "Red"], ["pink", "Pink"], ["magenta", "Magenta"], ["purple", "Purple"], ["blue", "Blue"]], help: "Neon trim, lines round openings and the roof edge, cove lights and floor lines, in any of these colours. They are cut from dyed white concrete, lit from behind. Full blocks of neon trim keep their own colour." },
+      { type: "select", key: "barTint", id: "barTintF", label: "Colour of slim light bars", options: [["own", "As the light bars"], ["white", "White"], ["ice", "Ice blue"], ["cyan", "Cyan"], ["teal", "Teal"], ["green", "Green"], ["lime", "Lime"], ["yellow", "Yellow"], ["amber", "Amber"], ["orange", "Orange"], ["red", "Red"], ["pink", "Pink"], ["magenta", "Magenta"], ["purple", "Purple"], ["blue", "Blue"]], help: "The slim bars on the walls and down the pillars. As the light bars: each room keeps its own colour." },
     ] },
     { label: "Added lights", items: [
       { type: "select", key: "openLines", id: "openLinesF", label: "Lines round openings", options: [["off", "Off"], ["doors", "Doorways"], ["windows", "Windows"], ["both", "Doorways and windows"]], help: "A lit line in a dark frame round each doorway, on both sides of the wall, or round each window, outside. Round a window it takes the place of the line over it." },
@@ -290,7 +296,7 @@ export const PANELS = [
       { type: "check", key: "coveLights", id: "coveLightsF", label: "Cove lights", help: "A strip of light behind a lip at the top of the walls, shining on the ceiling. Only where the ceiling meets the wall squarely, so not with ceiling chamfers." },
       { type: "check", key: "floorLines", id: "floorLinesF", label: "Lines along corridor and core floors", help: "A thin line set into the floor beside the walls, level with it." },
       { type: "check", key: "pillarLines", id: "pillarLinesF", label: "Lines down the pillars", help: "A slim light bar down each face of a pillar that stands free, 3 blocks high or more." },
-      { type: "check", key: "stairLines", id: "stairLinesF", label: "Lit stair edges", help: "A thin line on the front of each step of the straight stairs between floors. The steps are then LittleTiles in the same block, not stair blocks." },
+      { type: "check", key: "stairLines", id: "stairLinesF", label: "Lit stair edges", help: "A thin line on the front of each step: the stairs between floors, straight or spiral, a tomb's way back and a pyramid's stairs. The steps are then LittleTiles in the same block, not stair blocks." },
       { type: "select", key: "lanterns", id: "lanternsF", label: "Lanterns", options: [["off", "Off"], ["wall", "On the walls"], ["hanging", "Hanging"], ["both", "Both"]], help: "Small amber lanterns, for stone and wood. On the walls: along the corridors, and either side of the ways in. Hanging: down the middle of the corridors, where the ceiling is 4 high or more. Always above head height." },
     ] },
   ] },
@@ -339,7 +345,7 @@ export const WINDOWS = {
 // the settings of each kind, as the page lists them
 export const NUMS = ['width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 export const TEXTS = ['signText'];
-export const SELS = ['yards', 'centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
+export const SELS = ['yards', 'centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'nameplates', 'wayFinding', 'lineTint', 'barTint', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
 export const CHKS = ['potPlants', 'wallPlants', 'groundPlants', 'outsideTiles', 'castleTiles', 'insideTiles', 'chains', 'doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the least size of every room, under Rooms)
@@ -435,18 +441,20 @@ export function formState(S) {
   const fineOff = S.fineDetail !== 'tiles';
   h.trimStyleF = fineOff || !S.shapes || !S.trim || !S.chamfer && !(multi && S.atrium > 1);
   h.barStyleF = fineOff || !S.wallBars;
+  h.pillarLinesF = fineOff || S.shapes && S.columns !== 'square' || S.pillarCarve !== 'plain';
   h.ceilStyleF = fineOff || !S.ceilingLights || S.noLights;
+  h.lineTintF = fineOff; h.barTintF = fineOff || (!S.wallBars || S.barStyle === 'full') && (h.pillarLinesF || !S.pillarLines);
   h.windowLinesF = fineOff || S.windows === 'none' || tomb;
   h.fasciaLinesF = fineOff || tomb;
   const noVents = tomb || S.style === 'necropolis';
   h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
   h.coveLightsF = fineOff || S.chamfer && S.shapes;
-  h.floorLinesF = fineOff; h.pillarLinesF = fineOff || S.shapes && S.columns !== 'square' || S.pillarCarve !== 'plain';
-  h.stairLinesF = fineOff || !multi && !S.basement;
+  h.floorLinesF = fineOff;
+  h.stairLinesF = fineOff || !multi && !S.basement && !tomb && !pyramid;
   h.lanternsF = fineOff || S.noLights;
   const noGlass = fineOff || S.windows === 'none';
   for (const k of ['roomSigns', 'floorBorder', 'windowFrames', 'pillarCarve', 'wallPanels', 'bandPattern', 'doorCrest', 'skirtLines', 'thinRails', 'roofVents']) h[k + 'F'] = fineOff || k === 'roofVents' && noVents;
-  for (const k of ['medallions', 'screens', 'directory', 'buildingSign', 'centerpiece', 'desks', 'banners', 'chains', 'wear', 'outsideTiles', 'castleTiles', 'insideTiles', 'potPlants', 'wallPlants', 'groundPlants']) h[k + 'F'] = fineOff;
+  for (const k of ['medallions', 'screens', 'directory', 'buildingSign', 'nameplates', 'wayFinding', 'centerpiece', 'desks', 'banners', 'chains', 'wear', 'outsideTiles', 'castleTiles', 'insideTiles', 'potPlants', 'wallPlants', 'groundPlants']) h[k + 'F'] = fineOff;
   h.centerpieceAtF = fineOff || S.centerpiece === 'off';
   h.stainedGlassF = noGlass; h.stainedFillF = noGlass || !S.stainedGlass || S.stainedGlass === 'off';
   h.signTextF = fineOff || S.buildingSign === 'off';
