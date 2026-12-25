@@ -81,7 +81,7 @@ You mostly use Build now and WorldEdit, so those come first. Schematica stays su
 |---|---|---|
 | WorldEdit `//paste` | **Works**, tested | **Works**, tested |
 | Our mod's Build now | **Broken until fixed**: they load as placeholders until the chunk reloads | Should work; to confirm |
-| Schematica hologram | Seen only as plain cyan volumes in the 1.12.8 test, but gtnh-blueprint's notes say they show; to check again in 1.12.9 | Not in 1.12.8: each block shows as an empty outlined cube. From 1.12.9 it should; to confirm in game (section 26) |
+| Schematica hologram | Seen only as plain cyan volumes in the 1.12.8 test, but gtnh-blueprint's notes say they show; to check again in 1.12.9 | Not in 1.12.8: each block shows as an empty outlined cube. **Yes from 1.12.9**, seen in game (section 26) |
 | Schematica printer | **Yes, from 1.12.9-GTNH** (13 December 2026), with ArchitectureCraft shapes too. Your instances have 1.12.8 | No |
 | Matter Manipulator | philipxjm's `schematic-import` fork | No support found in that fork |
 | By hand in survival | Cut with a saw | Recipe items: 1,000 blocks and 1,024 tiles each by default. Since LittleTiles 1.6.66 a recipe only places in creative |
@@ -96,7 +96,7 @@ You mostly use Build now and WorldEdit, so those come first. Schematica stays su
 | [GT-Miao-Blueprint](https://github.com/MIAOKATZE/GT-Miao-Blueprint) | A blueprint projector with survival building, whose captures include LittleTiles | AGPL-3.0 with extra terms | Reference only, or an optional companion |
 | [Little Recipe Whitelist](https://github.com/Willshaper/Little-Recipe-Whitelist-NH) | Lets chosen players place LittleTiles recipes in survival | LGPL-3.0 | Optional on servers |
 
-I found no Schematica version that prints LittleTiles. Its hologram should draw them from 1.12.9 (section 26). That gap is ours to fill, in this order:
+I found no Schematica version that prints LittleTiles. Its hologram draws them from 1.12.9 (section 26). That gap is ours to fill, in this order:
 
 1. The schematic always holds the full detail, so WorldEdit and Build now place it.
 2. The export notes say how many LittleTiles blocks Schematica will show as empty cubes.
@@ -614,17 +614,19 @@ The snake plant of the mock-ups was dropped: its leaves are too narrow to read a
 
 ## 26. Phase 7: Schematica and survival
 
-Asked for on 25 December 2026. Nothing is built yet.
+Asked for on 25 December 2026. Part 1 is done; part 2 is not built yet.
 
 ### What the code says
 
 - **Why the hologram is empty.** LittleTiles asks Forge which render pass is running, and draws a tile only if its block belongs to that pass. Schematica 1.12.8 never sets the pass, so every tile is skipped and only the outline is left.
-- **It looks fixed already.** Schematica 1.12.9-GTNH (13 December 2026) sets the pass around its drawing, for microblocks. LittleTiles reads the same value. So do 1.13.4 and 1.13.5. This is from reading both mods' code, not yet seen in game.
+- **It looks fixed already.** Schematica 1.12.9-GTNH (13 December 2026) sets the pass around its drawing, for microblocks. LittleTiles reads the same value. So do 1.13.4 and 1.13.5. Seen in game with 1.12.9 on 25 December 2026: every block of the Phase 0 test sheet drew as it should, down to the 1/16 cubes, the 64 posts and the sign.
 - **1.12.9 suits GTNH 2.9.1:** it is built against the same LunatriusCore 1.2.1, ForgeMultipart 1.7.18 and ArchitectureCraft 1.12.19. 1.13.5 needs newer ones.
 - **Still missing in Schematica:** its printer has no LittleTiles, and its checks compare only the block, so a wrong tile block counts as right.
 - **Survival has no other way.** LittleTiles recipes place in creative only. Schematica's printer does the plain blocks, and from 1.12.9 the ArchitectureCraft shapes, so the tiles are the only part left over.
 
 ### Part 1: the hologram
+
+**Done, 25 December 2026.** Step 1 worked, so step 2 followed: the notes under Fine detail and in the README say which version is needed, and the mod says so in chat when it hands a detailed base to an older Schematica. Steps 3 and 4 are not needed.
 
 1. Try 1.12.9 in game with one of the example bases.
 2. If the tiles show: say so in the export notes and the README (Schematica 1.12.9 or later), and have the mod say in chat when an older one is installed. No fork and no change to Schematica.
