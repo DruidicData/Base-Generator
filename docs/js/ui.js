@@ -13,6 +13,7 @@ const store = {
 
 export const MOD_SEEN = 'gtnh-mod-seen';
 let current = 'plan';
+let onPanel = () => {}, rooms = null;     // app.js's: redraws the view for the open panel; { names, pick } of the rooms
 const phone = () => matchMedia(PHONE).matches;
 const panels = () => [...document.querySelectorAll('.pnl[data-pnl]')];
 const railBtn = key => document.querySelector(`#rail [data-go="${key}"]`);
@@ -27,6 +28,7 @@ export function showPanel(key, { open = true } = {}) {
   document.querySelectorAll('#rail [data-go]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === key)));
   if (open) setSheet(true);
   $('pbody').scrollTop = 0;
+  onPanel();
   store.set('gtnh-panel', key);
 }
 function setSheet(open) {
@@ -49,12 +51,8 @@ function reveal(el) {
     f?.focus({ preventScroll: true });
   });
 }
-// a room's row under Rooms, from a room name (and floor) picked in the view
-export function showRoom(name, floor) {
-  const rows = [...document.querySelectorAll('#roomList .room')];
-  const row = rows.find(r => r.dataset.name === name && +r.dataset.floor === floor) || rows.filter(r => r.dataset.name === name && +r.dataset.floor <= floor).pop() || rows.find(r => r.dataset.name === name);
-  if (row) reveal(row);
-}
+// the Rooms section's editor, for a room just picked
+export function showRoom() { const e = document.querySelector('#roomList .red'); if (e) reveal(e); }
 
 // ---------------------------------------------------------------- rail badges and section padlocks
 export function setBadge(key, text) {
@@ -116,7 +114,6 @@ function addInfo() {
 // ---------------------------------------------------------------- finder
 function labelOf(el) {
   const c = (el.matches('.fld') ? el.querySelector(':scope > span, :scope > label') : el.matches('.row') ? el.querySelector('label') : el.matches('.sbtn,.morebtn') ? el.querySelector('b') : el)?.cloneNode(true);
-  if (el.matches('.room')) return el.querySelector('input')?.value || '';
   if (!c) return '';
   c.querySelectorAll('button,select,input').forEach(x => x.remove());
   return c.textContent.replace(/\s+/g, ' ').trim();
@@ -135,7 +132,7 @@ function find(q) {
   for (const p of panels()) p.hidden = true;
   box.hidden = false;
   const hits = [], unused = [];
-  for (const el of document.querySelectorAll('.pnl[data-pnl] :is(.fld,.chk,.row,.sbtn,.morebtn,.room), .win[data-pnl] :is(.fld,.chk,.row)')) {
+  for (const el of document.querySelectorAll('.pnl[data-pnl] :is(.fld,.chk,.row,.sbtn,.morebtn), .win[data-pnl] :is(.fld,.chk,.row)')) {
     if (el.closest('.dirs') || el.parentElement.closest('.fld,.chk,.row,.sbtn')) continue;
     const label = labelOf(el); if (!label) continue;
     const words = `${label} ${el.title || ''} ${el.querySelector('[title]')?.title || ''}`.toLowerCase();
@@ -144,6 +141,8 @@ function find(q) {
     const where = w ? `${panelTitle(w.dataset.pnl)} › ${w.querySelector('h2').textContent}` : panelTitle(el.closest('.pnl').dataset.pnl);
     (applicable(el) ? hits : unused).push({ el, label, where, score: label.toLowerCase().startsWith(q) ? 0 : label.toLowerCase().includes(q) ? 1 : 2 });
   }
+  // the rooms by name
+  for (const r of rooms?.names() || []) if (r.name.toLowerCase().includes(q)) hits.push({ room: r, label: r.name, where: `Rooms${r.floor ? ` › ${r.floor}` : ''}`, score: r.name.toLowerCase().startsWith(q) ? 0 : 1 });
   hits.sort((a, b) => a.score - b.score); unused.sort((a, b) => a.score - b.score);
   box.innerHTML = `<header class="ph"><h2>Find</h2><p class="sums">${hits.length ? `${hits.length} setting${hits.length > 1 ? 's' : ''} match` : 'No setting in use matches'} “${q.replace(/[<&]/g, '')}”</p></header><div class="findres"></div>`;
   const list = box.querySelector('.findres');
@@ -153,7 +152,7 @@ function find(q) {
     b.innerHTML = '<span></span><small></small>';
     b.firstChild.textContent = h.label; b.lastChild.textContent = h.where;
     if (off) { b.disabled = true; b.title = 'Not used with the current settings: it appears with another style, more floors, or the option it belongs to turned on'; }
-    else b.addEventListener('click', () => { $('find').value = ''; reveal(h.el); });
+    else b.addEventListener('click', () => { $('find').value = ''; if (h.room) { rooms.pick(h.room.name, h.room.f); showRoom(); } else reveal(h.el); });
     list.append(b);
   };
   hits.slice(0, 40).forEach(h => item(h));
@@ -216,7 +215,9 @@ function dragWin(w) {
 }
 
 // ---------------------------------------------------------------- start
-export function initShell({ onResize } = {}) {
+export function initShell({ onResize, onPanel: op, rooms: rs } = {}) {
+  if (op) onPanel = op;
+  rooms = rs || null;
   // rail
   $('rail').addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (!b) return;
@@ -225,13 +226,14 @@ export function initShell({ onResize } = {}) {
     showPanel(b.dataset.go);
   });
   $('sheetClose').addEventListener('click', () => setSheet(false));
-  // groups, remembered closed
+  // groups, remembered closed (or, for one closed to start with, open)
   const shut = new Set(store.get('gtnh-shut', []));
   for (const sg of document.querySelectorAll('.sg')) {
-    if (shut.has(groupKey(sg))) setShut(sg, true);
+    const first = sg.hasAttribute('data-shut');
+    if (shut.has(groupKey(sg))) setShut(sg, !first);
     sg.querySelector('.sgh button')?.addEventListener('click', () => {
       setShut(sg, !sg.classList.contains('shut'));
-      const k = groupKey(sg); sg.classList.contains('shut') ? shut.add(k) : shut.delete(k); store.set('gtnh-shut', [...shut]);
+      const k = groupKey(sg); sg.classList.contains('shut') !== first ? shut.add(k) : shut.delete(k); store.set('gtnh-shut', [...shut]);
     });
   }
   addInfo();

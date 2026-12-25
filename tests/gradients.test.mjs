@@ -8,7 +8,8 @@ import { GRADIENT_PARTS } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { catalogJson, lcg } from '../tools/parity/plans.mjs';
 import * as G from '../docs/js/gradients.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, roomsForm, ROOM_FLOORS } from '../docs/js/rooms.js';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, roomsForm, ROOM_FLOORS, changeRooms, floorMap, kindOf, MAP } from '../docs/js/rooms.js';
+import { turnPoint } from '../docs/js/turn.js';
 import { resultNotes, lightLevels, roomsOf } from '../docs/js/results.js';
 
 const cat = catalogFrom(catalogJson());
@@ -95,4 +96,71 @@ test('the result notes name rooms that don\'t fit and blocks past the progress; 
   assert.equal(L.bars.length, r.stats.byHeight.length);
   assert.ok(L.bars.every(([, p, low]) => low === p < 90));
   assert.match(L.note, /^Floor light: lowest \d+/);
+});
+
+test('the Rooms section: a change goes to every room picked, a look is copied whole, and a room can be reset by itself', () => {
+  const S = plan({ style: 'cross', rooms: 9, seed: 3, fineDetail: 'tiles' }), rows = () => roomRows(S, compute(S, cat).plan)[0].rooms;
+  const [a, b, c] = rows().filter(r => r.sizable && !/core/i.test(r.name)), pickd = [b, c].map(r => ({ f: r.f, name: r.name, orig: r.orig }));
+  const now = r => rows().find(q => q.orig === r.orig);
+  assert.ok(!now(a).changed && !now(b).changed);
+  const wool = { id: 'minecraft:wool', meta: 4 }, design = ROOM_FLOORS[2][0];
+  assert.ok(changeRooms(S, { do: 'floor', value: design, rooms: pickd }));
+  for (const r of [b, c]) { assert.equal(now(r).floor, design); assert.ok(now(r).changed); }
+  assert.equal(now(a).floor, '', 'a room not picked keeps its floor');
+  // one side of the size for several: each keeps its other side
+  changeRooms(S, { do: 'size', f: b.f, name: b.name, l: 15 });
+  changeRooms(S, { do: 'size', w: 13, rooms: pickd });
+  assert.deepEqual([now(b).want, now(c).want], [{ w: 13, l: 15 }, { w: 13, l: 0 }]);
+  // a look: the blocks as they show, the floor and the centrepiece, but not the size or the name
+  changeRooms(S, { do: 'block', which: 'accent', ref: wool, rooms: [pickd[0]] });
+  changeRooms(S, { do: 'piece', value: 'none', rooms: [pickd[0]] });
+  const from = now(b);
+  assert.ok(changeRooms(S, { do: 'look', rooms: [{ f: a.f, name: a.name, orig: a.orig }], accent: from.accent, bar: from.bar, floor: from.floor, piece: from.piece }));
+  const to = now(a);
+  assert.deepEqual([key(to.accent), key(to.bar), to.floor, to.piece, to.want, to.name], [key(from.accent), key(from.bar), design, 'none', null, a.name]);
+  // new colours for all: sizes, floors and centrepieces stay
+  changeRooms(S, { do: 'recolor', rot: 4 });
+  assert.deepEqual([now(b).want, now(b).floor, now(b).piece], [{ w: 13, l: 15 }, design, 'none']);
+  assert.notEqual(key(now(b).accent), 'minecraft:wool:4');
+  // one room reset, its name too; its building's size and the other rooms stay
+  changeRooms(S, { do: 'rename', f: b.f, name: b.name, orig: b.orig, value: 'Smeltery' });
+  changeRooms(S, { do: 'bsize', f: b.f, name: 'Smeltery', w: 30, l: 25 });
+  changeRooms(S, { do: 'clear', rooms: [{ f: b.f, name: 'Smeltery', orig: b.orig }] });
+  assert.deepEqual([now(b).name, now(b).floor, now(b).want, now(b).changed], [b.orig, '', null, false]);
+  assert.deepEqual(S.roomOverrides[roomKey(b.f, b.orig)], { bsize: { w: 30, l: 25 } });
+  assert.equal(now(c).floor, design);
+  assert.equal(changeRooms(S, { do: 'nothing' }), false);
+  assert.equal(changeRooms(S, { do: 'block', which: 'wall', ref: wool, rooms: pickd }), false, 'only the accent and light bars');
+  assert.deepEqual(['Lobby 3', 'North-West Room 2', 'South Hall', 'Core', 'East Wing'].map(kindOf), ['Lobby', 'Room', 'Hall', 'Core', 'Wing']);
+});
+
+test('the map in the Rooms section has every room, at its size, with a point inside it', () => {
+  const rand = lcg(91);
+  for (let i = 0; i < 12; i++) {
+    const S = adoptSettings(randomSettings(rand, ['White lab']), cat);
+    S.facing = i & 3; // (turned as the base is placed)
+    const r = compute(S, cat), p = r.plan;
+    for (const g of roomsForm(S, cat, p, r.model.storeys).groups) {
+      const lay = p.lays[g.f ?? g.rooms[0].f], { w, l, rects, at } = g.map, seen = new Int32Array(w * l).fill(-9), area = g.rooms.map(() => 0);
+      for (let q = 0; q < rects.length; q += 5) {
+        const [n, x, z, rw, rl] = rects.slice(q, q + 5);
+        assert.ok(x >= 0 && z >= 0 && x + rw <= w && z + rl <= l, 'inside the map');
+        if (n >= 0) area[n] += rw * rl;
+        for (let zz = z; zz < z + rl; zz++) for (let xx = x; xx < x + rw; xx++) { assert.equal(seen[xx + zz * w], -9, 'no overlap'); seen[xx + zz * w] = n; }
+      }
+      g.rooms.forEach((r, n) => {
+        let cells = 0;
+        for (let q = 0; q < lay.sid.length; q++) if (lay.sid[q] === r.sid && ![0, 2, 3].includes(lay.type[q])) {
+          const [x, z] = turnPoint(q % lay.W, (q / lay.W) | 0, lay.W, lay.L, S.facing);
+          if (seen[x - g.map.x + (z - g.map.z) * w] !== n) assert.fail(`${S.style}, turned ${S.facing}: ${r.name} is out of place`);
+          cells++;
+        }
+        assert.equal(area[n], cells, `${S.style}: ${r.name}`);
+        assert.equal(seen[Math.floor(at[n][0]) + Math.floor(at[n][1]) * w], n, `${S.style}: the number of ${r.name} is inside it`);
+      });
+      assert.ok(rects.includes(MAP.wall));
+      assert.equal(g.y, r.model.storeys[g.rooms[0].f].y);
+    }
+  }
+  assert.deepEqual(floorMap({ W: 2, L: 1, type: [0, 0], sid: [-1, -1], spaces: [] }, []), { x: 0, z: 0, w: 0, l: 0, rects: [], at: [] });
 });

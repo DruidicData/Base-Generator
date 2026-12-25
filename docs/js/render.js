@@ -133,11 +133,11 @@ export function drawLayer(cv, model, y, opt = {}) {
   }
   if (opt.chunks) drawChunks(ctx, W, L, cell, opt.chunks, dpr);
   if (opt.focus) {
-    // the room whose size is being typed: a ring just outside its floor
-    const b = opt.focus, lw = Math.max(2, Math.round(cell / 4));
+    // the rooms picked in the Rooms section: a ring just outside each one's floor
+    const lw = Math.max(2, Math.round(cell / 4));
     ctx.save();
     ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = lw; ctx.setLineDash([lw * 2, lw]);
-    ctx.strokeRect(b.x0 * cell - lw / 2, b.z0 * cell - lw / 2, (b.x1 - b.x0 + 1) * cell + lw, (b.z1 - b.z0 + 1) * cell + lw);
+    for (const b of opt.focus) ctx.strokeRect(b.x0 * cell - lw / 2, b.z0 * cell - lw / 2, (b.x1 - b.x0 + 1) * cell + lw, (b.z1 - b.z0 + 1) * cell + lw);
     ctx.restore();
   }
   if (opt.labels && opt.spaces) {

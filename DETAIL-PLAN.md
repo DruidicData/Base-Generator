@@ -279,7 +279,7 @@ Each phase ends in something usable.
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
-- **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Planned, with mockups to pick from (section 27).
+- **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
 
 ## 9. Tests
 
@@ -338,6 +338,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Lit edges on other stairs:** spiral stairs, a tomb's and a pyramid's.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
+- **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
 - **Importing 3D models** as statues, as obj2littletiles does.
@@ -670,7 +671,7 @@ For later: paying from LittleTiles' bag or a backpack.
 
 ## 27. Phase 8: a new Rooms tab
 
-Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so now that the detail features have settings for single rooms. **Mockups are drawn; nothing is built. It waits for a pick.**
+Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so now that the detail features have settings for single rooms. **Built: the first choice, map and one editor, on the page and in the mod.** The other two are under Saved for later.
 
 ### What is wrong today
 
@@ -681,7 +682,7 @@ Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so no
 
 ### The three choices
 
-1. **Map and one editor** (recommended). A small plan of the floor, each room in its accent colour with a number. Click a room and one editor under the plan changes it. A **List** button swaps the plan for short lines, for finding a room by name.
+1. **Map and one editor** (picked and built). A small plan of the floor, each room in its accent colour with a number. Click a room and one editor under the plan changes it. A **List** button swaps the plan for short lines, for finding a room by name.
 2. **Short list.** One line a room: number, colour, name, size and a dot if it was changed. A click opens that room in place. Search, and **Only changed**.
 3. **Its own window.** The tab holds a button; the window has a large plan with the names on it and the editor beside it. The most space, but it covers the base, and the in-game planner has no room for it.
 

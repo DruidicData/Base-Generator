@@ -1125,8 +1125,12 @@ The page's gradient maker, palette generator, Rooms section and the notes and li
 <!-- test: the gradient maker starts from the part's block, keeps steps picked by hand and applies what it shows -->
 <!-- test: the palette generator gives a block to every ticked part and applies only those -->
 <!-- test: the Rooms section lists every room, and renames and recolours keep to their room -->
+<!-- test: the Rooms section: a change goes to every room picked, a look is copied whole, and a room can be reset by itself -->
+<!-- test: the map in the Rooms section has every room, at its size, with a point inside it -->
 <!-- test: the result notes name rooms that don't fit and blocks past the progress; light levels cover every height -->
 - For every part that takes a gradient, a new gradient starts from the part's block with 6 steps, keeps between 2 and 16 steps, takes a middle block, keeps a step picked by hand, and once applied opens again the same; its preview uses only its steps; Remove takes it away.
 - On random bases, the palette generator gives a block to every ticked part, leaves an unticked part's block alone when applied, refuses a colour that isn't one, and draws its preview.
 - On random bases, the Rooms list has every room of the first floor; a renamed room keeps its colour and floor design, an empty name goes back to the first one, and Reassign colours and Reset work.
+- **Several rooms at once:** a change reaches every room picked and no other; a size typed for one side leaves each room's other side. **Copy look** gives the colours, floor and centrepiece, not the size or name. **Reset this room** clears that room only. **Reassign colours** keeps sizes, floors and centrepieces.
+- **The map:** on random bases of every kind of plan, each room is on its floor's map at its full size, nothing overlaps, and its number stands inside it. In the mod the map is turned the way the base is placed, as its main map is.
 - A base asked for more rooms than fit says so; a base at the first stage is told which blocks it can't make yet; the light levels have a bar for every height, marked low under 90%.

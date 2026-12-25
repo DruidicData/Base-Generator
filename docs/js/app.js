@@ -1,4 +1,4 @@
-import { STYLES, oddSize, MAX_PLOT, roomsSizable } from './layout.js';
+import { STYLES, oddSize } from './layout.js';
 import { floorPlan as planOf, floorLays } from './plans.js';
 import { stairTowersOn } from './stairtowers.js';
 import { chunkSpan, isSeamWarning } from './check.js';
@@ -14,8 +14,8 @@ import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPr
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, setBadge, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
-import { ROOM_PIECES } from './pieces.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, setRoomPiece, recolorRooms, resetRooms, ROOM_FLOORS, setRoomSize, setBuildingSize, setAllRoomSize, FIT_MACHINES, fitMachine, fitLabel, allRoomsNote } from './rooms.js';
+import { recolorRooms, resetRooms } from './rooms.js';
+import { initRooms, renderRooms, roomFocus, pickRoom, roomNames } from './roomstab.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, TEXTS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -202,6 +202,7 @@ function lockHost(k) {
   if (k === 'entrances') return document.querySelector('.dirs').closest('.fld').querySelector(':scope>span');
   if (k === 'seed') return document.querySelector('label[for=seed]');
   if (k === 'preset') return $('presetLbl');
+  if (k === 'allRoomSize') return $('allRooms').querySelector(':scope>span');
   const el = $(k);
   return el.type === 'checkbox' ? el.closest('label') : el.closest('.fld').querySelector(':scope>span');
 }
@@ -212,7 +213,6 @@ function setLabel(el, text) {
 }
 function addLocks() {
   for (const k of LOCKABLE) {
-    if (k === 'allRoomSize') continue;            // its padlock is in the All rooms row (allRoomsRow)
     const host = lockHost(k);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk'; b.dataset.lock = k;
@@ -223,7 +223,7 @@ function addLocks() {
   }
   // a padlock in each panel's header locks or unlocks every setting in it, and in the windows it opens
   document.querySelectorAll('.ctl .pnl[data-pnl]').forEach(d => {
-    const keys = [...new Set([...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock).concat(d.dataset.pnl === 'rooms' ? ['allRoomSize'] : []))];
+    const keys = [...new Set([...document.querySelectorAll(`[data-pnl="${d.dataset.pnl}"] .lk[data-lock]`)].map(b => b.dataset.lock))];
     if (!keys.length) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lk sect'; b.dataset.keys = keys.join(' ');
@@ -329,6 +329,7 @@ function bindControls() {
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
   $('facing').addEventListener('change', () => { S.facing = (+$('facing').value | 0) & 3; syncControls(); changed(false); drawView(); renderResults(); });
+  initRooms({ get S() { return S; }, get plan() { return { lays: LAYS, accs: FLOORACC }; }, changed: () => changed(), drawView, openPicker, swatch, label: b => info(b)?.label || '', colour: b => info(b)?.color || '888888' });
   $('bRecolor').addEventListener('click', () => {
     const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
     recolorRooms(S, rot); changed();
@@ -618,177 +619,6 @@ let FLOORACC = [];
 
 // plans, names and accents for every floor (pipeline.js). bump[f] picks another variation of floor f's plan.
 const makeFloors = bump => floorsOf(S, CAT, bump);
-
-function renderRooms() {
-  const box = $('roomList');
-  // the box being typed in keeps the focus through the redraw (a size typed, then Tab to the next box)
-  const had = box.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-  box.textContent = '';
-  if (roomsSizable(S)) box.append(allRoomsRow());
-  for (const g of roomRows(S, { lays: LAYS, accs: FLOORACC })) {
-    if (g.label) {
-      const h = document.createElement('div');
-      h.className = 'flr';
-      h.textContent = g.label;
-      box.append(h);
-    }
-    for (const rm of g.rooms) {
-      if (rm.building) box.append(buildingRow(rm.f, rm.building));
-      const f = rm.f, s = { name: rm.name };
-      const row = document.createElement('div');
-      row.className = 'room'; row.dataset.name = s.name; row.dataset.floor = f;
-      const name = document.createElement('input');
-      name.value = s.name; name.setAttribute('aria-label', 'Room name');
-      name.addEventListener('change', () => { renameRoom(S, f, s.name, rm.orig, name.value); changed(); });
-      const sm = document.createElement('small');
-      sm.textContent = rm.size;
-      const mk = (which, current, title) => {
-        const btn = document.createElement('button');
-        btn.className = 'swb'; btn.type = 'button'; btn.title = title; btn.setAttribute('aria-label', `${title} for ${s.name}`);
-        btn.append(swatch(current));
-        btn.addEventListener('click', () => openPicker(`${title}: ${s.name}`, current, ref => { setRoomBlock(S, f, s.name, which, ref); changed(); }));
-        return btn;
-      };
-      // the room's own floor design, or the building's
-      const fd = document.createElement('select');
-      fd.className = 'fdsel'; fd.title = 'Floor design'; fd.setAttribute('aria-label', `Floor design for ${s.name}`);
-      for (const [v, l] of ROOM_FLOORS) fd.append(new Option(l, v));
-      fd.value = rm.floor;
-      fd.addEventListener('change', () => { setRoomFloor(S, f, s.name, fd.value); changed(); });
-      // its own centrepiece, with Fine detail on
-      let pc = null;
-      if (rm.piece !== undefined) {
-        pc = document.createElement('select');
-        pc.className = 'fdsel'; pc.title = 'Centrepiece'; pc.setAttribute('aria-label', `Centrepiece for ${s.name}`);
-        for (const [v, l] of ROOM_PIECES) pc.append(new Option(l, v));
-        pc.value = rm.piece;
-        pc.addEventListener('change', () => { setRoomPiece(S, f, s.name, pc.value); changed(); });
-      }
-      // the room's own size, width × length inside; blank is as laid out. Typing in it outlines the room in
-      // the plan view
-      let sz = null, note = null;
-      if (rm.sizable) {
-        sz = document.createElement('div');
-        sz.className = 'rsz';
-        const num = (v, cur, label) => {
-          const i = document.createElement('input');
-          i.type = 'number'; i.min = '3'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
-          i.value = v || ''; i.placeholder = String(cur); i.setAttribute('aria-label', `${label} for ${s.name}`);
-          return i;
-        };
-        const iw = num(rm.want?.w, rm.w, 'Width inside'), il = num(rm.want?.l, rm.l, 'Length inside');
-        const x = document.createElement('span'); x.textContent = '×';
-        const save = () => { setRoomSize(S, f, s.name, iw.value, il.value); changed(); };
-        for (const i of [iw, il]) {
-          i.addEventListener('change', save);
-          i.addEventListener('focus', () => { view.focus = { f, name: s.name }; drawView(); });
-          i.addEventListener('blur', () => { view.focus = null; drawView(); });
-        }
-        const fit = document.createElement('select');
-        fit.className = 'rszfit'; fit.title = 'Fit a machine: a size that holds the multiblock with room for hatches and walkways';
-        fit.setAttribute('aria-label', `Fit a machine in ${s.name}`);
-        fit.append(new Option('Fit a machine…', ''));
-        for (const m of FIT_MACHINES) fit.append(new Option(fitLabel(m), String(m[0])));
-        fit.addEventListener('change', () => { if (!fit.value) return; const v = fitMachine(fit.value); setRoomSize(S, f, s.name, v, v); changed(); });
-        sz.append(iw, x, il, fit);
-        if (rm.want) {
-          const rs = document.createElement('button');
-          rs.type = 'button'; rs.className = 'rszx'; rs.textContent = '↺'; rs.title = 'Size as laid out';
-          rs.setAttribute('aria-label', `Size as laid out for ${s.name}`);
-          rs.addEventListener('click', () => { setRoomSize(S, f, s.name, 0, 0); changed(); });
-          sz.append(rs);
-        }
-        if (rm.note) { note = document.createElement('small'); note.className = 'rsznote'; note.textContent = rm.note; }
-      }
-      row.append(name, mk('accent', rm.accent, 'Accent'), mk('bar', rm.bar, 'Light bars'), fd, ...(pc ? [pc] : []), sm);
-      if (sz) row.append(sz);
-      if (note) row.append(note);
-      box.append(row);
-    }
-  }
-  if (had) [...box.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === had)?.focus();
-}
-// the Rooms list's first row: one size for all rooms, a least size (smaller rooms grow to it, as far as the plot
-// allows; larger ones keep theirs; a room's own size comes first)
-function allRoomsRow() {
-  const row = document.createElement('div');
-  row.className = 'room bldg allr';
-  const h = document.createElement('b');
-  h.textContent = 'All rooms';
-  // its padlock: Randomize keeps the size for all rooms (or none)
-  const lk = document.createElement('button');
-  lk.type = 'button'; lk.className = 'lk'; lk.dataset.lock = 'allRoomSize';
-  lk.setAttribute('aria-label', 'Lock "All rooms" when randomizing'); lk.title = 'Lock: Randomize keeps this setting';
-  const on = (S.locks || []).includes('allRoomSize');
-  lk.setAttribute('aria-pressed', String(on)); lk.innerHTML = PADLOCK(!on);
-  lk.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); toggleLocks(['allRoomSize']); });
-  h.classList.add('haslk'); h.append(lk);
-  const sm = document.createElement('small');
-  sm.textContent = 'At least this size inside, on every floor. A room\'s own size comes first.';
-  const sz = document.createElement('div');
-  sz.className = 'rsz';
-  const a = S.allRoomSize || {};
-  const num = (v, label) => {
-    const i = document.createElement('input');
-    i.type = 'number'; i.min = '3'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
-    i.value = v || ''; i.placeholder = 'any'; i.setAttribute('aria-label', label);
-    return i;
-  };
-  const iw = num(a.w, 'Width inside for all rooms'), il = num(a.l, 'Length inside for all rooms');
-  const x = document.createElement('span'); x.textContent = '×';
-  const save = () => { setAllRoomSize(S, iw.value, il.value); changed(); };
-  for (const i of [iw, il]) i.addEventListener('change', save);
-  sz.append(iw, x, il);
-  if (S.allRoomSize) {
-    const rs = document.createElement('button');
-    rs.type = 'button'; rs.className = 'rszx'; rs.textContent = '↺'; rs.title = 'No size for all rooms';
-    rs.setAttribute('aria-label', 'No size for all rooms');
-    rs.addEventListener('click', () => { setAllRoomSize(S, 0, 0); changed(); });
-    sz.append(rs);
-  }
-  row.append(h, sm, sz);
-  // how many rooms fell short of it (the notes under the figures list them)
-  const short = allRoomsNote(S, LAYS);
-  if (short) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = short; row.append(n); }
-  return row;
-}
-// a district building's row in the Rooms list: its inside size, wall to wall, and boxes to set it (kept on its
-// front room); typing in them outlines the building in the plan view
-function buildingRow(f, b) {
-  const row = document.createElement('div');
-  row.className = 'room bldg'; row.dataset.building = b.name; row.dataset.floor = f;
-  const h = document.createElement('b');
-  h.textContent = `Building: ${b.name}`;
-  const sm = document.createElement('small');
-  sm.textContent = b.size;
-  const sz = document.createElement('div');
-  sz.className = 'rsz';
-  const num = (v, cur, label) => {
-    const i = document.createElement('input');
-    i.type = 'number'; i.min = '5'; i.max = String(MAX_PLOT); i.step = '1'; i.className = 'rszn';
-    i.value = v || ''; i.placeholder = String(cur); i.setAttribute('aria-label', `${label} for building ${b.name}`);
-    return i;
-  };
-  const iw = num(b.want?.w, b.w, 'Building width inside'), il = num(b.want?.l, b.l, 'Building length inside');
-  const x = document.createElement('span'); x.textContent = '×';
-  const save = () => { setBuildingSize(S, f, b.name, iw.value, il.value); changed(); };
-  for (const i of [iw, il]) {
-    i.addEventListener('change', save);
-    i.addEventListener('focus', () => { view.focus = { f, name: b.name, building: true }; drawView(); });
-    i.addEventListener('blur', () => { view.focus = null; drawView(); });
-  }
-  sz.append(iw, x, il);
-  if (b.want) {
-    const rs = document.createElement('button');
-    rs.type = 'button'; rs.className = 'rszx'; rs.textContent = '↺'; rs.title = 'Size as laid out';
-    rs.setAttribute('aria-label', `Size as laid out for building ${b.name}`);
-    rs.addEventListener('click', () => { setBuildingSize(S, f, b.name, 0, 0); changed(); });
-    sz.append(rs);
-  }
-  row.append(h, sm, sz);
-  if (b.note) { const n = document.createElement('small'); n.className = 'rsznote'; n.textContent = b.note; row.append(n); }
-  return row;
-}
 
 // ---------------------------------------------------------------- picker
 // Find a block by name, or by colour: the blocks nearest a colour (the current block's to start with, so
@@ -1288,18 +1118,19 @@ function storeyAt(y) {
   while (k > 0 && y < sts[k].y) k--;
   return sts[k];
 }
-// the outline of the room whose size is being typed, on the layer shown, or null
+// the outlines of the rooms picked in the open Rooms section, on the layer shown, or null
 function focusBox() {
-  if (!view.focus) return null;
+  const want = roomFocus();
+  if (!want) return null;
   const k = MODEL.storeys.indexOf(storeyAt(view.level));
   const lay = storeyAt(view.level).lay;
-  if (LAYS[view.focus.f] !== lay && k !== view.focus.f) return null;
-  const s = lay.spaces.find(q => q.kind !== 'corridor' && q.name === view.focus.name);
-  if (!s || !s.box) return null;
-  if (!view.focus.building || !s.bld) return s.box;
+  const here = want.rooms.filter(r => LAYS[r.f] === lay || k === r.f).map(r => lay.spaces.find(q => q.kind !== 'corridor' && q.name === r.name)).filter(s => s?.box);
+  const s = here[0];
+  if (!s) return null;
+  if (!want.building || !s.bld) return here.map(q => q.box);
   // a building: the outline round all its rooms
   const bs = lay.spaces.filter(q => q.bld === s.bld && q.area && q.box && q.kind !== 'corridor');
-  return { x0: Math.min(...bs.map(q => q.box.x0)), x1: Math.max(...bs.map(q => q.box.x1)), z0: Math.min(...bs.map(q => q.box.z0)), z1: Math.max(...bs.map(q => q.box.z1)) };
+  return [{ x0: Math.min(...bs.map(q => q.box.x0)), x1: Math.max(...bs.map(q => q.box.x1)), z0: Math.min(...bs.map(q => q.box.z0)), z1: Math.max(...bs.map(q => q.box.z1)) }];
 }
 // model layer → world Y. The Placement Y is the main floor, so a basement sits below it.
 const worldY = y => S.origin[1] - (MODEL ? MODEL.floorY : 0) + y;
@@ -1435,15 +1266,19 @@ function bindView() {
   plan.addEventListener('pointermove', readAt);
   plan.addEventListener('pointerdown', readAt);
   plan.addEventListener('pointerleave', () => $('read').textContent = '');
-  plan.title = 'Double-click a room to edit its name and colours';
-  plan.addEventListener('dblclick', e => {
+  plan.title = 'Double-click a room to change it';
+  // the room at a click, given to fn as (name, floor)
+  const roomAt = (e, fn) => {
     if (!MODEL) return;
     const r = plan.getBoundingClientRect(), sc = Math.min(r.width / plan.width, r.height / plan.height), cell = plan.width / MODEL.W;
     const x = Math.floor((e.clientX - r.left - (r.width - plan.width * sc) / 2) / sc / cell), z = Math.floor((e.clientY - r.top - (r.height - plan.height * sc) / 2) / sc / cell);
     if (x < 0 || z < 0 || x >= MODEL.W || z >= MODEL.L) return;
     const sy = storeyAt(view.level), s = sy.lay.sid[x + z * MODEL.W];
-    if (s >= 0 && sy.lay.spaces[s].kind !== 'corridor') showRoom(sy.lay.spaces[s].name, sy.k);
-  });
+    if (s >= 0 && sy.lay.spaces[s].kind !== 'corridor') fn(sy.lay.spaces[s].name, sy.k);
+  };
+  plan.addEventListener('dblclick', e => roomAt(e, (name, k) => { if (pickRoom(name, k)) showRoom(); }));
+  // with the Rooms section open, one click picks a room there
+  plan.addEventListener('click', e => { if (roomFocus() && e.detail < 2) roomAt(e, (name, k) => pickRoom(name, k, e.ctrlKey || e.metaKey || e.shiftKey)); });
   let rz = 0;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawView, 150); });
   document.addEventListener('keydown', e => {
@@ -1499,7 +1334,7 @@ function bindExport() {
   if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView });
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: drawView, rooms: { names: roomNames, pick: pickRoom } });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

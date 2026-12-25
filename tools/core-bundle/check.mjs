@@ -118,7 +118,7 @@ parityPlans(8).forEach((S0, i) => {
 
   const g = Core.generate(sj), r = compute(S, cat);
   const re = JSON.parse(Core.room(sj, '{"do":"recolor","rot":2}')), S4 = adopt(S0); recolorRooms(S4, 3);
-  say(JSON.stringify(g.notes) === JSON.stringify(resultNotes(S, cat, r)) && g.rooms === JSON.stringify(roomsForm(S, cat, r.plan)) && g.light === JSON.stringify(lightLevels(r.stats))
+  say(JSON.stringify(g.notes) === JSON.stringify(resultNotes(S, cat, r)) && g.rooms === JSON.stringify(roomsForm(S, cat, r.plan, r.model.storeys)) && g.light === JSON.stringify(lightLevels(r.stats))
     && re.accentShift === S4.accentShift, `plan ${i}: notes, rooms and light levels`);
 });
 console.log(`${bad ? `${bad} differ` : 'all the same'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);

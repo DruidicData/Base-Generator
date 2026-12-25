@@ -294,10 +294,13 @@ export const PANELS = [
     ] },
   ] },
   { key: "rooms", label: "Rooms", groups: [
-    { label: "Rooms", items: [
+    { label: "Settings for all rooms", shut: true, items: [
       { type: "check", key: "perRoom", label: "Each room gets its own accent colour" },
+      { type: "custom", key: "roomAll" },
+    ] },
+    { label: "Each room", items: [
       { type: "custom", key: "roomList" },
-      { type: "hint", text: "Left swatch: wall bands and floor lines. Right swatch: wall light bars." },
+      { type: "hint", text: "Accent: wall bands and floor lines. Light bars: on the walls." },
     ] },
   ] },
   { key: "materials", label: "Materials", groups: [
@@ -338,7 +341,7 @@ export const TEXTS = ['signText'];
 export const SELS = ['centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
 export const CHKS = ['potPlants', 'wallPlants', 'groundPlants', 'outsideTiles', 'castleTiles', 'insideTiles', 'chains', 'doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
-// (allRoomSize: the Rooms list's All rooms row, which has its own padlock)
+// (allRoomSize: the least size of every room, under Rooms)
 export const LOCKABLE = [...NUMS, ...SELS, ...TEXTS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
 
 // the floors above the ground with a plan of their own
@@ -543,6 +546,6 @@ const lockState = (keys, locks) => { const n = keys.filter(k => locks.includes(k
 // settings the plan holds that no control above sets, and where they are set instead
 export const ELSEWHERE = {
   floorPlans: 'the Per-floor plans window', preset: 'Blocks: the theme', palette: 'Blocks: the parts and the block picker',
-  gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms', allRoomSize: 'Rooms: All rooms',
+  gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms', allRoomSize: 'Rooms: Settings for all rooms',
   locks: 'the padlocks', origin: 'Placement and export', facing: 'Placement and export',
 };

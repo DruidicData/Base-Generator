@@ -21,8 +21,8 @@
 //   generate(...).materials: JSON { total, stacks, rows: [{label, id, meta, item, count, stacks, tierName, above, note...}] }
 //   generate(...).notes: [text] the notes under the results; .rooms: JSON the Rooms section (docs/js/rooms.js
 //     roomsForm); .light: JSON { note, bars: [[height, percent, low]] } (docs/js/results.js)
-//   PlannerCore.room(settingsJson, opJson) -> JSON | null   a change in the Rooms section (rename, block, floor,
-//     size, bsize, allsize, recolor, reset)
+//   PlannerCore.room(settingsJson, opJson) -> JSON | null   a change in the Rooms section (rooms.js
+//     changeRooms)
 //   PlannerCore.gradient(settingsJson, gdJson, opJson) -> JSON { gd, view }   the gradient maker: {open: part} starts,
 //     then each change sends gd back; applyGradient(settingsJson, gdJson), removeGradient(settingsJson, key) -> JSON
 //   PlannerCore.palette(settingsJson, pgJson, opJson) -> JSON { pg, view }   the palette generator, the same way;
@@ -36,12 +36,12 @@ import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
-import { roomsForm, renameRoom, setRoomBlock, setRoomFloor, setRoomPiece, recolorRooms, resetRooms, recolorTurns, setRoomSize, setBuildingSize, setAllRoomSize } from '../../docs/js/rooms.js';
+import { roomsForm, changeRooms } from '../../docs/js/rooms.js';
 import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
 import { GRADIENT_PARTS, GRADIENT_DIRS } from '../../docs/js/build.js';
 import { FILTERS, SCHEMES, setProgress } from '../../docs/js/colour.js';
-import { blockInfo, progressIndex, roomKey } from '../../docs/js/pipeline.js';
+import { blockInfo, progressIndex } from '../../docs/js/pipeline.js';
 import TILE_CONTRAST from './gen/contrast.js';
 
 let CAT = null;
@@ -105,24 +105,10 @@ export function adapt(settingsJson) {
   return { settings: JSON.stringify(S), note };
 }
 
-// the Rooms section's changes: {do: rename|block|floor|piece|size|bsize|allsize|recolor|reset, f, name, orig, value, which, ref, rot, w, l}
-// (size: a room's width × length inside; bsize: a district building's, named by its first room; allsize: the least
-// size for all rooms; both 0 clears it; w or l left out keeps that side as it is set)
+// the Rooms section's changes: op as rooms.js changeRooms() takes it
 export function room(settingsJson, opJson) {
-  const S = adoptSettings(parse(settingsJson), cat()), op = parse(opJson);
-  const own = S.roomOverrides[roomKey(op.f | 0, op.name)] || {};
-  const size = now => [op.w ?? now?.w, op.l ?? now?.l];
-  if (op.do === 'rename') renameRoom(S, op.f | 0, op.name, op.orig, op.value);
-  else if (op.do === 'block' && (op.which === 'accent' || op.which === 'bar') && op.ref?.id) setRoomBlock(S, op.f | 0, op.name, op.which, op.ref);
-  else if (op.do === 'floor') setRoomFloor(S, op.f | 0, op.name, op.value || '');
-  else if (op.do === 'piece') setRoomPiece(S, op.f | 0, op.name, op.value || '');
-  else if (op.do === 'size') setRoomSize(S, op.f | 0, op.name, ...size(own.size));
-  else if (op.do === 'bsize') setBuildingSize(S, op.f | 0, op.name, ...size(own.bsize));
-  else if (op.do === 'allsize') setAllRoomSize(S, ...size(S.allRoomSize));
-  else if (op.do === 'recolor') recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns));
-  else if (op.do === 'reset') resetRooms(S);
-  else return null;
-  return JSON.stringify(S);
+  const S = adoptSettings(parse(settingsJson), cat());
+  return changeRooms(S, parse(opJson)) ? JSON.stringify(S) : null;
 }
 
 // the filters a gradient or palette offers (the page leaves out "I can make it" when no progress is set)
@@ -235,7 +221,7 @@ export function generate(settingsJson) {
   return {
     nbt, width: model.W, height: model.H, length: model.L, floorY: model.floorY | 0, facing: S.facing & 3,
     warnings: [...(r.model.warnings || [])], materials: JSON.stringify(materialRows(r.model, S, cat())),
-    notes: resultNotes(S, cat(), r), rooms: JSON.stringify(roomsForm(S, cat(), r.plan)), light: JSON.stringify(lightLevels(r.stats)),
+    notes: resultNotes(S, cat(), r), rooms: JSON.stringify(roomsForm(S, cat(), r.plan, r.model.storeys)), light: JSON.stringify(lightLevels(r.stats)),
     problems: checkProblems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }),
   };
 }

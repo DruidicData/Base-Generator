@@ -4,7 +4,8 @@
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { ROOM_PIECES } from './pieces.js';
-import { MAX_PLOT, roomsSizable } from './layout.js';
+import { MAX_PLOT, roomsSizable, OUT, WALL, DOOR, COURT } from './layout.js';
+import { turnPoint, turnedSize } from './turn.js';
 
 // the floor designs a room can have instead of the building's
 export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(d => d.key !== 'mixed').map(d => [d.key, d.label])];
@@ -14,7 +15,10 @@ export const ROOM_FLOORS = [['', 'Floor: as building'], ...FLOOR_DESIGNS.filter(
 // size, core, its accent and light-bar blocks (the room's own, or the theme's) and its floor design, its inside
 // size as numbers (w, l), the size set for it (want), whether it can be sized and a note on its size. In a
 // district, a building of two rooms or more has its own row before its rooms' (building: { name, orig, size, w, l,
-// want, note }, on its first room): its inside size, wall to wall, and the size set for it
+// want, note }, on its first room): its inside size, wall to wall, and the size set for it. Also: sid (its number in
+// the floor's plan), kind (its first name without a number or a side of the plan, for picking every room like it),
+// changed (named or set apart from the base's settings) and, in a district, front (the first name of its building's
+// front room, whose row has the building's size)
 export function roomRows(S, plan) {
   const LAYS = plan.lays, out = [];
   LAYS.forEach((lay, f) => {
@@ -32,7 +36,7 @@ export function roomRows(S, plan) {
       bldRooms.get(s.bld).push(s);
     }
     const order = lay.district ? [...lay.spaces].sort((a, b) => (a.bld && bldRooms.has(a.bld) ? lay.spaces.indexOf(bldRooms.get(a.bld)[0]) : lay.spaces.indexOf(a)) - (b.bld && bldRooms.has(b.bld) ? lay.spaces.indexOf(bldRooms.get(b.bld)[0]) : lay.spaces.indexOf(b)) || (!!b.door - !!a.door) || lay.spaces.indexOf(a) - lay.spaces.indexOf(b)) : lay.spaces;
-    const headed = new Set();
+    const headed = new Set(), fronts = new Map();
     for (const s of order) {
       if (s.kind === 'corridor' || !s.area) continue;
       const b = s.box, a = acc[s.id] || {}, ov = S.roomOverrides[rk(f, s.name)] || {};
@@ -62,15 +66,110 @@ export function roomRows(S, plan) {
         if (btw) bn.push(`Mirror image of ${btw.of}'s building: same size`);
         const bs = (bwant || btw) && (lay.bldShort || []).find(e => e.name === orig);
         if (bs) bn.push(`Came out ${bs.w} × ${bs.l}: there isn't room for it here`);
+        fronts.set(s.bld, s.origName || s.name);
         building = { name: main.name, orig, size: `${w} × ${l} inside · ${br.length} rooms`, w, l, want: bwant, note: bn.length ? bn.join(' · ') : null };
       }
       rooms.push({ f, name: s.name, orig: s.origName || s.name, ...(building ? { building } : {}), size: `${w} × ${l} inside${s.kind === 'hub' ? ' · core' : ''}`,
         accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, floor: ov.floor || '', ...(S.fineDetail === 'tiles' && { piece: ov.piece || '' }),
+        sid: lay.spaces.indexOf(s), kind: kindOf(s.origName || s.name), changed: (s.origName || s.name) !== s.name || Object.keys(ov).some(k => k !== 'bsize'),
+        ...(fronts.has(s.bld) ? { front: fronts.get(s.bld) } : {}),
         w, l, want, sizable: !s.tower && !s.stairTower && roomsSizable(S), note: notes.length ? notes.join(' · ') : null });
     }
-    out.push({ label, rooms });
+    out.push({ f, label, rooms });
   });
   return out;
+}
+
+// what a room's first name says it is: "Lobby 3" a Lobby, "North-West Room 2" a Room
+export const kindOf = name => name.replace(/ \d+$/, '').replace(/^(North|South|East|West)(-(East|West))? (?=.)/, '');
+
+// a floor's plan as rectangles, for the small map in the Rooms section: { w, l, rects, at }. rects: [what, x, z, w, l]
+// one after another, what being a room's place in `rooms` (a group's of roomRows) or one of MAP; at: a point of each
+// room for its number. Cut down to what is built, whose corner is (x, z) of the plan. q: turned that many quarters
+// clockwise, as the base is placed
+export const MAP = { wall: -1, door: -2, floor: -3, court: -4 };
+export function floorMap(lay, rooms, q = 0) {
+  const { W, L, type, sid } = lay, of = new Map(rooms.map((r, i) => [r.sid, i]));
+  let x0 = W, x1 = -1, z0 = L, z1 = -1;
+  for (let i = 0; i < W * L; i++) if (type[i] !== OUT) {
+    const x = i % W, z = (i / W) | 0;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+  }
+  if (x1 < 0) return { x: 0, z: 0, w: 0, l: 0, rects: [], at: [] };
+  const what = (x, z) => {
+    const i = x + z * W, t = type[i];
+    return t === OUT ? null : t === WALL ? MAP.wall : t === DOOR ? MAP.door : of.get(sid[i]) ?? (t === COURT ? MAP.court : MAP.floor);
+  };
+  // runs along each row, joined to the same run of the row before
+  const out = [];
+  let above = new Map();
+  for (let z = z0; z <= z1; z++) {
+    const row = new Map();
+    for (let x = x0; x <= x1;) {
+      const c = what(x, z), s = x;
+      while (x <= x1 && what(x, z) === c) x++;
+      if (c === null) continue;
+      const k = `${c},${s},${x}`;
+      let r = above.get(k);
+      if (r) r[4]++; else out.push(r = [c, s - x0, z - z0, x - s, 1]);
+      row.set(k, r);
+    }
+    above = row;
+  }
+  // the middle of a room's box, or its nearest block to that
+  const at = rooms.map((r, n) => {
+    const b = lay.spaces[r.sid].box, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    if (what(Math.floor(cx), Math.floor(cz)) === n) return [cx - x0 + .5, cz - z0 + .5];
+    let best = null, d = Infinity;
+    for (let z = b.z0; z <= b.z1; z++) for (let x = b.x0; x <= b.x1; x++) {
+      const q = (x - cx) ** 2 + (z - cz) ** 2;
+      if (q < d && what(x, z) === n) { d = q; best = [x - x0 + .5, z - z0 + .5]; }
+    }
+    return best || [cx - x0 + .5, cz - z0 + .5];
+  });
+  const w = x1 - x0 + 1, l = z1 - z0 + 1;
+  // a box after the turn: its corner is the least of two opposite corners'
+  const turned = (x, z, bw, bl, W, L) => {
+    const [ax, az] = turnPoint(x, z, W, L, q), [bx, bz] = turnPoint(x + bw - 1, z + bl - 1, W, L, q);
+    return [Math.min(ax, bx), Math.min(az, bz), ...turnedSize(bw, bl, q)];
+  };
+  const [x, z, tw, tl] = turned(x0, z0, w, l, W, L);
+  return { x, z, w: tw, l: tl, rects: out.flatMap(([c, ...b]) => [c, ...turned(...b, w, l)]),
+    at: at.map(([a, b]) => turnPoint(a - .5, b - .5, w, l, q).map(v => v + .5)) };
+}
+
+// One change in the Rooms section, by the page and the mod alike: op = { do, ... }, false if there is no such change.
+//   to one room (f, name) or to several (rooms: [{ f, name, orig }]):
+//     block { which: 'accent'|'bar', ref } · floor { value } · piece { value } · size { w, l } (either left out: that side
+//     stays as set for each room; 0: as laid out) · look { accent, bar, floor, piece } (another room's look, whole)
+//     · clear (back to the base's settings and the first name; a building's size stays)
+//   to one room: rename { orig, value } · bsize { w, l } (its building's size)
+//   to all: allsize { w, l } · recolor { rot } · reset
+export function changeRooms(S, op) {
+  const list = op.rooms?.length ? op.rooms : [{ f: op.f, name: op.name, orig: op.orig }];
+  const own = r => S.roomOverrides[rk(r.f | 0, r.name)] || {}, size = now => [op.w ?? now?.w, op.l ?? now?.l];
+  const each = fn => { for (const r of list) fn(r.f | 0, r.name, r); return true; };
+  switch (op.do) {
+    case 'rename': renameRoom(S, op.f | 0, op.name, op.orig, op.value); return true;
+    case 'block': return (op.which === 'accent' || op.which === 'bar') && !!op.ref?.id && each((f, n) => setRoomBlock(S, f, n, op.which, op.ref));
+    case 'floor': return each((f, n) => setRoomFloor(S, f, n, op.value || ''));
+    case 'piece': return each((f, n) => setRoomPiece(S, f, n, op.value || ''));
+    case 'size': return each((f, n, r) => setRoomSize(S, f, n, ...size(own(r).size)));
+    case 'look': return !!(op.accent?.id && op.bar?.id) && each((f, n) => {
+      setRoomBlock(S, f, n, 'accent', op.accent); setRoomBlock(S, f, n, 'bar', op.bar);
+      setRoomFloor(S, f, n, op.floor || ''); if (op.piece !== undefined) setRoomPiece(S, f, n, op.piece);
+    });
+    case 'clear': return each((f, n, r) => {
+      const { bsize } = own(r), orig = r.orig ?? n;
+      delete S.roomOverrides[rk(f, n)]; delete S.roomNames[rk(f, orig)];
+      if (bsize) S.roomOverrides[rk(f, orig)] = { bsize };
+    });
+    case 'bsize': setBuildingSize(S, op.f | 0, op.name, ...size(own(op).bsize)); return true;
+    case 'allsize': setAllRoomSize(S, ...size(S.allRoomSize)); return true;
+    case 'recolor': recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns)); return true;
+    case 'reset': resetRooms(S); return true;
+    default: return false;
+  }
 }
 
 // a room renamed (an empty name, or its first name, goes back to that); its colours follow it
@@ -129,19 +228,23 @@ export function setBuildingSize(S, f, name, w, l) {
   if (W || L) ov.bsize = { w: W, l: L }; else delete ov.bsize;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
-// Reassign colours: the rooms' accents start further along the colour list (rot from 1 to its length)
-export function recolorRooms(S, rot) { S.accentShift = rot; S.roomOverrides = {}; }
+// Reassign colours: the rooms' accents start further along the colour list (rot from 1 to its length). Colours set
+// by hand go; sizes, floors and centrepieces stay
+export function recolorRooms(S, rot) {
+  S.accentShift = rot;
+  for (const [k, { accent, bar, ...rest }] of Object.entries(S.roomOverrides)) if (Object.keys(rest).length) S.roomOverrides[k] = rest; else delete S.roomOverrides[k];
+}
 export const recolorTurns = ACCENT_SEQ.length;
-// Reset names and colours
+// Reset all rooms: names, colours, sizes and the rest
 export function resetRooms(S) { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; }
 
 // the rooms ready to draw in the mod: each room's blocks with their names and colours, and what the size boxes
 // need: the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
-// [label, inside size], and the largest size
-export function roomsForm(S, cat, plan) {
+// [label, inside size], and the largest size. Each floor has its map (floorMap)
+export function roomsForm(S, cat, plan, storeys) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
   return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
-    groups: roomRows(S, plan).map(g => ({ label: g.label, rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
+    groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
 }

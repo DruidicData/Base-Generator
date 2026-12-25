@@ -20,7 +20,7 @@ function items(body) {
   let wrap = null;
   const texts = /<label class="fld"([^>]*)><span>([^<]*)<\/span><input type="text" id="(\w+)" maxlength="(\d+)" placeholder="([^"]*)"[^>]*><\/label>/g;
   const at = new Map([...body.matchAll(texts)].map(m => [m.index, clean({ type: 'text', key: m[3], id: attr(m[1], 'id'), label: text(m[2]), max: +m[4], placeholder: m[5], help: attr(m[1], 'title') })]));
-  const re = /<label class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><select id="(\w+)"([^>]*)>(.*?)<\/select><\/label>|<div class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><div class="rng"><input type="range" id="(\w+)R" min="(\d+)" max="(\d+)"[^>]*><input class="num" id="(\w+)" type="number" min="(\d+)" max="(\d+)"><\/div><\/div>|<label class="chk"([^>]*)><input type="checkbox" id="(\w+)">([^<]*)<\/label>|<p class="hint( fold)?"([^>]*)>(.*?)<\/p>|<button class="morebtn" type="button" data-win="(\w+)"><b>([^<]*)<\/b><small>([^<]*)<\/small><\/button>|<div class="grp" id="(\w+)">|(<\/div>)|<div class="fld" id="entrF">|<div class="row"><label for="seed">|<div class="fld tcard">|<div class="cutrow">|<div class="rooms" id="roomList">|<table>|<div class="bars"/gs;
+  const re = /<label class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><select id="(\w+)"([^>]*)>(.*?)<\/select><\/label>|<div class="fld"([^>]*)><span([^>]*)>([^<]*)<\/span><div class="rng"><input type="range" id="(\w+)R" min="(\d+)" max="(\d+)"[^>]*><input class="num" id="(\w+)" type="number" min="(\d+)" max="(\d+)"><\/div><\/div>|<label class="chk"([^>]*)><input type="checkbox" id="(\w+)">([^<]*)<\/label>|<p class="hint( fold)?"([^>]*)>(.*?)<\/p>|<button class="morebtn" type="button" data-win="(\w+)"><b>([^<]*)<\/b><small>([^<]*)<\/small><\/button>|<div class="grp" id="(\w+)">|(<\/div>)|<div class="fld" id="entrF">|<div class="row"><label for="seed">|<div class="fld tcard">|<div class="cutrow">|<div class="rooms" id="roomList">|<div class="fld" id="allRooms"|<table>|<div class="bars"/gs;
   let m;
   while ((m = re.exec(body))) {
     for (const [i, t] of at) if (i < m.index) { out.push(t); at.delete(i); }
@@ -36,7 +36,7 @@ function items(body) {
     else if (m[25]) wrap = m[25];
     else if (m[26]) wrap = null;
     else {
-      const key = Object.entries({ entrF: 'entrances', seed: 'seed', tcard: 'theme', cutrow: 'parts', roomList: 'roomList', '<table>': 'materials', bars: 'lightLevels' }).find(([s]) => m[0].includes(s))[1];
+      const key = Object.entries({ entrF: 'entrances', seed: 'seed', tcard: 'theme', cutrow: 'parts', roomList: 'roomList', allRooms: 'roomAll', '<table>': 'materials', bars: 'lightLevels' }).find(([s]) => m[0].includes(s))[1];
       out.push(key === 'entrances' ? { type: 'custom', key, id: 'entrF', label: 'Outside entrances' } : { type: 'custom', key });
     }
   }
@@ -48,8 +48,8 @@ function fromPage() {
   const panels = [];
   for (const p of html.matchAll(/<section class="pnl" data-pnl="(\w+)" aria-label="([^"]+)" hidden>(.*?)\n    <\/section>/gs)) {
     const groups = [];
-    for (const g of p[3].matchAll(/<section class="sg( ctx)?"(?: id="(\w+)")?><h3 class="sgh"><button[^>]*>([^<]*)<\/button><\/h3><div class="sgb">(.*?)<\/div><\/section>/gs))
-      groups.push(clean({ label: text(g[3]), id: g[2], ctx: !!g[1], items: items(g[4]) }));
+    for (const g of p[3].matchAll(/<section class="sg( ctx)?( shut)?"(?: id="(\w+)")?(?: data-shut)?><h3 class="sgh"><button[^>]*>([^<]*)<\/button><\/h3><div class="sgb">(.*?)<\/div><\/section>/gs))
+      groups.push(clean({ label: text(g[4]), id: g[3], ctx: !!g[1], shut: !!g[2], items: items(g[5]) }));
     panels.push({ key: p[1], label: p[2], groups });
   }
   const windows = {};
