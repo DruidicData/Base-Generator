@@ -583,6 +583,8 @@ Every setting outside the Tiles tab was gone through, and 855 random bases with 
 - Footbridges got railings and boards too.
 - A glass roof up to 24 blocks across has a stained glass picture when the windows have one; a larger one has ribs and clear panes.
 
+**To fix:** with "No light sources at all" on, some lines and slim light bars in tiles still give light in the Castle theme (seen on a castle with a moat, 80 by 80, 2 floors: neon, window, fascia, doorway and cove lines, stair edges and light bars). The city, necropolis and ring bases checked, in other themes, had none. The new pieces of this phase are not the cause. Not looked into yet; check every theme when fixing it, and add a test.
+
 ## 24. Phase 6B: plant life
 
 Asked for on 24 December 2026, for after Phase 6. Waits until you say to start it; it begins with mock-ups to pick from. First ideas:
