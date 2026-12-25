@@ -614,7 +614,7 @@ The snake plant of the mock-ups was dropped: its leaves are too narrow to read a
 
 ## 26. Phase 7: Schematica and survival
 
-Asked for on 25 December 2026. Part 1 is done; part 2 is not built yet.
+Asked for on 25 December 2026. Both parts are built.
 
 ### What the code says
 
@@ -649,6 +649,18 @@ The mod's server half places the base's LittleTiles blocks round the player and 
 | **Too full to refund** | The rest drops at the player's feet |
 
 **Tests:** the count of each material before and after placing and undoing is the same; a file that lies about its tiles is refused; a protected block costs nothing; running out part way; a full inventory; two players at once.
+
+**Built, 25 December 2026** (mod: `Tiler`, `TileBlock`, `Purse`), as planned, and:
+
+- **Place where it was**, a new button, puts the plan back on its last spot, since a survival base takes many days.
+- **What holds it up** shows at the top left while you walk: blocks in the way, protected ones, no free slot, and the materials missing.
+- **Slanted tiles** cost their whole box, as LittleTiles counts them, so they can't be turned into more than was paid. The Materials list counts them a little lower.
+- **Water** is free: it has no item, and LittleTiles gives nothing back for it.
+- **Glass** LittleTiles would not cut by itself (connected glass, fused quartz) is allowed, because the planner's windows use it.
+
+Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Not tested: two players at once, a dedicated server, and a refund that drops at the player's feet.
+
+For later: paying from LittleTiles' bag or a backpack.
 
 ### Other ways, not picked
 
