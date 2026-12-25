@@ -280,6 +280,7 @@ Each phase ends in something usable.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Built on 24 and 25 December 2026.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
 - **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
+- **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Planned, not started.
 
 ## 9. Tests
 
@@ -527,7 +528,7 @@ The six pieces made the rooms stand out, so this phase makes a large set of them
 
 - Racks, terrariums and tanks **along walls**, as furniture rather than centrepieces. They fit after this phase, with the desks.
 - More than one piece in very large rooms.
-- Pieces outside, in courtyards and on plazas. Phase 6 covers the courtyard fountain.
+- Pieces outside on plazas. Courtyards are Phase 9 (section 28).
 - Pieces that move. LittleTiles can't do that by itself.
 
 ### 21.6 Desks, banners and chains
@@ -706,6 +707,39 @@ Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so no
 2. The page: the map or list, and the editor. Keyboard and screen reader use as well as the mouse; the list is the way in without a mouse.
 3. The mod: the same in `RoomsPanel`, in a column 176 to 230 wide, with the map drawn from the core's data. An autotest step.
 4. Pictures of both, on a small base, a district and the largest tomb.
+
+## 28. Phase 9: courtyards you can use
+
+Asked for on 25 December 2026, with a picture of a ring base: the four open spaces between the core, the hallways to it and the ring corridor have no way in and nothing in them. **Not started.**
+
+### Which bases have them
+
+Measured on 439 random bases. "Across" is the largest square that fits in the courtyard.
+
+| Style | Courtyards | 7 or more across | 11 or more across |
+|---|---|---|---|
+| Ring | 227 in 38 bases | 81 | 61 (the largest 74) |
+| Cross | 64 in 23 bases | 22 | none (the largest 10) |
+| All others | gaps of 1 to 5 blocks | none | none |
+
+### What it does
+
+- **Doors:** small ones, 1 wide in a wall with an odd length and 2 in an even one, so mirrored plans stay mirrored. Two to a courtyard, in the middle of two different walls: one from the ring corridor, one from a hallway to the core. Only from corridors and halls, never through a room. Ground floor only.
+- **Size:** under 7 across, nothing changes. From 7 to 10: doors, paving and one small piece in the middle. From 11: the whole design.
+- **Looks:** garden, water court, monument court, tech yard, or one that suits the theme. All four courtyards of a base match, and mirror each other.
+- **Very large courtyards** repeat the design in bays with paths between, so the middle isn't one lonely piece.
+- **Roof:** the Courtyards setting stays as it is. Under a glass roof, trees and pieces stay below the glass; an upper floor across the courtyard lowers them too.
+- **Water:** the Water setting now fills a whole courtyard. With a way in, the pool keeps a walk along the walls and never lies before a door.
+- **Light:** lamps where the courtyard would be dark enough for monsters, off with No lights.
+- **Blocks:** the garden, paving, pool and lamps are ordinary blocks, so they work with Fine detail off. With it on, the plants, centrepieces and lit lines of Phases 5B and 6B go in as well.
+- **A setting,** off in saved bases and share links, so none of them change.
+
+### Steps
+
+1. Doors in the layout, and the checks: every courtyard with a door can be reached, and no door opens on water or a tree. Tests, and a ratchet figure for large courtyards without a door.
+2. Paving, paths, the four looks in ordinary blocks, lamps, water.
+3. Fine detail pieces, and the choice in the Rooms tab if each courtyard should have its own look.
+4. The setting on the page and in the mod, Randomize, and pictures.
 
 ## Sources
 
