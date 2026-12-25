@@ -279,7 +279,7 @@ Each phase ends in something usable.
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
-- **To plan: a new Rooms tab.** Asked for on 25 December 2026: it is too cumbersome to navigate. It needs its own plan, with mockups (section 27).
+- **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Planned, with mockups to pick from (section 27).
 
 ## 9. Tests
 
@@ -668,17 +668,38 @@ For later: paying from LittleTiles' bag or a backpack.
 - **Build now for survival, whole base from the inventory.** One button for everything, but a base is hundreds of stacks, and the plain blocks and slopes already have a printer.
 - **A LittleTiles printer inside Schematica.** It would help everyone who uses Schematica, but its printer clicks like a player, and LittleTiles has no item that places a finished block in survival. LittleTiles would have to change too.
 
-## 27. To plan: a new Rooms tab
+## 27. Phase 8: a new Rooms tab
 
-Asked for on 25 December 2026. The Rooms tab is far too cumbersome to navigate, and it is used much more now that the detail features have settings for single rooms (centrepiece, floor design, stained glass and the rest).
+Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so now that the detail features have settings for single rooms. **Mockups are drawn; nothing is built. It waits for a pick.**
 
-It likely needs its own phase or plan, before any of it is built:
+### What is wrong today
 
-- ideas for the best way to lay it out, so it is easier to use;
-- mockups of them to choose from;
-- the same for the in-game planner, which shows the same settings in a much smaller window.
+- Every room shows every control: name, two colours, floor, centrepiece, size and machine. A base with 20 rooms has 163 controls in a list about six screens long. Each new setting for a room makes every row taller.
+- Over 1,821 random bases the middle one has 18 rooms, one in ten has 43 or more, and the largest has 99.
+- Rooms are called "North-West Room 2", so finding one means matching words to the plan. Clicking a room in the Layers view does go to its row, but nothing says so.
+- Changes go one room at a time. Nothing shows which rooms were changed, and only the whole tab can be reset.
 
-Not started: it waits for the word to begin.
+### The three choices
+
+1. **Map and one editor** (recommended). A small plan of the floor, each room in its accent colour with a number. Click a room and one editor under the plan changes it. A **List** button swaps the plan for short lines, for finding a room by name.
+2. **Short list.** One line a room: number, colour, name, size and a dot if it was changed. A click opens that room in place. Search, and **Only changed**.
+3. **Its own window.** The tab holds a button; the window has a large plan with the names on it and the editor beside it. The most space, but it covers the base, and the in-game planner has no room for it.
+
+### In all three
+
+- **Several rooms at once:** Ctrl-click or **Pick several**, **Whole floor**, and **Same kind** (every Lobby). A change goes to every room picked; a setting they don't share shows "Mixed".
+- **Copy look to…** puts one room's colours, floor and centrepiece on others. **Reset this room** clears only that room.
+- **Settings for all rooms** folds away: each room its own accent, the least size, Reassign colours, Reset names and colours.
+- A district's building size stands in the editor of any of its rooms.
+- The room picked is outlined in the main view, and a click on a room in the Layers view picks it here.
+- Every setting there is now stays. Saved bases and share links don't change.
+
+### How it would go
+
+1. `rooms.js`: changes to several rooms in one step, copy a look, reset one room, which rooms were changed, and each floor's map for the page and the mod alike. Tests.
+2. The page: the map or list, and the editor. Keyboard and screen reader use as well as the mouse; the list is the way in without a mouse.
+3. The mod: the same in `RoomsPanel`, in a column 176 to 230 wide, with the map drawn from the core's data. An autotest step.
+4. Pictures of both, on a small base, a district and the largest tomb.
 
 ## Sources
 
