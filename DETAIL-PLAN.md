@@ -366,7 +366,7 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 
 - **The look and the frame rate with shaders on.** The instance normally runs Complementary Reimagined; the test had it off.
 - **Schematica 1.12.9,** and our mod's Build now.
-- **Undo after leaving and rejoining the world:** WorldEdit reported success, but the paste was still there.
+- **Undo after leaving and rejoining the world:** WorldEdit reported success, but the paste was still there. **Settled on 25 December 2026:** this is how WorldEdit works in single player, where leaving closes the world: its undo goes to the closed copy. On a game that keeps running (tried with a second player who left and came back) the undo works. The mod's README says so.
 
 ## 14. Phase 1: what was built
 
@@ -382,7 +382,7 @@ Tested by Astra in GTNH-Visual-Lab, which says it is GTNH 2.9.1, with WorldEdit 
 - **Framed ceiling lights,** plain or with two slats: a panel sunk 1/16 in a frame 2/16 wide, level on top. One block each; the 1 × 2 panels are saved for later.
 - **Window head lines** and **fascia lines,** outside only, in the neon trim's block. The fascia line runs in the course on top of the wall, or right under the roof's 45° edge.
 - **The wall's stripes run right up to a slim light bar** (your note, 23 December 2026). In the skirting and accent rows a bar is cut into that row's own block, not the wall's. Its frame goes on down through them: you picked that over leaving the frame out there, which changes too suddenly, and over stopping the bar above the stripes. The band at the top of the wall was already whole: bars stop below it.
-- **Lines run into inside corners without a step** (your note, 23 December 2026). In game a small raised bit showed beside the angled piece, where a wall's sunken line came out level to meet it. It now comes out along a slant one sixteenth long, in the same plane as the angled piece; the square inside corners round a stepped gallery do the same. Not yet seen in game.
+- **Lines run into inside corners without a step** (your note, 23 December 2026). In game a small raised bit showed beside the angled piece, where a wall's sunken line came out level to meet it. It now comes out along a slant one sixteenth long, in the same plane as the angled piece; the square inside corners round a stepped gallery do the same. **Seen in game** on 25 December 2026, with shaders on, in angled room corners of three themes: no gap, no step. The angled piece takes the light a little differently, as the wall round it does. The stepped gallery's corners have not been looked at.
 - **In-game tests are now saved for the end** (your choice, 23 December 2026), unless only the game can prove something. Not in the screenshots so far: framed ceiling lights, bars crossing the wall's stripes, lines joining round a stepped gallery, undo after Build now on slanted tiles, the commands export, a large base's frame rate, and Schematica 1.12.9.
 
 ## 16. Phase 2, second part: what was built
@@ -660,7 +660,7 @@ The mod's server half places the base's LittleTiles blocks round the player and 
 - **Water** is free: it has no item, and LittleTiles gives nothing back for it.
 - **Glass** LittleTiles would not cut by itself (connected glass, fused quartz) is allowed, because the planner's windows use it.
 
-Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Also in a copy of the full GTNH pack: all 2,100 tile blocks of a two-storey castle placed in survival with the pack's own blocks, and undone, with every material accounted for (what did not fit dropped at the player's feet). Not tested: two players at once, and a dedicated server.
+Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Also in a copy of the full GTNH pack: all 2,100 tile blocks of a two-storey castle placed in survival with the pack's own blocks, and undone, with every material accounted for (what did not fit dropped at the player's feet). **Two players at once** (25 December 2026, a second game joined to the first over a local network): both placed the same base of 1,090 tile blocks side by side. Each block was placed and paid for once, both saw the same base, each undo took back only that player's own blocks, and one leaving half way did not disturb the other. Not tested: a dedicated server.
 
 For later: paying from LittleTiles' bag or a backpack.
 
