@@ -422,6 +422,20 @@ Run them with `npm test` (Node 20 or newer).
 - The moat: water 2 deep over the whole bed, the ditch's top block left open, every water block held in (1 or more from the edge, behind the bank), and no note to fill it. Without the option the moat has no water.
 - Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives water to about a quarter of the bases with open ground or a courtyard and to none without, fills about two moats in three and none without a moat, and keeps a locked choice.
 
+### Courtyards you can use
+<!-- test: courtyards you can use (${look}${tiles ? ', fine detail' : ''}): two ways into each, clear and joined inside, mirrored, lit and passing every check -->
+<!-- test: courtyards: off to begin with, and then a plan is as it was; small gaps stay closed -->
+<!-- test: courtyards: random ring and cross plans in every look keep their checks -->
+<!-- test: courtyards: a design reads the same from both ends, stays off the walls, and beside a large core is split in two or more -->
+<!-- test: courtyards: To suit the theme, and Randomize gives ring and cross plans one now and then -->
+*A ring mirrored both ways in each of the four looks, with and without fine detail, and 24 random ring and cross plans.*
+- Each courtyard has two or more ways in, 1 or 2 blocks wide, in different walls, from corridors. Both the doorway and the ground behind it are clear, and you can walk from each way in to the others.
+- Every cell of a courtyard has ground, water has a block or water on every side, and the walls of the floor above stay closed.
+- The base stays mirrored and lit, and passes the in-app checks. A random plan has no problem it did not have before.
+- Off by default, and then the plan is as it was. Courtyards less than 7 blocks across stay closed.
+- A design reads the same from both ends and keeps off the walls. Beside a large square core it is laid out in two or more parts.
+- **To suit the theme** picks by the theme, and a pool when Water is on. Randomize gives about three ring and cross plans in five something in their courtyards, and no other style.
+
 ### Eight-sided rooms and lamps in parapets
 <!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
 <!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->
@@ -1034,7 +1048,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Ratchet
 *60 random bases from the randomizer and 30 more with overhangs, the same every run; every theme at each stage for Adapt to my tier; 40 more ground floors for room sizes; and 20 single-building and 10 district ground floors for sizes that make the plot grow.*
 <!-- test: ratchet: quality figures over a fixed set of random bases are no worse than the baseline -->
-- Twelve figures may not get worse than the baseline in `tests/ratchet.json`:
+- Thirteen figures may not get worse than the baseline in `tests/ratchet.json`:
   - bases that pass every in-app check (higher is better);
   - slope seams;
   - floors joined only by a ladder;
@@ -1045,6 +1059,7 @@ Run them with `npm test` (Node 20 or newer).
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
   - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off;
   - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow;
+  - courtyards 7 or more blocks across with fewer than two ways in, over 60 ring and cross ground floors (a set of its own);
   - lights auto-lighting has to add with the trim and wall bars as thin LittleTiles lines, over the first 12 bases;
   - LittleTiles boxes per 100 blocks with a thin line, over the same 12 bases (fewer makes smaller files and a faster game).
 - When a figure improves, `npm run ratchet` tightens the baseline to lock it in.

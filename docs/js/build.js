@@ -1,4 +1,5 @@
 // Turns a 2D layout into a 3D block model using palette roles.
+import { yardDesign, yardLook } from './yards.js';
 import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, frontStairProfile, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, chapelSides } from './layout.js';
 import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
@@ -185,7 +186,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   // water features (phase 5) are pools 2 deep, sunk into the ground: 2 layers below it, on a base with
   // outdoor ground or a courtyard
   // (and a necropolis's sacred lake, pyramid phase 5)
-  const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake ? 2 : 0;
+  const yardIs = lay.yards ? yardLook(cfg) : null;   // courtyards with a way in (yards.js)
+  const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake || yardIs === 'water' ? 2 : 0;
   // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
   const HC = cfg.hiddenChamber && pyrBody && !cfg.basement && !CN ? 5 : 0;
   const F = Math.max(BF + CY, MD, WD, HC);                                  // layers below the ground floor
@@ -288,6 +290,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         Object.assign(p, { shape, side: sh.side, turn: sh.turn, cut: sh.cut || null, flags: (p.flags | 1 | 4) & ~2, fixed: true,
           label: `${p.label || r.id} (${SHAPE_NAME[shape]})` });
       }
+      if (r.dense) p.dense = true;
       pal.push(p);
     }
     if (!sh) plainRef.set(r, palKey.get(k));
@@ -365,6 +368,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     P.owner = list => list.slice().sort((a, b) => (prio[l.spaces[b].kind] - prio[l.spaces[a].kind]) || (mir && (l.spaces[b].area | 0) - (l.spaces[a].area | 0)) || a - b)[0];
     P.entrance = new Uint8Array(W * L);
     for (const e of l.entrances) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 1;
+    for (const y of l.yards || []) for (const e of y.doors) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 2;   // (a small doorway into a courtyard)
     return P;
   });
   // A castle's gate (castle phase 2, each part off unless set): gateDoor marks the doorways in the north
@@ -495,7 +499,7 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
-  const outdoor = lay.ground ? outdoors() : null;
+  const outdoor = lay.ground ? outdoors() : yardIs ? { paved: new Uint8Array(W * L), poles: 0, poleSpots: [], groundLights: 0 } : null;
   const moat = MD ? digMoat() : null;
   if (cfg.taludTablero) taludPlinth(); else if (cfg.talus) talus();
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
@@ -533,7 +537,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const chips = cfg.decay && pyrBody ? decay() : null;
   dropLines();                                       // (before the gradients, which repaint the walls the lines are cut into)
   if (grads.length) gradients();
-  const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0 };
+  const water = { pools: 0, fountains: 0, canals: 0, bridges: 0, courts: 0, moat: 0, cells: 0, yards: 0 };
+  if (yardIs) courtyards(water);
   if (WD && cfg.water) waterFeatures(water);
   if (moat && cfg.moatWater) floodMoat(water);
   if (lay.necro?.lake) sacredLake(water);
@@ -818,7 +823,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const topCut = cut && open && !cren && !(!castleStyle && roofEdge && exterior && machi(ownM)) ? cut.top : null;
       if (!castleStyle && cfg.bartizans && roofEdge && exterior && t === WALL) bartCorners.push({ x, z, h, own: ownM });
       if (t === DOOR) {
-        const dh = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
+        const dh = Math.max(2, Math.min(cfg.doorH, entrance[at(x, z)] === 2 ? 3 : 99, (hs.length ? Math.min(...hs) : h) - 1));
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
@@ -3493,6 +3498,34 @@ export function build(layIn, cfg, palette, roomAccent) {
     out.moat = n; out.cells += n;
   }
 
+  // The courtyards with a way in (yards.js): paving, and a garden, a pool, a monument or machines
+  function courtyards(out) {
+    const yard = notes.yard = new Uint8Array(W * L), KIND = { green: GROUND.GREEN, path: GROUND.PATH, sidewalk: GROUND.WALK, plaza: GROUND.PLAZA, light: GROUND.WALK };
+    const lamp = role('streetLight'), partOf = part => part === 'yardLog' ? ref(palette.yardLog || palette.pillar) : part === 'yardLeaf' ? ref(palette.yardLeaf || palette.green || palette.base) : role(part);
+    for (const { cells, box, across, doors } of lay.yards) {
+      const open = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => !vox[idx(x, F + 1, z)]);
+      let high = H;
+      for (const [x, z] of open) for (let y = F + 2; y < F + high + 1; y++) if (y >= H || vox[idx(x, y, z)]) { high = y - F - 1; break; }
+      const d = yardDesign({ cells: open, box, across, look: yardIs, high, doors });
+      for (const [x, z, part] of d.ground) { setAbs(x, F, z, part === 'light' && noLights ? role('sidewalk') : role(part)); outdoor.paved[at(x, z)] = 1; yard[at(x, z)] = KIND[part] || 0; }
+      for (const [x, y, z, part] of d.blocks) { if (y === 1) outdoor.paved[at(x, z)] = 0; setAbs(x, F + y, z, partOf(part)); }
+      for (const [x, z] of d.lamps) note('lamp', x, F + 1, z);
+      for (const [x, z, face] of d.statues) note('statue', x, F + 1, z, { face });
+      for (const q of d.pieces) note('piece', q.x, F + 1, q.z, q);
+      for (const { cells: wet, middle: [x0, z0, x1, z1], wide } of d.pools) {
+        const laid = pour(wet, F - 1, F, out);
+        if (!laid.length) continue;
+        out.pools++; note('water', laid[0][0], F, laid[0][1], { cells: laid });
+        // the fountain: a column in the water with a lamp on top, 2 wide where the middle falls between two blocks
+        if (wide < 5 || high < 4 || pal[vox[idx(x0, F, z0)]].id !== 'minecraft:water') continue;
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { for (let y = F - 1; y <= F + 1; y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + 2, z, role('base')); setAbs(x, F + 3, z, noLights ? role('base') : lamp); }
+        out.fountains++;
+        note('fountain', x0, F + 1, z0, { wide, two: [x1 - x0, z1 - z0] });
+      }
+      out.yards++;
+    }
+  }
+
   // Pools, fountains, canals and footbridges on the open ground, and pools in the courtyards of the ground
   // floor. Each sits in one area of ground of a kind, at least 2 from any other ground, building or
   // doorway: the largest rectangle there (most central if several), and its mirror images on a mirrored
@@ -3509,6 +3542,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const used = new Uint8Array(W * L);
     // pools in the ground floor's courtyards: the whole courtyard, if it is open below
     for (const cells of lay.courts || []) {
+      if (lay.yards?.some(y => y.cells === cells)) continue;      // (one with a way in has its own design)
       const cl = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => P0.T(x, z) === COURT && !vox[idx(x, F, z)] && !vox[idx(x, F + 1, z)]);
       if (cl.length < 4) continue;
       const laid = pour(cl, y0, y1, out);

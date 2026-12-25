@@ -305,11 +305,13 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
 
     // ---- outside, from here on: at the ground floor's walls and doors
     if (Y !== F) return;
-    const map = notes.ground, on = (x, z) => x >= 0 && z >= 0 && x < W && z < L && T(x, z) === OUT ? map ? map[x + W * z] : /^minecraft:grass$/.test(p(x, F, z)?.id) ? GROUND.GREEN : 0 : 0;
-    const firm = (x, z) => T(x, z) === OUT && inside(x, F + 1, z) && ![GROUND.MOAT, GROUND.ROAD, GROUND.LINE].includes(on(x, z)) && ground(x, F, z);
+    // (a courtyard with a way in, yards.js, is planted as the ground outside is)
+    const yard = notes.yard, within = (x, z) => !!yard && x >= 0 && z >= 0 && x < W && z < L && yard[x + W * z] > 0, open0 = (x, z) => T(x, z) === OUT || within(x, z);
+    const map = notes.ground, on = (x, z) => within(x, z) ? yard[x + W * z] : x >= 0 && z >= 0 && x < W && z < L && T(x, z) === OUT ? map ? map[x + W * z] : /^minecraft:grass$/.test(p(x, F, z)?.id) ? GROUND.GREEN : 0 : 0;
+    const firm = (x, z) => open0(x, z) && inside(x, F + 1, z) && ![GROUND.MOAT, GROUND.ROAD, GROUND.LINE].includes(on(x, z)) && ground(x, F, z);
     const doorways = [];
     for (const [s, dx, dz] of SIDES) for (let c = 0; c < (dx ? W : L); c++) {
-      const at = u => dx ? [c, u] : [u, c], N = dx ? L : W, open = u => u < N && T(...at(u)) === DOOR && T(at(u)[0] + dx, at(u)[1] + dz) === OUT;
+      const at = u => dx ? [c, u] : [u, c], N = dx ? L : W, open = u => u < N && T(...at(u)) === DOOR && open0(at(u)[0] + dx, at(u)[1] + dz);
       for (let u = 0; u < N; u++) if (open(u)) { let e = u; while (open(e + 1)) e++; let h = 0; while (h < 9 && !v(at(u)[0], F + 1 + h, at(u)[1])) h++; doorways.push({ s, dx, dz, at, u, w: e - u + 1, h }); u = e; }
     }
     const outside = { outside: true };

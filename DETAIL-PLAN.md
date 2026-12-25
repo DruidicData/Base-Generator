@@ -280,7 +280,7 @@ Each phase ends in something usable.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Built on 24 and 25 December 2026.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
 - **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
-- **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Planned, not started.
+- **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Built on 25 December 2026.
 
 ## 9. Tests
 
@@ -353,6 +353,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`: window boxes, long planters along railings, moss in the joints of worn stone, and fallen leaves.
 - **More stained glass:** glass domes and roof lights with a pattern, a glass floor medallion lit from below, and stained glass in courtyard windows.
 - **Dyed tiles** for more than glass.
+- **A look for each courtyard** of its own, in the Rooms tab, and **benches** in small tiles (section 28).
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **Very large sculptures:** the black hole, floating mine and swirl disc. These suit importing a model better than a generator.
 
@@ -710,7 +711,7 @@ Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so no
 
 ## 28. Phase 9: courtyards you can use
 
-Asked for on 25 December 2026, with a picture of a ring base: the four open spaces between the core, the hallways to it and the ring corridor have no way in and nothing in them. **Not started.**
+Asked for on 25 December 2026, with a picture of a ring base: the four open spaces between the core, the hallways to it and the ring corridor had no way in and nothing in them.
 
 ### Which bases have them
 
@@ -734,12 +735,16 @@ Measured on 439 random bases. "Across" is the largest square that fits in the co
 - **Blocks:** the garden, paving, pool and lamps are ordinary blocks, so they work with Fine detail off. With it on, the plants, centrepieces and lit lines of Phases 5B and 6B go in as well.
 - **A setting,** off in saved bases and share links, so none of them change.
 
-### Steps
+### What was built
 
-1. Doors in the layout, and the checks: every courtyard with a door can be reached, and no door opens on water or a tree. Tests, and a ratchet figure for large courtyards without a door.
-2. Paving, paths, the four looks in ordinary blocks, lamps, water.
-3. Fine detail pieces, and the choice in the Rooms tab if each courtyard should have its own look.
-4. The setting on the page and in the mod, Randomize, and pictures.
+Built on 25 December 2026, all four looks: `docs/js/yards.js` (the ways in and the designs), laid by `courtyards()` in `build.js`. **Not seen in game yet.**
+
+- The setting is **Inside the courtyards** (`yards`), under Details, beside Courtyards.
+- Where there are no corridors beside a courtyard, as on Cross plans, the ways in are from the core or the rooms. From 25 across there are up to four.
+- Beside a large square core a courtyard is L-shaped. It is then laid out in two or three rectangles with walks between.
+- The middle piece in fine detail is the plan's own centrepiece, else a statue or a machine. The benches of the drawing were left out: in ordinary blocks they were only steps.
+- The trees are real logs and leaves that don't decay. The planner's views draw the leaves with a moss texture, as the game's own is grey until it is tinted.
+- **For later:** a look of its own for each courtyard, in the Rooms tab; benches in small tiles.
 
 ## Sources
 

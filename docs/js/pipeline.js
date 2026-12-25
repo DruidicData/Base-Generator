@@ -11,6 +11,7 @@ import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
 import { DETAIL_BLOCKS } from './detail.js';
+import { yardTree } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
@@ -130,6 +131,10 @@ export function paletteInfo(S, cat) {
   for (const r of ROLES) pal[r.key] = blockInfo(cat, S.palette[r.key]);
   pal.gold = blockInfo(cat, { id: 'minecraft:gold_block', meta: 0 });
   pal.fillDirt = blockInfo(cat, { id: 'minecraft:dirt', meta: 0 }); pal.fillGrass = blockInfo(cat, { id: 'minecraft:grass', meta: 0 });
+  for (const [k, r] of Object.entries(yardTree(S.preset))) pal[k] = blockInfo(cat, r);   // the trees of a courtyard garden
+  // (the game tints a grey texture for leaves: the views show them in moss instead, and not see-through)
+  const moss = cat.byKey.get(blockKey('chisel:moss', 0));
+  if (pal.yardLeaf && moss) pal.yardLeaf = { ...pal.yardLeaf, tile: moss.tile, dense: true };
   pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, r.dye == null && !r.bare && cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
   // the full block the stairs are made of, for the ones with lit edges: the one with the same texture
   const st = pal.stairs;

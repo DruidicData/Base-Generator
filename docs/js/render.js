@@ -363,7 +363,7 @@ export function drawIso(cv, model, opt = {}) {
   ctx.fillRect(0, 0, cw, ch);
   const rgb = palRGB(pal);
   const shapedV = pal.map(p => p && (p.shape != null || !!p.detail));
-  const transp = pal.map(p => p && (p.flags & 1) && p.shape == null && !p.detail);
+  const transp = pal.map(p => p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail);
   const bright = pal.map(p => p && (p.glow || p.light > 0 || (p.flags & 8)));
   const ox = Lr * a + 2, oy = cut * b + 2;
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];

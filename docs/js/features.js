@@ -9,6 +9,7 @@ import { ball, limb, both } from './figures-parts.js';
 import { MOTIFS, signsFor } from './hangings.js';
 import { deskFor } from './desks.js';
 import { stained } from './stained.js';
+import { figureAt, pieceFor } from './pieces.js';
 
 const { abs, hypot, max, min, floor, sqrt, atan2, sin, PI } = Math;
 const eight = (x, z) => max(abs(x), abs(z), (abs(x) + abs(z)) * 0.7071);
@@ -157,7 +158,8 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     add(x, y, z, grp, what, `f|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accentOf(r), accentOf(r)], line: lineOf(r), outside: true, ...more });
   };
   // a figure in the round on the block (x, y, z): r blocks to each side of it, h high
-  const stand = (grp, what, x, y, z, r, h, key, at, mat, ink) => { for (let b = 0; b < h; b++) for (let c = -r; c <= r; c++) for (let a = -r; a <= r; a++) put(grp, what, x + a, y + b, z + c, `${key}|${a}|${b}|${c}`, (e, f, g) => at(16 * a + e - 7.5, 16 * b + f + 0.5, 16 * c + g - 7.5), mat, ink); };
+  // (two: 1 where its middle is not this block's but the edge between it and the next, across and along)
+  const stand = (grp, what, x, y, z, r, h, key, at, mat, ink, two = [0, 0]) => { for (let b = 0; b < h; b++) for (let c = -r; c <= r + two[1]; c++) for (let a = -r; a <= r + two[0]; a++) put(grp, what, x + a, y + b, z + c, `${key}|${two}|${a}|${b}|${c}`, (e, f, g) => at(16 * a + e - 7.5 - 8 * two[0], 16 * b + f + 0.5, 16 * c + g - 7.5 - 8 * two[1]), mat, ink); };
   const of = k => notes.filter(n => n.kind === k);
 
   if (cfg.outsideTiles) {
@@ -168,15 +170,25 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     const plain = kind === 'scribe' ? D.sand : old ? D.ash : stone, rim = other(plain, edge, D.gray), paint = !old ? 'line' : plain === D.sand ? 'blue' : 'gold';
     // (as wide as suits its pool; a smaller one where something is in the way)
     for (const n of of('fountain')) for (const R of n.side ? [18] : [5 * n.wide, 21]) {
-      const [e, h] = fountainSize(R);
+      const [e, h] = fountainSize(R), two = n.two || [0, 0], mid = (a, b, y) => a >= 0 && a <= two[0] && b >= 0 && b <= two[1] && (y < 3 || !!n.two);
       let ok = n.side ? !v(n.x, n.y, n.z) : still(n);
-      for (let y = 0; y < h && ok; y++) for (let a = -e; a <= e && ok; a++) for (let b = -e; b <= e; b++) if ((a || b) && (!inside(n.x + a, n.y + y, n.z + b) || v(n.x + a, n.y + y, n.z + b) || has(n.x + a, n.y + y, n.z + b))) { ok = false; break; }
-      if (ok) { stand('outside', 'Fountain', n.x, n.y, n.z, e, h, `fountain|${R}`, (x, y, z) => fountain(x, y, z, R), plain, modern ? pick(lineOf()) || rim : rim); break; }
+      for (let y = 0; y < h && ok; y++) for (let a = -e; a <= e + two[0] && ok; a++) for (let b = -e; b <= e + two[1]; b++) if (!mid(a, b, y) && (!inside(n.x + a, n.y + y, n.z + b) || v(n.x + a, n.y + y, n.z + b) || has(n.x + a, n.y + y, n.z + b))) { ok = false; break; }
+      if (ok) { stand('outside', 'Fountain', n.x, n.y, n.z, e, h, `fountain|${R}`, (x, y, z) => fountain(x, y, z, R), plain, modern ? pick(lineOf()) || rim : rim, two); break; }
     }
     for (const n of of('obelisk')) if (still(n)) { const t = place(n.x, n.z) % signs.length, own = [0, 1, 2, 3].map(i => signs[(i + t) % signs.length]); stand('outside', 'Obelisk', n.x, n.y, n.z, 0, n.h, `obelisk|${n.h}|${own}|${old}`, (x, y, z) => obelisk(x, y, z, 16 * n.h, own, old, paint), plain, rim); }
     for (const n of of('statue')) if (still(n)) {
       const sign = signs[place(n.x, n.z) % signs.length], turn = { S: (x, z) => [x, z], N: (x, z) => [-x, -z], E: (x, z) => [-z, x], W: (x, z) => [z, -x] }[n.face];
       stand('outside', 'Statue', n.x, n.y, n.z, 0, 4, `statue|${sign}|${n.face}`, (x, y, z) => { const [a, b] = turn(x, z); return statue(a, y, b, sign, paint); }, plain, rim);
+    }
+    // the middle of a courtyard (yards.js): one of the centrepieces, the same in every courtyard: the plan's own choice, else a statue or a machine
+    for (const n of of('piece')) if (still(n)) {
+      const own = cfg.centerpiece && cfg.centerpiece !== 'off' ? cfg.centerpiece : n.what === 'tech' ? 'mix-tech' : old ? 'theme' : 'mix-statues';
+      const name = pieceFor(own, { theme: cfg.preset || '', style: cfg.style, name: '', n: abs(cfg.seed | 0) }), k = min(min(n.a, n.b) / 3, (n.high - 1) / 4), rows = Math.ceil(4 * k - 1e-9);
+      if (!name || k < 0.6) continue;
+      // (it looks at the middle of the plot; mirrored courtyards have mirrored pieces)
+      const cx = 2 * n.x + n.a - W, cz = 2 * n.z + n.b - L, s = cz > 0 ? 'N' : 'S', hand = name === 'emblem' ? 1 : (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1);
+      for (let i = 0; i < n.b; i++) for (let c = 0; c < n.a; c++) for (let y = 0; y < max(rows, min(9, n.high)); y++) put('outside', 'Courtyard piece', n.x + c, n.y + y, n.z + i, `yard|${name}|${n.a}|${n.b}|${k.toFixed(3)}|${c}|${i}|${y}|${s}|${hand}`,
+        (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * n.a) / k, z = (16 * i + g + 0.5 - 8 * n.b) / k; return y < rows ? figureAt(name, hand * (s === 'S' ? x : -x), (16 * y + f + 0.5) / k, s === 'S' ? z : -z, 0) : null; }, post, other(post, palette.frame, palette.pillar, D.white), null, { tints: [accentOf(), lineOf()] });
     }
     for (const n of of('footrail')) if (still(n)) put('outside', 'Footbridge railing', n.x, n.y, n.z, `footrail|${n.axis}|${n.end}`, (x, y, z) => {
       const u = n.axis === 'x' ? x : z, w = abs((n.axis === 'x' ? z : x) - 7.5), e = n.end < 0 ? u : n.end > 0 ? 15 - u : 99;

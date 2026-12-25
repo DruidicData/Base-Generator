@@ -52,7 +52,7 @@ export function buildMesh(model, opt = {}) {
   const cut = Math.min(H, opt.cut ?? H);
   const cols = opt.cols || 64, aw = opt.size ? opt.size[0] : cols * 16, ah = opt.size ? opt.size[1] : 16;
   const solid = part(), glass = part();
-  const transp = pal.map(p => !!p && (p.flags & 1) && p.shape == null && !p.detail);
+  const transp = pal.map(p => !!p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail);
   const shaped = pal.map(p => !!p && (p.shape != null || !!p.detail));
   const bright = pal.map(p => !!p && !!(p.glow || p.light > 0 || (p.flags & 8)));
   const tile = pal.map(p => opt.tex && p && p.tile >= 0 ? p.tile : -1);

@@ -214,6 +214,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // where they come from. Crypts under pyramids only where no basement or hidden chamber is; the plinth, the crests
   // and the ridge lines not where a pyramid's own faces are.
   const own = pyr || tomb;
+  // (ways into the courtyards and something in them, on three in five of the plans with courtyards)
+  out.yards = has('yards') ? fixed.yards : ['ring', 'cross'].includes(out.style) && roll('yards', 100) < 60 ? ['theme', 'garden', 'water', 'monument', 'tech'][roll('yard look', 5)] : 'off';
   some('corbelCeilings', true, own ? 30 : 8);
   some('wallNiches', true, own ? 30 : 8);
   // (a stair up the outside of a pyramid takes the ground a pair of obelisks would stand on)

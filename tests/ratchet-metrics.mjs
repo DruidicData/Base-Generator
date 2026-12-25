@@ -6,6 +6,7 @@ import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.
 import { randomSettings } from '../docs/js/randomize.js';
 import { problems } from '../docs/js/check.js';
 import { OUT, FLOOR, WALL, DOOR, COURT, STYLES, roomsSizable } from '../docs/js/layout.js';
+import { acrossOf, YARD_LEAST } from '../docs/js/yards.js';
 import { readFileSync } from 'node:fs';
 import { setProgress, standIn, blockKind, setOtherGroup } from '../docs/js/colour.js';
 import { presets as themePresets } from '../docs/js/themes.js';
@@ -35,6 +36,7 @@ export const FIGURES = {
   adaptMisses: { better: 'lower', what: 'theme blocks past a stage (Stone Age to EV) that Adapt to my tier finds no stand-in of the same kind for' },
   sizeMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors with 2 rooms each given a size up to 4 blocks off' },
   growMisses: { better: 'lower', what: 'blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow' },
+  closedYards: { better: 'lower', what: 'courtyards 7 or more blocks across with fewer than two ways in, over 60 ring and cross ground floors with something in their courtyards' },
   thinLights: { better: 'lower', what: 'lights auto-lighting has to add with the neon trim and wall bars as thin LittleTiles lines, over the first 12 bases' },
   tileBoxes: { better: 'lower', what: 'LittleTiles boxes per 100 blocks with a thin line, over the same 12 bases (fewer: smaller files, faster in game)' },
 };
@@ -190,6 +192,18 @@ export function growMisses() {
   return miss;
 }
 
+// Courtyards you can use: on 60 ring and cross ground floors, the courtyards 7 or more blocks across that get fewer than two ways in.
+// Its own seeded set of bases.
+export function closedYards(n = 60) {
+  const rand = lcg(20261225);
+  let shut = 0;
+  for (let b = 0; b < n; b++) {
+    const g = floorLays({ ...randomSettings(rand, ['White lab'], { style: b % 2 ? 'ring' : 'cross', floors: 1 }), yards: 'garden' }).lays[0];
+    for (const cells of g.courts) if (acrossOf(cells, g.W) >= YARD_LEAST && !((g.yards || []).find(y => y.cells === cells)?.doors.length > 1)) shut++;
+  }
+  return shut;
+}
+
 // a small seeded generator, so the set of bases is the same on every machine
 function lcg(seed) {
   let s = seed >>> 0;
@@ -237,6 +251,7 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
   out.adaptMisses = adaptMisses();
   out.sizeMisses = sizeMisses();
   out.growMisses = growMisses();
+  out.closedYards = closedYards();
   Object.assign(out, thinLights(plans));
   return { bases: built, figures: out };
 }

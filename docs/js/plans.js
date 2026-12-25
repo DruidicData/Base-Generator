@@ -1,6 +1,7 @@
 // The plan of every floor for a set of settings: the ground floor, then each floor above with its own
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
+import { openYards } from './yards.js';
 import { generate, generateUpper, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
@@ -71,6 +72,7 @@ export function floorLays(S, bump = []) {
   const { lays, well, rise, atriumCut } = r;
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
   const st = detailMargin(S, addStairTowers(S, lays, rise));
+  openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
 }
 
