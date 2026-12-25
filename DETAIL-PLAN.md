@@ -275,7 +275,7 @@ Each phase ends in something usable.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
   - **Built, first part** (section 19): floor medallions, screens, floor maps and room lists, building signs, hieroglyph panels. All level with the wall or floor.
   - **Built, second part** (section 20): statues and planets, desks, banners, chains, worn stone. LittleTiles slopes were left out: see Saved for later.
-- **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Waits until you say to start it.
+- **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Started on 24 December 2026: the list is in section 23.
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
@@ -543,6 +543,37 @@ Built. Two settings under Carved detail: **Stained glass** (off, to suit the the
 - **Tiles:** about 34 in a block and at most 98, about 11,000 in a base.
 
 **Saved for later:** glass domes and roof lights with a pattern; a glass floor medallion lit from below; stained glass in courtyard windows; dyed tiles for more than glass.
+
+## 23. Phase 6: the planner's other settings
+
+Every setting outside the Tiles tab was gone through, and 855 random bases with Fine detail on were built to see which features are still plain blocks. The share is of those bases.
+
+**Worth doing**, best first in each group. Tiles are from the mock-ups.
+
+| Group | Feature today | With tiles | Seen in | Tiles |
+|---|---|---|---|---|
+| Outdoors | Street lamp: two blocks and a lamp | Lantern post for old themes, light blade for modern ones | 16%, about 64 lamps each | 20 to 50 each |
+| Outdoors | Fountain: a column with a lamp on top | Two bowls with falling water | 4% | 600 each |
+| Outdoors | Obelisk: a square column | Tapered, with signs down its faces and a gold tip | 10% | 540 each |
+| Outdoors | Avenue statue: a column with a glowing head | A ram on a plinth, or a sign of the theme | necropolis plans | 240 each |
+| Outdoors | Streets: flat blocks | Kerb stones, drains, thin road lines, a manhole here and there | city plans | about 10 a block, kerbs and lines only |
+| Castles | Battlements: bare blocks | Capped merlons with arrow loops, a moulding below | castles, and roofs with battlements | 16 a block |
+| Castles | Portcullis: bars or blocks | A grid with iron spikes, in grooves | castles | 130 each |
+| Castles | Drawbridge: a deck, beams, chains of blocks | Planks with nails, and chains made of links | castles with a moat | not drawn yet |
+| Indoors | Lit niche: an empty hole with a lamp | An arched frame with an urn, bust or book, lit from behind | 11% | 105 each |
+| Indoors | Sarcophagus: a chest of blocks | The carved one from the centrepieces | 4% | the centrepiece's |
+| Indoors | Glass roofs and dome tops: plain glass | Thin ribs, with stained glass as a choice | not counted | not drawn yet |
+
+**Left alone, and why:**
+
+- Ladders: they must stay climbable.
+- Doors and gates' openings: walked through.
+- Stairs and railings: done in Phases 2 and 3. Spiral, tomb and pyramid stairs stay under Saved for later.
+- Spires, domes and pyramid faces: large surfaces already smooth with ArchitectureCraft; tiles there would cost a lot and show little.
+- Lawns, pools and canals: nothing to carve. Footbridges could take the drawbridge's planks.
+- The basement, service floors and machine pads: working space.
+
+**How it goes.** One setting for each group, off at first, in the Tiles tab. The kind follows the theme, as banners and chains do. A feature stands in the same blocks as today, so plans and light levels stay the same: a lamp keeps its light, or gets a hidden one.
 
 ## Sources
 
