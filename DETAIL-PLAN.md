@@ -278,7 +278,8 @@ Each phase ends in something usable.
 - **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Done on 24 December 2026 (section 23).
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
-- **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. The plan is section 26.
+- **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
+- **To plan: a new Rooms tab.** Asked for on 25 December 2026: it is too cumbersome to navigate. It needs its own plan, with mockups (section 27).
 
 ## 9. Tests
 
@@ -666,6 +667,18 @@ For later: paying from LittleTiles' bag or a backpack.
 
 - **Build now for survival, whole base from the inventory.** One button for everything, but a base is hundreds of stacks, and the plain blocks and slopes already have a printer.
 - **A LittleTiles printer inside Schematica.** It would help everyone who uses Schematica, but its printer clicks like a player, and LittleTiles has no item that places a finished block in survival. LittleTiles would have to change too.
+
+## 27. To plan: a new Rooms tab
+
+Asked for on 25 December 2026. The Rooms tab is far too cumbersome to navigate, and it is used much more now that the detail features have settings for single rooms (centrepiece, floor design, stained glass and the rest).
+
+It likely needs its own phase or plan, before any of it is built:
+
+- ideas for the best way to lay it out, so it is easier to use;
+- mockups of them to choose from;
+- the same for the in-game planner, which shows the same settings in a much smaller window.
+
+Not started: it waits for the word to begin.
 
 ## Sources
 
