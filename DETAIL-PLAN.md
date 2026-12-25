@@ -324,6 +324,8 @@ Assumed until you say otherwise:
 
 Nothing here is dropped. Options not picked for a phase are added to this list, and each moves out when it is built.
 
+**The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
+
 - **Lines in any colour,** bright cyan included: a tinted plain white block over a hidden lamp. It still needs a test in game.
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
@@ -347,7 +349,10 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Reading a schematic back** into the planner, to reuse detail built in game.
 - **Tanks** with lit bands and gauges, as in `details`.
 - **Glazed tunnels** between buildings, with round junctions, as in `tunnels and base`.
-- **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`.
+- **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`: window boxes, long planters along railings, moss in the joints of worn stone, and fallen leaves.
+- **More stained glass:** glass domes and roof lights with a pattern, a glass floor medallion lit from below, and stained glass in courtyard windows.
+- **Dyed tiles** for more than glass.
+- **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **Very large sculptures:** the black hole, floating mine and swirl disc. These suit importing a model better than a generator.
 
 ## 13. Phase 0 results
