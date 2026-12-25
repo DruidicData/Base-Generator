@@ -81,7 +81,7 @@ You mostly use Build now and WorldEdit, so those come first. Schematica stays su
 |---|---|---|
 | WorldEdit `//paste` | **Works**, tested | **Works**, tested |
 | Our mod's Build now | **Broken until fixed**: they load as placeholders until the chunk reloads | Should work; to confirm |
-| Schematica hologram | Seen only as plain cyan volumes in the 1.12.8 test, but gtnh-blueprint's notes say they show; to check again in 1.12.9 | **No**: each block shows as an empty outlined cube (SoulessRaven's notes, and the 1.12.8 test) |
+| Schematica hologram | Seen only as plain cyan volumes in the 1.12.8 test, but gtnh-blueprint's notes say they show; to check again in 1.12.9 | Not in 1.12.8: each block shows as an empty outlined cube. From 1.12.9 it should; to confirm in game (section 26) |
 | Schematica printer | **Yes, from 1.12.9-GTNH** (13 December 2026), with ArchitectureCraft shapes too. Your instances have 1.12.8 | No |
 | Matter Manipulator | philipxjm's `schematic-import` fork | No support found in that fork |
 | By hand in survival | Cut with a saw | Recipe items: 1,000 blocks and 1,024 tiles each by default. Since LittleTiles 1.6.66 a recipe only places in creative |
@@ -96,7 +96,7 @@ You mostly use Build now and WorldEdit, so those come first. Schematica stays su
 | [GT-Miao-Blueprint](https://github.com/MIAOKATZE/GT-Miao-Blueprint) | A blueprint projector with survival building, whose captures include LittleTiles | AGPL-3.0 with extra terms | Reference only, or an optional companion |
 | [Little Recipe Whitelist](https://github.com/Willshaper/Little-Recipe-Whitelist-NH) | Lets chosen players place LittleTiles recipes in survival | LGPL-3.0 | Optional on servers |
 
-I found no Schematica version that draws or prints LittleTiles. That gap is ours to fill, in this order:
+I found no Schematica version that prints LittleTiles. Its hologram should draw them from 1.12.9 (section 26). That gap is ours to fill, in this order:
 
 1. The schematic always holds the full detail, so WorldEdit and Build now place it.
 2. The export notes say how many LittleTiles blocks Schematica will show as empty cubes.
@@ -278,7 +278,7 @@ Each phase ends in something usable.
 - **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Done on 24 December 2026 (section 23).
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
 - **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
-- **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
+- **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. The plan is section 26.
 
 ## 9. Tests
 
@@ -611,6 +611,47 @@ The snake plant of the mock-ups was dropped: its leaves are too narrow to read a
 - **Lit grass** showed its side texture on top: a glowing block is cut from one texture. Lawns now get a paving stone, or a garden light in tiles.
 - **Avenue statues** faced the causeway's walls: fewer, backs to the wall, looking out over open ground.
 - **Cobra's tongue** joined to its head. **Fountains** grow with their pool, and a long pool gets a smaller one at either side.
+
+## 26. Phase 7: Schematica and survival
+
+Asked for on 25 December 2026. Nothing is built yet.
+
+### What the code says
+
+- **Why the hologram is empty.** LittleTiles asks Forge which render pass is running, and draws a tile only if its block belongs to that pass. Schematica 1.12.8 never sets the pass, so every tile is skipped and only the outline is left.
+- **It looks fixed already.** Schematica 1.12.9-GTNH (13 December 2026) sets the pass around its drawing, for microblocks. LittleTiles reads the same value. So do 1.13.4 and 1.13.5. This is from reading both mods' code, not yet seen in game.
+- **1.12.9 suits GTNH 2.9.1:** it is built against the same LunatriusCore 1.2.1, ForgeMultipart 1.7.18 and ArchitectureCraft 1.12.19. 1.13.5 needs newer ones.
+- **Still missing in Schematica:** its printer has no LittleTiles, and its checks compare only the block, so a wrong tile block counts as right.
+- **Survival has no other way.** LittleTiles recipes place in creative only. Schematica's printer does the plain blocks, and from 1.12.9 the ArchitectureCraft shapes, so the tiles are the only part left over.
+
+### Part 1: the hologram
+
+1. Try 1.12.9 in game with one of the example bases.
+2. If the tiles show: say so in the export notes and the README (Schematica 1.12.9 or later), and have the mod say in chat when an older one is installed. No fork and no change to Schematica.
+3. If they don't: find what else is missing, then offer the fix to GTNH's Schematica. Offering it needs a yes first.
+4. **Schematica version** in Export (each LittleTiles block swapped for the plain block) is only worth building if step 3 is where we end up, or for people who stay on 1.12.8.
+
+### Part 2: tiles in survival
+
+The mod's server half places the base's LittleTiles blocks round the player and takes their materials from the inventory. The plain blocks and slopes stay with Schematica's printer or the player's hands.
+
+| Question | Plan |
+|---|---|
+| **How it is used** | Place the base, press **Place tiles**, walk through it. Blocks within reach (5) are placed a few a tick, only into air or something replaceable. It stops when switched off, on leaving, or when the base is moved |
+| **What it costs** | The tiles' own volume, as the Materials list counts it: 4,096 units to a block. A whole block is taken when the last one runs out; the rest is kept as LittleTiles' own partial tiles, so nothing is lost or made |
+| **Running out** | Tiles it can't pay for are skipped, and the panel lists what is short |
+| **Who may** | A new server setting, `survivalTiles`: `off`, `ops` or `everyone`. Off until a server owner turns it on; on in single player. It needs the mod on the server |
+| **Claims** | Each block goes through the same protection checks and place event as Build now |
+| **Trust** | The server reads the base itself and works out the cost; the client only says where and when. Only LittleTiles blocks are taken from the file, only box tiles, and only of blocks the player could hold. Size and number limits as for Build now |
+| **Undo** | Gives back the materials of each block still exactly as placed, and leaves the others alone. Kept until the player leaves |
+| **Too full to refund** | The rest drops at the player's feet |
+
+**Tests:** the count of each material before and after placing and undoing is the same; a file that lies about its tiles is refused; a protected block costs nothing; running out part way; a full inventory; two players at once.
+
+### Other ways, not picked
+
+- **Build now for survival, whole base from the inventory.** One button for everything, but a base is hundreds of stacks, and the plain blocks and slopes already have a printer.
+- **A LittleTiles printer inside Schematica.** It would help everyone who uses Schematica, but its printer clicks like a player, and LittleTiles has no item that places a finished block in survival. LittleTiles would have to change too.
 
 ## Sources
 
