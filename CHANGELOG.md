@@ -12,6 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Plant life** (Tiles tab, each off at first): potted plants and little trees in the corners of rooms and beside the ways in, ivy, wisteria round doorways, hanging baskets and roots through the ceilings of tombs, and flower beds, hedges, grass, reeds and lily pads outside. What grows suits the theme: palms and papyrus in tombs, thorn trees in the Nether, chorus in the End, tanks of seedlings in labs.
 - **Detailed railings** (Tiles tab): stairs and spirals get a railing that follows the steps, with a post at its foot, in place of a wall of railing blocks. Turned balusters, glass with a line of light, pipes or a stone parapet, to suit the theme.
 - **Fixed:** lights in a lawn were glowing grass, which shows its side on top in the game. They are now a glowing paving stone, or a small garden light with Fine detail on.
 - **Changed:** a necropolis's statues stand about every 10 blocks, not every 4, with their backs to the causeway's wall and open ground in front of them.

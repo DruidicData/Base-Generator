@@ -815,6 +815,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: features: every kind is redone somewhere, each in the blocks it stood in, with no floor darker and no slope seam more -->
 <!-- test: features: lamps, niches and the sarcophagus still give light, streets stay full blocks, and past the limit the plain blocks are back -->
 <!-- test: railings: along a flight or a spiral they follow the steps, with none of the old blocks left beside them, and every floor stays lit -->
+<!-- test: plants: every kind grows somewhere, only where there was air, clear of the ways through, and no floor is darker -->
 - All of it is off at first, hidden while Fine detail is off, and changes nothing then.
 - No tile leaves its block or overlaps another, and the middle of each wall and pillar stays solid. Floor borders are level with the floor. No open space is filled, except by the vents on the roofs, and nothing is taken away.
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
@@ -845,6 +846,7 @@ Run them with `npm test` (Node 20 or newer).
 - Roof vents are whole units, 3 to 6 blocks wide, no more than 4 to a roof, apart from each other, and mirrored on a mirrored base. Tombs and necropolises have none.
 - Four turns give back the original.
 - Past **Most tiles**, whole kinds are left out, skirting lines first and room signs last.
+- Plants, in nine bases of different themes: every kind grows somewhere, each only where there was air, pool plants over water, none in a doorway, none of more than 300 tiles in a block, no floor darker, and past the limit none are left.
 
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*

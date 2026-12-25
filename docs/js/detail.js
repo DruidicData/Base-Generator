@@ -57,6 +57,12 @@ export const DETAIL_BLOCKS = {
   copper: painted('c06b4f'),
   wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
   sand: painted('dbd3a1'),
+  // (blossom, and the End's plants: plants.js)
+  pink: painted('e9a9bd'),
+  rose: painted('d4708f'),
+  lilac: painted('cbb0d6'),
+  mauve: painted('7a4f86'),
+  plum: painted('5a3766'),
   // (of the clear glasses, the one with no edge and no streaks. bare: EnderIO would draw its frame round every tile, but
   // LittleTiles draws a deformed box itself, with the plain texture, so its tiles are saved as those)
   glass: b('EnderIO:blockFusedQuartz', 1, 'Quite Clear Glass', '818e92', { flags: 1, bare: true }),

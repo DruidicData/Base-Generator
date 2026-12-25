@@ -7,13 +7,14 @@ import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
+import { planPlants } from './plants.js';
 import { stained, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
 export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
-  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['wear', 'worn stone']];
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['pots', 'potted plants'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
@@ -792,6 +793,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   });
 
   // ---- worn stone, on what is still plain
+  planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L });
   planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });
 
   // ---- roof units: a few on each large flat roof, at the same places on its mirror images

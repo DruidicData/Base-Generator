@@ -3621,6 +3621,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         const nx = x + dx, nz = z + dz;
         if (inb(nx, nz) && !wet.has(at(nx, nz)) && !vox[idx(nx, F + 1, nz)] && outdoor?.paved[at(nx, nz)]) setAbs(nx, F, nz, role('base'));
       }
+      note('water', laid[0][0], F, laid[0][1], { cells: laid });
       if (kind === 'pool' || kind === 'pond') out.pools++;
       // a fountain: a column standing in the water, with a lamp on top
       if (kind === 'pool' && Math.min(w, l) >= 5) {

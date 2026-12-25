@@ -16,13 +16,14 @@ import { shineFor } from '../docs/js/standing.js';
 import { DESKS, deskFor } from '../docs/js/desks.js';
 import { stained, designFor, DESIGN_NAMES, GLASSES, MOTIF_NAMES } from '../docs/js/stained.js';
 import { MOTIFS, END_NAMES, signsFor, banner, chain } from '../docs/js/hangings.js';
+import { PLANTS, KITS, kitFor } from '../docs/js/plants.js';
 import { roomKey } from '../docs/js/plans.js';
 import { FLOOR, WALL, DOOR, OUT } from '../docs/js/layout.js';
 import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from '../docs/js/pieces.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { outsideTiles: false, castleTiles: false, insideTiles: false, centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const OFF = { potPlants: false, wallPlants: false, groundPlants: false, outsideTiles: false, castleTiles: false, insideTiles: false, centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
 const TECH = { ...ALL, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', banners: 'rooms', chains: true, wear: 'some', medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', stainedGlass: 'theme', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
 const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign|Centrepiece|Desk|Banner|Chain|worn edges/;
@@ -729,4 +730,32 @@ test('railings: along a flight or a spiral they follow the steps, with none of t
     }
     assert.ok(n > 5, `${style}: ${n}`); assert.equal(left, 0, `${style}: railing blocks on top of each other`); assert.ok(b.stats.dark <= a.stats.dark, `${style}: dark ${b.stats.dark}`);
   }
+});
+
+// ---------------------------------------------------------------- plant life (plants.js)
+const GREENERY = /^(Potted plant|Seedling tank|Climbing plant|Hanging basket|Roots|Flower bed|Hedge|Garden plant|Water plant)$/;
+test('plants: every kind grows somewhere, only where there was air, clear of the ways through, and no floor is darker', () => {
+  for (const [, kit] of KITS) for (const k of [...kit.room, ...kit.door, ...kit.wild]) assert.ok(PLANTS[k], k);
+  for (const k of [...KITS.flatMap(q => q[1].door)]) assert.equal(PLANTS[k][0], 0, `${k} fits beside a door`);
+  assert.notEqual(kitFor('White lab', 'necropolis'), kitFor('White lab', 'grid')); assert.equal(kitFor('Nether fortress', 'castle'), kitFor('Nether fortress', 'grid'));
+  const all = {}, ON = { potPlants: true, wallPlants: true, groundPlants: true };
+  for (const [preset, style] of [['White lab', 'city'], ['Desert tomb', 'necropolis'], ['Castle', 'castle'], ['Timber hall', 'village'], ['Nether fortress', 'grid'], ['End city', 'ring'], ['Arcane sanctum', 'village'], ['Steam era', 'grid'], ['Warehouse', 'grid']]) {
+    const S = { ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '0', style, preset, seed: 3, width: 80, length: 80, floors: 1, rooms: 14, roomH: 6, hubH: 7, water: true, palette: { ...presets(cat)[preset] } };
+    const a = compute(S, cat), b = compute({ ...S, ...ON }, cat), m = b.model, o = a.model, WL = m.W * m.L, lay = b.plan.lays[0], F = m.floorY | 0, name = `${preset} ${style}`;
+    assert.ok(b.stats.dark <= a.stats.dark, `${name}: dark ${b.stats.dark}, ${a.stats.dark} without`);
+    let n = 0; const pots = [];
+    for (let i = 0; i < m.vox.length; i++) {
+      const p = m.pal[m.vox[i]], q = o.pal[o.vox[i]];
+      if (!p?.detail || !GREENERY.test(p.label)) { assert.ok(p?.label === q?.label || p && q && (p.glow || p.light || q.glow || q.light), `${name}: ${p?.label}, ${q?.label}`); continue; }      // (auto-lighting may move a light)
+      n++; all[p.label] = (all[p.label] || 0) + 1;
+      assert.ok(!q, `${name}: ${p.label} in place of ${q?.label}`); assert.ok(p.detail.length <= 300, `${name}: ${p.label} of ${p.detail.length} tiles`);
+      if (p.label === 'Water plant' && i / WL - F < 2) assert.ok(/water/.test(o.pal[o.vox[i - WL]]?.id), name);
+      if (p.label === 'Potted plant' && (i / WL | 0) === F + 1) pots.push(i % WL);
+    }
+    assert.ok(n > 20, `${name}: ${n}`);
+    for (const c of pots) assert.notEqual(lay.type?.[c], DOOR, name);
+    // each group by itself, and none when over the limit
+    const few = compute({ ...S, ...ON, detailLimit: '1' }, cat).model; assert.ok(!few.pal.some((p, v) => p?.detail && few.counts[v] && GREENERY.test(p.label)), name);
+  }
+  assert.deepEqual(Object.keys(all).sort(), ['Climbing plant', 'Flower bed', 'Garden plant', 'Hanging basket', 'Hedge', 'Potted plant', 'Roots', 'Seedling tank', 'Water plant']);
 });

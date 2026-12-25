@@ -597,6 +597,14 @@ Asked for on 24 December 2026, for after Phase 6. Waits until you say to start i
 
 They should suit the theme, stand clear of doors and machine floor, and come in enough shapes that no two side by side match. Planters and hanging gardens under Saved for later belong here.
 
+**Built, 25 December 2026** (`docs/js/plants.js`), all three groups of the mock-ups, each with its own setting in the Tiles tab, off at first:
+
+- **Potted plants and little trees:** in the corners of about two rooms in three and all four of the core, and a pair either side of the ways in. Tanks of seedlings in labs and factories.
+- **Climbing and hanging plants:** ivy 1 to 3 blocks wide, between the light bars; wisteria round every other way in; baskets in rooms with no pots; roots in the ceilings of tombs and the Nether.
+- **Flower beds, grass and pool plants:** beds and hedges along paths and walls, tufts, ferns, cactus, mushrooms or crystal flowers, reeds and lily pads.
+
+The snake plant of the mock-ups was dropped: its leaves are too narrow to read at this size. An aloe took its place. Not built, for later: window boxes, long planters along railings, moss in the joints of worn stone, fallen leaves.
+
 ## 25. Fixes from the second look at Phase 6
 
 - **Stair railings:** redone in tiles, following the steps (railings.js): turned, glass, pipe and stone, by theme. The Thin railings switch is now Detailed railings and covers them.
