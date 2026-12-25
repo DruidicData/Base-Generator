@@ -51,7 +51,10 @@ export function planRailings({ cfg, palette, plans, storeys, roleBlock, noLights
   const kind = railStyle(cfg.preset, cfg.style), lit = !noLights, D = palette.detail, pick = (...list) => list.find(dull);
   // (flat colours for a parapet and for pipes: a patterned block would hide their shape)
   const steam = /steam|brass/i.test(cfg.preset || ''), sandy = !/jungle/i.test(cfg.preset || '');
-  const mat = kind === 'stone' ? sandy ? D.sand : D.ash : kind === 'pipe' ? D.gray : pick(palette.frame, palette.pillar) || D.gray, ink = kind === 'pipe' ? steam ? D.copper : D.yellow : [palette.pillar, palette.trim, palette.frame, palette.base, D.ash].find(q => dull(q) && !is(q, mat)) || D.ash;
+  // (a glass railing's frame is dark or pale where the theme's own would be lost against its steps; balusters stand out from their handrail)
+  const bright = q => { const n = parseInt(q?.color || '808080', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); }, back = bright(palette.stairs || palette.wall);
+  const own = pick(palette.frame, palette.pillar), plain = own && (kind === 'turned' || abs(bright(own) - back) > 45) ? own : back > 90 ? D.gray : D.white;
+  const mat = kind === 'stone' ? sandy ? D.sand : D.ash : kind === 'pipe' ? D.gray : plain, ink = kind === 'pipe' ? steam ? D.copper : D.yellow : [palette.pillar, palette.trim, palette.frame, palette.base, D.ash].find(q => dull(q) && !is(q, mat) && (kind !== 'turned' || abs(bright(q) - bright(mat)) > 45)) || D.ash;
   const accent = kind === 'stone' ? sandy ? D.blue : D.gold : pick(roleBlock('accent'), palette.accent) || D.gold, line = roleBlock('trim') || roleBlock('bar') || accent, rail = palette.rail;
   const put = (x, y, z, what, key, at) => add(x, y, z, 'rails', what, `${kind}|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, accent], line, any: true, outside: true });
 
