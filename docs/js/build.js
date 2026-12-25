@@ -3,7 +3,7 @@ import { OUT, FLOOR, WALL, DOOR, COURT, VOID, GROUND, segDist, STYLES, symAxes, 
 import { isMirrored } from './check.js';
 const STYLES_SPIRAL = new Set(Object.keys(STYLES).filter(k => STYLES[k].spiral));
 import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE } from './floors.js';
-import { addLines, whole } from './detail.js';
+import { addLines, whole, gardenLight } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
@@ -55,6 +55,7 @@ const FALLBACK = { subFloor: 'floor', subWall: 'base', stairs: 'frame', rail: 'g
   worn: 'base', portcullis: 'rail', bridgeDeck: 'floor', bridgeFrame: 'frame', chain: 'rail' };
 
 // the earth round a basement (the app passes the catalogue's own entries as palette.fillDirt and fillGrass)
+const TURF = /^minecraft:(grass|mycelium)$/;       // ground whose top is not its side
 const SOIL = {
   dirt: { id: 'minecraft:dirt', meta: 0, label: 'Dirt', color: '8e6945', flags: 0, light: 0, tile: -1 },
   grass: { id: 'minecraft:grass', meta: 0, label: 'Grass', color: '6c9a3f', flags: 0, light: 0, tile: -1 },
@@ -308,6 +309,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // where the plain features stand that Fine detail can redo (features.js), and the block each begins with
   const notes = Object.assign([], { ground: lay.ground });
   const note = (kind, x, y, z, more) => { if (fine) notes.push({ kind, x, y, z, id: pal[vox[idx(x, y, z)]]?.id, ...more }); };
+  const setPaver = m => { const r = paver(); m.paver = !r ? null : fine && cfg.outsideTiles && palette.detail ? gardenLight(r, palette) : { ...r, glow: true, label: `Glowing ${r.label || r.id}` }; return m; };
   const glazed = (x, y, z) => { if (fine && vox[idx(x, y, z)] === ref(palette.glass)) note('glass', x, y, z); };
   // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
   // something else is built in later loses its line (dropLines).
@@ -554,6 +556,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const is = (p, r) => !!r && !!p && p.id === r.id && (p.meta | 0) === (r.meta | 0) && whole(p) && !p.glow, lampOf = accs.flatMap(a => (a || []).map(s => s && s.bar)).concat(palette.bar).filter(Boolean);
     columns(model, CAPITALS[cfg.columns], p => is(p, palette.pillar) || is(p, palette.support), p => p.shape == null && (p.glow || p.light > 0) && lampOf.some(r => r.id === p.id && (r.meta | 0) === (p.meta | 0)), carve);
   }
+  setPaver(model);
   model.counts = new Uint32Array(pal.length);
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }
   // sloped edges should run on without a break: count the places they don't (a soft check, shown as a
@@ -615,15 +618,15 @@ export function build(layIn, cfg, palette, roomAccent) {
       return !poles.some(([px, pz]) => Math.max(Math.abs(px - x), Math.abs(pz - z)) < gap);
     };
     // Without light poles (streetLamps off), each pole's spot gets a hidden light instead: the paving
-    // itself, glowbrushed, flush with the ground. A block that can't be glowbrushed (a grass path, gravel
+    // itself, glowbrushed, flush with the ground. A block that can't be glowbrushed (grass, a grass path; gravel
     // shows fine) takes the paving beside it.
     const lamps = cfg.streetLamps !== false, hiddenAt = [];
-    const canGlow = r => !!r && !r.glow && !r.light && !(r.flags & 1) && (!(r.flags & 4) || r.id === 'minecraft:grass');
+    const canGlow = r => !!r && !r.glow && !r.light && !(r.flags & 1) && !(r.flags & 4) && !TURF.test(r.id);
     const groundGlow = (x, z) => {
       let r = roleBlock(ROLE[g[at(x, z)]]);
       if (!canGlow(r)) {
         for (const [, dx, dz] of D4) { const j = at(x + dx, z + dz); if (inb(x + dx, z + dz) && paved[j] && canGlow(roleBlock(ROLE[g[j]]))) { r = roleBlock(ROLE[g[j]]); break; } }
-        if (!canGlow(r)) r = [palette.sidewalk, palette.plaza].find(canGlow);
+        if (!canGlow(r)) r = paver();
       }
       return r ? ref({ ...r, glow: true, flags: r.flags & ~4, label: `Glowing ${r.label || r.id}` }) : role('light');
     };
@@ -2431,10 +2434,12 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
     for (const i of left) vox[i] = asPlain(vox[i], fallback);
   }
+  // the paving a light in the grass goes in
+  function paver() { return [palette.sidewalk, palette.plaza, palette.path, palette.base, palette.pillar].find(r => r && !r.glow && !r.light && r.shape == null && !(r.flags & 5) && !TURF.test(r.id)); }
   // a block glowbrushed (an ArchitectureCraft glowing square cut from it); glass and blocks that already
   // give light can't be, so they become a light
   function hidden(r) {
-    if (!r || r.glow || r.light || (r.flags & 1)) return role('light');
+    if (!r || r.glow || r.light || (r.flags & 1) || TURF.test(r.id)) return role('light');
     return ref({ ...r, glow: true, label: `Glowing ${r.label || r.id}` });
   }
 
@@ -3201,7 +3206,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!free(x, z) || vox[idx(x, F + 1, z)]) continue;
       setAbs(x, F + 1, z, role('base'));
       if (g.avenueKind !== 'statues') { for (let y = F + 2; y < F + (h || 7); y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + (h || 7), z, tip); note('obelisk', x, F + 1, z, { h: h || 7 }); }
-      else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); note('statue', x, F + 1, z, { face: 2 * x < W - 1 ? 'E' : 'W' }); }
+      else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); note('statue', x, F + 1, z, { face: (2 * x < W - 1) === !!g.causewayWalls ? 'W' : 'E' }); }
     }
   }
   // Mostly decoration (pyramid phase 7): a necropolis's other buildings as solid landmarks (lay.necro.solids): small
@@ -3621,7 +3626,15 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (kind === 'pool' && Math.min(w, l) >= 5) {
         const cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1;
         for (let y = y0; y <= F + 1; y++) setAbs(cx, y, cz, role('pillar'));
-        setAbs(cx, F + 2, cz, role('base')); setAbs(cx, F + 3, cz, lamp); note('fountain', cx, F + 1, cz);
+        setAbs(cx, F + 2, cz, role('base')); setAbs(cx, F + 3, cz, lamp); note('fountain', cx, F + 1, cz, { wide: Math.min(w, l) });
+        // (a long pool has a smaller one on either side of it, standing on a column under the water)
+        const far = Math.round(Math.max(w, l) * 0.3);
+        if (fine && cfg.outsideTiles && far * 16 > 5 * Math.min(w, l) + 24) for (const s of [-far, far]) {
+          const [x, z] = along === 'x' ? [cx + s, cz] : [cx, cz + s];
+          if (vox[idx(x, F + 1, z)]) continue;
+          for (let y = y0; y <= F; y++) setAbs(x, y, z, role('pillar'));
+          note('fountain', x, F + 1, z, { side: true });
+        }
         out.fountains++;
       }
       if (kind === 'canal') {
@@ -3985,6 +3998,7 @@ export function build(layIn, cfg, palette, roomAccent) {
             const meta = /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | asc : stb.meta | 0;
             const sv = ref({ ...stb, meta });
             pal[sv].fixed = true;
+            const railed = [], edges = [], up = ns ? (d > 0 ? 'N' : 'S') : d > 0 ? 'W' : 'E';     // (its railing: features redo it, railings.js)
             run.forEach((u, i) => {
               const sy = yU - i;
               for (const v of [0, 1]) {
@@ -3997,7 +4011,8 @@ export function build(layIn, cfg, palette, roomAccent) {
               // railing on the open side: from the floor below up to one block above the step,
               // then on along the edge of the opening upstairs
               const [rx, rz] = map(u, 2);
-              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) setAbs(rx, y, rz, rail);
+              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) { setAbs(rx, y, rz, rail); railed.push([rx, y, rz]); }
+              edges.push({ x: rx, z: rz, side, up, h0: 16 * sy + 8, h1: 16 * sy + 24, ...(i === n - 1 && { foot: 16 * (yL + 1) }) });
               setAbs(rx, yU + 1, rz, rail);
             });
             for (const v of [0, 1, 2]) { const [x, z] = map(land, v); setAbs(x, yU + 1, z, rail); }
@@ -4006,8 +4021,12 @@ export function build(layIn, cfg, palette, roomAccent) {
             // under an inner wall), rail it too
             run.forEach((u, i) => {
               const sy = yU - i, [wx, wz] = map(u, -1);
-              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) if (!vox[idx(wx, y, wz)]) setAbs(wx, y, wz, rail);
+              let open = false;
+              for (let y = yL + 1; y <= Math.min(sy + 1, yU - 1); y++) if (!vox[idx(wx, y, wz)]) { setAbs(wx, y, wz, rail); railed.push([wx, y, wz]); open = true; }
+              if (open) edges.push({ x: wx, z: wz, side: { W: 'E', E: 'W', N: 'S', S: 'N' }[side], up, h0: 16 * sy + 8, h1: 16 * sy + 24, ...(i === n - 1 && { foot: 16 * (yL + 1) }) });
             });
+            const [x0, z0] = map(run[0], 0);
+            note('stairs', x0, yL, z0, { top: yU, cells: railed, runs: edges });
             for (const [u, v] of foot) { const c = at(...map(u, v)); occL[c] = occU[c] = 1; }
             stairKinds.flight++;
             return true;
@@ -4121,12 +4140,22 @@ export function build(layIn, cfg, palette, roomAccent) {
       pal[sv].fixed = true;
       setAbs(cx + dx, yL + 1 + i, cz + dz, sv);
     }
+    // (the way the railing climbs beside each step, for railings.js: past a corner step it turns the corner)
+    const railed = [], edges = [], sideOf = (dx, dz) => dx > 0 ? 'E' : dx < 0 ? 'W' : dz > 0 ? 'S' : 'N', back = { W: 'E', E: 'W', N: 'S', S: 'N' };
+    const lay1 = (o, side, up, h0, h1, foot) => { if (P.T(cx + o[0], cz + o[1]) !== FLOOR) return false; edges.push({ x: cx + o[0], z: cz + o[1], side: back[side], up, h0, h1, ...(foot && { foot: 16 * (yL + 1) }) }); return true; };
+    for (let i = 0; i < n - 1; i++) {
+      const k = (s0 + i) % 8, [dx, dz] = RING[k], [px, pz] = RING[(k + 7) % 8], [nx, nz] = RING[(k + 1) % 8], h = 16 * (yL + 1 + i) + 8;
+      if (!dx || !dz) { lay1([2 * dx, 2 * dz], sideOf(dx, dz), sideOf(nx - dx, nz - dz), h, h + 16, !i); continue; }
+      const a = lay1([dx + px, dz + pz], sideOf(px, pz), sideOf(dx - px, dz - pz), h, h + 8, !i), b = lay1([dx + nx, dz + nz], sideOf(nx, nz), sideOf(nx - dx, nz - dz), h + 8, h + 16);
+      if ((a || b) && P.T(cx + 2 * dx, cz + 2 * dz) === FLOOR) edges.push({ x: cx + 2 * dx, z: cz + 2 * dz, near: [dx > 0 ? 'W' : 'E', dz > 0 ? 'N' : 'S'], h: h + 8 });
+    }
     // railing round the shaft below and round the opening above, open where you step in and out
     for (const [dx, dz] of outer) {
       const x = cx + dx, z = cz + dz;
-      if (P.T(x, z) === FLOOR) for (let y = yL + 1; y < yU; y++) if (!(gi && dx === gi[0] && dz === gi[1] && y <= yL + 2)) setAbs(x, y, z, rail);
+      if (P.T(x, z) === FLOOR) for (let y = yL + 1; y < yU; y++) if (!(gi && dx === gi[0] && dz === gi[1] && y <= yL + 2)) { setAbs(x, y, z, rail); railed.push([x, y, z]); }
       if (Up.T(x, z) === FLOOR && !(dx === go[0] && dz === go[1])) setAbs(x, yU + 1, z, rail);
     }
+    note('stairs', cx, 0, cz, { top: yU, cells: railed, runs: edges });
     const [ax, az] = RING[(e + 1) % 8];                // past the landing: railed until a spiral above goes on up
     setAbs(cx + ax, yU + 1, cz + az, rail);
     setAbs(cx, yU + 1, cz, rail);
@@ -4231,11 +4260,12 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   const lv = lightRef.light || 15;
   const fixed = model.pal.map(p => !!(p && p.fixed));
   const levels = walkLevels(model, lay, true);       // doorways too: an outside doorway can be dark
-  // Glowbrushing needs a full, solid block: not glass, slabs, paths or shapes (grass is fine). A spot whose
+  // Glowbrushing needs a full, solid block: not glass, slabs, paths, shapes or grass (the cut block shows one texture
+  // all round, so grass would have its side on top). A spot whose
   // own block can't be glowbrushed takes the commonest block beside it that can (a grass path cell becomes
   // the grass or paving it runs through), so the light still hides in the ground; only where there is
   // none does the light block go in.
-  const canGlow = p => !!p && !p.glow && p.shape == null && !p.light && !(p.flags & 1) && (!(p.flags & 4) || p.id === 'minecraft:grass');
+  const canGlow = p => !!p && !p.glow && p.shape == null && !p.light && !(p.flags & 1) && !(p.flags & 4) && !TURF.test(p.id);
   const glowIdx = p => {
     let g = model.pal.findIndex(q => q && q.id === p.id && q.meta === p.meta && q.glow && q.shape == null);
     if (g < 0) {
@@ -4254,7 +4284,12 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
       if (canGlow(q)) { const k = `${q.id}|${q.meta}`; tally.set(k, { q, n: (tally.get(k)?.n || 0) + 1 }); }
     }
     const best = [...tally.values()].sort((a, b) => b.n - a.n)[0];
-    return best ? glowIdx(best.q) : 0;
+    if (best) return glowIdx(best.q);
+    // (in the middle of a lawn, or a path through one: a paving stone)
+    if (!model.paver || !TURF.test(model.pal[v]?.id) && !(model.outdoor?.[f % (W * L)] && (f / (W * L) | 0) === (model.floorY | 0))) return 0;
+    let g = model.pal.indexOf(model.paver);
+    if (g < 0) { g = model.pal.push(model.paver) - 1; model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts); }
+    return g;
   };
   const WL = W * L;
   // The dark spots, in scan order (level, then z, then x). Adding a light only ever raises light, and only

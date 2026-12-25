@@ -223,6 +223,13 @@ function panelAt(slats, m) {
     : y > 3 && y < 12 && x > 2 && x < 13 && z > 2 && z < 13 ? m.lamp : m.line;
 }
 
+// a light set in a paving stone, flush with the ground: a round lamp in a dark ring (the auto-lighting puts them in lawns)
+export function gardenLight(r, blocks) {
+  const b = { ...DETAIL_BLOCKS, ...blocks }, cut = q => ({ id: q.id, meta: q.meta | 0, label: q.label || q.id, color: q.color, light: q.light | 0, tile: q.tile ?? -1, top: q.top ?? -1, tier: q.tier ?? 0, flags: q.flags | 0 });
+  const body = cut(r), ring = cut(b.gray), lamp = cut(b.amber);
+  const at = (x, y, z) => { const d = Math.hypot(x - 7.5, z - 7.5); return y < 14 || d > 5.6 ? body : d > 4.2 ? ring : lamp; };
+  return { id: TILES_BLOCK, meta: 0, glow: false, label: `${body.label} with a garden light`, color: body.color, light: lamp.light, flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail: boxesOf(at) };
+}
 // ---------------------------------------------------------------- putting them in
 const HUNG = /ladder|torch|sign|vine|lever|button|tripwire/i;    // blocks that hang on the block beside them
 export const hung = p => !!p && HUNG.test(p.id);

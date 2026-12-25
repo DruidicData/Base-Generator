@@ -2414,7 +2414,7 @@ test('districts: auto-lighting outdoors leaves no light block on the ground, eve
       if (!m.outdoor[i]) continue;
       const p = pal[vox[i + W * L * m.floorY]];
       assert.ok(!p || p.id !== palette.light.id, `${style}: a light block on the ground at ${i % W},${(i / W) | 0}`);
-      assert.ok(!p || !p.glow || !(p.flags & 4) || p.id === 'minecraft:grass', `${style}: a glowbrushed partial block`);
+      assert.ok(!p || !p.glow || !(p.flags & 4) && p.id !== 'minecraft:grass', `${style}: a glowbrushed partial block, or grass (its side would show on top)`);
       if (p && p.glow) hidden++;
     }
     assert.ok(n > 0 && hidden > 0, `${style}: ${n} lights added, ${hidden} hidden`);

@@ -1252,12 +1252,14 @@ function genNecropolis(W, L, n, o, rand) {
   }
   // in front of the mortuary temple's north door, paving to the pyramid's court
   if (mort) { const r = mort.rects[0]; paint(p, R(mid(cw), C.z1 + 1, mid(cw) + cw - 1, r.z0 - 2), G.PLAZA); }
-  // the avenue: a statue or obelisk every 4 cells along both sides of the causeway, 2 out from its walls
+  // the avenue: along both sides of the causeway, an obelisk every 4 cells, 2 out from its walls, or a statue every
+  // 10 or so, its back to the wall (looking out over the yard), or beside an open path, looking across it
   if (path && g.avenue && g.avenue !== 'off') {
-    const off = g.causeway ? 3 : 2;
+    const statues = g.avenue === 'statues', off = g.causeway && !statues ? 3 : 2;
     // (in threes: groups of three 3 apart, the middle one taller, every 12, centred along the causeway)
     const len = path.z1 - path.z0 - 1, threes = g.avenue === 'threes' ? Math.floor((len + 5) / 12) : 0, spots = [];
     if (threes) { const z0 = path.z0 + 1 + ((len - (threes * 12 - 5)) >> 1); for (let k = 0; k < threes; k++) spots.push([z0 + 12 * k, 7], [z0 + 12 * k + 3, 9], [z0 + 12 * k + 6, 7]); }
+    else if (statues) { const n = Math.max(1, Math.round(len / 10)); for (let k = 0; k < n; k++) { const a = Math.floor(len * (2 * k + 1) / (2 * n)), b = len - 1 - Math.floor(len * (2 * (n - 1 - k) + 1) / (2 * n)); spots.push([path.z0 + 1 + (2 * k < n - 1 ? a : b)]); } }
     else for (let z = path.z0 + 1; z <= path.z1 - 1; z += 4) spots.push([z]);
     for (const [z, h] of spots) for (const x of [path.x0 - off, path.x1 + off]) if (gIn(p, x, z)) p.necro.avenue.push(h ? [x, z, h] : [x, z]);
     for (const x of [path.x0 - off, path.x1 + off]) { paint(p, R(x - 1, path.z0, x + 1, path.z1), G.PLAZA); occ(R(x - 1, path.z0, x + 1, path.z1)); }
@@ -1310,6 +1312,8 @@ function genNecropolis(W, L, n, o, rand) {
     }
     if (lake) { paint(p, R(lake.x0 - 1, lake.z0 - 1, lake.x1 + 1, lake.z1 + 1), G.PLAZA); occ(R(lake.x0 - 2, lake.z0 - 2, lake.x1 + 2, lake.z1 + 2)); p.necro.lake = lake; }
   }
+  // (what the statues look at stays open: the ground 5 cells out before each)
+  if (path && g.causeway && g.avenue === 'statues') for (const [x, z] of p.necro.avenue) occ(x < path.x0 ? R(x - 5, z - 1, x, z + 1) : R(x, z - 1, x + 5, z + 1));
   // mastaba rows: a grid of one-room huts, their doorways south, in columns mirrored about the middle line,
   // nearest the pyramid first (40 at most)
   if (g.mastabas) {

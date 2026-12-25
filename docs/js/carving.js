@@ -6,6 +6,7 @@ import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
+import { planRailings } from './railings.js';
 import { stained, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
@@ -145,20 +146,6 @@ function drawn(faces, m, lamp) {
 // has the block's part of the picture anything in it?
 const inked = ([, kind, cols, rows, c, r]) => { const q = picture(kind, cols, rows); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (q.px[16 * c + x + q.W * (16 * r + y)]) return true; return false; };
 const skirting = (sides, m) => (x, y, z) => { const d = Math.min(...sides.map(s => depth(s, x, z))); return d < 2 && (y === 12 || y === 13) ? (d ? m.frame : null) : m.body; };
-// a railing: a handrail and a lower rail on thin bars, with a post where it ends or turns. arms: the sides it goes on to
-function railing(arms, m) {
-  const straight = arms.length === 2 && ('EW'.includes(arms[0]) === 'EW'.includes(arms[1])), on = (s, x, z) => depth(s, x, z) < 8;
-  return (x, y, z) => {
-    const a = Math.abs(x - 7.5), b = Math.abs(z - 7.5);
-    if (!straight && a < 2 && b < 2) return m.frame;
-    for (const s of arms) if (on(s, x, z)) {
-      const w = 'EW'.includes(s) ? b : a, l = 'EW'.includes(s) ? x : z;
-      if (y > 13 ? w < 2 : y > 1 && y < 4 && w < 1) return m.frame;
-      if (y > 3 && y < 14 && w < 1 && [3, 4, 7, 8, 11, 12].includes(l)) return m.frame;
-    }
-    return null;
-  };
-}
 // Block (c, r) of a roof unit w by d blocks: a housing with slatted sides, and one or two fans under a guard on top
 const vent = (w, d, c, r, m) => {
   const X = 16 * w, Z = 16 * d, R = Math.min(X, Z) / 2 - 7, long = Math.max(X, Z), fans = long >= 80 ? [long / 2 - 18, long / 2 + 18].map(a => X >= Z ? [a, Z / 2] : [X / 2, a]) : [[X / 2, Z / 2]];
@@ -194,6 +181,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   let signsOut = 0;
   const glassDesign = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
   planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights });
+  if (cfg.thinRails && palette.rail) planRailings({ cfg, palette, plans, storeys, roleBlock, noLights, v, p, is, isHung, add, has, inside, notes, W, L, WALL });
   // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
   // with the map or the list on both sides, or one on each. Returns how many there are.
   const mapSigns = (guide, { Y, T, on, isRoad, isPath, buildings, drawMap, drawList }) => {
@@ -798,16 +786,6 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     });
 
     place();
-
-    // ---- thin railings
-    if (cfg.thinRails && palette.rail) {
-      const y = Y + 1, rail = (x, z) => T(x, z) !== WALL && is2(p(x, y, z), palette.rail) && !v(x, y + 1, z) && v(x, Y, z);
-      cells((x, z) => {
-        if (!rail(x, z) || has(x, y, z) || isHung(x, y, z)) return;
-        const arms = SIDES.filter(([, dx, dz]) => rail(x + dx, z + dz) || whole(p(x + dx, y, z + dz))).map(([s]) => s);
-        add(x, y, z, 'rails', 'Thin railing', `${arms}`, m => ({ at: railing(arms, m) }), { any: true, air: 'cut' });
-      });
-    }
 
     // ---- what stands and hangs in the rooms
     planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r) });

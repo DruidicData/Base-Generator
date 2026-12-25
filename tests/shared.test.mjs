@@ -177,6 +177,8 @@ for (const [name, o] of [['a cross, mirrored both ways', { style: 'cross', symme
     // (auto lighting, with more light about, may glowbrush fewer floor blocks: a glow taken away)
     for (const c of out) {
       assert.ok(c.was && c.now && c.now.glow !== c.was.glow, `glowbrushed at ${c.x},${c.y},${c.z}`);
+      // (a light in a lawn is a paving stone: where one goes or comes, the grass comes or goes)
+      if ([c.now, c.was].some(q => q.id === 'minecraft:grass' && !q.glow)) continue;
       assert.equal(c.now.id, c.was.id); assert.equal(c.now.meta | 0, c.was.meta | 0); assert.equal(c.now.shape, c.was.shape);
     }
     const lit = out.filter(c => c.now.glow);

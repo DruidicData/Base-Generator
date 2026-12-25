@@ -814,6 +814,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: carved detail: Amount and the limit leave out whole kinds, wall details before the signs -->
 <!-- test: features: every kind is redone somewhere, each in the blocks it stood in, with no floor darker and no slope seam more -->
 <!-- test: features: lamps, niches and the sarcophagus still give light, streets stay full blocks, and past the limit the plain blocks are back -->
+<!-- test: railings: along a flight or a spiral they follow the steps, with none of the old blocks left beside them, and every floor stays lit -->
 - All of it is off at first, hidden while Fine detail is off, and changes nothing then.
 - No tile leaves its block or overlaps another, and the middle of each wall and pillar stays solid. Floor borders are level with the floor. No open space is filled, except by the vents on the roofs, and nothing is taken away.
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.

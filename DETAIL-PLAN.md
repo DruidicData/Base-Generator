@@ -597,6 +597,13 @@ Asked for on 24 December 2026, for after Phase 6. Waits until you say to start i
 
 They should suit the theme, stand clear of doors and machine floor, and come in enough shapes that no two side by side match. Planters and hanging gardens under Saved for later belong here.
 
+## 25. Fixes from the second look at Phase 6
+
+- **Stair railings:** redone in tiles, following the steps (railings.js): turned, glass, pipe and stone, by theme. The Thin railings switch is now Detailed railings and covers them.
+- **Lit grass** showed its side texture on top: a glowing block is cut from one texture. Lawns now get a paving stone, or a garden light in tiles.
+- **Avenue statues** faced the causeway's walls: fewer, backs to the wall, looking out over open ground.
+- **Cobra's tongue** joined to its head. **Fountains** grow with their pool, and a long pool gets a smaller one at either side.
+
 ## Sources
 
 - [philipxjm/gtnh-blueprint](https://github.com/philipxjm/gtnh-blueprint): microblock slots and names, ArchitectureCraft fields, gradients

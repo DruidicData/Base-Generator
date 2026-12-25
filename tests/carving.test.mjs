@@ -57,13 +57,14 @@ test('carved detail: tiles stay inside their block without overlapping, walls ke
         assert.ok(q.every(v => Number.isInteger(v) && v >= 0 && v <= 16) && volume(q) > 0);
         for (const { box: r } of p.detail.slice(i + 1)) assert.ok(![0, 1, 2].every(j => q[j] < r[j + 3] && r[j] < q[j + 3]), p.label);
       }
-      if (!/Thin railing|Roof vent|Map sign|Centrepiece|Desk|Banner|Chain|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
+      if (!/Thin railing|Stair railing|Roof vent|Map sign|Centrepiece|Desk|Banner|Chain|with a frame/.test(p.label)) for (let y = 0; y < 16; y++) for (let z = 4; z < 12; z++) for (let x = 4; x < 12; x++) if (!/floor border|medallion/.test(p.label) || y < 15) assert.ok(boxAt(p, x, y, z), p.label);
       if (/floor border|medallion|screen|floor map|list of rooms|building sign/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
     }
     // open space stays open, but for the vents on the roofs and the map signs outside, and what was there still is
     const vent = new Set(list.filter(([p]) => p.label === 'Roof vent').map(([, v]) => v)), post = new Set(list.filter(([p]) => /^(Map sign|Centrepiece|Desk|Banner|Chain)$/.test(p.label)).map(([, v]) => v));
     for (let i = 0; i < a.vox.length; i++) {
       const was = i < b.vox.length ? b.vox[i] : 0;
+      if (/^Stair railing$/.test(a.pal[a.vox[i]]?.label) || !a.vox[i] && was && b.pal[was].id === S.palette.rail.id) continue;      // (a staircase's railing follows its steps: see railings below)
       if (vent.has(a.vox[i])) assert.ok(!was && a.vox[i - WL]); else if (post.has(a.vox[i])) assert.ok(!was); else assert.equal(!a.vox[i], !was, `${S.style} at ${i}`);
     }
   });
@@ -714,4 +715,18 @@ test('features: lamps, niches and the sarcophagus still give light, streets stay
   const none = of(BASES[3], { detailLimit: '1' }), plain = compute({ ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '1', ...BASES[3], palette: { ...presets(cat)[BASES[3].preset] } }, cat).model;
   assert.deepEqual(kindsOf(none), {}); assert.ok(none.warnings.some(w => /street lamps, fountains and statues/.test(w)));
   for (let i = 0; i < plain.vox.length; i++) assert.equal(none.pal[none.vox[i]]?.id, plain.pal[plain.vox[i]]?.id);
+});
+
+test('railings: along a flight or a spiral they follow the steps, with none of the old blocks left beside them, and every floor stays lit', () => {
+  for (const [style, preset] of [['city', 'White lab'], ['castle', 'Castle'], ['tower', 'Steam era'], ['tower', 'Desert tomb'], ['grid', 'Warehouse']]) {
+    const S = { ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '0', style, preset, seed: 3, width: 72, length: 72, floors: 3, palette: { ...presets(cat)[preset], rail: { id: 'minecraft:iron_bars', meta: 0 } } };
+    const a = compute(S, cat), b = compute({ ...S, thinRails: true }, cat), m = b.model, WL = m.W * m.L, rail = S.palette.rail, is = (q, i) => /^Stair railing$/.test(q.pal[q.vox[i]]?.label || '');
+    let n = 0, left = 0;
+    for (let i = WL; i < m.vox.length; i++) {
+      if (is(m, i)) { n++; assert.ok(m.pal[m.vox[i]].detail.length <= 300); const was = a.model.pal[a.model.vox[i]]; assert.ok(!was || was.id === rail.id, `${style}: only air or a railing block gives way`); }
+      const p = m.pal[m.vox[i]], q = m.pal[m.vox[i + WL]], y = i / WL | 0;
+      if (p && q && p.id === rail.id && q.id === rail.id && (p.meta | 0) === (rail.meta | 0) && y + 1 < m.H) left++;
+    }
+    assert.ok(n > 5, `${style}: ${n}`); assert.equal(left, 0, `${style}: railing blocks on top of each other`); assert.ok(b.stats.dark <= a.stats.dark, `${style}: dark ${b.stats.dark}`);
+  }
 });

@@ -31,18 +31,22 @@ export function lamp(kind, x, y, z) {
   if (y < 47) return r < (y < 43 ? 7 : 6.5 - (y - 43) * 1.4) ? 'body' : null;
   return r < 1 ? 'gold' : null;
 }
-// Two bowls on a stem, with water that runs over from the one to the next and down to the pool. y from the water; 3 by 3 blocks, 3 high
-export function fountain(x, y, z) {
-  const r = hypot(x, z), a = ((atan2(z, x) / PI * 4 + 8.5) % 1) - 0.5, stem = y < 3 ? 6.5 : y < 10 ? 4.5 : y < 27 ? 3.5 : 0;
-  if (r < 1 && y < 33) return 'lamp';
-  for (const [h, R] of [[9, 21], [27, 12]]) {
-    const k = y - h;
-    if (k < 0 || k > 7 || r > 4 + (R - 4) * sqrt(k / 7)) continue;
-    return r < R - 2.5 && k > 4 ? k > 6 ? null : k > 5 ? 'still' : 'sky' : k > 6 ? 'ink' : 'body';
+// Bowls on a stem, one over the other, with water that runs over from each to the next and down to the pool. y from the water. R: how far the lowest
+// reaches from the middle (three bowls from 24 on, two below); fountainSize: the blocks it takes to each side of its middle one, and up
+const bowls = R => R < 24 ? [[9, R], [27, R * 0.57]] : [[10, R], [10 + R * 0.58, R * 0.62], [10 + R * 1.06, R * 0.34]].map(q => q.map(Math.round));
+export const fountainSize = R => { const b = bowls(R); return [Math.ceil((R + 1.5 - 8) / 16), Math.ceil((b[b.length - 1][0] + 8 + R * 0.55) / 16)]; };
+export function fountain(x, y, z, R) {
+  const b = bowls(R), top = b[b.length - 1][0] + 7, r = hypot(x, z), jet = R * 0.55;
+  if (r < 1 && y < top - 1) return 'lamp';
+  for (let i = 0; i < b.length; i++) {
+    const [h, w] = b[i], k = y - h, foot = i ? b[i - 1][0] + 6 : 0;
+    if (k >= 0 && k <= 7 && r <= 4 + (w - 4) * sqrt(k / 7)) return r < w - 2.5 && k > 4 ? k > 6 ? null : k > 5 ? 'still' : 'sky' : k > 6 ? 'ink' : 'body';
+    if (y < h && y >= foot && r < (y < foot + 3 ? 0.31 : 0.17) * (i ? b[i - 1][1] * 0.7 : R) + (y > h - 2 ? 1 : 0)) return 'body';
+    // the water over its edge: thin streams, more of them round a wide bowl
+    const n = w > 28 ? 12 : 8, a = abs(((atan2(z, x) / PI * n / 2 + n + 0.5) % 1) - 0.5);
+    if (r > w - 1 && r < w + 1 && y < h + 6 && y >= foot && a * 2 * PI * w / n < 1.6) return 'water';
   }
-  if (r < stem) return 'body';
-  if (r > 20 && r < 22 && y < 15 && abs(a) < 0.1 || r > 11 && r < 13 && y > 15 && y < 33 && abs(a) < 0.17) return 'water';
-  return y > 33 && y < 45 && r < 2.6 - (y - 33) * 0.14 ? 'water' : null;
+  return y >= top - 1 && y < top + jet && r < 2.6 - (y - top) * 2.1 / jet ? 'water' : null;
 }
 // A shaft that narrows to a gold tip, h sixteenths high, with signs down each side
 export function obelisk(x, y, z, h, signs, old, sign) {
@@ -162,10 +166,12 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     const stone = pick(palette.pillar, palette.base, palette.frame) || D.ash, edge = other(stone, palette.frame, palette.base, palette.trim);
     // (in one flat colour: a patterned block would hide the carving)
     const plain = kind === 'scribe' ? D.sand : old ? D.ash : stone, rim = other(plain, edge, D.gray), paint = !old ? 'line' : plain === D.sand ? 'blue' : 'gold';
-    for (const n of of('fountain')) {
-      let ok = still(n);
-      for (let y = 0; y < 3 && ok; y++) for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1; b++) if ((a || b) && (!inside(n.x + a, n.y + y, n.z + b) || v(n.x + a, n.y + y, n.z + b))) { ok = false; break; }
-      if (ok) stand('outside', 'Fountain', n.x, n.y, n.z, 1, 3, 'fountain', fountain, plain, modern ? pick(lineOf()) || rim : rim);
+    // (as wide as suits its pool; a smaller one where something is in the way)
+    for (const n of of('fountain')) for (const R of n.side ? [18] : [5 * n.wide, 21]) {
+      const [e, h] = fountainSize(R);
+      let ok = n.side ? !v(n.x, n.y, n.z) : still(n);
+      for (let y = 0; y < h && ok; y++) for (let a = -e; a <= e && ok; a++) for (let b = -e; b <= e; b++) if ((a || b) && (!inside(n.x + a, n.y + y, n.z + b) || v(n.x + a, n.y + y, n.z + b) || has(n.x + a, n.y + y, n.z + b))) { ok = false; break; }
+      if (ok) { stand('outside', 'Fountain', n.x, n.y, n.z, e, h, `fountain|${R}`, (x, y, z) => fountain(x, y, z, R), plain, modern ? pick(lineOf()) || rim : rim); break; }
     }
     for (const n of of('obelisk')) if (still(n)) { const t = place(n.x, n.z) % signs.length, own = [0, 1, 2, 3].map(i => signs[(i + t) % signs.length]); stand('outside', 'Obelisk', n.x, n.y, n.z, 0, n.h, `obelisk|${n.h}|${own}|${old}`, (x, y, z) => obelisk(x, y, z, 16 * n.h, own, old, paint), plain, rim); }
     for (const n of of('statue')) if (still(n)) {
