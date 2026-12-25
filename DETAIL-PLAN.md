@@ -277,7 +277,7 @@ Each phase ends in something usable.
   - **Built, second part** (section 20): statues and planets, desks, banners, chains, worn stone. LittleTiles slopes were left out: see Saved for later.
 - **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Done on 24 December 2026 (section 23).
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
-- **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
+- **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Built on 24 and 25 December 2026.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. Built (section 26).
 - **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
 
@@ -589,7 +589,7 @@ Every setting outside the Tiles tab was gone through, and 855 random bases with 
 
 ## 24. Phase 6B: plant life
 
-Asked for on 24 December 2026, for after Phase 6. Waits until you say to start it; it begins with mock-ups to pick from. First ideas:
+Asked for on 24 December 2026, for after Phase 6. The first ideas were:
 
 - **Planters and pots:** window boxes, long planters along walls and railings, urns beside doors, tall pots in rooms.
 - **Little trees:** a potted tree, a clipped cone or ball, a small palm, a cherry in blossom, a bare one for the Nether and the End.
