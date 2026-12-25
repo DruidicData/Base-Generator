@@ -22,7 +22,7 @@ import { PIECES, figureAt, suited, pieceFor, FAMILIES, ROOM_PIECES, LOOKS } from
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const OFF = { centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
+const OFF = { outsideTiles: false, castleTiles: false, insideTiles: false, centerpiece: 'off', desks: 'off', banners: 'off', chains: false, wear: 'off', medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', doorCrest: false, skirtLines: false, thinRails: false, roofVents: false };
 const ALL = { roomSigns: 'white', floorBorder: 'lines', windowFrames: 'pointed', pillarCarve: 'bands', wallPanels: 'plain', bandPattern: 'key', doorCrest: true, skirtLines: true, thinRails: true, roofVents: true };
 const TECH = { ...ALL, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', banners: 'rooms', chains: true, wear: 'some', medallions: 'mix', screens: 'rooms', directory: 'both', buildingSign: 'lit', signText: 'Our Base', roomSigns: 'lit', floorBorder: 'circuit', windowFrames: 'cross', stainedGlass: 'theme', pillarCarve: 'tech', wallPanels: 'mix', bandPattern: 'mix' };
 const NAMES = /tech band|tech panel|tech strip|door crest|room sign|floor border|with a frame|panel moulding|with carving|key pattern|skirting line|Thin railing|Roof vent|floor medallion|with a screen|a floor map|a list of rooms|the building sign|Map sign|Centrepiece|Desk|Banner|Chain|worn edges/;
@@ -664,4 +664,54 @@ test('views: no tile is painted over by one behind it', () => {
     }
   }
   assert.ok(lines > 1000, `${lines}`);
+});
+
+// ---------------------------------------------------------------- the plain features redone in tiles (features.js)
+const DONE = { outsideTiles: true, castleTiles: true, insideTiles: true };
+const KINDS = /^(Street lamp|Fountain|Obelisk|Statue|Footbridge railing|Portcullis|Murder hole|Drawbridge chain|Niche|Sarcophagus|Glass roof)$|with (a kerb|a road line|a drain|a manhole|a moulding|a cap|boards|an iron strap)$/;
+const BASES = [
+  { style: 'city', seed: 3, width: 80, length: 80, floors: 2, water: true, preset: 'Cityscape' },
+  { style: 'village', seed: 7, width: 80, length: 80, water: true, preset: 'Timber hall' },
+  { style: 'castle', seed: 3, width: 80, length: 80, floors: 2, moat: true, drawbridge: true, portcullis: true, wallNiches: true, preset: 'Castle' },
+  { style: 'necropolis', width: 84, length: 110, avenue: 'statues', sarcophagus: true, wallNiches: true, preset: 'Desert tomb' },
+  { style: 'ring', width: 64, length: 64, obelisks: 'pairs', courtyard: 'glass', wallNiches: true, preset: 'Neo lab' },
+];
+const kindsOf = m => { const c = {}; m.pal.forEach((p, v) => { if (p?.detail && m.counts[v] && KINDS.test(p.label)) { const k = p.label.replace(/^.* with (an? )?/, ''); c[k] = (c[k] || 0) + m.counts[v]; } }); return c; };
+
+test('features: every kind is redone somewhere, each in the blocks it stood in, with no floor darker and no slope seam more', () => {
+  const all = {};
+  for (const b of BASES) {
+    const one = compute({ ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '0', ...b, ...DONE, palette: { ...presets(cat)[b.preset] } }, cat), two = compute({ ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '0', ...b, palette: { ...presets(cat)[b.preset] } }, cat);
+    const m = one.model, o = two.model, found = kindsOf(m);
+    assert.deepEqual(kindsOf(o), {});
+    for (const k in found) all[k] = (all[k] || 0) + found[k];
+    assert.ok(one.stats.dark <= two.stats.dark, b.style); assert.equal(m.seams.length, o.seams.length);
+    for (let i = 0; i < o.vox.length; i++) {
+      const p = m.pal[m.vox[i]], q = o.pal[o.vox[i]];
+      if (!q) assert.ok(!p || /^(Fountain|Drawbridge chain)$/.test(p.label), `${b.style}: ${p?.label} where nothing stood`);
+      else if (!p) assert.ok(!q.detail);                       // (a statue is smaller than the blocks it stands for)
+      if (p?.detail && KINDS.test(p.label)) for (const [j, { box: r }] of p.detail.entries()) {
+        assert.ok(r.every(n => Number.isInteger(n) && n >= 0 && n <= 16) && volume(r) > 0);
+        for (const { box: t } of p.detail.slice(j + 1)) assert.ok(![0, 1, 2].every(a => r[a] < t[a + 3] && t[a] < r[a + 3]), p.label);
+      }
+    }
+  }
+  assert.deepEqual(Object.keys(all).sort(), ['Drawbridge chain', 'Footbridge railing', 'Fountain', 'Glass roof', 'Murder hole', 'Niche', 'Obelisk', 'Portcullis', 'Sarcophagus', 'Statue', 'Street lamp', 'boards', 'cap', 'drain', 'iron strap', 'kerb', 'manhole', 'moulding', 'road line']);
+});
+
+test('features: lamps, niches and the sarcophagus still give light, streets stay full blocks, and past the limit the plain blocks are back', () => {
+  const of = (b, more) => compute({ ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '0', ...b, ...DONE, ...more, palette: { ...presets(cat)[b.preset] } }, cat).model;
+  for (const [b, re, tall] of [[BASES[0], /^Street lamp$/, 3], [BASES[2], /^Niche$/, 2], [BASES[3], /^Statue$/, 4]]) {
+    const m = of(b), WL = m.W * m.L, is = i => m.pal[m.vox[i]]?.detail && re.test(m.pal[m.vox[i]].label);
+    let n = 0;
+    for (let i = WL; i < m.vox.length; i++) if (is(i) && !is(i - WL)) { n++; assert.ok(Array.from({ length: tall }, (_, k) => is(i + k * WL) ? m.pal[m.vox[i + k * WL]].light : 0).some(l => l >= 14), `${re} ${i}`); }
+    assert.ok(n > 3, `${re}: ${n}`);
+  }
+  const city = of(BASES[0]);
+  for (const p of city.pal) if (p?.detail && /with (a kerb|a road line|a drain|a manhole)$/.test(p.label)) assert.equal(p.detail.reduce((n, d) => n + volume(d.box), 0), 4096);
+  // (a medieval town has kerbs, but no drains or manholes)
+  const town = kindsOf(of({ ...BASES[0], preset: 'Timber hall' })); assert.ok(town.kerb && !town.drain && !town.manhole);
+  const none = of(BASES[3], { detailLimit: '1' }), plain = compute({ ...DEFAULT(), ...OFF, fineDetail: 'tiles', detailLimit: '1', ...BASES[3], palette: { ...presets(cat)[BASES[3].preset] } }, cat).model;
+  assert.deepEqual(kindsOf(none), {}); assert.ok(none.warnings.some(w => /street lamps, fountains and statues/.test(w)));
+  for (let i = 0; i < plain.vox.length; i++) assert.equal(none.pal[none.vox[i]]?.id, plain.pal[plain.vox[i]]?.id);
 });

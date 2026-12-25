@@ -305,6 +305,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (the other details, in detail.js too: framed ceiling lights, a line over each outside window, one round the roof edge)
   const ceilStyle = fine && ['framed', 'slats', 'slots'].includes(cfg.ceilStyle) ? cfg.ceilStyle : 'full', headLines = fine && cfg.windowLines !== false, fascia = fine && cfg.fasciaLines !== false;
   const trimStyle = lineStyle('trimStyle'), barStyle = lineStyle('barStyle'), thin = new Map();
+  // where the plain features stand that Fine detail can redo (features.js), and the block each begins with
+  const notes = Object.assign([], { ground: lay.ground });
+  const note = (kind, x, y, z, more) => { if (fine) notes.push({ kind, x, y, z, id: pal[vox[idx(x, y, z)]]?.id, ...more }); };
+  const glazed = (x, y, z) => { if (fine && vox[idx(x, y, z)] === ref(palette.glass)) note('glass', x, y, z); };
   // was: the plain block laid in place of the full glowing one, or 0 for a line beside the full blocks. A cell that
   // something else is built in later loses its line (dropLines).
   // more: { up, sides, what } as addLines has them; with it no full block takes the line's place where it can't go.
@@ -400,7 +404,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (top <= 0) continue;
         for (const c of open) {
           const x = c % W, z = (c / W) | 0;
-          setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass));
+          setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass)); glazed(x, top, z);
         }
       }
     }
@@ -559,7 +563,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH });
+  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
   if (thin.size) {
     // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
     const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];
@@ -624,7 +628,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       return r ? ref({ ...r, glow: true, flags: r.flags & ~4, label: `Glowing ${r.label || r.id}` }) : role('light');
     };
     const put = (x, z) => {
-      if (lamps) { setAbs(x, F + 1, z, post); setAbs(x, F + 2, z, post); setAbs(x, F + 3, z, lamp); }
+      if (lamps) { setAbs(x, F + 1, z, post); setAbs(x, F + 2, z, post); setAbs(x, F + 3, z, lamp); note('lamp', x, F + 1, z); }
       else { setAbs(x, F, z, groundGlow(x, z)); hiddenAt.push([x, z]); }
       poles.push([x, z]);
     };
@@ -727,6 +731,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let y = Math.max(0, lo); y <= top; y++) {
         const v = y === top && crown ? ref(palette.glass) : y === top && cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
         set(x, h + 1 + y, z, v);
+        glazed(x, Y + h + 1 + y, z);
         if (v === role('ceiling', s)) mark(x, Y + h + 1 + y, z, 'dome', s);
       }
       // glowpainted dome lights: the shell block that faces the room (the lowest of the column), on an even
@@ -743,7 +748,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (t === VOID) {
         // the atrium well: open below; a skylight where nothing covers it from above
         const h = st.top ? topH({ kind: 'corridor' }) : lowH;
-        if (!up || !isB(up.type[at(x, z)]) && up.type[at(x, z)] !== VOID) set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light') : ref(palette.glass));
+        if (!up || !isB(up.type[at(x, z)]) && up.type[at(x, z)] !== VOID) { set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light') : ref(palette.glass)); glazed(x, Y + h + 1, z); }
         continue;
       }
       if (t === FLOOR) {
@@ -782,7 +787,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (spireOf[at(x, z)] >= 0) { /* the spire is raised over the whole tower once its walls stand */ }
         else if (!(up && up.type[at(x, z)] === VOID)) {
           const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
-          set(x, h + 1, z, c);
+          set(x, h + 1, z, c); if (glassRoof) glazed(x, Y + h + 1, z);
           if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ({ slats: 'slats', slots: 'slot' })[ceilStyle] || 'panel', 'light', s, c, { space: sp, k: st.k });
           if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
         }
@@ -820,7 +825,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           const steps = Math.min(2, (gd.w - 1) >> 1), inArch = y => gd.p < steps && y > dh - (steps - gd.p);
           for (let y = 1; y <= dh; y++) if (inArch(y)) set(x, y, z, role('frame', own));
           // the portcullis, half raised: bars in the top of the opening, leaving at least 3 clear below
-          if (gd.port) for (let y = Math.max(4, Math.ceil(dh / 2) + 1); y <= dh; y++) if (!inArch(y)) set(x, y, z, role('portcullis'));
+          if (gd.port) for (let y = Math.max(4, Math.ceil(dh / 2) + 1); y <= dh; y++) if (!inArch(y)) { set(x, y, z, role('portcullis')); note('port', x, Y + y, z, { low: y === Math.max(4, Math.ceil(dh / 2) + 1) }); }
         }
         for (let y = dh + 2; y <= h; y++) {
           const strip = trimOn && h >= 5 && y === h - 1;
@@ -1018,7 +1023,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       set(x, h + 2, z, lamp ? role('light') : role('base', own));
       crest[at(x, z)] = 1;
       if (ext && !lamp) outMark(x, Y + h + 2, z, own);
-      if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); }
+      if (cren) note('course', x, Y + h + 2, z);
+      if (merlon) { set(x, h + 3, z, role('base', own)); if (ext) outMark(x, Y + h + 3, z, own); note('merlon', x, Y + h + 3, z); }
     }
 
     // Under a hanging turret where nothing stands below it: no pillars, but a corbel. A cone of the base
@@ -1329,6 +1335,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         setAbs(x, st.y + 1, z, role('frame', sp.id));
         setAbs(x, st.y + 2, z, end ? role('frame', sp.id) : mid && !noLights ? role('bar', sp.id) : role('accent', sp.id));
       }
+      note('coffin', x0, st.y + 1, z0, { sx, sz, alongX, r: sp.id });
       return true;
     }
     return false;
@@ -1966,7 +1973,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const y = st.y + (plain ? 3 : 2);
       if (!vox[idx(x, y, z)] || pal[vox[idx(x, y, z)]].shape != null) continue;
       if (plain && (!walls.has(vox[idx(x, y, z)]) || !walls.has(vox[idx(x, y + 1, z)]) || clearH(st, P.spaces[P.SID(x + pass[1], z + pass[2])]) < 5)) continue;
-      setAbs(x, y, z, lamp); setAbs(x, y + 1, z, frame);
+      setAbs(x, y, z, lamp); setAbs(x, y + 1, z, frame); note('niche', x, y, z, { dx: pass[1], dz: pass[2], r: P.SID(x + pass[1], z + pass[2]) });
     }
   }
 
@@ -3193,8 +3200,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const [x, z, h] of g.avenue) {
       if (!free(x, z) || vox[idx(x, F + 1, z)]) continue;
       setAbs(x, F + 1, z, role('base'));
-      if (g.avenueKind !== 'statues') { for (let y = F + 2; y < F + (h || 7); y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + (h || 7), z, tip); }
-      else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); }
+      if (g.avenueKind !== 'statues') { for (let y = F + 2; y < F + (h || 7); y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + (h || 7), z, tip); note('obelisk', x, F + 1, z, { h: h || 7 }); }
+      else { setAbs(x, F + 2, z, role('pillar')); setAbs(x, F + 3, z, role('pillar')); setAbs(x, F + 4, z, tip); note('statue', x, F + 1, z, { face: 2 * x < W - 1 ? 'E' : 'W' }); }
     }
   }
   // Mostly decoration (pyramid phase 7): a necropolis's other buildings as solid landmarks (lay.necro.solids): small
@@ -3244,7 +3251,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const one = (x, z, h) => {
       setAbs(x, F + 1, z, role('base'));
       for (let y = F + 2; y < F + h; y++) setAbs(x, y, z, role('pillar'));
-      setAbs(x, F + h, z, tip);
+      setAbs(x, F + h, z, tip); note('obelisk', x, F + 1, z, { h });
       made++;
     };
     if (kind === 'pairs') {
@@ -3413,8 +3420,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (b) {
       const deck = role('bridgeDeck'), beam = role('bridgeFrame'), chain = role('chain');
       for (let z = b.z0 - 1; z <= b.z1 + 1; z++) {
-        for (let x = b.x0; x <= b.x1; x++) if (z >= b.z0 && z <= b.z1) setAbs(x, F, z, deck);
-        setAbs(b.x0 - 1, F, z, beam); setAbs(b.x1 + 1, F, z, beam);
+        for (let x = b.x0; x <= b.x1; x++) if (z >= b.z0 && z <= b.z1) { setAbs(x, F, z, deck); note('board', x, F, z, { axis: 'x', end: b.x0 === b.x1 ? 0 : x === b.x0 ? -1 : x === b.x1 ? 1 : 0 }); }
+        for (const x of [b.x0 - 1, b.x1 + 1]) { setAbs(x, F, z, beam); note('beam', x, F, z, { strap: (z - b.z0 + 1) % 3 === 0 }); }
       }
       // each chain runs in a straight line from the deck's far corner to the wall either side of the way in,
       // as high up it as the wall allows (at most 45°)
@@ -3423,12 +3430,13 @@ export function build(layIn, cfg, palette, roomAccent) {
         let top = F; while (top + 1 < H && vox[idx(x, top + 1, b.front)]) top++;
         const rise = Math.min(dz, top - F - 1);
         if (dz < 1 || rise < 1) continue;
-        let prev = F + 1;
+        let prev = F + 1; const cells = [];
         for (let k = 0; k <= dz; k++) {
           const y = F + 1 + Math.round(rise * k / dz);
-          for (let yy = prev; yy <= y; yy++) if (!vox[idx(x, yy, b.z1 - k)]) setAbs(x, yy, b.z1 - k, chain);
+          for (let yy = prev; yy <= y; yy++) if (!vox[idx(x, yy, b.z1 - k)]) { setAbs(x, yy, b.z1 - k, chain); cells.push([x, yy, b.z1 - k]); }
           prev = y;
         }
+        if (cells.length) note('chain', x, F + 1, b.z1, { dz, rise, front: b.front, cells });
       }
     }
     return { y: yb, bed, earth };
@@ -3613,7 +3621,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (kind === 'pool' && Math.min(w, l) >= 5) {
         const cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1;
         for (let y = y0; y <= F + 1; y++) setAbs(cx, y, cz, role('pillar'));
-        setAbs(cx, F + 2, cz, role('base')); setAbs(cx, F + 3, cz, lamp);
+        setAbs(cx, F + 2, cz, role('base')); setAbs(cx, F + 3, cz, lamp); note('fountain', cx, F + 1, cz);
         out.fountains++;
       }
       if (kind === 'canal') {
@@ -3625,9 +3633,9 @@ export function build(layIn, cfg, palette, roomAccent) {
         const deck = role('bridgeDeck'), rail = role('bridgeFrame');
         for (let a = m - 1; a <= m + 2; a++) for (let b = c - 2; b <= c + 2; b++) {
           const [x, z] = along === 'x' ? [a, b] : [b, a];
-          setAbs(x, F, z, deck);
+          setAbs(x, F, z, deck); note('board', x, F, z, { axis: along, end: a === m - 1 ? -1 : a === m + 2 ? 1 : 0 });
           if (outdoor) outdoor.paved[at(x, z)] = 1;
-          if ((a === m - 1 || a === m + 2) && Math.abs(b - c) <= 1) setAbs(x, F + 1, z, rail);
+          if ((a === m - 1 || a === m + 2) && Math.abs(b - c) <= 1) { setAbs(x, F + 1, z, rail); note('footrail', x, F + 1, z, { axis: along === 'x' ? 'z' : 'x', end: b - c }); }
         }
         out.bridges++;
       }
@@ -3645,7 +3653,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (let z = b.z0 + 1; z < b.z1; z += 2) {
         const v = vox[idx(mx, yc, z)];
         if (P0.SID(mx, z) !== sp.id || P1.SID(mx, z) !== sp.id || !v || pal[v].shape != null || (pal[v].flags & 4)) continue;
-        setAbs(mx, yc, z, bars);
+        setAbs(mx, yc, z, bars); note('hole', mx, yc, z);
       }
     }
   }

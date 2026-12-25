@@ -812,6 +812,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: carved detail: a floor border runs along every wall of a room, in one colour, and never in a doorway or corridor -->
 <!-- test: carved detail: four turns give the build back, letters and all -->
 <!-- test: carved detail: Amount and the limit leave out whole kinds, wall details before the signs -->
+<!-- test: features: every kind is redone somewhere, each in the blocks it stood in, with no floor darker and no slope seam more -->
+<!-- test: features: lamps, niches and the sarcophagus still give light, streets stay full blocks, and past the limit the plain blocks are back -->
 - All of it is off at first, hidden while Fine detail is off, and changes nothing then.
 - No tile leaves its block or overlaps another, and the middle of each wall and pillar stays solid. Floor borders are level with the floor. No open space is filled, except by the vents on the roofs, and nothing is taken away.
 - No floor turns dark and no slope seam is added. Where a fence shuts a strip of floor border off from other floors, the border gives way to a light.
@@ -826,6 +828,7 @@ Run them with `npm test` (Node 20 or newer).
 - No centrepiece takes more than 5,000 tiles at 3 blocks across, or 300 in one block. Every theme has at least four to choose from and every mix two, a room called "Server room" gets the racks, and a single room can have its own piece or none.
 - The small lights of centrepieces shine, in the colour nearest the room's, and are plain blocks when lights are off. The pieces have glass with no edge or streaks, a kind that gives no light when lights are off. The pond of the great lotus has none of the glass that shows lines either. Clear glass in window frames is the one with no edge; coloured glass stays as it is. The paints for large surfaces are all concrete, dyed where it has no such colour, as sandstone and copper show a line at every block.
 - In the 3D view a tile is never painted over by one that is behind it.
+- Street lamps, fountains, obelisks, statues, battlements, the portcullis, the drawbridge, niches, the sarcophagus and glass roofs in tiles stand in the blocks they stood in as plain ones; only a fountain's bowls and a chain's links reach into air beside them. Lamps, niches and statues still give light, no floor turns darker, and streets stay level. Past the tile limit the plain blocks are back.
 - The views show what is behind glass tiles, without seams between the blocks of a pane. No theme's windows are the glass with the white streaks.
 - A statue looks at its room's main doorway: the one you come to first from outside. Planets have no front, so each is turned and tipped its own way.
 - Letters on signs can be told apart at every height, plain and with serifs, and none fills in or closes up. Nothing on a sign touches its name, and the name keeps clear of the board's edge and cut corners.

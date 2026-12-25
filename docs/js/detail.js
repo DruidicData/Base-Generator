@@ -289,6 +289,7 @@ export function addLines(model, lines, o) {
   }
   let n = 0;
   for (const [i, near] of open) {
+    if (lines.get(i).clear) { vox[i] = 0; n++; continue; }      // (nothing of the piece is in this block)
     if (!near.length && lines.get(i).kind !== 'paint') continue;
     const q = lines.get(i), v = vox[i], up = q.up || 0, panel = q.kind === 'panel' || q.kind === 'slats', corner = panel ? null : wedgeCorner(pal[v]);
     const sides = panel || corner ? [] : near.map(([s]) => s), neon = q.line.id === 'chisel:neonite' && BRIGHT[q.line.meta];
@@ -300,7 +301,7 @@ export function addLines(model, lines, o) {
         const body = q.air && !q.mat ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
         const { at, more } = q.paint({ body, frame, line, tints, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
         return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])],
-          under: q.grp === 'borders' || q.grp === 'medals' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
+          under: q.ground || q.grp === 'borders' || q.grp === 'medals' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
       });
       n++;
       continue;

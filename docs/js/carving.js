@@ -5,13 +5,14 @@
 import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
+import { planFeatures } from './features.js';
 import { stained, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
-export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
-  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['wear', 'worn stone']];
+export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
@@ -183,7 +184,7 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // c: what planLights works with: { model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
-export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '' }) {
+export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx }) {
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -191,6 +192,8 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const serif = serifFor(cfg.preset, cfg.style);              // (the letters of large signs)
   const rimOf = r => [roleBlock('accent', r), palette.pillar, palette.frame].find(q => dull(q) && bright(q) > 50) || palette.detail.white;
   let signsOut = 0;
+  const glassDesign = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
+  planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights });
   // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
   // with the map or the list on both sides, or one on each. Returns how many there are.
   const mapSigns = (guide, { Y, T, on, isRoad, isPath, buildings, drawMap, drawList }) => {
@@ -623,7 +626,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     });
 
     // ---- window frames, and stained glass in them: one picture over each window
-    const framed = ['plain', 'cross', 'pointed'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
+    const framed = ['plain', 'cross', 'pointed'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
     if (framed || glassKind) {
       const panes = [], groups = new Map(), pane = (x, z) => { if (T(x, z) !== WALL) return ''; const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT); return outs.length === 1 ? outs[0][1] ? 'z' : 'x' : ''; };
       cells((x, z) => {

@@ -275,8 +275,9 @@ Each phase ends in something usable.
 - **Phase 5: showpieces.** Floor medallions and lit rings, direction boards, building signs, statues and planets, desks and screens with status lights, banners, hieroglyphs and backlit panels, brick wear, chains, LittleTiles slopes and curves.
   - **Built, first part** (section 19): floor medallions, screens, floor maps and room lists, building signs, hieroglyph panels. All level with the wall or floor.
   - **Built, second part** (section 20): statues and planets, desks, banners, chains, worn stone. LittleTiles slopes were left out: see Saved for later.
-- **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Started on 24 December 2026: the list is in section 23.
+- **Phase 5B: more centrepieces.** Asked for on 24 December 2026, after the test in game. About 40 new designs in six batches: technology, planets, statues and animals, nature and water, gems and art, and pieces for each theme. The plan is section 21. Done on 24 December 2026 (section 23).
 - **Phase 6: the planner's other settings.** Asked for on 24 December 2026. Go through every setting outside the Tiles tab (stairs and lifts, roofs and domes, castles, towers, tombs and pyramids, courtyards and fountains, streets and lamps, bridges, the basement and so on), list what little blocks could improve in each, and build what you pick. Waits until you say to start it.
+- **Phase 6B: plant life.** Asked for on 24 December 2026: planters, little trees, vines, cactus and other small greenery (section 24). Waits until you say to start it.
 - **Phase 7: Schematica and survival.** LittleTiles in the hologram, and the mod building LittleTiles for a survival player from their inventory. It needs its own plan: server permissions, claims, refunds on undo.
 
 ## 9. Tests
@@ -338,7 +339,6 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
-- **Drawbridge chains made of links**, like the hanging chains (Phase 6).
 - **Importing 3D models** as statues, as obj2littletiles does.
 - **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
 - **Drawing your own pattern** in the planner on a 16 × 16 grid, for walls and floors.
@@ -574,6 +574,26 @@ Every setting outside the Tiles tab was gone through, and 855 random bases with 
 - The basement, service floors and machine pads: working space.
 
 **How it goes.** One setting for each group, off at first, in the Tiles tab. The kind follows the theme, as banners and chains do. A feature stands in the same blocks as today, so plans and light levels stay the same: a lamp keeps its light, or gets a hidden one.
+
+**Built on 24 December 2026**, all three groups, in `docs/js/features.js`: `outsideTiles`, `castleTiles` and `insideTiles`. The build notes where it puts each plain feature, and the tiles take its place at the end. What differs from the list above:
+
+- Statues and obelisks are cut from one flat colour, as a patterned block hides the carving. Their signs are blue on sand and gold on dark stone.
+- The ram holds the sun between its horns, so its light stays where it was. It is the only avenue statue so far.
+- Road lines, drains and manholes are for modern themes; old ones have kerbs only.
+- Footbridges got railings and boards too.
+- A glass roof up to 24 blocks across has a stained glass picture when the windows have one; a larger one has ribs and clear panes.
+
+## 24. Phase 6B: plant life
+
+Asked for on 24 December 2026, for after Phase 6. Waits until you say to start it; it begins with mock-ups to pick from. First ideas:
+
+- **Planters and pots:** window boxes, long planters along walls and railings, urns beside doors, tall pots in rooms.
+- **Little trees:** a potted tree, a clipped cone or ball, a small palm, a cherry in blossom, a bare one for the Nether and the End.
+- **Vines and hanging plants:** ivy on walls and round arches, hanging baskets, moss in the joints of worn stone, roots from the ceilings of tombs.
+- **Dry and strange plants:** cactus, succulents and dead bushes for deserts; mushrooms, crystal flowers and chorus stems for magic, Nether and End themes; tanks of seedlings under a lamp for labs.
+- **Other bits:** flower beds and hedges along paths, reeds and lily pads in pools and canals, grass tufts by kerbs, fallen leaves.
+
+They should suit the theme, stand clear of doors and machine floor, and come in enough shapes that no two side by side match. Planters and hanging gardens under Saved for later belong here.
 
 ## Sources
 
