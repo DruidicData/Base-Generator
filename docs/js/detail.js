@@ -15,6 +15,9 @@ export const TILES_BLOCK = 'littletiles:BlockLittleTiles';
 const b = (id, meta, label, color, more) => ({ id, meta, label, color, flags: 0, light: 0, tile: -1, tier: 0, ...more });
 // Botany's Pigmented Glass is flat white with no edge at all, so panes of it join without a line: LittleTiles dyes each tile
 const dyed = c => b('Botany:stained', 0, 'Pigmented Glass', c, { flags: 1, dye: parseInt(c, 16) });
+// a paint concrete has no colour for: white concrete dyed so that it comes out as c. Sandstone and copper have an edge
+// on every block, which shows as lines across a statue; concrete has none
+const WHITE = 'e4eaeb', painted = c => b('etfuturum:concrete', 0, 'White Concrete', c, { dye: [0, 2, 4].reduce((n, i) => n * 256 + Math.min(255, Math.round(parseInt(c.substr(i, 2), 16) * 255 / parseInt(WHITE.substr(i, 2), 16))), 0) });
 // the blocks details use beside the plan's own; pipeline.js looks them up in the catalogue (paletteInfo)
 export const DETAIL_BLOCKS = {
   // hidden behind a line: lights the room, never seen
@@ -34,7 +37,7 @@ export const DETAIL_BLOCKS = {
   shineWhite: b('chisel:froglight', 2, 'Froglight (white)', 'cfcaee', { light: 15 }),
   // a sign's board and its letters, and a floor border where the theme has nothing that stands out
   black: b('etfuturum:concrete', 15, 'Black Concrete', '181717'),
-  white: b('etfuturum:concrete', 0, 'White Concrete', 'e4eaeb'),
+  white: b('etfuturum:concrete', 0, 'White Concrete', WHITE),
   // the trim and the blades of statues, banners and chains
   gold: b('minecraft:gold_block', 0, 'Block of Gold', 'f9ec4e'),
   iron: b('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'),
@@ -51,9 +54,9 @@ export const DETAIL_BLOCKS = {
   brown: b('etfuturum:concrete', 12, 'Brown Concrete', '523321'),
   gray: b('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'),
   ash: b('etfuturum:concrete', 8, 'Light Gray Concrete', '7d7d73'),
-  copper: b('etfuturum:copper_block', 0, 'Block of Copper', 'c06b4f'),
+  copper: painted('c06b4f'),
   wood: b('minecraft:planks', 1, 'Spruce Planks', '674d2e'),
-  sand: b('minecraft:sandstone', 2, 'Smooth Sandstone', 'dbd3a1'),
+  sand: painted('dbd3a1'),
   // (of the clear glasses, the one with no edge and no streaks. bare: EnderIO would draw its frame round every tile, but
   // LittleTiles draws a deformed box itself, with the plain texture, so its tiles are saved as those)
   glass: b('EnderIO:blockFusedQuartz', 1, 'Quite Clear Glass', '818e92', { flags: 1, bare: true }),
