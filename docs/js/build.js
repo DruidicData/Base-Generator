@@ -864,8 +864,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       const lo = st.k > 0 ? plans[st.k - 1].type[at(x, z)] : OUT;
       const loCut = st.k > 0 && (lo === WALL || lo === DOOR) ? outline(x, z, plans[st.k - 1].T) : null;
       const sameBelow = loCut && loCut.side && cut && cut.side && loCut.side.side === cut.side.side && loCut.side.turn === cut.side.turn;
-      // (not the ground floor's slab over a hidden chamber's empty ground: it stands on nothing there)
-      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow) && !(st.k === 0 && HC);
+      // (never the ground floor's: it lies level with the ground, so a cut there is a hole in the lawn)
+      const slabCut = cut && cut.side && (lo === OUT || lo === COURT || lo === VOID || sameBelow) && st.k > 0;
       set(x, 0, z, slabCut ? shapedRole('base', own, cut.side) : role('base', own));
       if (exterior) outMark(x, Y, z, own);
       for (let y = 1; y <= h; y++) {

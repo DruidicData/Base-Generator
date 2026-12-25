@@ -17,6 +17,9 @@ The version shows at the foot of the planner page.
 - **Detailed railings** (Tiles tab): stairs and spirals get a railing that follows the steps, with a post at its foot, in place of a wall of railing blocks. Turned balusters, glass with a line of light, pipes or a stone parapet, to suit the theme.
 - **Fixed:** lights in a lawn were glowing grass, which shows its side on top in the game. They are now a glowing paving stone, or a small garden light with Fine detail on.
 - **Changed:** a necropolis's statues stand about every 10 blocks, not every 4, with their backs to the causeway's wall and open ground in front of them.
+- **Fixed:** a wall corner cut at 45° left a small three-sided hole in the ground beside it. The floor under it is whole now.
+- **Fixed** (mod): **Build now** left out the parts of a base in chunks that were not loaded, so a base reaching past the view distance came out with pieces missing in GTNH. It loads them first now.
+- **Changed** (mod): the text shown while placing a base is drawn over other mods' displays in that corner, and is narrower.
 - **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
 - **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
 - **Fine detail**, a new tab, **Tiles** (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners, and the wall's coloured stripes run right up to a slim bar.

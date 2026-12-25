@@ -93,6 +93,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - With **No light sources at all** on, dark spots are expected: this check is skipped, and the dark spots are listed as a note instead.
 
 ### Sloped edges (a soft check)
+<!-- test: ground floor: under an outside corner cut at 45° the floor stays whole, so there is no hole in the lawn beside it -->
+- The ground-floor slab is whole under the building's cut corners.
 <!-- check: ${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them. -->
 - Sloped edges should run on without a break:
   - a ceiling chamfer carries on round corners and never stops short in mid-air;

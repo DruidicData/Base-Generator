@@ -658,7 +658,7 @@ The mod's server half places the base's LittleTiles blocks round the player and 
 - **Water** is free: it has no item, and LittleTiles gives nothing back for it.
 - **Glass** LittleTiles would not cut by itself (connected glass, fused quartz) is allowed, because the planner's windows use it.
 
-Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Not tested: two players at once, a dedicated server, and a refund that drops at the player's feet.
+Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Also in a copy of the full GTNH pack: all 2,100 tile blocks of a two-storey castle placed in survival with the pack's own blocks, and undone, with every material accounted for (what did not fit dropped at the player's feet). Not tested: two players at once, and a dedicated server.
 
 For later: paying from LittleTiles' bag or a backpack.
 

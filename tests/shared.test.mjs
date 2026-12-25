@@ -351,3 +351,17 @@ test('crypt levels: none on a tomb, a note when no stairs fit, and the settings 
   assert.ok(h({ style: 'cross' }).groundFillL); assert.ok(!h({ style: 'cross', cryptLevels: 1 }).groundFillL);
   assert.ok(h({ style: 'pyramid', cryptLevels: 1 }).hiddenChamberC);
 });
+
+test('ground floor: under an outside corner cut at 45° the floor stays whole, so there is no hole in the lawn beside it', () => {
+  for (const preset of ['Castle', 'White lab']) {
+    const { model: m } = compute(base({ preset, fineDetail: 'off' }), cat), A = m.W * m.L;
+    const cut = i => m.pal[m.vox[i]]?.shape != null;
+    let corners = 0;
+    for (let c = 0; c < A; c++) {
+      if (!cut(m.floorY * A + c + A)) continue;
+      corners++;
+      assert.ok(!cut(m.floorY * A + c), `${preset}: the floor is cut at ${c % m.W}, ${(c / m.W) | 0}`);
+    }
+    assert.ok(corners >= 4, `${preset}: no cut corners to look at`);
+  }
+});
