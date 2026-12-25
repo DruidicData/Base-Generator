@@ -237,6 +237,15 @@ export function gardenLight(r, blocks) {
   return { id: TILES_BLOCK, meta: 0, glow: false, label: `${body.label} with a garden light`, color: body.color, light: lamp.light, flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail: boxesOf(at) };
 }
 // ---------------------------------------------------------------- putting them in
+// the paints that take the place of a block that gives light by itself (a lantern, magma, a froglight) with no light
+// sources: the nearest in colour. Clear blocks become clear glass
+const PAINTS = ['white', 'black', 'red', 'orange', 'yellow', 'lime', 'green', 'sky', 'blue', 'purple', 'brown', 'gray', 'ash', 'copper', 'sand'];
+const rgb = c => [0, 2, 4].map(i => parseInt(c.slice(i, i + 2), 16));
+const unlit = (r, blocks) => {
+  if ((r.flags | 0) & 1) return blocks.glass;
+  const c = rgb(r.color || '7d7d7d'), far = k => rgb(blocks[k].color).reduce((n, v, i) => n + (v - c[i]) ** 2, 0);
+  return blocks[PAINTS.reduce((a, k) => far(k) < far(a) ? k : a)];
+};
 const HUNG = /ladder|torch|sign|vine|lever|button|tripwire/i;    // blocks that hang on the block beside them
 export const hung = p => !!p && HUNG.test(p.id);
 // lines: cell index -> { kind: 'line' (across the wall), 'bar' (upright), 'panel' or 'slats' (a ceiling light, in place of
@@ -250,17 +259,19 @@ export const hung = p => !!p && HUNG.test(p.id);
 // full: the palette index of the full glowing block it stands in for, or 0 where it is an addition }.
 // o: { noLights, frame, blocks (DETAIL_BLOCKS as the catalogue has them) }. Changes model.vox and adds to model.pal;
 // gives the number of blocks with detail.
-// A block that can't take its line (glass, a ladder on it) gets the full glowing block back.
+// A block that can't take its line (glass, a ladder on it) gets the full glowing block back, unless it gives light and
+// there are to be no light sources.
 export function addLines(model, lines, o) {
   const { W, L, H, vox, pal } = model, WL = W * L, made = new Map(), blocks = { ...DETAIL_BLOCKS, ...o.blocks };
   const next = (i, dx, dz) => { const x = i % W + dx, z = ((i / W) | 0) % L + dz; return x < 0 || z < 0 || x >= W || z >= L ? -1 : i + dx + dz * W; };
   // (a block that has been cut to a shape is meant whole again: tiles are cut from the full block)
   const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape, dye, bare }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0, ...(dye != null && { dye }), ...(bare && { bare }) });
   const seen = new Map();                          // one object per block, so painted blocks compare by identity
-  const one = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(r)); return seen.get(k); };
+  const one = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(o.noLights && r.light > 0 ? unlit(r, blocks) : r)); return seen.get(k); };
+  const may = v => v && !(o.noLights && (pal[v].light > 0 || pal[v].glow));      // may this full block be placed?
   const entry = (key, make) => {
     if (!made.has(key)) {
-      const { label, color, detail, under } = make();
+      const { label, color, detail: cut, under } = make(), detail = o.noLights ? cut.map(d => d.block.light > 0 ? { ...d, block: one(d.block) } : d) : cut;
       pal.push({ id: TILES_BLOCK, meta: 0, glow: false, label, color, light: Math.max(...detail.map(d => d.block.light)),
         flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail, ...(under && { under }) });
       made.set(key, pal.length - 1);
@@ -272,7 +283,7 @@ export function addLines(model, lines, o) {
   for (const [i, q] of [...lines]) {
     if (q.skip) {
       const v = pal[vox[i]];
-      if (q.alt) vox[i] = q.alt; else if (q.full && v && !v.glow && !v.light && v.shape == null) vox[i] = q.full;
+      if (may(q.alt)) vox[i] = q.alt; else if (may(q.full) && v && !v.glow && !v.light && v.shape == null) vox[i] = q.full;
       lines.delete(i);
     }
   }
@@ -298,7 +309,7 @@ export function addLines(model, lines, o) {
       continue;
     }
     if (dull(p) && free) open.set(i, near.filter(([s, j]) => (j < 0 || !vox[j]) && (!q.sides || q.sides.includes(s))));
-    else if (q.full && p && !p.glow && !p.light && p.shape == null) vox[i] = q.full;
+    else if (may(q.full) && p && !p.glow && !p.light && p.shape == null) vox[i] = q.full;
   }
   let n = 0;
   for (const [i, near] of open) {

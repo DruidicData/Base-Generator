@@ -852,12 +852,14 @@ Run them with `npm test` (Node 20 or newer).
 
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
+- With **No light sources at all** on and every detail on, nothing gives light in any theme, also where the theme's light bars are lanterns, magma or froglights (a small random base of each theme).
 <!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->
 <!-- test: fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block -->
 <!-- test: fine detail: thin lines stand where the full blocks did, and open space, doorways and what hangs on a wall stay as they were -->
 <!-- test: fine detail: the schematic holds each block's tiles as LittleTiles saves them, read back box for box -->
 <!-- test: fine detail: a turned build turns every line with its wall, still exports, and four turns give it back -->
 <!-- test: fine detail: thin lights light the base as full blocks do, and no light sources leaves none lit -->
+<!-- test: fine detail: with no light sources nothing gives light, in every theme with every detail on (random bases) -->
 <!-- test: fine detail: on a base mirrored both ways the lines are mirrored too -->
 <!-- test: fine detail: materials count the blocks tiles are cut from by their volume, not the mods' own blocks -->
 <!-- test: fine detail: the trim line goes on round corner pillars and across angled corners, in slanted tiles that fill the slope exactly -->

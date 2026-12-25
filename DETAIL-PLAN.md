@@ -585,7 +585,7 @@ Every setting outside the Tiles tab was gone through, and 855 random bases with 
 - Footbridges got railings and boards too.
 - A glass roof up to 24 blocks across has a stained glass picture when the windows have one; a larger one has ribs and clear panes.
 
-**To fix:** with "No light sources at all" on, some lines and slim light bars in tiles still give light in the Castle theme (seen on a castle with a moat, 80 by 80, 2 floors: neon, window, fascia, doorway and cove lines, stair edges and light bars). The city, necropolis and ring bases checked, in other themes, had none. The new pieces of this phase are not the cause. Not looked into yet; check every theme when fixing it, and add a test.
+**Fixed on 25 December 2026:** with "No light sources at all" on, lines and light bars in tiles still gave light in the themes whose bar block shines by itself: Stone keep, Castle, Nether fortress, Steam era and Deep bunker. They are now cut from the plain paint nearest in colour, and a test builds every theme to check that nothing gives light.
 
 ## 24. Phase 6B: plant life
 

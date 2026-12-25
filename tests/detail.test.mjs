@@ -176,6 +176,22 @@ test('fine detail: thin lights light the base as full blocks do, and no light so
   each({ fineDetail: 'tiles' }, ({ model: m }) => { for (const [p] of details(m)) for (const { block: b } of p.detail) assert.ok(b.id !== 'chisel:neonite' || b.meta < 8 || b.meta > 11 ); });
 });
 
+test('fine detail: with no light sources nothing gives light, in every theme with every detail on (random bases)', () => {
+  const rand = seeded(5), on = { shapes: true, chamfer: true, trim: true, wallBars: true, openLines: 'both', coveLights: true, floorLines: true, skirtLines: true, thinRails: true, roofVents: true, outsideTiles: true, castleTiles: true, insideTiles: true,
+    potPlants: true, wallPlants: true, groundPlants: true, floorBorder: 'circuit', roomSigns: 'lit', windowFrames: 'pointed', wallPanels: 'mix', bandPattern: 'mix', doorCrest: true, centerpiece: 'theme', centerpieceAt: 'rooms', desks: 'rooms', medallions: 'mix', screens: 'rooms', buildingSign: 'lit' };
+  // (their bar blocks give light by themselves, with no glowbrush: lanterns, magma, froglights)
+  const themes = names.filter(n => (cat.byKey.get(`${presets(cat)[n].bar.id}|${presets(cat)[n].bar.meta | 0}`) || {}).light > 0);
+  assert.ok(themes.length > 2 && themes.includes('Castle'), themes.join());
+  for (const n of [...names, 'Castle']) {
+    let S;
+    do S = { ...DEFAULT(), ...randomSettings(rand, [n], {}) }; while (S.width * S.length > 5000);
+    Object.assign(S, on, { preset: n, palette: { ...presets(cat)[n] }, noLights: true, fineDetail: 'tiles', detailLimit: rand() < 0.3 ? '20000' : '0' });
+    const m = compute(S, cat).model;
+    assert.ok(m.details > 100, n);
+    m.pal.forEach((p, v) => { if (p && m.counts[v]) assert.ok(!p.glow && !p.light && !(p.detail || []).some(d => d.block.light), `${n}, ${S.style} seed ${S.seed}: ${p.label}`); });
+  }
+});
+
 test('fine detail: on a base mirrored both ways the lines are mirrored too', () => {
   const S = { ...DEFAULT(), style: 'ring', width: 65, length: 57, symmetric: true, fineDetail: 'tiles' };
   S.palette = { ...presets(cat)[S.preset] };
