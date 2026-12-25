@@ -392,7 +392,7 @@ The code is in `docs/js/finelights.js`. It looks at the finished build, so it ne
 - **A tab of its own** (your choice, 23 December 2026): **Tiles**, with every Fine detail setting.
 - **Lines round doorways and windows,** 2/16 wide in a frame, turning the corners. A window right under the trim line runs up into it.
 - **Double slim bars, long ceiling slots** (3 blocks, along the room), **cove lights** (without chamfers only), **floor edge lines** in corridors and the core, **lines down free-standing pillars**.
-- **Lit stair edges:** the steps are tiles cut from the full block with the stairs' texture. LittleTiles gives each tile its own collision box, by its source, so they should be walked up like stairs. **Not yet tried in game.**
+- **Lit stair edges:** the steps are tiles cut from the full block with the stairs' texture. LittleTiles gives each tile its own collision box, by its source, so they are walked up like stairs (confirmed in game on 25 December 2026).
 - **Lanterns:** amber froglight between two plates, or on a rod. Off at first.
 - **Amount** starts at Everywhere, not Focal points as section 7 said, so that what you have seen and approved so far stays as it is.
 - **The limit** starts at 20,000 blocks, the most tried in Phase 0.
