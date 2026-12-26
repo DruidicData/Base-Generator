@@ -476,6 +476,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: round crossings: a dome under the ceiling, or one of glass on the roof, and a ring in the floor -->
 <!-- test: round crossings: mirrored plans stay mirrored, odd rooms stay odd, and rooms with a size of their own keep it -->
 <!-- test: round crossings: off to begin with, only for Ring and Grid with rectangular rooms, and no new problems on random bases -->
+<!-- test: round crossings: they move with the building when monuments make the plot grow -->
 <!-- check: No crossing of corridors has space to be round. Try a larger plot, fewer rooms or narrower corridors. -->
 *Grid and ring bases, some mirrored, with odd rooms or a room given its own size, and 14 random bases.*
 - Every block inside the circle is corridor, clear to walk through, and the wall round it is cut to the curve.

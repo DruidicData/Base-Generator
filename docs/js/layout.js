@@ -1731,6 +1731,8 @@ export function grown(lay, d) {
   return { W, L, type: t };
 }
 
+// its round crossings, moved along with it
+const movedRounds = (lay, ox, oz) => lay.rounds ? { rounds: lay.rounds.map(q => ({ ...q, x: q.x + ox, z: q.z + oz, x0: q.x0 + ox, x1: q.x1 + ox, z0: q.z0 + oz, z1: q.z1 + oz })) } : {};
 // a plan moved d cells in from every edge of a grid 2d larger, so upper floors have room to overhang it
 export function padLay(lay, d) {
   if (!d) return lay;
@@ -1744,8 +1746,7 @@ export function padLay(lay, d) {
     rects: (s.rects || []).map(r => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 + d, z1: r.z1 + d })),
     box: s.box && { x0: s.box.x0 + d, z0: s.box.z0 + d, x1: s.box.x1 + d, z1: s.box.z1 + d },
     round: s.round && { ...s.round, ax: s.round.ax + d, az: s.round.az + d, bx: s.round.bx + d, bz: s.round.bz + d } }));
-  const rounds = lay.rounds && lay.rounds.map(q => ({ ...q, x: q.x + d, z: q.z + d, x0: q.x0 + d, x1: q.x1 + d, z0: q.z0 + d, z1: q.z1 + d }));
-  return { ...lay, W, L, type, sid, spaces, pad: d, ground, ...(rounds ? { rounds } : {}),
+  return { ...lay, W, L, type, sid, spaces, pad: d, ground, ...movedRounds(lay, d, d),
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
     ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, cells: e.cells.map(shift) })) } : {}),
@@ -1761,7 +1762,7 @@ export function offsetLay(lay, W, L, ox, oz, ids = 0) {
   const shift = c => [c[0] + ox, c[1] + oz];
   const spaces = lay.spaces.map(s => ({ ...s, id: s.id + ids, rects: (s.rects || []).map(sh), box: sh(s.box),
     round: s.round && { ...s.round, ax: s.round.ax + ox, az: s.round.az + oz, bx: s.round.bx + ox, bz: s.round.bz + oz } }));
-  return { ...lay, W, L, type, sid, spaces, ground: null,
+  return { ...lay, W, L, type, sid, spaces, ground: null, ...movedRounds(lay, ox, oz),
     doors: lay.doors.map(dr => ({ ...dr, a: dr.a + ids, b: dr.b + ids, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, space: e.space + ids, cells: e.cells.map(shift) })),
     ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, space: e.space + ids, cells: e.cells.map(shift) })) } : {}),

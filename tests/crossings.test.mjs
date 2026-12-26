@@ -72,3 +72,20 @@ test('round crossings: off to begin with, only for Ring and Grid with rectangula
   }
   assert.ok(on >= 7, `${on}`);
 });
+
+test('round crossings: they move with the building when monuments make the plot grow', () => {
+  const o = { preset: 'Castle', style: 'ring', width: 78, length: 70, rooms: 7, symmetric: true, corridorCeiling: 'vault', fineDetail: 'tiles', monumentAt: 'front', monumentSize: 14 };
+  const a = compute(base({ ...o, monument: 'off' }), cat), b = compute(base({ ...o, monument: 'lion' }), cat), p = a.plan.lays[0], q = b.plan.lays[0];
+  const oz = q.entrances[0].cells[0][1] - p.entrances[0].cells[0][1], m = a.model, n = b.model;
+  assert.ok(oz > 10 && p.rounds.length === 4);
+  assert.deepEqual(q.rounds.map(r => [r.x, r.z, r.x0, r.z0, r.x1, r.z1]), p.rounds.map(r => [r.x, r.z + oz, r.x0, r.z0 + oz, r.x1, r.z1 + oz]));
+  let domes = 0;
+  for (let y = 0; y < m.H; y++) for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) {
+    const u = m.pal[m.vox[x + m.W * (z + m.L * y)]], v = n.pal[n.vox[x + n.W * (z + oz + n.L * y)]], is = t => t?.label === 'Vaulted ceiling';
+    assert.equal(is(v), is(u), `${x},${y},${z}`); if (is(u)) { domes++; assert.equal(v.detail.length, u.detail.length); }
+  }
+  assert.ok(domes > 200);
+  // two monuments, one on each side of a plot more than 150 blocks across
+  const two = compute(base({ preset: 'Castle', width: 144, length: 80, rooms: 14, corridor: 5, corrH: 6, seed: 11, detailSet: 'theme', fineDetail: 'tiles', monument: 'dragon', monumentSize: 27 }), cat);
+  assert.equal(two.model.monuments.length, 2); assert.ok(two.plan.lays[0].rounds.length > 0);
+});
