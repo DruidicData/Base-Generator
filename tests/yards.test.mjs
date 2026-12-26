@@ -86,3 +86,26 @@ test('courtyards: To suit the theme, and Randomize gives ring and cross plans on
   for (let n = 0; n < 40; n++) assert.equal(randomSettings(rand, ['Castle'], { style: 'city' }).yards, 'off');
 
 });
+
+test('courtyards: trees have trunks one block thick, and crops and flowers grow in the beds with fine detail', () => {
+  for (const look of ['garden', 'water', 'tech']) for (const [w, l] of [[12, 13], [23, 23], [24, 24], [48, 12], [30, 20]]) {
+    const cells = []; for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) cells.push([x, z]);
+    const d = yardDesign({ cells, box: { x0: 0, z0: 0, x1: w - 1, z1: l - 1 }, across: Math.min(w, l), look, high: 12, tiles: true }), logs = new Set(d.blocks.filter(q => q[3] === 'yardLog' && q[1] === 1).map(q => `${q[0]},${q[2]}`));
+    for (const k of logs) { const [x, z] = k.split(',').map(Number); assert.ok(!logs.has(`${x + 1},${z}`) && !logs.has(`${x},${z + 1}`), `${look} ${w}x${l}: a trunk 2 thick at ${k}`); }
+    assert.ok(d.sown.length > 3, `${look} ${w}x${l}`);
+    assert.equal(new Set(d.blocks.map(q => q.slice(0, 3).join())).size, d.blocks.length, 'one block in a place');
+  }
+  const { model: m } = compute(base({ yards: 'tech', preset: 'Space station', fineDetail: 'tiles' }), cat);
+  for (const what of ['Crop', 'Growing lamp']) assert.ok(m.pal.some((p, i) => p?.label === what && m.counts[i] > 0), what);
+});
+
+test('courtyards: one with a monument in it is open to the sky, the others keep their glass roofs', () => {
+  const S = base({ style: 'ring', width: 116, length: 92, rooms: 8, corridor: 4, floors: 1, seed: 7, symmetric: false, preset: 'Space station', fineDetail: 'tiles', monument: 'rocket', monumentAt: 'court', monumentSize: 19, yards: 'theme', courtyard: 'glass' });
+  const { plan, model: m } = compute(S, cat), l = plan.lays[0], [s] = m.monuments, mid = s.x + (s.n >> 1) + m.W * (s.z + (s.n >> 1)); let roofed = 0;
+  assert.equal(s.kind, 'court');
+  for (const cells of l.courts) {
+    const glass = cells.filter(c => { for (let y = m.storeys[0].y + 5; y < m.H; y++) if (m.pal[m.vox[c + m.W * m.L * y]]?.id === S.palette.glass.id) return true; return false; }).length;
+    if (cells.includes(mid)) assert.equal(glass, 0); else if (glass > cells.length * 0.8) roofed++;
+  }
+  assert.ok(roofed > 0);
+});

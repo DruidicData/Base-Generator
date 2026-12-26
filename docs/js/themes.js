@@ -205,7 +205,7 @@ function themes(byLabel) {
     'Utopia': {
       wall: B('chisel:porcelain', 0), base: B('minecraft:quartz_block', 0), pillar: B('appliedenergistics2:tile.BlockQuartzPillar', 0), skirting: B('minecraft:quartz_block', 1),
       accent: B('etfuturum:concrete', 5), frame: B('minecraft:quartz_block', 0), floor: B('etfuturum:calcite', 0),
-      aisle: B('chisel:brutalism', 2), ceiling: B('chisel:laboratoryblock', 9), light: B('appliedenergistics2:tile.BlockQuartzLamp', 0),
+      aisle: B('chisel:porcelain', 12), ceiling: B('chisel:laboratoryblock', 9), light: B('appliedenergistics2:tile.BlockQuartzLamp', 0),
       bar: B('chisel:neonite', 5, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
       subFloor: B('etfuturum:calcite', 0), subWall: B('minecraft:quartz_block', 0), stairs: B('minecraft:quartz_stairs', 0), rail: B('appliedenergistics2:tile.BlockQuartzGlass', 0),
       slope: B('minecraft:quartz_block', 0), trim: B('chisel:neonite', 4, true), support: B('appliedenergistics2:tile.BlockQuartzPillar', 0), supportCap: B('minecraft:quartz_block', 1),

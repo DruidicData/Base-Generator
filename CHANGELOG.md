@@ -12,6 +12,12 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Courtyards drawn anew:** a garden with flower beds, hedges and trees round a fountain, a pool with trees in its corners, a statue in a colonnade, and in place of the tech yard a **greenhouse**, with rows of crops under lamps. Trees have trunks one block thick.
+- Fixed: doorways stand in the middle of the corridor they end, and look the same on both sides. A doorway in a short wall may be one block wider than set.
+- Fixed: a courtyard with a monument in it has no glass roof for the monument to go through.
+- Fixed: upstairs, a spiral stair could open onto a corner cut at an angle, with no way past it.
+- Fewer lanterns, farther apart, and far fewer roof vents, over rooms only. Each loading bar shows its own number.
+- **Utopia** has smooth porcelain down its corridors in place of leafy blocks.
 - **Lanterns for every theme**, in place of one design for all: 40 wall lanterns and 23 hanging ones, five and three for each kind of theme, lit in its own colour. Each corridor has the next design.
 - **Details that match the theme**, in the Tiles tab: with **Details** at **Match the theme**, each of the 23 themes brings its own set of fine detail, such as lanterns, vaults and rose windows for Castle, and gauges, gears and riveted ribs for Steam era. They change when you change the theme. Switch to **Chosen by hand** to start from the set and adjust it.
 - **Randomize and fine detail:** with **Match the theme** on, each random base gets the details of its new theme, now and then a monument, and round crossings where corridors allow them. With details chosen by hand it leaves them alone, as before.
@@ -25,7 +31,7 @@ The version shows at the foot of the planner page.
 - **A catalogue of every ArchitectureCraft shape**, with a picture: [SHAPES.md](SHAPES.md).
 - **Furniture along the walls**, in the Tiles tab (off at first): 34 pieces, 5 or 6 for each theme, such as server racks and vessels of lit liquid in labs, a boiler, clockwork and a stove for steam, a hearth and armour in castles, a mummy case and offerings in tombs, and a kitchen and a sofa in cities. Room names count too.
 - **Flowers and benches in tiles** (each off at first): **window boxes, planters and hanging gardens**, **giant flowers** 4 and 5 blocks high, **moss** in worn stone with **fallen leaves** under trees, and **benches outside**.
-- **A look for each courtyard**, in the Rooms section, on the page and in the mod: garden, water court, monument court or tech yard.
+- **A look for each courtyard**, in the Rooms section, on the page and in the mod: garden, water court, monument court or greenhouse.
 - **Your own pattern**, in the Tiles tab (off at first): draw it on a grid of 16 by 16, on the page and in the mod, in 15 plain colours, 14 that glow, the theme's block and the room's light colour, with **Mirror**, **Erase** and **Clear**. It goes into floor borders, floor medallions, wall panels, accent bands, ceilings and the outside walls.
 - **More patterns in tiles** (each off at first): **Knotwork** and **Loading bars** for the accent bands, **Ceiling patterns** (coffers, lines or circuit lines round the edge), a **Pattern along the outside**, and a **Colour of the patterns**.
 - **Waves** and **Patches**, two uneven blends for gradients.
@@ -33,7 +39,7 @@ The version shows at the foot of the planner page.
 - **Windows and arches in tiles** (off at first): **Round arches** and **Stone tracery** for window frames, frames and stained glass in courtyard and inside windows too, **Ribs across corridors**, **Arches between pillars**, and a floor medallion of **stained glass, lit from below**.
 - **Signs in tiles** (off at first): **Names on the buildings**, over each building's own doors where a base has several, and **Direction signs** hung where corridors meet, with arrows to the nearest rooms each way.
 - **Line colours** in the Tiles tab: 14 colours for the thin lines and, apart, for the slim light bars. **Ceiling lights** can be framed panels two blocks long. **Lit stair edges** also go on spiral stairs, a tomb's way back and a pyramid's stairs.
-- **Inside the courtyards** (Details, off at first): small doorways into every courtyard 7 or more blocks across, on Ring and Cross plans, and a **garden**, a **water court**, a **monument court** or a **tech yard** inside, or one to suit the theme. With Fine detail on, their lamps, fountains and middle pieces are made in small tiles, and plants grow there.
+- **Inside the courtyards** (Details, off at first): small doorways into every courtyard 7 or more blocks across, on Ring and Cross plans, and a **garden**, a **water court**, a **monument court** or a **greenhouse** inside, or one to suit the theme. With Fine detail on, their lamps, fountains and middle pieces are made in small tiles, and plants grow there.
 - **Fine detail**, a new tab, **Tiles** (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners, and the wall's coloured stripes run right up to a slim bar.
 - With Fine detail on: **ceiling lights** as sunken panels in a frame, plain or with slats, a line **over each outside window** and a line **round the roof edge**.
 - More lights in tiles: lines round doorways and windows, double light bars, cove lights, long ceiling slots, floor edge lines, lit pillars and stair edges, and wall and hanging lanterns. **Amount** sets where they go, and **Most tiles** (500,000 at first) leaves whole kinds out of a base that would slow the game down.

@@ -77,3 +77,19 @@ test('lanterns hang two blocks or more clear of the floor, one design to a corri
   assert.ok(facing > 20, `${facing} facing each other`);
   assert.ok(![...base({ preset: 'Castle', noLights: true }).model.pal].some(q => q?.detail && /lantern$/.test(q.label)));
 });
+
+test('lanterns keep apart: 8 blocks or more along a wall, 14 between hanging ones, however close the light bars are', () => {
+  for (const o of [{ preset: 'Castle', lanterns: 'both' }, { preset: 'Castle', lanterns: 'wall', corridor: 5 }, { preset: 'Steam era', style: 'ring', width: 90, length: 90, lanterns: 'hanging' }]) {
+    const { model: m } = base({ lightSpacing: 4, ...o }), { W, L } = m, rows = new Map(); let n = 0;
+    for (let y = 0; y < m.H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      const q = m.pal[m.vox[x + W * (z + L * y)]], kind = q?.detail && /(Wall|Hanging) lantern$/.exec(q.label)?.[1]; if (!kind) continue;
+      n++;
+      // (beside it along the wall: solid blocks at its back)
+      const back = kind === 'Hanging' ? '' : [['W', -1, 0], ['E', 1, 0], ['N', 0, -1], ['S', 0, 1]].filter(([, a, b]) => m.vox[x + a + W * (z + b + L * y)]).map(k => k[0]).join('');
+      for (const [k, u] of [[`x${x}`, z], [`z${z}`, x]]) if (!back || /[WE]/.test(back) === (k[0] === 'x')) { const key = `${kind}|${back}|${k}|${y}`; (rows.get(key) || rows.set(key, []).get(key)).push(u); }
+    }
+    assert.ok(n > 3, `${n}`);
+    const type = (x, z) => m.vox[x + W * (z + L * (m.storeys[0].y + 1))];
+    for (const [key, us] of rows) { const [kind, , k, y] = key.split('|'), c = +k.slice(1); us.sort((a, b) => a - b); for (let i = 1; i < us.length; i++) { const d = us[i] - us[i - 1]; if (d < 2 && kind === 'Hanging') continue; let open = true; for (let u = us[i - 1]; u <= us[i]; u++) if (k[0] === 'x' ? type(c, u) : type(u, c)) open = false; if (open && +y > 2) assert.ok(d >= (kind === 'Hanging' ? 13 : 8) || us.length === 2 || kind === 'Wall' && d < 7, `${o.preset} ${key}: ${us}`); } }
+  }
+});

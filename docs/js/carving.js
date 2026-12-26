@@ -822,6 +822,12 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     const bandOf = (pattern, r, n) => pattern === 'own' ? own : bandKind(pattern === 'mix' ? TECH_BANDS[design(r) % TECH_BANDS.length] : pattern, design(r) + n);
     // (one that runs one way; your own drawing is only turned round)
     const turned = (kind, way) => runsOneWay(kind) && !(kind === own && way === '=') ? way : '';
+    // how full a loading bar is: another number wherever it hangs, the same for its mirror images
+    const full = (kind, list, y) => {
+      if (!kind.startsWith('band:loading')) return kind;
+      const [a, b] = [list[0], list[list.length - 1]], u = Math.abs(a[0] + b[0] - W + 1), t = Math.abs(a[1] + b[1] - L + 1);
+      return `${kind}:${1 + ((u * 7 + t * 13 + (u >> 3) * 5 + (t >> 3) * 3 + y * 17) % 11)}`;
+    };
     if (tech) {
       const inBand = (x, y, z, dx, dz) => { const r = sid(x + dx, z + dz); return r >= 0 && T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !v(x + dx, y, z + dz) && partOf(x, y, z, ['accent']) ? String(r) : null; };
       // under the wall's designs, or spread along the wall the same way
@@ -831,14 +837,14 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           const free = list.map(([x, z]) => inBand(x, y, z, dx, dz) != null);
           for (const [a, w] of free.includes(true) ? spots(n, goals, big, (a, b) => { for (let i = a; i <= b; i++) if (!free[i]) return false; return true; }) : []) {
             // (one that runs one way starts from the wall's end, or runs out from the wall's middle)
-            const off = 2 * a + w - n, kind = bandOf(pattern, r, Math.abs(off));
+            const off = 2 * a + w - n, kind = full(bandOf(pattern, r, Math.abs(off)), list.slice(a, a + w), y);
             draw('keys', 'a tech band', s, list.slice(a, a + w), y, 1, kind + turned(kind, !off ? '=' : off < 0 ? '' : '<'), r);
           }
         }
       });
       else for (let y = Y + 2; y <= top; y++) bays((x, z, dx, dz) => inBand(x, y, z, dx, dz), 5, (s, list, r) => {
         // (a room keeps to one family, and its designs take turns along the wall)
-        const { far, way } = placeOf(s, list), kind = bandOf(pattern, r, far);
+        const { far, way } = placeOf(s, list), kind = full(bandOf(pattern, r, far), list, y);
         draw('keys', 'a tech band', s, list, y, 1, kind + turned(kind, way), +r);
       });
       place();
@@ -858,7 +864,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           let i = a, e = a + w; const line = j => j >= 0 && j < n && overWindow(list[j][0], y, list[j][1]);
           while (line(i - 1)) i--; while (line(e)) e++;
           for (const [x, z] of list.slice(i, e)) if (overWindow(x, y, z)) thin.delete(idx(x, y, z));
-          const part = list.slice(a, a + w), off = 2 * a + w - n, kind = frieze === 'own' ? own : bandKind(frieze, (n >> 1) + Math.abs(off));
+          const part = list.slice(a, a + w), off = 2 * a + w - n, kind = frieze === 'own' ? own : full(bandKind(frieze, (n >> 1) + Math.abs(off)), part, y);
           draw('frieze', 'a frieze', s, part, y, 1, kind + turned(kind, !off ? '=' : off < 0 ? '' : '<'), null);
         };
         if (n < 2) return;
@@ -925,8 +931,11 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   if (hasVents(cfg)) {
     // the height of each column's roof, where a unit could stand on it, and which stretch of flat roof it is in
     const roof = new Int16Array(W * L).fill(-1), part = new Int32Array(W * L).fill(-1), areas = [], boxes = [];
+    // (over rooms, and the walls between them: not over corridors, crossings, courtyards or a grand hall, whose roofs are glass or domes)
+    const halls = (model.monuments || []).filter(m => m.kind === 'hall').map(m => m.space);
+    const under = (x, z) => { for (let k = plans.length - 1; k >= 0; k--) { const t = plans[k].T(x, z); if (t === OUT) continue; const sp = t === FLOOR ? plans[k].spaces[plans[k].SID(x, z)] : null; return t === WALL || t === DOOR || !!sp && sp.kind !== 'corridor' && !sp.bridge && !sp.round && !(k === 0 && halls.includes(sp.id)); } return false; };
     for (let i = 0; i < W * L; i++) {
-      if (model.crest[i] || plans.every(P => P.T(i % W, (i / W) | 0) === OUT)) continue;
+      if (model.crest[i] || !under(i % W, (i / W) | 0)) continue;
       let y = H - 1; while (y >= 0 && !v(i % W, y, (i / W) | 0)) y--;
       if (y >= storeys[0].y + 2 && y + 1 < H && whole(p(i % W, y, (i / W) | 0))) roof[i] = y;
     }
@@ -950,7 +959,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     };
     const spots = [];
     areas.forEach((area, n) => {
-      if (area < 60) return;
+      if (area < 90) return;
       const [x0, z0, x1, z1] = boxes[n], big = area >= 160, sizes = [];
       for (const a of big ? [5, 6] : [3, 4]) for (const b of [3, 4]) { sizes.push([a, b]); if (big) sizes.push([b, a]); }
       const cx = (x0 + x1 + 1) / 2, cz = (z0 + z1 + 1) / 2, qx = (x1 - x0 + 1) / 4, qz = (z1 - z0 + 1) / 4;
@@ -961,16 +970,17 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       }
     });
     spots.sort((a, b) => a[0] - b[0]);
-    const left = areas.map(a => Math.max(1, Math.min(4, Math.round(a / 350)))), units = [];
+    // (one or two on a roof, and about one for each 1500 blocks of roof in all)
+    const left = areas.map(a => a >= 1200 ? 2 : 1), units = [], most = Math.max(1, Math.round(areas.reduce((a, b) => a + b, 0) / 1500));
     for (const [, x, z, w, d, n] of spots) {
-      if (!left[n]) continue;
+      if (!left[n] || units.length >= most) continue;
       let set = [[x, z]];
       for (const ax of model.sym) for (const [a, b] of set.slice()) { const o = ax === 'x' ? [W - w - a, b] : [a, L - d - b]; if (!set.some(q => q[0] === o[0] && q[1] === o[1])) set.push(o); }
       const need = new Map(); let ok = true;
       for (const [a, b] of set) { const k = on(a, b, w, d); if (k < 0) { ok = false; break; } need.set(k, (need.get(k) || 0) + 1); }
-      // (6 blocks or more between two units)
-      const near = ([a, b], [c, e, f, g]) => a < c + f + 6 && c < a + w + 6 && b < e + g + 6 && e < b + d + 6;
-      if (!ok || [...need].some(([k, c]) => c > left[k]) || set.some((q, i) => units.some(o => near(q, o)) || set.some((o, j) => j < i && near(q, [...o, w, d])))) continue;
+      // (16 blocks or more between two units, less for one and its mirror image)
+      const near = ([a, b], [c, e, f, g], gap = 16) => a < c + f + gap && c < a + w + gap && b < e + g + gap && e < b + d + gap;
+      if (!ok || [...need].some(([k, c]) => c > left[k]) || set.some((q, i) => units.some(o => near(q, o)) || set.some((o, j) => j < i && near(q, [...o, w, d], 8)))) continue;
       for (const q of set) units.push([...q, w, d]);
       for (const [k, c] of need) left[k] -= c;
     }

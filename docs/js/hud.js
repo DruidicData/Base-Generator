@@ -215,7 +215,7 @@ BANDS.knot = [
 ];
 // Loading bars, each with how far it is: the number is written last, so it always reads the right way. full: 0 to 1
 // (no room for the number on two blocks)
-const after = q => q.W < 48 ? 2 : 21, howFull = q => 0.35 + 0.55 * wave(q.W >> 4);
+const after = q => q.W < 48 ? 2 : 21, FULL = [12, 27, 34, 41, 53, 59, 66, 72, 85, 90, 97], howFull = q => q.level ? FULL[q.level % FULL.length] / 100 : 0.35 + 0.55 * wave(q.W >> 4);
 const loading = f => { oneWay(f); f.after = (q, turn) => { if (q.W < 48) return; const s = `${Math.round(100 * howFull(q))}%`, w = textWidth(s); const x = turn ? q.W - 3 - w : 3; for (let y = 0; y < 5; y++) for (let u = 0; u < w; u++) if (pixel(s, u, y)) q.px[x + u + q.W * (y + 5)] = PLATE; }; return f; };
 BANDS.loading = [
   // blocks in a frame
@@ -687,13 +687,14 @@ export function floorMap(cols, rows, w, l, at, here) {
 
 const made = new Map();
 // The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
-// (runsOneWay), 'own:<drawing>' (drawing.js, again on every block), 'medal:<n>', 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
+// (runsOneWay; a loading bar may have a third number, for how full it is), 'own:<drawing>' (drawing.js, again on every block), 'medal:<n>', 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
 export function picture(kind, cols, rows) {
   const key = `${kind}|${cols}|${rows}`;
   if (!made.has(key)) {
     if (made.size > 400) made.clear();
     let turn = /[<=]$/.test(kind) ? kind.slice(-1) : ''; const [a, b, c, d] = kind.replace(/[<=]$/, '').split(':');
     const f = a === 'band' && (cols > 1 || b === 'knot') ? BANDS[b][cols > 1 ? c : c % 2] : null, q = pen(16 * cols, 16 * rows, !!f && f.way);
+    q.level = +d || 0;                                                     // (which number a loading bar shows)
     if (turn === '=' && f && f.after) turn = '';                          // (a bar with a number runs one way, wherever it is)
     if (f) f(q);
     else if (a === 'band') small(q, (BAND_NAMES.indexOf(b) + +c) % SMALL.length);

@@ -123,7 +123,8 @@ Run them with `npm test` (Node 20 or newer).
 ### Basic layout
 *Every style, several sizes.*
 <!-- test: ${name}: every room connected, no floor at light 7 or less -->
-<!-- test: doorway width sets every doorway into a room or the core -->
+<!-- test: doorway width sets every doorway into a room or the core: one more in a short wall where it could not stand in the middle -->
+<!-- test: doorways: the two sides of each are alike, and one at the end of a corridor stands in its middle -->
 <!-- test: upper-floor rooms are a usable size (a 4×4 square and 20 cells at least) -->
 <!-- test: generation is repeatable for a seed -->
 - Every room is connected.
@@ -454,6 +455,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: every lantern has a light, is the same from left to right, stays in its space and is held up -->
 <!-- test: every theme has five wall lanterns and three hanging ones, lit in its own colour, and every design is used -->
 <!-- test: lanterns hang two blocks or more clear of the floor, one design to a corridor, and mirrored plans stay mirrored -->
+<!-- test: lanterns keep apart: 8 blocks or more along a wall, 14 between hanging ones, however close the light bars are -->
 *All 40 wall lanterns and 23 hanging ones, every theme, and five bases.*
 - Each lantern has a light in it, is the same from left to right, stays within half a block of its wall or within its space under the ceiling, and nothing of it hangs in the air (but for the floating crystals).
 - Lanterns facing each other across a corridor are the same. None with **No light sources at all**.
@@ -503,6 +505,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: courtyards: random ring and cross plans in every look keep their checks -->
 <!-- test: courtyards: a design reads the same from both ends, stays off the walls, and beside a large core is split in two or more -->
 <!-- test: courtyards: To suit the theme, and Randomize gives ring and cross plans one now and then -->
+<!-- test: courtyards: trees have trunks one block thick, and crops and flowers grow in the beds with fine detail -->
+<!-- test: courtyards: one with a monument in it is open to the sky, the others keep their glass roofs -->
 *A ring mirrored both ways in each of the four looks, with and without fine detail, and 24 random ring and cross plans.*
 - Each courtyard has two or more ways in, 1 or 2 blocks wide, in different walls, from corridors. Both the doorway and the ground behind it are clear, and you can walk from each way in to the others.
 - Every cell of a courtyard has ground, water has a block or water on every side, and the walls of the floor above stay closed.
@@ -863,6 +867,8 @@ Run them with `npm test` (Node 20 or newer).
 
 <!-- test: tech patterns: how much of the walls they take: plain wall is left between designs, one on a wall takes the least, and small walls still get one -->
 <!-- test: tech patterns: on a wall between two rooms each side keeps its own room's colours, no panel lies behind a wall lantern, and floor lines have no lone corners -->
+<!-- test: roof vents: few, and only over rooms: none on a corridor, a crossing, a courtyard or a dome -->
+<!-- test: loading bars: how full one is varies from place to place, and is the same for its mirror image -->
 <!-- test: carved detail: roof units are whole, 3 blocks or more each way, few to a roof and well apart, and mirrored with the plan -->
 <!-- test: tech patterns: every design is drawn at every size, the same from left and right or turned round, and keeps clear of its edges -->
 <!-- test: tech patterns: on a base mirrored both ways they are mirrored too -->

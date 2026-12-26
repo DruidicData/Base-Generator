@@ -80,6 +80,20 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
   const has = (x, y, z) => thin.has(idx(x, y, z));
   // evenly spaced places along a side of the plot n long, the same from both ends
   const spaced = (a, n) => { const P = Math.max(4, spacing), d = Math.abs(2 * a - (n - 1)); return d % (2 * P) === (P % 2 === (n - 1) % 2 ? P : P + 1) % (2 * P); };
+  // of places along a line n long (in order), those to keep so they are `least` blocks apart or more: from both ends in, so it reads the same from either
+  const thinOut = (us, least, n) => {
+    const keep = new Set(); let lo = -1e9, hi = 1e9, i = 0, j = us.length - 1;
+    while (i <= j) {
+      const a = us[i], b = us[j], ok = [a - lo >= least && hi - a >= least, hi - b >= least && b - lo >= least];
+      if (i === j) { if (ok[0]) keep.add(a); break; }
+      if (!ok[0] || !ok[1]) { if (!ok[0]) i++; if (!ok[1]) j--; continue; }
+      if (b - a >= least) { keep.add(a); keep.add(b); lo = a; hi = b; i++; j--; continue; }
+      // (two too near each other: the one nearer the plot's middle, or a place between them. A pair as near as each other hangs only where nothing else does)
+      if (j - i > 1) { i++; j--; continue; }
+      const d = Math.abs(2 * a - n + 1) - Math.abs(2 * b - n + 1); if (d || !keep.size) { if (d <= 0) keep.add(a); if (d >= 0) keep.add(b); } break;
+    }
+    return keep;
+  };
   const pillarLines = cfg.pillarLines !== false && (cfg.pillarCarve || 'plain') === 'plain';   // (carved pillars have no lines)
   const lines = cfg.openLines || 'off', lanterns = noLights || !palette.detail ? 'off' : cfg.lanterns || 'off';
   const kit = lanternsFor(cfg.preset, cfg.style), hangs = [];                 // (this theme's lanterns, and where they go)
@@ -193,7 +207,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
       const hang = (x, z, s, dx, dz, more) => {              // in the open cell (x, z), on the wall at side s
         const y = Y + 3;
         if (v(x, y, z) || v(x, y - 1, z) || !inside(x, y, z) || has(x, y, z) || !whole(p(x + dx, y, z + dz)) || has(x + dx, y, z + dz)) return;
-        hangs.push({ x, y, z, s, line: more ? '' : hall(x, z, dx), more });
+        hangs.push({ x, y, z, s, line: more ? '' : hall(x, z, dx), more, row: more ? null : `${s}|${dx ? x : z}`, u: dx ? z : x, n: dx ? L : W });
         thin.set(idx(x, y, z), { grp: 'lanterns' });              // (its place is taken)
       };
       cells((x, z, t) => {
@@ -226,8 +240,22 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
       if (off && (v(x + (ew ? b - a : 0), y, z + (ew ? 0 : b - a)) || !whole(p(x + (ew ? b - a : 0), y + 1, z + (ew ? 0 : b - a))))) return;
       // (with a block to spare it hangs lower)
       const ax = off && ew ? b - a : 0, az = off && !ew ? b - a : 0, low = y > Y + 4 && ![[0, 0], [ax, az]].some(([c, d]) => v(x + c, y - 1, z + d) || has(x + c, y - 1, z + d));
-      hangs.push({ x, y, z, ew, off, low, line: `${ew}|${Math.abs((ew ? 2 * x - W + 1 : 2 * z - L + 1) + b - a)}` });
+      hangs.push({ x, y, z, ew, off, low, row: `${ew}|${2 * (ew ? x : z) + b - a}`, u: ew ? z : x, n: ew ? L : W, line: `${ew}|${Math.abs((ew ? 2 * x - W + 1 : 2 * z - L + 1) + b - a)}` });
     });
+    // (not at every one of those places: 8 blocks or more between two on a wall, 14 between two hanging ones, or between any where a corridor has both)
+    const rows = new Map();
+    for (const q of hangs) if (q.row) (rows.get(q.row) || rows.set(q.row, []).get(q.row)).push(q);
+    for (const list of rows.values()) {
+      const us = [...new Set(list.map(q => q.u))].sort((a, b) => a - b), least = list[0].s && lanterns !== 'both' ? 8 : 14;
+      // (a wall's places past a break in the corridor are a row of their own)
+      for (let i = 0; i < us.length;) {
+        let j = i; while (j + 1 < us.length && us[j + 1] - us[j] <= 24) j++;
+        const keep = thinOut(us.slice(i, j + 1), least, list[0].n);
+        for (const q of list) if (q.u >= us[i] && q.u <= us[j] && !keep.has(q.u)) { q.out = true; if (q.s) thin.delete(idx(q.x, q.y, q.z)); }
+        i = j + 1;
+      }
+    }
+    hangs.splice(0, hangs.length, ...hangs.filter(q => !q.out));
     if (!hangs.length) return;
     // each corridor has the next of the theme's designs; the ways in all have the first
     const rank = q => { const [e, c] = q.split('|'); return 2 * c + (e === 'true' ? 1 : 0); }, halls = [...new Set(hangs.map(q => q.line).filter(Boolean))].sort((a, b) => rank(a) - rank(b)), first = Math.abs(cfg.seed | 0);

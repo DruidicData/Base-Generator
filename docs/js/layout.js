@@ -1875,9 +1875,10 @@ function rasterize(plan, o, mask = null, atrium = null) {
   const at = (x, z) => x + z * W;
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   const warnings = [];
-  // symmetric plans: a doorway sits exactly in the middle of its wall, so it is one wider (or narrower) when
-  // its width and the wall's length differ in odd and even
-  const fitW = (w, span) => !(o.sym || o.necro?.axes.length) || (span - w) % 2 === 0 ? w : w + 1 <= span ? w + 1 : Math.max(1, w - 1);
+  // a doorway sits exactly in the middle of its wall, so it is one wider (or narrower) when its width and the wall's
+  // length differ in odd and even: always on symmetric plans, and elsewhere where the wall is short enough for it to
+  // show, as at the end of a corridor (a longer wall leaves it half a block off its middle)
+  const fitW = (w, span) => !(o.sym || o.necro?.axes.length) && span - w > 6 || (span - w) % 2 === 0 ? w : w + 1 <= span ? w + 1 : Math.max(1, w - 1);
   for (const s of plan.spaces) {
     let area = 0;
     for (const r of s.rects) {

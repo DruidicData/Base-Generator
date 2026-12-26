@@ -417,9 +417,12 @@ export function build(layIn, cfg, palette, roomAccent) {
   // courtyards: glass roof level with the surrounding wall tops, unless the floor above covers the
   // courtyard (its floor is the roof) or carries it on up (its own courtyard roof is higher)
   if (cfg.courtyard === 'glass') {
+    // (one with a monument in it is open to the sky, on every floor)
+    const tallIn = fine ? (lays.monuments || []).filter(m => m.kind !== 'hall').map(m => m.x + (m.n >> 1) + W * (m.z + (m.n >> 1))) : [];
     for (const st of storeys) {
       const up = plans[st.k + 1], wallTop = wallTops[st.k];
       for (const cells of st.lay.courts) {
+        if (tallIn.some(c => cells.includes(c))) continue;
         const open = cells.filter(c => !up || up.type[c] === OUT);
         if (!open.length) continue;
         let top = 0;
@@ -787,6 +790,19 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (cfg.domeGlow && !(b0 === top && crown) && !emits(low) && isSlot(axes(sp.box, x, z, Math.max(2, Math.round(S / 2)))))
         set(x, h + 1 + b0, z, hidden(roleBlock('ceiling', s)));
     };
+    // The two sides of a doorway look alike: where one meets another wall (a pillar stands there, or a corner cut at 45°) and the
+    // other does not, both get the door frame.
+    const evenJamb = new Set();
+    {
+      const wall = t => t === WALL || t === DOOR;
+      const kind = (x, z) => ((wall(Tk(x + 1, z)) || wall(Tk(x - 1, z))) !== (wall(Tk(x, z + 1)) || wall(Tk(x, z - 1)))) ? 'plain' : AC && cfg.roofSlope !== false && outline(x, z)?.side ? 'cut' : 'pillar';
+      for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (Tk(x, z) === DOOR) for (const [dx, dz] of [[1, 0], [0, 1]]) {
+        if (Tk(x - dx, z - dz) !== WALL) continue;
+        let n = 1; while (Tk(x + n * dx, z + n * dz) === DOOR) n++;
+        const ex = x + n * dx, ez = z + n * dz;
+        if (Tk(ex, ez) === WALL && kind(x - dx, z - dz) !== kind(ex, ez)) evenJamb.add(at(x - dx, z - dz)).add(at(ex, ez));
+      }
+    }
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const t = Tk(x, z);
       if (t === OUT || t === COURT) continue;
@@ -854,7 +870,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const roofEdge = (cfg.parapet || cren || (!castleStyle && machi(ownM))) && open && !near.some(s => domed.has(s));
       // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
       // stand on a square top edge instead)
-      const cut = AC && cfg.roofSlope !== false && !band ? outline(x, z) : null;
+      const even = evenJamb.has(at(x, z)), whole = AC && cfg.roofSlope !== false && !band ? outline(x, z) : null, cut = even && whole?.side ? { top: whole.top } : whole;
       // the sides that face outdoors, for the lines only seen from there
       const outs = D4.filter(([, dx, dz]) => Tk(x + dx, z + dz) === OUT).map(([d]) => d);
       const topCut = cut && open && !cren && !(!castleStyle && roofEdge && exterior && machi(ownM)) ? cut.top : null;
@@ -919,6 +935,7 @@ export function build(layIn, cfg, palette, roomAccent) {
           r = band ? shapedRole(band, band === 'trim' ? null : own, cut.side) : shaped('slope', cut.side);
           trimRound(x, y, z, h, r, cut);
         }
+        else if (even && y <= dhJ + 1) r = role('frame', own);
         else if (corner) { r = role('pillar', own); trimRound(x, y, z, h, r); }
         else if (glassWall) r = ref(palette.glass);
         else if (jamb && y <= dhJ + 1) r = role('frame', own);
@@ -3586,19 +3603,20 @@ export function build(layIn, cfg, palette, roomAccent) {
     out.moat = n; out.cells += n;
   }
 
-  // The courtyards with a way in (yards.js): paving, and a garden, a pool, a monument or machines
+  // The courtyards with a way in (yards.js): paving, and a garden, a pool, a monument or a greenhouse
   function courtyards(out) {
-    const yard = notes.yard = new Uint8Array(W * L), KIND = { green: GROUND.GREEN, path: GROUND.PATH, sidewalk: GROUND.WALK, plaza: GROUND.PLAZA, light: GROUND.WALK };
+    const yard = notes.yard = new Uint8Array(W * L), KIND = { green: GROUND.GREEN, path: GROUND.PATH, sidewalk: GROUND.WALK, plaza: GROUND.PLAZA, floor: GROUND.PLAZA, light: GROUND.WALK };
     const lamp = role('streetLight'), partOf = part => part === 'yardLog' ? ref(palette.yardLog || palette.pillar) : part === 'yardLeaf' ? ref(palette.yardLeaf || palette.green || palette.base) : role(part);
     for (const { cells, box, across, doors, look } of lay.yards) {
       const open = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => !vox[idx(x, F + 1, z)]);
       let high = H;
       for (const [x, z] of open) for (let y = F + 2; y < F + high + 1; y++) if (y >= H || vox[idx(x, y, z)]) { high = y - F - 1; break; }
-      const d = yardDesign({ cells: open, box, across, look: look || yardIs, high, doors });
+      const d = yardDesign({ cells: open, box, across, look: look || yardIs, high, doors, tiles: fine, giant: !!cfg.giantFlowers });
       for (const [x, z, part] of d.ground) { setAbs(x, F, z, part === 'light' && noLights ? role('sidewalk') : role(part)); outdoor.paved[at(x, z)] = 1; yard[at(x, z)] = KIND[part] || 0; }
       for (const [x, y, z, part] of d.blocks) { if (y === 1) outdoor.paved[at(x, z)] = 0; setAbs(x, F + y, z, partOf(part)); }
       for (const [x, z] of d.lamps) note('lamp', x, F + 1, z);
       for (const [x, z, face] of d.statues) note('statue', x, F + 1, z, { face });
+      for (const [x, y, z, what, which] of d.sown) note('sown', x, F + y, z, { what, which });
       for (const q of d.pieces) note('piece', q.x, F + 1, q.z, q);
       for (const { cells: wet, middle: [x0, z0, x1, z1], wide } of d.pools) {
         const laid = pour(wet, F - 1, F, out);
@@ -4175,7 +4193,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!sp || sp.kind === 'corridor' || sp.stairTower) return false;
     const walls = D4.filter(([, dx, dz]) => { const t = Q.T(x + dx, z + dz); return t === WALL || t === DOOR; });
     if (walls.length !== 2 || walls[0][1] === -walls[1][1] && walls[0][2] === -walls[1][2]) return false;
-    return walls.every(([, dx, dz]) => Q.T(x + dx, z + dz) === WALL) && Q.T(x - walls[0][1] - walls[1][1], z - walls[0][2] - walls[1][2]) === FLOOR;
+    // (upstairs the ways in from outside are walled up)
+    const plain = (a, b) => { const t = Q.T(a, b); return t === WALL || t === DOOR && !!Q.entrance[at(a, b)] && Q !== plans[tomb ? N - 1 : 0]; };
+    return walls.every(([, dx, dz]) => plain(x + dx, z + dz)) && Q.T(x - walls[0][1] - walls[1][1], z - walls[0][2] - walls[1][2]) === FLOOR;
   }
   function spiral(yL, n, P, Up, only = null, key = 'all') {
     const yU = yL + n;

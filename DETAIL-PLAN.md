@@ -715,7 +715,7 @@ Measured on 439 random bases. "Across" is the largest square that fits in the co
 
 - **Doors:** small ones, 1 wide in a wall with an odd length and 2 in an even one, so mirrored plans stay mirrored. Two to a courtyard, in the middle of two different walls: one from the ring corridor, one from a hallway to the core. Only from corridors and halls, never through a room. Ground floor only.
 - **Size:** under 7 across, nothing changes. From 7 to 10: doors, paving and one small piece in the middle. From 11: the whole design.
-- **Looks:** garden, water court, monument court, tech yard, or one that suits the theme. All four courtyards of a base match, and mirror each other.
+- **Looks:** garden, water court, monument court, greenhouse (first a tech yard, which nobody could make out), or one that suits the theme. All four courtyards of a base match, and mirror each other.
 - **Very large courtyards** repeat the design in bays with paths between, so the middle isn't one lonely piece.
 - **Roof:** the Courtyards setting stays as it is. Under a glass roof, trees and pieces stay below the glass; an upper floor across the courtyard lowers them too.
 - **Water:** the Water setting now fills a whole courtyard. With a way in, the pool keeps a walk along the walls and never lies before a door.
@@ -815,6 +815,14 @@ From your question whether there was only one wall lantern, on 26 December 2026.
 - **Built:** 40 wall lanterns and 23 hanging ones (`docs/js/lanterns.js`), five and three for each kind of theme, with the light in the theme's colour. Each fits in one block, half a block off the wall; hanging ones take two blocks where the ceiling allows.
 - Each corridor takes the next design, both sides alike, and the seed says which comes first. All ways in have the same.
 - The theme sets of End city, Deep bunker and Warehouse now have wall lanterns, and those of Steam era and Nether fortress hanging ones too.
+- **After the test in the game (26 December 2026):** too many. Now 8 blocks or more between two on a wall and 14 between two hanging ones, or between any where a corridor has both.
+
+## 37. Fixes from the test bases of 26 December 2026
+- **Doorways:** one at a corridor's end stands in its middle (a block wider where it must), and where one side meets another wall and the other does not, both get the frame.
+- **Courtyards:** all four looks drawn anew, each around one thing you can name: a fountain garden, a pool, a statue in a colonnade, a greenhouse. One trunk to a tree. With fine detail, flowers and crops are tiles (`plants.js`, what `yards.js` calls sown). One with a monument in it has no roof.
+- **Roof vents:** about one for each 1500 blocks of roof, one or two on a roof, 16 apart, and only over rooms.
+- **Loading bars:** the number goes with the place, the same for mirror images.
+- **Utopia:** the leafy concrete down the corridors is now polished porcelain.
 
 ## Sources
 

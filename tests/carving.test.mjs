@@ -762,3 +762,22 @@ test('plants: every kind grows somewhere, only where there was air, clear of the
   }
   assert.deepEqual(Object.keys(all).sort(), ['Climbing plant', 'Flower bed', 'Garden plant', 'Hanging basket', 'Hedge', 'Potted plant', 'Roots', 'Seedling tank', 'Water plant']);
 });
+
+test('loading bars: how full one is varies from place to place, and is the same for its mirror image', () => {
+  const seen = new Set();
+  for (const n of [1, 4, 7, 10]) { const a = picture(`band:loading:0:${n}`, 4, 1), b = picture(`band:loading:0:${n}`, 4, 1); assert.deepEqual([...a.px], [...b.px]); seen.add([...a.px].join('')); }
+  assert.equal(seen.size, 4);
+  const S = { ...DEFAULT(), style: 'ring', width: 80, length: 80, rooms: 10, symmetric: true, fineDetail: 'tiles', detailLimit: '0', bandPattern: 'loading' }; S.palette = { ...presets(cat)['Space station'] };
+  const { model: m } = compute(S, cat), looks = new Set(m.pal.filter((p, i) => p?.detail && m.counts[i] && /tech band/.test(p.label)).map(p => JSON.stringify(p.detail)));
+  assert.ok(looks.size > 24, `${looks.size} different blocks`);
+});
+
+test('roof vents: few, and only over rooms: none on a corridor, a crossing, a courtyard or a dome', () => {
+  for (const o of [{ style: 'ring', width: 116, length: 92, rooms: 8, roundCrossings: true, corridorCeiling: 'glass', yards: 'theme' }, { style: 'grid', width: 96, length: 96, rooms: 12, floors: 2 }]) {
+    const S = { ...DEFAULT(), corridor: 4, roomH: 7, corrH: 6, hubH: 9, fineDetail: 'tiles', detailLimit: '0', roofVents: true, ...o }; S.palette = { ...presets(cat)['Space station'] };
+    const { model: m, plan } = compute(S, cat), { W, L } = m, cells = new Set(); let units = 0;
+    for (let i = 0; i < m.vox.length; i++) if (m.pal[m.vox[i]]?.label === 'Roof vent') cells.add(i);
+    for (const i of cells) { if (!cells.has(i - 1) && !cells.has(i - W)) units++; const c = i % (W * L), l = plan.lays[plan.lays.length - 1]; if (l.type[c] === FLOOR) assert.notEqual(l.spaces[l.sid[c]].kind, 'corridor'); else assert.ok(l.type[c] === WALL || l.type[c] === DOOR); }
+    assert.ok(units > 0 && units <= Math.max(1, Math.round(W * L / 1500)), `${units} units`);
+  }
+});
