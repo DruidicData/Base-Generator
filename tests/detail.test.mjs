@@ -397,7 +397,7 @@ test('fine detail: the added lights keep doorways, walkways and floors clear, an
       assert.ok(kind, p.label);
       seen[kind] = (seen[kind] || 0) + 1;
       const q = i < o.vox.length ? o.pal[o.vox[i]] : null, under = [1, 2].map(n => m.vox[i - n * WL]);
-      if (/lantern/.test(kind)) { assert.ok(!q, `${kind} in place of ${q && q.label}`); assert.ok(!under[0] && !under[1], `${kind} below head height`); }
+      if (/lantern/.test(kind)) { assert.ok(!q, `${kind} in place of ${q && q.label}`); assert.ok((!under[0] || kind === 'Hanging lantern' && m.pal[under[0]].label === kind) && !under[1], `${kind} below head height`); }
       else assert.ok(q, `${p.label} where nothing stood`);
       if (good.has(p)) continue;
       good.set(p, 1);

@@ -503,7 +503,7 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - **Cove lights:** light behind a lip at the top of the walls. Only without ceiling chamfers, which cover that spot.
 - **Lines along corridor and core floors** (off at first): set into the floor beside the walls, level with it.
 - **Lines down the pillars** that stand free, and **Lit stair edges** on the stairs between floors, straight or spiral, a tomb's way back and a pyramid's stairs. Those steps are tiles in the same block, not stair blocks.
-- **Lanterns** (off at first): small amber lights, on the walls along corridors and beside the ways in, or hanging in the corridors. Always above head height.
+- **Lanterns** (off at first): on the walls along corridors and beside the ways in, or hanging in the corridors. Each kind of theme has five wall lanterns and three hanging ones, lit in its own colour, and each corridor has the next design: caged lanterns, torches, candles, shields and antlers in castles, gauges, valves and gas lamps for steam, crystals and flasks for magic, shells, floats and ship's lanterns for the sea, winged suns and scarabs in tombs, light blades and rings in labs. Hanging ones hang lower where the ceiling is 5 high or more. Always above head height.
 - **Showpieces** (each off at first), all level with the wall or floor:
   - **Floor medallions:** rings, a compass, orbits, squares, a sun or circuit lines in the middle of each room, 3 to 11 blocks across.
   - **Screens:** a dark display on the longest free wall of the core or of every room. For looks only.

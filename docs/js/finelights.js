@@ -4,6 +4,8 @@
 // Amount setting and the block limit don't allow. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { planCarving, CARVED_GROUPS } from './carving.js';
+import { inks, inBlock } from './standing.js';
+import { lanternsFor, wallLantern, hangingLantern } from './lanterns.js';
 import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile, lineBlock } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
@@ -61,27 +63,6 @@ function step(up, m) {
     return m.body;
   };
 }
-// A lantern on the wall at side `s`: a back plate, and an amber light between two thin plates.
-function wallLantern(s, m) {
-  return (x, y, z) => {
-    const d = depth(s, x, z), u = along(s, x, z);
-    if (u < 5 || u > 10 || y < 2 || y > 13 || d > 5) return null;
-    if (d === 0) return m.frame;
-    if (y === 3 || y === 12) return m.frame;
-    return y > 3 && y < 12 && u > 5 && u < 10 && d < 5 ? m.line : null;
-  };
-}
-// A lantern on a rod from the ceiling. (ox, oz): its middle off the block's middle, for one between two blocks.
-function hangingLantern(ox, oz, m) {
-  return (x, y, z) => {
-    const a = Math.abs(x - ox - 7.5), b = Math.abs(z - oz - 7.5), r = Math.max(a, b);
-    if (y > 10) return r < 1 ? m.frame : null;
-    if (y === 10 || y === 3) return r < 3 ? m.frame : null;
-    if (y === 2) return r < 1 ? m.frame : null;
-    return y > 3 && r < 2 ? m.line : y > 3 && a > 2 && b > 2 && r < 3 ? m.frame : null;
-  };
-}
-
 // ---------------------------------------------------------------- where they go
 const DIRS = SIDES;                                 // [side, dx, dz]
 const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
@@ -100,7 +81,8 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
   // evenly spaced places along a side of the plot n long, the same from both ends
   const spaced = (a, n) => { const P = Math.max(4, spacing), d = Math.abs(2 * a - (n - 1)); return d % (2 * P) === (P % 2 === (n - 1) % 2 ? P : P + 1) % (2 * P); };
   const pillarLines = cfg.pillarLines !== false && (cfg.pillarCarve || 'plain') === 'plain';   // (carved pillars have no lines)
-  const lines = cfg.openLines || 'off', lanterns = noLights ? 'off' : cfg.lanterns || 'off', amber = palette.detail?.amber;
+  const lines = cfg.openLines || 'off', lanterns = noLights || !palette.detail ? 'off' : cfg.lanterns || 'off';
+  const kit = lanternsFor(cfg.preset, cfg.style), hangs = [];                 // (this theme's lanterns, and where they go)
 
   storeys.forEach((st, k) => {
     onFloor(k);
@@ -196,11 +178,23 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     });
 
     // ---- lanterns
-    if (amber && (lanterns === 'wall' || lanterns === 'both')) {
+    // (which corridor the cell (x, z) beside a wall is in, by its middle line: the one most of the cells along that wall nearby have, the narrower of two alike. Mirrored corridors count as one)
+    const hall = (x, z, dx) => {
+      const at = (i, c) => T(dx ? c : i, dx ? i : c) === FLOOR && room(dx ? c : i, dx ? i : c).kind === 'corridor', [i0, c0] = dx ? [z, x] : [x, z];
+      const mids = new Map();
+      for (const step of [1, -1]) for (let t = step > 0 ? 0 : -1; Math.abs(t) < 9 && at(i0 + t, c0); t += step) {
+        let lo = c0, hi = c0; while (hi - c0 < 20 && at(i0 + t, hi + 1)) hi++; while (c0 - lo < 20 && at(i0 + t, lo - 1)) lo--;
+        const q = mids.get(lo + hi) || mids.set(lo + hi, { mid: lo + hi, n: 0, wide: 99 }).get(lo + hi); q.n++; q.wide = Math.min(q.wide, hi - lo);
+      }
+      const off = q => Math.abs(q.mid - (dx ? W : L) + 1), best = [...mids.values()].reduce((a, q) => (q.n - a.n || a.wide - q.wide || off(a) - off(q)) > 0 ? q : a);
+      return `${!!dx}|${off(best)}`;
+    };
+    if (lanterns === 'wall' || lanterns === 'both') {
       const hang = (x, z, s, dx, dz, more) => {              // in the open cell (x, z), on the wall at side s
         const y = Y + 3;
         if (v(x, y, z) || v(x, y - 1, z) || !inside(x, y, z) || has(x, y, z) || !whole(p(x + dx, y, z + dz)) || has(x + dx, y, z + dz)) return;
-        add(x, y, z, 'lanterns', 'Wall lantern', `w${s}`, m => ({ at: wallLantern(s, m) }), { line: amber, air: true, ...more });
+        hangs.push({ x, y, z, s, line: more ? '' : hall(x, z, dx), more });
+        thin.set(idx(x, y, z), { grp: 'lanterns' });              // (its place is taken)
       };
       cells((x, z, t) => {
         if (t === FLOOR) {
@@ -219,7 +213,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
         }
       });
     }
-    if (amber && (lanterns === 'hanging' || lanterns === 'both')) cells((x, z) => {
+    if (lanterns === 'hanging' || lanterns === 'both') cells((x, z) => {
       const sp = room(x, z);
       if (!sp || sp.kind !== 'corridor' || bridge(sp)) return;
       const y = Y + heightOf(k, sp), run = (dx, dz) => { let n = 0; while (n < 12 && room(x + dx * (n + 1), z + dz * (n + 1)) === sp) n++; return n; };
@@ -230,8 +224,28 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
       const off = 8 * (b - a);
       if (v(x, y, z) || !whole(p(x, y + 1, z)) || has(x, y, z)) return;
       if (off && (v(x + (ew ? b - a : 0), y, z + (ew ? 0 : b - a)) || !whole(p(x + (ew ? b - a : 0), y + 1, z + (ew ? 0 : b - a))))) return;
-      add(x, y, z, 'lanterns', 'Hanging lantern', `h${ew}|${off}`, m => ({ at: hangingLantern(ew ? off : 0, ew ? 0 : off, m) }), { line: amber, air: true });
+      // (with a block to spare it hangs lower)
+      const ax = off && ew ? b - a : 0, az = off && !ew ? b - a : 0, low = y > Y + 4 && ![[0, 0], [ax, az]].some(([c, d]) => v(x + c, y - 1, z + d) || has(x + c, y - 1, z + d));
+      hangs.push({ x, y, z, ew, off, low, line: `${ew}|${Math.abs((ew ? 2 * x - W + 1 : 2 * z - L + 1) + b - a)}` });
     });
+    if (!hangs.length) return;
+    // each corridor has the next of the theme's designs; the ways in all have the first
+    const rank = q => { const [e, c] = q.split('|'); return 2 * c + (e === 'true' ? 1 : 0); }, halls = [...new Set(hangs.map(q => q.line).filter(Boolean))].sort((a, b) => rank(a) - rank(b)), first = Math.abs(cfg.seed | 0);
+    const mat = [palette.pillar, palette.frame, palette.base].find(dull) || palette.detail.black, ink = [palette.frame, palette.pillar, palette.trim, palette.detail.white].find(q => dull(q) && !is(q, mat)) || palette.detail.white;
+    const accent = [palette.accent, palette.trim].find(dull) || palette.detail.white, line = palette.detail[kit.light];
+    for (const q of hangs.splice(0)) {
+      const n = first + (q.line ? k + halls.indexOf(q.line) : 0), name = q.s ? kit.walls[n % kit.walls.length] : kit.hanging[n % kit.hanging.length];
+      const put = (y, key, at) => {
+        if (!inBlock(`lantern|${key}`, at)) { if (thin.get(idx(q.x, y, q.z))?.grp === 'lanterns') thin.delete(idx(q.x, y, q.z)); return; }
+        add(q.x, y, q.z, 'lanterns', q.s ? 'Wall lantern' : 'Hanging lantern', key, m => {
+          const c = { ...inks(m, true), light: m.line }; if (kit.light !== 'amber') c.orangelight = m.line;      // (fire burns in the theme's colour)
+          return { at: (e, f, g) => c[at(e, f, g)] || null };
+        }, { air: true, mat, ink, tints: [accent, accent], line, ...q.more });
+      };
+      if (q.s) { put(q.y, `w|${name}|${q.s}`, (e, f, g) => wallLantern(name, along(q.s, e, g), f, depth(q.s, e, g))); continue; }
+      const ox = 7.5 + (q.ew ? q.off : 0), oz = 7.5 + (q.ew ? 0 : q.off), len = q.low ? 24 : 16;
+      for (const h of q.low ? [0, 1] : [0]) put(q.y - h, `h|${name}|${q.ew}|${q.off}|${len}|${h}`, (e, f, g) => hangingLantern(name, e - ox, 16 * h + 15 - f, g - oz, len));
+    }
   });
 
   // a column of the pillar block at (x, z), 3 or more high and open all round: lit from y0 to y1

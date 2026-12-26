@@ -12,6 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Lanterns for every theme**, in place of one design for all: 40 wall lanterns and 23 hanging ones, five and three for each kind of theme, lit in its own colour. Each corridor has the next design.
 - **Details that match the theme**, in the Tiles tab: with **Details** at **Match the theme**, each of the 23 themes brings its own set of fine detail, such as lanterns, vaults and rose windows for Castle, and gauges, gears and riveted ribs for Steam era. They change when you change the theme. Switch to **Chosen by hand** to start from the set and adjust it.
 - **Randomize and fine detail:** with **Match the theme** on, each random base gets the details of its new theme, now and then a monument, and round crossings where corridors allow them. With details chosen by hand it leaves them alone, as before.
 - Fixed: no centrepiece or floor medallion in the core of some themes (Research lab, Utopia, Arcane sanctum), whose floor or floor lamps are special blocks.

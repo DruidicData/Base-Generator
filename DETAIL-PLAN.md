@@ -808,6 +808,14 @@ From the saved list, on 26 December 2026. **Not seen in game yet.**
 - **Built: Randomize with fine detail.** Randomize still never turns Fine detail on, as survival printing can't place LittleTiles without the mod. With **Match the theme** its bases get their theme's details, now and then a monument, and round crossings.
 - Tiles at 64 by 64 on two floors: 85,000 to 200,000. Random bases: about 115,000 in the middle, 470,000 at most.
 
+## 36. Lanterns
+
+From your question whether there was only one wall lantern, on 26 December 2026. **Not seen in game yet.**
+
+- **Built:** 40 wall lanterns and 23 hanging ones (`docs/js/lanterns.js`), five and three for each kind of theme, with the light in the theme's colour. Each fits in one block, half a block off the wall; hanging ones take two blocks where the ceiling allows.
+- Each corridor takes the next design, both sides alike, and the seed says which comes first. All ways in have the same.
+- The theme sets of End city, Deep bunker and Warehouse now have wall lanterns, and those of Steam era and Nether fortress hanging ones too.
+
 ## Sources
 
 - [philipxjm/gtnh-blueprint](https://github.com/philipxjm/gtnh-blueprint): microblock slots and names, ArchitectureCraft fields, gradients

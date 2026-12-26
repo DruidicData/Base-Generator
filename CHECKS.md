@@ -450,6 +450,14 @@ Run them with `npm test` (Node 20 or newer).
 - **Signs:** no fewer direction signs or room signs than with a flat ceiling. On mirrored plans the ceilings are mirrored.
 - Flat at first, and the menu shows only with Fine detail on. The themes share three looks. Random bases have no problem they did not have without.
 
+### Lanterns
+<!-- test: every lantern has a light, is the same from left to right, stays in its space and is held up -->
+<!-- test: every theme has five wall lanterns and three hanging ones, lit in its own colour, and every design is used -->
+<!-- test: lanterns hang two blocks or more clear of the floor, one design to a corridor, and mirrored plans stay mirrored -->
+*All 40 wall lanterns and 23 hanging ones, every theme, and five bases.*
+- Each lantern has a light in it, is the same from left to right, stays within half a block of its wall or within its space under the ceiling, and nothing of it hangs in the air (but for the floating crystals).
+- Lanterns facing each other across a corridor are the same. None with **No light sources at all**.
+
 ### Details that match the theme
 <!-- test: every theme has a detail set of its own, made of choices its controls have -->
 <!-- test: Match the theme builds what its set chosen by hand does, and follows the theme -->

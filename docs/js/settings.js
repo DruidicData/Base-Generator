@@ -322,7 +322,7 @@ export const PANELS = [
       { type: "check", key: "floorLines", id: "floorLinesF", label: "Lines along corridor and core floors", help: "A thin line set into the floor beside the walls, level with it." },
       { type: "check", key: "pillarLines", id: "pillarLinesF", label: "Lines down the pillars", help: "A slim light bar down each face of a pillar that stands free, 3 blocks high or more." },
       { type: "check", key: "stairLines", id: "stairLinesF", label: "Lit stair edges", help: "A thin line on the front of each step: the stairs between floors, straight or spiral, a tomb's way back and a pyramid's stairs. The steps are then LittleTiles in the same block, not stair blocks." },
-      { type: "select", key: "lanterns", id: "lanternsF", label: "Lanterns", options: [["off", "Off"], ["wall", "On the walls"], ["hanging", "Hanging"], ["both", "Both"]], help: "Small amber lanterns, for stone and wood. On the walls: along the corridors, and either side of the ways in. Hanging: down the middle of the corridors, where the ceiling is 4 high or more. Always above head height." },
+      { type: "select", key: "lanterns", id: "lanternsF", label: "Lanterns", options: [["off", "Off"], ["wall", "On the walls"], ["hanging", "Hanging"], ["both", "Both"]], help: "Five wall lanterns and three hanging ones for each kind of theme, lit in its colour: caged lanterns, torches and shields for castles, gauges and gas lamps for steam, shells and floats for the sea, light blades and rings for labs. Each corridor has the next design. On the walls: along the corridors, and either side of the ways in. Hanging: down the middle of the corridors, where the ceiling is 4 high or more. Always above head height." },
     ] },
   ] },
   { key: "rooms", label: "Rooms", groups: [
