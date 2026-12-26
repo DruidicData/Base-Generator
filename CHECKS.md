@@ -450,6 +450,19 @@ Run them with `npm test` (Node 20 or newer).
 - **Signs:** no fewer direction signs or room signs than with a flat ceiling. On mirrored plans the ceilings are mirrored.
 - Flat at first, and the menu shows only with Fine detail on. The themes share three looks. Random bases have no problem they did not have without.
 
+### Details that match the theme
+<!-- test: every theme has a detail set of its own, made of choices its controls have -->
+<!-- test: Match the theme builds what its set chosen by hand does, and follows the theme -->
+<!-- test: with Match the theme the settings it decides are hidden, and switching to choices by hand starts from its set -->
+<!-- test: Randomize gives a base its new theme's details with Match the theme, and leaves choices by hand alone -->
+<!-- test: a centrepiece stands in the core of every theme, whatever its floor and floor lamps are made of -->
+*All 23 themes, and 4 random bases with and without.*
+- Each theme has a set, no two alike, and every choice in it is one its control offers.
+- **Match the theme** builds the same blocks as that set chosen by hand. It follows a new theme, and keeps to the old one after a block is changed by hand.
+- The settings a set decides are hidden. Switching to choices by hand starts from the set, or brings back choices made before.
+- Randomize never turns Fine detail on or off, and changes nothing chosen by hand.
+- The core of every theme can hold a centrepiece.
+
 ### Round crossings
 <!-- test: round crossings: a round space of corridor in a smooth wall, no room lost or left with less floor, on a plot grown to fit -->
 <!-- test: round crossings: a dome under the ceiling, or one of glass on the roof, and a ring in the floor -->

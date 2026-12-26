@@ -3,7 +3,7 @@
 // itself at crossings without a break. With nothing over it, a corridor can have a glass roof of the same shape instead, standing on the
 // roof, with a beam wherever the ceiling had lights. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, DOOR, WALL } from './layout.js';
-import { whole, dull } from './detail.js';
+import { whole, wholeOrLamp, dull } from './detail.js';
 import { inBlock, inks } from './standing.js';
 import { tunnelLook } from './tunnels.js';
 import { crossingCells } from './crossings.js';
@@ -150,7 +150,7 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       if (rows < 1) return;
       const slope = (x, h, z) => { const q = p(x, h, z); return h === y && !!q && q.shape != null && !q.glow && !q.light && !q.detail; };
       const clear = (x, z, to) => { for (let h = to; h <= y; h++) if (has(x, h, z) || v(x, h, z) && !slope(x, h, z)) return false; return true; };
-      const sound = (x, z) => { const q = over(x, z); return whole(q && { ...q, glow: false, light: 0 }); };
+      const sound = (x, z) => { const q = over(x, z); return wholeOrLamp(q); };
       // ---- under the sky: glass, if all of it can have it
       const sky = glassOn(cfg) && cells.every(([x, z]) => { if (!inside(x, y + 3, z)) return false; for (let h = y + 2; h < model.H; h++) if (v(x, h, z)) return false; return sound(x, z) && clear(x, z, y); });
       const good = new Set(cells.filter(([x, z]) => sound(x, z) && clear(x, z, sky ? y : y - rows + 1)).map(q => at(...q)));

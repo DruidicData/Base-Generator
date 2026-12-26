@@ -103,6 +103,8 @@ export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderle
 const BRIGHT = { 8: 'neon7', 9: 'neon7', 10: 'neon7', 11: 'neon12' };
 // a plain full block, which tiles can be cut from: not glass, a slab, a shape or a block with a tile entity
 export const whole = p => !!p && p.shape == null && !p.detail && !((p.flags | 0) & (1 | 4 | 16));
+// the same, or a full block that gives light (lamps of glass too): what can stand on it or take its place
+export const wholeOrLamp = p => whole(p && { ...p, glow: false, light: 0, flags: p.light > 0 ? p.flags & ~1 : p.flags });
 export const dull = p => whole(p) && !p.glow && !p.light;
 
 // ---------------------------------------------------------------- boxes

@@ -493,6 +493,8 @@ In the **Tiles** tab, but made of ArchitectureCraft shapes, so they work without
 
 In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
+- **Details: Match the theme** picks a set of details made to go together for each theme, and changes them when you change the theme. The settings it decides are hidden. The monument, the name on the sign, and rooms with a centrepiece of their own stay yours. After you change a block by hand, or adapt the theme to your progress, the details stay those of the theme you began with.
+- **Details: Chosen by hand** shows every setting. The first time you switch to it from **Match the theme**, they start as that theme's set. Later, your own choices come back.
 - **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, **Framed, two blocks long**, **Long slots** (3 blocks long, along the room), or **Full blocks**. They are level on top, so the floor over it stays flat.
 - **Lines over the windows** and **Line round the roof edge** add lines outside, in the Neon trim block. Both start on once Fine detail is on.
 - **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**. The bars can also be **Double slim bars**.
@@ -548,7 +550,7 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 - A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.
 - **Placing it:** WorldEdit's `//paste` keeps the tiles. Schematica's survival printer can't place LittleTiles.
 - **Materials** counts the blocks the tiles are cut from, by volume.
-- Randomize leaves Fine detail as you set it.
+- Randomize never turns Fine detail on or off. With **Match the theme**, each random base has its new theme's details, about one in seven has a monument, and half of the Ring and Grid bases with rectangular rooms have round crossings. With **Chosen by hand** it leaves your choices alone.
 
 ---
 

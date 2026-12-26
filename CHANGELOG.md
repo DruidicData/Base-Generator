@@ -12,6 +12,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Details that match the theme**, in the Tiles tab: with **Details** at **Match the theme**, each of the 23 themes brings its own set of fine detail, such as lanterns, vaults and rose windows for Castle, and gauges, gears and riveted ribs for Steam era. They change when you change the theme. Switch to **Chosen by hand** to start from the set and adjust it.
+- **Randomize and fine detail:** with **Match the theme** on, each random base gets the details of its new theme, now and then a monument, and round crossings where corridors allow them. With details chosen by hand it leaves them alone, as before.
+- Fixed: no centrepiece or floor medallion in the core of some themes (Research lab, Utopia, Arcane sanctum), whose floor or floor lamps are special blocks.
+- After you change a block by hand, the theme's name stays (**Castle, changed**), and what suits the theme still follows it.
 - **Monuments**, in the Tiles tab under **Big structures** (off at first): one great sculpture on a stepped base, with pylons and paving. All 66 designs are drawn anew, much larger and finer than the centrepieces, 12 to 35 blocks across, such as a world held by a giant, a brain on towers of servers, a dragon and a block of ground with a drilling rig. It stands in a courtyard, before the main entrance, or in a **grand hall** open to the roof. A base more than 150 blocks across gets a second one.
 - **Glazed tunnels between pavilions**, in the same place (off at first): rounded glass tunnels with ribs and lines of light in place of the plain glass hallways, in three looks, with round bays in the longer ones.
 - **Corridor ceilings**, in the Tiles tab under **Carved detail** (flat at first): **vaulted**, with ribs, lines of light and a round light where corridors cross, or **glass** roofs over the corridors with open sky above. The look follows the theme.

@@ -334,9 +334,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 **The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
-- **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
 - **Balustrades and banisters** in ArchitectureCraft shapes. The railings in tiles already cover most of this. They join their neighbours, so they need the sideways shift and `Disconnected`.
-- **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
@@ -799,6 +797,16 @@ From your question whether indoor corridors could use the tunnel work, on 26 Dec
 - **Built: round crossings** (`roundCrossings`, `docs/js/crossings.js`), after pictures of them. Where three or four corridors meet, a round space 4 to 6 blocks wider than the corridor, with curved walls out of ArchitectureCraft shapes and a dome or a glass dome over it. **Not seen in game yet.**
   - Rooms grow by just enough to win back the floor they lose, with the room-size stretch: about 20% more plot area on random bases.
   - Ring and Grid only, as corridors meet nowhere else, and on the ground floor only. Round rooms and rooms with a size of their own are left alone. About one random base in four has no crossing with enough space, and says so.
+
+## 35. Smarter choices
+
+From the saved list, on 26 December 2026. **Not seen in game yet.**
+
+- **Built: a set of details for each theme** (`detailSet`, `docs/js/themesets.js`). `withDetails` puts the set in place of the plan's own choices at the start of `compute`, so every view, the exporter and the mod build it. Each set keeps to one or two patterns on the walls and one on the floors, to stay calm.
+- The plan's own choices are kept underneath, and come back with **Chosen by hand**. Without any, that starts from the theme's set.
+- A plan whose blocks were changed by hand remembers its theme (`paletteFrom`).
+- **Built: Randomize with fine detail.** Randomize still never turns Fine detail on, as survival printing can't place LittleTiles without the mod. With **Match the theme** its bases get their theme's details, now and then a monument, and round crossings.
+- Tiles at 64 by 64 on two floors: 85,000 to 200,000. Random bases: about 115,000 in the middle, 470,000 at most.
 
 ## Sources
 

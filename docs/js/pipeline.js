@@ -6,6 +6,7 @@
 //   const g = randomBase(S, cat, Math.random); // what Randomize does: { S, result, tried, last }
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
 import { floorLays, floorPlan, roomKey } from './plans.js';
+import { withDetails, matching } from './themesets.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
@@ -106,6 +107,7 @@ export function roomAccents(S, cat, lay, f = 0) {
 // ---------------------------------------------------------------- floors, gradients, palette
 // plans, names and accents for every floor. bump[f] picks another variation of floor f's plan.
 export function makeFloors(S, cat, bump) {
+  S = withDetails(S);
   const { lays, noWell, atriumCut } = floorLays(S, bump);
   const accs = [], accInfo = [];
   lays.forEach((l, k) => {
@@ -149,6 +151,7 @@ export function paletteInfo(S, cat) {
 // build the base for settings S: { plan, model, pal, stats }. light = false leaves the lighting out (stats null),
 // for Randomize to check everything else first; lightUp adds it.
 export function compute(S, cat, light = true) {
+  S = withDetails(S);
   setProgress(progressIndex(S, cat));                     // which blocks the player can make, for the room accents
   const pal = paletteInfo(S, cat);
   // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the
@@ -215,7 +218,7 @@ export function randomBase(before, cat, rand) {
   const names = fit.length ? fit : all, later = RANDOM_LATER.filter(n => presets(cat)[n] && (p < 0 || presetTier(cat, n) <= p));
   let tried = 0, found = null, last = [], S = null;
   for (; tried < 15 && !found; tried++) {
-    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror, later }) };
+    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror, later, details: matching(before) }) };
     // a new theme starts without gradients (they were made from the old theme's blocks)
     if (!(before.locks || []).includes('preset')) {
       S.palette = { ...presets(cat)[S.preset] }; S.gradients = {}; S.paletteFrom = null;

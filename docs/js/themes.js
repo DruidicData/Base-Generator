@@ -273,7 +273,7 @@ export const DEFAULT = () => ({
   roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', stainedFill: 'clear', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', wallAmount: 'some', doorCrest: false, techLit: true, skirtLines: false, thinRails: false, roofVents: false, outsideTiles: false, castleTiles: false, insideTiles: false, potPlants: false, wallPlants: false, groundPlants: false,
   ribs: 'off', corridorCeiling: 'off', roundCrossings: false, pillarArches: 'off',
   arches: false, columns: 'square', carvedBand: 'off',
-  fineDetail: 'off', trimStyle: 'thin', barStyle: 'thin', ceilStyle: 'framed', lineTint: 'own', barTint: 'own', windowLines: true, fasciaLines: true,
+  fineDetail: 'off', detailSet: 'own', trimStyle: 'thin', barStyle: 'thin', ceilStyle: 'framed', lineTint: 'own', barTint: 'own', windowLines: true, fasciaLines: true,
   openLines: 'doors', coveLights: true, floorLines: false, pillarLines: true, stairLines: true, lanterns: 'off', detailAmount: 'all', detailLimit: '500000',
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,

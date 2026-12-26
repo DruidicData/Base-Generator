@@ -7,6 +7,7 @@ import { DESIGN_KEYS } from './floors.js';
 // and the random picks that depend on them are made to fit around them: a locked doorway width gets
 // corridors at least as wide, a locked core height gets rooms no taller, a locked atrium enough floors.
 import { STYLES } from './layout.js';
+import { crossingsPossible } from './crossings.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
@@ -230,6 +231,11 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('panelledWall', out.perimeterWall, 40);
   some('districtCauseway', dist && !castle && !necro, 12);
   out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (tw ? 70 : own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
+  // with fine detail that matches the theme (themesets.js): now and then a monument, and round crossings where corridors can have them
+  if (opts.details) {
+    out.monument = has('monument') ? fixed.monument : roll('monument', 100) < 15 ? 'theme' : 'off';
+    out.roundCrossings = has('roundCrossings') ? fixed.roundCrossings : crossingsPossible(out) && roll('round crossings', 2) > 0;
+  }
   // locked values always win; where one clashes with a random pick (a centre that doesn't suit a locked
   // style, say), the usability check decides whether the base still works
   for (const [k, val] of Object.entries(fixed)) if (val !== undefined) out[k] = val;

@@ -51,7 +51,7 @@ test('choosing a theme or a part\'s block changes the plan as the page does', ()
   assert.equal(setPart(S, 'nope', { id: 'minecraft:stone' }), false);
   assert.ok(setPart(S, 'wall', { id: 'minecraft:stone', meta: 0, glow: false }));
   assert.equal(S.preset, null); assert.equal(S.palette.wall.id, 'minecraft:stone');
-  assert.equal(blocksForm(S, cat).theme, 'Custom blocks');
+  assert.equal(blocksForm(S, cat).theme, `${name}, changed`);
 });
 
 test('Adapt to my tier leaves no swapped block past the progress, and the stage marks follow it', () => {

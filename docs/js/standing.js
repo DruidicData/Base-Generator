@@ -2,7 +2,7 @@
 // and worn stone. carving.js calls planStanding for each floor, last of all, so nothing here covers another detail.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
-import { SIDES, depth, whole, dull } from './detail.js';
+import { SIDES, depth, whole, wholeOrLamp, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
 import { desk, deskFor, deskWork } from './desks.js';
@@ -59,7 +59,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const largest = hasCore || Y !== model.storeys[0].y ? null : rooms.reduce((a, q) => !a || (q.sp.area | 0) > (a.sp.area | 0) ? q : a, null), core = sp => sp.kind === 'hub' || sp === largest?.sp;
   const taken = new Set(), col = (x, z) => x + W * z;
   const free = (r, x, z, y0, y1) => { if (sid(x, z) !== r || taken.has(col(x, z))) return false; for (let y = y0; y <= y1; y++) if (!inside(x, y, z) || v(x, y, z) || has(x, y, z)) return false; return true; };
-  const ground = (x, z) => { const q = p(x, Y, z); return whole(q && { ...q, glow: false, light: 0 }); };
+  const ground = (x, z) => { const q = p(x, Y, z); return !!q && q.shape == null && !q.detail && (wholeOrLamp(q) || !((q.flags | 0) & 5)); };   // (any full block bears a piece, a floor of planks with a tile entity too)
   const doorBy = (x, z, n) => { for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
   const put = (grp, what, x, y, z, key, at, r, more) => {
     if (!inBlock(key, at)) return;

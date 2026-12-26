@@ -3,7 +3,7 @@
 // the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, COURT, GROUND } from './layout.js';
-import { SIDES, depth, whole, dull, isClear, plainTint } from './detail.js';
+import { SIDES, depth, whole, wholeOrLamp, dull, isClear, plainTint } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
@@ -655,7 +655,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         for (let i = 0; i < b; i++) for (let c = 0; c < a; c++) {
           const face = ['S', kind, a, b, c, i, 1], x = X + c, z = Z + i;
           if (window ? !glassMedal(window, a, b, c, i) : !inked(face)) continue;
-          const q = p(x, Y, z), light = lit && !!q && (q.glow || q.light > 0) && whole({ ...q, glow: false, light: 0 }) && !isHung(x, Y, z);
+          const q = p(x, Y, z), light = lit && !!q && (q.glow || q.light > 0) && wholeOrLamp(q) && !isHung(x, Y, z);
           if (sid(x, z) !== r || !solid(x, Y, z) && !light || has(x, Y, z) || v(x, Y + 1, z)) { bad++; continue; }
           // (a floor light gives way to a lamp under the picture, in the floor as it is beside it)
           const by = light && SIDES.map(([, dx, dz]) => [x + dx, z + dz]).find(([e, f]) => sid(e, f) === r && solid(e, Y, f));

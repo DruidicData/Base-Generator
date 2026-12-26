@@ -11,6 +11,7 @@ import { INKS, drawingGrid, fromGrid, inkLetter } from './drawing.js';
 import { floorPlan } from './plans.js';
 import { MONUMENT_OPTIONS } from './monuments.js';
 import { crossingsPossible } from './crossings.js';
+import { SET_KEYS, themeDetails, ownDetails, matching } from './themesets.js';
 import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
 
 // a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
@@ -232,6 +233,7 @@ export const PANELS = [
   { key: "tiles", label: "Fine detail", groups: [
     { label: "Fine detail", items: [
       { type: "select", key: "fineDetail", label: "Fine detail", options: [["off", "Off"], ["tiles", "LittleTiles"]], help: "Lights thinner than a block, made with LittleTiles: lines 2 sixteenths wide, set into the walls in a dark frame, in the colours of the neon trim and the wall light bars, with a lamp hidden behind them." },
+      { type: "select", key: "detailSet", id: "detailSetF", label: "Details", options: [["own", "Chosen by hand"], ["theme", "Match the theme"]], help: "Match the theme: a set of details picked to go together for each theme, which changes with the theme and suits the layout. The monument, the name on the sign, and rooms with a centrepiece of their own, stay yours. Chosen by hand: every detail has its own setting below. The first time you switch from Match the theme they start as that theme's set, ready to change; after that, your own choices come back." },
       { type: "select", key: "detailAmount", id: "detailAmountF", label: "Amount", options: [["focal", "Focal points"], ["rooms", "Rooms and fronts"], ["all", "Everywhere"]], help: "Where the fine detail goes. Focal points: the core, throne and burial rooms, and the ways in. Rooms and fronts: every room and the outside, but not between corridors. Everywhere else keeps full blocks." },
       { type: "select", key: "detailLimit", id: "detailLimitF", label: "Most tiles", options: [["100000", "100,000"], ["250000", "250,000"], ["500000", "500,000"], ["1000000", "1,000,000"], ["0", "No limit"]], help: "Every tile takes some of the game's speed. In a test with shaders on, a base ran at about 140 frames a second with 250,000 tiles, 90 with 900,000 and 65 with 1,200,000, against 205 without. Past this many, whole kinds of detail are left out, the least important first, and a note says which." },
       { type: "hint", id: "fineHint", for: "fineDetail", fold: true, text: "Thin lights give as much light as full blocks. The blocks' tiles are stored in the schematic: WorldEdit's //paste keeps them, and so does Build now in the in-game mod. Schematica's hologram shows them from version 1.12.9-GTNH (older ones draw empty cubes), but its survival printer can't place them: the in-game mod's Place tiles does, from your inventory. The frame round a line is the Door frames block." },
@@ -368,7 +370,7 @@ export const WINDOWS = {
 // the settings of each kind, as the page lists them
 export const NUMS = ['monumentSize', 'width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 export const TEXTS = ['signText', 'ownPattern'];
-export const SELS = ['monument', 'monumentAt', 'tunnels', 'furniture', 'ceilingPattern', 'outsidePattern', 'patternTint', 'yards', 'roomWindows', 'corridorCeiling', 'ribs', 'pillarArches', 'centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'nameplates', 'wayFinding', 'lineTint', 'barTint', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
+export const SELS = ['detailSet', 'monument', 'monumentAt', 'tunnels', 'furniture', 'ceilingPattern', 'outsidePattern', 'patternTint', 'yards', 'roomWindows', 'corridorCeiling', 'ribs', 'pillarArches', 'centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'nameplates', 'wayFinding', 'lineTint', 'barTint', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
 export const CHKS = ['roundCrossings', 'windowBoxes', 'giantFlowers', 'moss', 'benches', 'potPlants', 'wallPlants', 'groundPlants', 'outsideTiles', 'castleTiles', 'insideTiles', 'chains', 'doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the least size of every room, under Rooms)
@@ -470,7 +472,7 @@ export function formState(S) {
   h.windowLinesF = fineOff || S.windows === 'none' || tomb;
   h.fasciaLinesF = fineOff || tomb;
   const noVents = tomb || S.style === 'necropolis';
-  h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
+  h.detailSetF = h.openLinesF = h.detailAmountF = h.detailLimitF = fineOff;
   h.coveLightsF = fineOff || S.chamfer && S.shapes;
   h.floorLinesF = fineOff;
   h.stairLinesF = fineOff || !multi && !S.basement && !tomb && !pyramid;
@@ -489,6 +491,7 @@ export function formState(S) {
   h.ceilingPatternF = h.outsidePatternF = fineOff; h.ownPatternF = fineOff || !uses('own');
   h.patternTintF = fineOff || S.floorBorder === 'off' && S.medallions === 'off' && S.bandPattern === 'off' && ['off', 'plain'].includes(S.wallPanels) && !S.doorCrest && ['ceilingPattern', 'outsidePattern'].every(k => (S[k] || 'off') === 'off');
   h.techLitF = fineOff || S.noLights || !(uses('own') || S.ceilingPattern === 'circuit' || !['off', 'key', 'knot'].includes(S.outsidePattern || 'off') || S.doorCrest || S.pillarCarve === 'tech' || S.floorBorder === 'circuit' || ['medallions', 'screens', 'directory', 'buildingSign', 'centerpiece', 'desks'].some(k => (S[k] || 'off') !== 'off') || !['off', 'plain', 'glyphs'].includes(S.wallPanels) || !['off', 'key'].includes(S.bandPattern));
+  if (matching(S)) { h.ownPatternF = true; h.signTextF = false; for (const i of PANELS.flatMap(p => p.groups.flatMap(g => g.items))) if (SET_KEYS.includes(i.key) && i.id) h[i.id] = true; }      // (its theme's set decides them)
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;
@@ -554,6 +557,8 @@ export function setSetting(S, key, value) {
     if (!Number.isFinite(x)) return false;
     S[key] = Math.max(i.min, Math.min(formState(S).max[key] ?? i.max, x));
   } else if (i && i.type === 'select') {
+    // from the theme's set to choices by hand: they start as that set, unless there are choices from before
+    if (key === 'detailSet' && value === 'own' && matching(S) && !ownDetails(S)) Object.assign(S, themeDetails(S));
     S[key] = String(value);
     if (key === 'style' && S.style === 'tower' && S.roundRoof === 'dome') S.roundRoof = 'spire';   // towers wear spires
   } else if (i && i.type === 'text') S[key] = (key === 'ownPattern' ? fromGrid : s => s)(String(value ?? '').trim()).slice(0, i.max);

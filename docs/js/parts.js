@@ -59,6 +59,7 @@ export function useTheme(S, name, cat) {
 export function setPart(S, key, ref) {
   if (!ROLE[key] || !ref || !ref.id) return false;
   S.palette[key] = ref;
+  if (S.preset) S.paletteFrom = S.preset;                 // (what suits the theme still goes by it)
   S.preset = null;
   return true;
 }
@@ -156,7 +157,7 @@ export function blocksForm(S, cat) {
   const prog = progressIndex(S, cat), all = presets(cat);
   const tierOf = name => presetTier(cat, name);
   return {
-    theme: S.preset || (S.paletteFrom ? `${S.paletteFrom}, new palette` : 'Custom blocks'),
+    theme: S.preset || (S.paletteFrom ? `${S.paletteFrom}, changed` : 'Custom blocks'),
     preset: S.preset || null,
     tier: S.preset ? cat.tiers[tierOf(S.preset)] || '?' : '',
     strip: THEME_STRIP.map(k => shown(cat, S.palette[k], prog)),
