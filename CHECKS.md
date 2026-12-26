@@ -431,7 +431,7 @@ Run them with `npm test` (Node 20 or newer).
 *A ring base in several themes, 14 random bases, and a ring mirrored both ways with four courtyards.*
 - **Furniture:** every theme has five or more pieces. Each piece stands on the floor against a wall, never beside a doorway, with nothing right in front of it. **As much as fits** gives more than **A piece or two**.
 - **Flowers and benches:** each window box is by a window, hanging gardens hang free, moss adds to worn stone, and tombs, the Nether and the End have no window boxes or planters.
-- **Courtyards:** each is named by where it lies. Changing one leaves the others as they were, the base stays mirrored and passes the in-app checks, and going back to the building's look gives the same base again, block for block. Reassign colours keeps the looks.
+- **Courtyards:** each is named by where it lies, in the mod as on its turned map. Changing one leaves the others as they were, the base stays mirrored and passes the in-app checks, and going back to the building's look gives the same base again, block for block. Reassign colours keeps the looks.
 - All of it is off at first. Random bases with all of it on have no problem they did not have without, but for the note about many tiles.
 
 ### Courtyards you can use

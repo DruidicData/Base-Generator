@@ -245,12 +245,20 @@ export const recolorTurns = ACCENT_SEQ.length;
 // Reset all rooms: names, colours, sizes and the rest
 export function resetRooms(S) { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; }
 
+// a courtyard's name as it lies on the mod's map, which is turned as the base is placed: "North-West" turned half round is "South-East"
+export function turnedName(name, q) {
+  const [, ns = '', ew = '', rest] = /^(North|South)?-?(West|East)?(.*)$/.exec(name);
+  if (!ns && !ew) return name;
+  const [x, z] = turnPoint(ew === 'West' ? 0 : ew ? 2 : 1, ns === 'North' ? 0 : ns ? 2 : 1, 3, 3, q);
+  return [['North', '', 'South'][z], ['West', '', 'East'][x]].filter(Boolean).join('-') + rest;
+}
+
 // the rooms ready to draw in the mod: each room's blocks with their names and colours, and what the size boxes
 // need (yards: the ground floor's courtyards with a way in, and the looks they can have): the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
 // [label, inside size], and the largest size. Each floor has its map (floorMap)
 export function roomsForm(S, cat, plan, storeys) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]).map(y => ({ ...y, label: turnedName(y.name, S.facing & 3) })) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
     groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };

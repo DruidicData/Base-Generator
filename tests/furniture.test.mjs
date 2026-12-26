@@ -8,7 +8,7 @@ import { problems, isSymmetric } from '../docs/js/check.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { FLOOR, WALL, DOOR } from '../docs/js/layout.js';
 import { FURNITURE, furnitureFor } from '../docs/js/furniture.js';
-import { changeRooms, roomsForm } from '../docs/js/rooms.js';
+import { changeRooms, roomsForm, turnedName } from '../docs/js/rooms.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const base = (o = {}) => { const S = { ...DEFAULT(), style: 'ring', width: 64, length: 64, rooms: 12, preset: 'Castle', fineDetail: 'tiles', detailLimit: 0, ...o }; S.palette = { ...themes[S.preset] }; return S; };
@@ -80,6 +80,9 @@ test('a look for each courtyard: named by where it lies, changed one at a time f
   assert.deepEqual(problems(b.plan.lays, b.model, b.stats, [0, 64, 0], { symmetric: true }), []);
   const f = roomsForm(S, cat, b.plan, b.model.storeys).yards;
   assert.deepEqual(f.list.map(y => y.look), ['', 'water', 'tech', '']); assert.equal(f.looks[0][0], '');
+  // on the mod's map, which is turned as the base is placed, the labels turn too
+  assert.deepEqual(f.list.map(y => y.label), f.list.map(y => y.name)); assert.equal(turnedName('North-West 2', 2), 'South-East 2'); assert.equal(turnedName('Middle', 1), 'Middle');
+  for (const n of ['North', 'East', 'South-West']) assert.equal(new Set([0, 1, 2, 3].map(q => turnedName(n, q))).size, 4);
   // Reassign colours keeps them; the building's look, and anything that isn't a look, clears them
   changeRooms(S, { do: 'recolor', rot: 0 }); assert.equal(Object.keys(S.roomOverrides).length, 2); S.accentShift = 0;
   changeRooms(S, { do: 'yard', name: 'North-East', value: '' }); changeRooms(S, { do: 'yard', name: 'South-West', value: 'nonsense' });
