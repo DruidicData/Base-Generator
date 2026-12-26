@@ -439,6 +439,17 @@ Run them with `npm test` (Node 20 or newer).
 - **Tunnels:** each of the three looks is different, only on pavilions with skybridges, and the way through stays open.
 - All of it is off at first. The menus show only where they do something. Random bases with all of it on have no problem they did not have without. On a mirrored plan the monument is in line with the middle.
 
+### Corridor ceilings
+<!-- test: vaulted corridors: over corridors alone, 3 blocks to walk under, no lower than the doorways, and lit along the top -->
+<!-- test: glass corridors: a roof of glass where there is only sky above, and a vault on the floors below -->
+<!-- test: corridor ceilings: direction signs and room signs stay, and mirrored plans stay mirrored -->
+<!-- test: corridor ceilings: flat to begin with, a menu with Fine detail only, a look by theme, and no new problems on random bases -->
+*A gridded base in three themes, with corridors 3 to 5 wide and 1 or 2 floors, mirrored ring bases, and 10 random bases.*
+- **Vaulted:** only over corridors. There are 3 blocks or more to walk under, no doorway is covered, and the vault gives light itself, as it hides the ceiling's own lights.
+- **Glass:** only where nothing but sky is above the corridor. The floors below get a vault.
+- **Signs:** no fewer direction signs or room signs than with a flat ceiling. On mirrored plans the ceilings are mirrored.
+- Flat at first, and the menu shows only with Fine detail on. The themes share three looks. Random bases have no problem they did not have without.
+
 ### Furniture and plants
 <!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
 <!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->

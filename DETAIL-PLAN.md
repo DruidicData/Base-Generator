@@ -286,6 +286,7 @@ Each phase ends in something usable.
 - **From Saved for later: patterns** (section 31). Built on 25 December 2026.
 - **From Saved for later: furniture and plants** (section 32). Built on 25 December 2026.
 - **From Saved for later: big structures** (section 33). Built on 26 December 2026.
+- **Corridors** (section 34). Ceilings built on 26 December 2026; round crossings next.
 
 ## 9. Tests
 
@@ -339,6 +340,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
+- **Glazed tunnels in more places:** between buildings in city, town, suburb and village layouts, and across the courtyards of Ring and Cross bases.
 - **Importing 3D models** as statues, as obj2littletiles does. For the tools and mod group.
 - **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
 - **Reading a schematic back** into the planner, to reuse detail built in game.
@@ -786,6 +788,15 @@ The fifth group from Saved for later, built on 26 December 2026 after pictures o
 - **Glazed tunnels** (`tunnels`, `docs/js/tunnels.js`): three looks, with round bays in the longer ones. Their floors and roofs use ArchitectureCraft's round shapes (`rounds.js`) to save tiles.
 - **A catalogue of ArchitectureCraft's shapes** (`SHAPES.md`), which you asked for on the way.
 - **The GTNH emblem's monument** is in a file of its own under the logo's licence.
+
+## 34. Corridors
+
+From your question whether indoor corridors could use the tunnel work, on 26 December 2026.
+
+- **Built: corridor ceilings** (`corridorCeiling`, `docs/js/vaults.js`), after pictures of them: vaulted, or glass under open sky. The curve follows the distance to the nearest wall, so it turns corners and meets itself at crossings. The three looks are the tunnels', picked by theme. **Not seen in game yet.**
+  - The vault hides the ceiling's lights, which often sit off the middle, and has a line of light of its own.
+  - About 7,000 tiles on a two-storey base 61 blocks across, and 13,000 with glass.
+- **Next: round crossings.** Where corridors cross, a round space under the same ceilings. Rooms are moved aside and the plot grows to make space for it, with the room-size stretch. The ground floor first, and none beside stairs, round rooms or rooms with a size of their own. Off at first.
 
 ## Sources
 

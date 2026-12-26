@@ -271,7 +271,7 @@ export const DEFAULT = () => ({
   centerpiece: 'off', centerpieceAt: 'hub', desks: 'off', banners: 'off', chains: false, wear: 'off', furniture: 'off', windowBoxes: false, giantFlowers: false, moss: false, benches: false,
   medallions: 'off', buildingSign: 'off', nameplates: 'off', wayFinding: 'off', signText: '', directory: 'off', screens: 'off',
   roomSigns: 'off', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', stainedFill: 'clear', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', wallAmount: 'some', doorCrest: false, techLit: true, skirtLines: false, thinRails: false, roofVents: false, outsideTiles: false, castleTiles: false, insideTiles: false, potPlants: false, wallPlants: false, groundPlants: false,
-  ribs: 'off', pillarArches: 'off',
+  ribs: 'off', corridorCeiling: 'off', pillarArches: 'off',
   arches: false, columns: 'square', carvedBand: 'off',
   fineDetail: 'off', trimStyle: 'thin', barStyle: 'thin', ceilStyle: 'framed', lineTint: 'own', barTint: 'own', windowLines: true, fasciaLines: true,
   openLines: 'doors', coveLights: true, floorLines: false, pillarLines: true, stairLines: true, lanterns: 'off', detailAmount: 'all', detailLimit: '500000',

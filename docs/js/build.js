@@ -8,6 +8,7 @@ import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
 import { tunnelsOn, tunnelHigh, layBays } from './tunnels.js';
+import { glassOn } from './vaults.js';
 import { layMonument, monumentTop } from './monuments.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
@@ -576,7 +577,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const monuments = fine && lays.monuments ? lays.monuments.map(m => m.kind === 'hall' ? { ...m, y: F, high: N > 1 ? lowH : topH(lays[0].spaces[m.space]), roof: storeys[N - 1].y + 1 + topH(N > 1 ? { kind: 'corridor' } : lays[0].spaces[m.space]), open: (x, z) => lays[0].type[x + W * z] === FLOOR && lays[0].sid[x + W * z] === m.space } : { ...m, y: F0, open: (x, z) => open(x + W * z) }) : [];
   if (fine && lays.noHall) warnings.push('A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor.');
   if (fine && lays.noMonument) warnings.push('There is no room for a monument, in a courtyard or before the main entrance, so it was left out.');
-  const tall = Math.min(H, topY + (fine && (hasVents(cfg) || tunnelsOn(cfg)) ? 2 : 1)), H2 = Math.max(tall, ...monuments.map(m => monumentTop(m, m.roof)));      // (room for a vent on the highest roof)
+  const tall = Math.min(H, topY + (fine && (hasVents(cfg) || tunnelsOn(cfg)) ? 2 : 1)), H2 = Math.max(tall, glassOn(cfg) ? topY + 4 : 0, ...monuments.map(m => monumentTop(m, m.roof)));      // (room for a vent on the highest roof)
   const grown = H2 > H ? new Uint16Array(W * L * H2) : null; if (grown) grown.set(vox);
   const model = { W, L, H: H2, vox: grown || (H2 === H ? vox : vox.slice(0, W * L * H2)), monuments, pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, panes, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,

@@ -11,11 +11,13 @@ const RIGHT = { N: 'E', E: 'S', S: 'W', W: 'N' };
 const RODS = m => (x, y, z, ew, c, n) => { const d = ew ? x : z, u = 16 * c + (ew ? z : x); return d > 6 && d < 9 && (u > 5 && u < 8 || u > 16 * n - 9 && u < 16 * n - 6) ? m.frame : null; };
 
 // c: { P (the floor's plan), Y, W, L, high(space): the air over its floor, v, p, has, add, standing, lit, mat, ink }
-export function waySigns({ P, Y, W, L, high, v, p, has, add, standing, lit, mat, ink }) {
+export function waySigns({ P, Y, W, L, high, low, v, p, has, add, standing, lit, mat, ink }) {
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L, T = P.T, room = (x, z) => inb(x, z) && T(x, z) === FLOOR ? P.spaces[P.SID(x, z)] : null;
   const hall = (x, z) => { const s = room(x, z); return !!s && s.kind === 'corridor' && !s.bridge; };
   const wallish = (x, z) => !inb(x, z) || T(x, z) === WALL || T(x, z) === DOOR;
   const key = (x, z) => x + W * z;
+  // is this cell empty, or was a slope there that a glass ceiling took away?
+  const free = (x, y, z) => !v(x, y, z) && !has(x, y, z) || !!low?.gone.has(key(x, z)) && y === low.get(key(x, z)) - 1;
   // every room that can be reached from these cells without crossing `shut`, with how far its doorway is
   const reach = (cells, shut, found = new Map()) => {
     let ring = cells.filter(([x, z]) => hall(x, z) || inb(x, z) && T(x, z) === DOOR); const seen = new Set(ring.map(([x, z]) => key(x, z)));
@@ -53,13 +55,13 @@ export function waySigns({ P, Y, W, L, high, v, p, has, add, standing, lit, mat,
       const back = [...reach(line(-1), new Set(line(0).map(c => key(...c))))].map(([sp, d]) => ({ s: cleanName(sp.name), d, dir: 0, hub: sp.kind === 'hub' })).filter(q => q.s).sort((a, b) => a.d - b.d);
       if (list.length < 2) continue;
       // the board: up to 6 above the floor (on rods from a higher ceiling), as wide as the corridor, or 1 in from both walls where the ceiling slopes there
-      const top = Y + high(room(x, z));
+      const under = Math.min(...line(0).map(c => low?.get(key(...c)) ?? Infinity)), vault = under < Infinity, sky = vault && under > Y + high(room(x, z)), top = vault ? under - 1 : Y + high(room(x, z));
       let ok = null;
-      for (const y1 of top - Y > 7 ? [Y + 6] : [top, top - 1]) for (const rows of [2, 1]) for (const e of w > 5 ? [1, 0] : [0, 1]) {
+      for (const y1 of top - Y > 7 ? [Y + 6] : [top, top - 1]) for (const rows of [2, 1]) for (const e of sky ? [0] : w > 5 ? [1, 0] : [0, 1]) {      // (nothing to hang from under glass: from wall to wall)
         const n = w - 2 * e;
         if (ok || n < 3 || y1 - rows - Y < 3) continue;
         const cells = Array.from({ length: n }, (_, i) => cell(e + i, 0));
-        if (cells.every(([a, b]) => { for (let r = 0; r < rows; r++) if (v(a, y1 - r, b) || has(a, y1 - r, b)) return false; for (let y = y1 + 1; y <= top; y++) if (v(a, y, b) || has(a, y, b)) return false; return whole(p(a, top + 1, b)); })) ok = { n, rows, y1, cells };
+        if (cells.every(([a, b]) => { for (let r = 0; r < rows; r++) if (!free(a, y1 - r, b)) return false; for (let y = y1 + 1; y <= top; y++) if (!free(a, y, b)) return false; return vault || whole(p(a, top + 1, b)); })) ok = { n, rows, y1, cells };
       }
       if (!ok) continue;
       const { n, rows, y1, cells } = ok, most = rows * 2, wide = 16 * n - 12 - 4;
@@ -73,8 +75,9 @@ export function waySigns({ P, Y, W, L, high, v, p, has, add, standing, lit, mat,
       const ew = ax !== 0, near = pick(list), far = pick(back), faces = { [OPP[to]]: pointers(n, rows, near, lit), [to]: far.length ? pointers(n, rows, far, lit) : null };
       const order = ew ? cells.slice().sort((a, b) => a[1] - b[1]) : cells.slice().sort((a, b) => a[0] - b[0]), id = [to, ew, n, rows, lit, ...near.map(q => q.s + q.dir), '', ...far.map(q => q.s)].join();
       order.forEach(([a, b], i) => {
+        low?.gone.delete(key(a, b));
         for (let r = 0; r < rows; r++) add(a, y1 - r, b, 'ways', 'Direction sign', `${id}|${i}|${r}`, m => ({ at: standing(faces, i, rows - r, n, rows, m) }), { air: true, mat, ink });
-        for (let y = y1 + 1; y <= top; y++) if (i === 0 || i === n - 1) add(a, y, b, 'ways', 'Direction sign', `rod|${ew}|${i}|${n}`, m => { const f = RODS(m); return { at: (X, y, Z) => f(X, y, Z, ew, i, n) }; }, { air: true, mat, ink });
+        if (!sky) for (let y = y1 + 1; y <= top; y++) if (i === 0 || i === n - 1) add(a, y, b, 'ways', 'Direction sign', `rod|${ew}|${i}|${n}`, m => { const f = RODS(m); return { at: (X, y, Z) => f(X, y, Z, ew, i, n) }; }, { air: true, mat, ink });
       });
     }
   }

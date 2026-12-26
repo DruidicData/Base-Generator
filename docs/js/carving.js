@@ -11,6 +11,7 @@ import { planPlants } from './plants.js';
 import { waySigns } from './waysigns.js';
 import { planRibs } from './ribs.js';
 import { planTunnels } from './tunnels.js';
+import { planVaults } from './vaults.js';
 import { planMonument } from './monuments.js';
 import { planCeilings } from './patterns.js';
 import { drawingOf } from './drawing.js';
@@ -19,7 +20,7 @@ import { picture, bandKind, runsOneWay, BAND_NAMES, TECH_BANDS, PANEL_COUNT, RIN
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
-export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['tunnels', 'glazed tunnels'], ['monument', 'the monument'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['furniture', 'furniture'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['tunnels', 'glazed tunnels'], ['vaults', 'corridor ceilings'], ['monument', 'the monument'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['furniture', 'furniture'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
   ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['ceilings', 'ceiling patterns'], ['frieze', 'patterns outside'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['benches', 'benches'], ['pots', 'potted plants'], ['boxes', 'window boxes and planters'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['fallen', 'fallen leaves'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
@@ -210,6 +211,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const glassDesign = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
   for (const s of model.monuments) planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add, inside });
   planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, add, inside, heightOf });
+  const vaults = planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, has, add, inside });
   planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights });
   if (cfg.thinRails && palette.rail) planRailings({ cfg, palette, plans, storeys, roleBlock, noLights, v, p, is, isHung, add, has, inside, notes, W, L, WALL });
   // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
@@ -380,7 +382,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         const fits = ({ n, rows }, a, y, over) => {
           for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
             const X = x + dx * (a + i), Z = z + dz * (a + i), h = y + r;
-            if (!solid(X, h, Z) || has(X, h, Z) || v(X + fx, h, Z + fz) || (over ? !wallish(X, Z) || h >= top : T(X, Z) !== WALL || room(X + fx, Z + fz) !== from)) return false;
+            if (!solid(X, h, Z) || has(X, h, Z) || v(X + fx, h, Z + fz) || has(X + fx, h, Z + fz) || (over ? !wallish(X, Z) || h >= top : T(X, Z) !== WALL || room(X + fx, Z + fz) !== from)) return false;
           }
           return true;
         };
@@ -457,7 +459,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     });
 
     // ---- direction signs over the corridors
-    if (cfg.wayFinding === 'white' || cfg.wayFinding === 'lit') waySigns({ P, Y, W, L, high: sp => heightOf(k, sp), v, p, has, add, standing, lit: cfg.wayFinding === 'lit' && !noLights, mat: palette.detail.black, ink: rimOf(null) });
+    if (cfg.wayFinding === 'white' || cfg.wayFinding === 'lit') waySigns({ P, Y, W, L, high: sp => heightOf(k, sp), low: vaults[k], v, p, has, add, standing, lit: cfg.wayFinding === 'lit' && !noLights, mat: palette.detail.black, ink: rimOf(null) });
 
     // ---- a building's own name over its doors, where the base has several
     if (!k && (cfg.nameplates === 'white' || cfg.nameplates === 'lit')) {
