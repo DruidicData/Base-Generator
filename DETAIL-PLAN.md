@@ -796,7 +796,9 @@ From your question whether indoor corridors could use the tunnel work, on 26 Dec
 - **Built: corridor ceilings** (`corridorCeiling`, `docs/js/vaults.js`), after pictures of them: vaulted, or glass under open sky. The curve follows the distance to the nearest wall, so it turns corners and meets itself at crossings. The three looks are the tunnels', picked by theme. **Not seen in game yet.**
   - The vault hides the ceiling's lights, which often sit off the middle, and has a line of light of its own.
   - About 7,000 tiles on a two-storey base 61 blocks across, and 13,000 with glass.
-- **Next: round crossings.** Where corridors cross, a round space under the same ceilings. Rooms are moved aside and the plot grows to make space for it, with the room-size stretch. The ground floor first, and none beside stairs, round rooms or rooms with a size of their own. Off at first.
+- **Built: round crossings** (`roundCrossings`, `docs/js/crossings.js`), after pictures of them. Where three or four corridors meet, a round space 4 to 6 blocks wider than the corridor, with curved walls out of ArchitectureCraft shapes and a dome or a glass dome over it. **Not seen in game yet.**
+  - Rooms grow by just enough to win back the floor they lose, with the room-size stretch: about 20% more plot area on random bases.
+  - Ring and Grid only, as corridors meet nowhere else, and on the ground floor only. Round rooms and rooms with a size of their own are left alone. About one random base in four has no crossing with enough space, and says so.
 
 ## Sources
 

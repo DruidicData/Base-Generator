@@ -86,6 +86,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/figures-grand*.js`, `grand-kit.js` | The monuments' sculptures, and the shapes they are drawn with |
 | `docs/js/tunnels.js`, `rounds.js` | Glazed tunnels between pavilions; round plans made of ArchitectureCraft shapes |
 | `docs/js/vaults.js` | Vaulted and glass ceilings over corridors |
+| `docs/js/crossings.js` | Round spaces where corridors cross |
 | `docs/js/emblem.js`, `emblem-grand.js` | The GTNH emblem as a centrepiece and as a monument (CC BY-NC-SA 4.0, see Licence) |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |
 | `docs/js/carved.js` | The carved ArchitectureCraft pieces: arches, columns, the band round the roof edge |

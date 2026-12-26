@@ -8,6 +8,7 @@ import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
 import { tunnelsOn, tunnelHigh, layBays } from './tunnels.js';
+import { layCrossings, crossingsPossible } from './crossings.js';
 import { glassOn } from './vaults.js';
 import { layMonument, monumentTop } from './monuments.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
@@ -588,6 +589,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const putIn = (x, y, z, r, sh) => { if (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H2) return; const i = x + W * (z + L * y); model.vox[i] = r === undefined ? 0 : ref(r, sh); thin.delete(i); };
   for (const s of monuments) layMonument({ model, s, cfg, palette, lights: !noLights, put: putIn });
   if (fine) layBays({ model, cfg, palette, plans, heightOf: (k, s) => storeys[k].top ? topH(s) : lowH, put: (x, y, z, r, sh) => { const i = x + W * (z + L * y); if (y >= H2) return; const was = pal[model.vox[i]]; if (r === null && !whole(was)) return; model.vox[i] = r === undefined ? 0 : ref(r === null ? { ...was, glow: false } : r, sh); model.bays.add(i); } });
+  if (cfg.roundCrossings && crossingsPossible(cfg) && !lay.rounds) warnings.push('No crossing of corridors has space to be round. Try a larger plot, fewer rooms or narrower corridors.');
+  if (AC && lay.rounds) layCrossings({ model, lay, cfg, y: storeys[0].y, high: storeys[0].top ? topH({ kind: 'corridor' }) : lowH, tall: storeys[0].top ? Math.max(...lay.spaces.filter(s => s.area > 0).map(topH)) : lowH, tiles: fine, put: putIn });
   if (bandAt.length) carvedBand(model, bandAt, band, carve);
   if (AC && CAPITALS[cfg.columns]) {
     const is = (p, r) => !!r && !!p && p.id === r.id && (p.meta | 0) === (r.meta | 0) && whole(p) && !p.glow, lampOf = accs.flatMap(a => (a || []).map(s => s && s.bar)).concat(palette.bar).filter(Boolean);
@@ -600,7 +603,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   // warning and marked in the layer view; the randomizer prefers bases without any)
   // (the slopes beside one that Decay took away are meant to end there)
   const chipped = s => [[0, 0, 0], ...D4.map(([, dx, dz]) => [dx, 0, dz]), [0, 1, 0], [0, -1, 0]].some(([dx, dy, dz]) => chips.has(idx(s.x + dx, s.y + dy, s.z + dz)));
-  model.seams = AC ? slopeSeams(model).filter(s => !chips || !chipped(s)) : [];
+  // (and the slopes of a corridor end where a round crossing begins)
+  const atRound = s => (lay.rounds || []).some(q => Math.abs(s.x + 0.5 - q.x) < q.A + 2 && Math.abs(s.z + 0.5 - q.z) < q.B + 2);
+  model.seams = AC ? slopeSeams(model).filter(s => (!chips || !chipped(s)) && !atRound(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
   if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });

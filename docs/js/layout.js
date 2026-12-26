@@ -3,6 +3,7 @@
 
 import { oddRooms } from './oddrooms.js';
 import { sizeRooms, stretchRooms } from './roomsize.js';
+import { roundCrossings, crossingsPossible } from './crossings.js';
 import { bayPlan, roundIn } from './rounds.js';
 
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
@@ -1656,6 +1657,7 @@ export function generate(cfg, mask = null, atrium = null) {
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.temple = !!cfg.templeRoom;       // a temple's top floor (pyramid phase 4)
   o.shrine = cfg.templeRoom === 'shrine';   // a ziggurat's (pyramid phase 7)
+  o.rounds = !!cfg.roundCrossings && crossingsPossible(cfg);   // (crossings.js)
   o.sizes = cfg.roomSizes || null;   // the rooms given a size: { name: { w, l } } (plans.js roomSizes)
   o.bsizes = cfg.buildingSizes || null;   // a district's buildings given a size, by their front room's name
   if (o.bsizes && !o.sizes) o.sizes = {};
@@ -1680,7 +1682,11 @@ export function generate(cfg, mask = null, atrium = null) {
   if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), decor: !!cfg.necroDecor, back: cfg.necroPlace === 'back', causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas };
   if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
-  return rasterize(plan, o, mask, atrium);
+  const out = rasterize(plan, o, mask, atrium);
+  // (now and then the walls a round crossing moves leave part of the plan with no way in: then it goes without)
+  let best = out;
+  if (out.rounds && out.unreachable.length) { const bare = generate({ ...cfg, roundCrossings: false }, mask, atrium); if (bare.unreachable.length < out.unreachable.length) best = bare; }
+  return best;
 }
 
 // the odd size nearest n: one more, or one less past the largest footprint
@@ -1738,7 +1744,8 @@ export function padLay(lay, d) {
     rects: (s.rects || []).map(r => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 + d, z1: r.z1 + d })),
     box: s.box && { x0: s.box.x0 + d, z0: s.box.z0 + d, x1: s.box.x1 + d, z1: s.box.z1 + d },
     round: s.round && { ...s.round, ax: s.round.ax + d, az: s.round.az + d, bx: s.round.bx + d, bz: s.round.bz + d } }));
-  return { ...lay, W, L, type, sid, spaces, pad: d, ground,
+  const rounds = lay.rounds && lay.rounds.map(q => ({ ...q, x: q.x + d, z: q.z + d, x0: q.x0 + d, x1: q.x1 + d, z0: q.z0 + d, z1: q.z1 + d }));
+  return { ...lay, W, L, type, sid, spaces, pad: d, ground, ...(rounds ? { rounds } : {}),
     doors: lay.doors.map(dr => ({ ...dr, cells: dr.cells.map(shift) })),
     entrances: lay.entrances.map(e => ({ ...e, cells: e.cells.map(shift) })),
     ...(lay.sideDoors ? { sideDoors: lay.sideDoors.map(e => ({ ...e, cells: e.cells.map(shift) })) } : {}),
@@ -2142,6 +2149,16 @@ function rasterize(plan, o, mask = null, atrium = null) {
     if (r.walls.length) { oddWalls = oddWalls || new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
     reoutline(r.changed);
   }
+  // round spaces where corridors meet, on the ground floor (crossings.js)
+  let rounds = null, ringAt = null, roundLines = null;
+  if (o.rounds && !mask && !atrium) {
+    const r = roundCrossings({ W, L, type, sid, spaces: plan.spaces, links: plan.links, sym: o.sym, ground: plan.ground, corridor: o.corridor, odd: o.odd, fixed: sized ? new Set([...sized.want.keys()].filter(id => !sized.byAll.has(id))) : null });
+    if (r) {
+      if (r.gw || r.gl) grew = { w: (grew?.w || 0) + r.gw, l: (grew?.l || 0) + r.gl };
+      ({ W, L, type, sid } = r); N = W * L; plan.W = W; plan.L = L; plan.ground = r.ground;
+      rounds = r.crossings; ringAt = r.ring; roundLines = r.lines; oddMoved = true;
+    }
+  }
   // the rooms left off their size, at the size they got
   if (sized) {
     const box = new Map();
@@ -2248,6 +2265,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
     if (near) type[i] = WALL;
   }
+  if (ringAt) for (const i of ringAt) type[i] = WALL;
   // doors between linked spaces: wall cells with A on one side and B on the opposite side
   const doors = [];
   for (const lk of plan.links) {
@@ -2427,7 +2445,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
-  return { W, L, plot: [W, L], type, sid, spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
+  return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}) };
 
 

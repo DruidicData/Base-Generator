@@ -450,6 +450,19 @@ Run them with `npm test` (Node 20 or newer).
 - **Signs:** no fewer direction signs or room signs than with a flat ceiling. On mirrored plans the ceilings are mirrored.
 - Flat at first, and the menu shows only with Fine detail on. The themes share three looks. Random bases have no problem they did not have without.
 
+### Round crossings
+<!-- test: round crossings: a round space of corridor in a smooth wall, no room lost or left with less floor, on a plot grown to fit -->
+<!-- test: round crossings: a dome under the ceiling, or one of glass on the roof, and a ring in the floor -->
+<!-- test: round crossings: mirrored plans stay mirrored, odd rooms stay odd, and rooms with a size of their own keep it -->
+<!-- test: round crossings: off to begin with, only for Ring and Grid with rectangular rooms, and no new problems on random bases -->
+<!-- check: No crossing of corridors has space to be round. Try a larger plot, fewer rooms or narrower corridors. -->
+*Grid and ring bases, some mirrored, with odd rooms or a room given its own size, and 14 random bases.*
+- Every block inside the circle is corridor, clear to walk through, and the wall round it is cut to the curve.
+- No room is lost, and the rooms together have at least as much floor as before. The plot is larger by what it says, and under 1.6 times the area.
+- With **Corridor ceilings** vaulted or glass, a dome is over its middle, and the floor has a ring. A glass dome is higher than the corridor roofs.
+- Mirrored plans stay mirrored, odd rooms stay odd, and a room given its own size keeps it, whole.
+- Off at first, and hidden for other layouts and room shapes. Random bases have no problem they did not have without. Where no crossing has space, the base says so and is built without.
+
 ### Furniture and plants
 <!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
 <!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->

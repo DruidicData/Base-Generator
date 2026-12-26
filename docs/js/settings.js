@@ -10,6 +10,7 @@ import { STYLES, oddSize } from './layout.js';
 import { INKS, drawingGrid, fromGrid, inkLetter } from './drawing.js';
 import { floorPlan } from './plans.js';
 import { MONUMENT_OPTIONS } from './monuments.js';
+import { crossingsPossible } from './crossings.js';
 import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
 
 // a room shape that gives circular rooms (eight-sided ones have flat roofs, not domes)
@@ -46,6 +47,7 @@ export const PANELS = [
       { type: "select", key: "roomShape", label: "Room shape", options: [["rect", "Rectangular"], ["round", "Circular"], ["mixed", "Mix of circular and rectangular"], ["hub", "Circular core only"], ["octagon", "Eight-sided"], ["octmixed", "Mix of eight-sided and rectangular"]] },
       { type: "check", key: "oddRooms", label: "Odd room sizes", help: "Every room's floor comes out an odd number of blocks across, both ways, so it has a middle row and column (for a multiblock's controller, a doorway or a floor design's centre). Walls move a block where they need to; your other settings stay as they are." },
       { type: "hint", id: "oddHint", hidden: true },
+      { type: "check", key: "roundCrossings", id: "roundCrossingsF", label: "Round crossings", help: "Where three or four corridors meet, they open into a round space, with a dome if Corridor ceilings are vaulted or glass (Tiles). Rooms move and grow to make space, so the plot comes out larger. Ground floor of Ring and Grid layouts, with rectangular rooms. Crossings with too little space, or beside a room given its own size, stay square." },
     ] },
     { label: "Castle", id: "castleF", ctx: true, items: [
       { type: "select", key: "castlePlan", label: "Castle plan", options: [["random", "Picked from the seed"], ["keep", "Keep and bailey"], ["quad", "Quadrangle (ranges round a courtyard)"], ["concentric", "Concentric (two rings of walls)"], ["wards", "Two wards (a cross wall)"]] },
@@ -367,7 +369,7 @@ export const WINDOWS = {
 export const NUMS = ['monumentSize', 'width', 'length', 'rooms', 'terraceDepth', 'tombLevels', 'necroSats', 'cryptLevels', 'hall', 'corridor', 'door', 'floors', 'atrium', 'overhang', 'pillarSpacing', 'storeyH', 'serviceH', 'roomH', 'hubH', 'corrH', 'doorH', 'basementH', 'lightSpacing'];
 export const TEXTS = ['signText', 'ownPattern'];
 export const SELS = ['monument', 'monumentAt', 'tunnels', 'furniture', 'ceilingPattern', 'outsidePattern', 'patternTint', 'yards', 'roomWindows', 'corridorCeiling', 'ribs', 'pillarArches', 'centerpiece', 'centerpieceAt', 'desks', 'banners', 'wear', 'medallions', 'screens', 'directory', 'buildingSign', 'nameplates', 'wayFinding', 'lineTint', 'barTint', 'wallAmount', 'floorBorder', 'wallPanels', 'bandPattern', 'roomSigns', 'windowFrames', 'stainedGlass', 'stainedFill', 'pillarCarve', 'columns', 'carvedBand', 'style', 'roomShape', 'roundRoof', 'center', 'floorStyle', 'padSize', 'massing', 'stairTowers', 'castlePlan', 'castleTowers', 'pyramidPlan', 'pyramidTop', 'pyramidRooms', 'pyramidFaces', 'faceBands', 'capstoneBlock', 'capstoneSize', 'pyramidStairs', 'necroPlace', 'tombDescent', 'tombEntrance', 'tombAxis', 'enclosure', 'avenue', 'obelisks', 'towerRoof', 'pyramidRoof', 'corridorEdges', 'windows', 'courtyard', 'crenels', 'fineDetail', 'trimStyle', 'barStyle', 'ceilStyle', 'openLines', 'lanterns', 'detailAmount', 'detailLimit'];
-export const CHKS = ['windowBoxes', 'giantFlowers', 'moss', 'benches', 'potPlants', 'wallPlants', 'groundPlants', 'outsideTiles', 'castleTiles', 'insideTiles', 'chains', 'doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
+export const CHKS = ['roundCrossings', 'windowBoxes', 'giantFlowers', 'moss', 'benches', 'potPlants', 'wallPlants', 'groundPlants', 'outsideTiles', 'castleTiles', 'insideTiles', 'chains', 'doorCrest', 'techLit', 'skirtLines', 'thinRails', 'roofVents', 'arches', 'windowLines', 'fasciaLines', 'coveLights', 'floorLines', 'pillarLines', 'stairLines', 'cornerRidges', 'lightSlot', 'sarcophagus', 'serdab', 'necroDecor', 'basement', 'groundFill', 'service', 'autoLight', 'floorLights', 'ceilingLights', 'wallBars', 'bands', 'courtWindows', 'courtLights', 'domeGlow', 'hangTurrets', 'streetLamps', 'parapet', 'portcullis', 'barbican', 'moat', 'moatWater', 'drawbridge', 'flankTowers', 'machicolations', 'bartizans', 'talus', 'taludTablero', 'roofCombs', 'grandEntrance', 'perimeterWall', 'panelledWall', 'districtCauseway', 'bentApproach', 'corbelCeilings', 'wallNiches', 'pyramidEntrance', 'pyramidGallery', 'roofComb', 'tombDetails', 'hiddenChamber', 'pyramidShafts', 'relievingChambers', 'decay', 'tombWell', 'cryptHalls', 'causeway', 'sacredLake', 'mastabas', 'water', 'ridgeLines', 'parapetLamps', 'perRoom', 'shapes', 'chamfer', 'trim', 'bevel', 'roofSlope', 'skybridge', 'floatBridges', 'symmetric', 'mirror', 'oddRooms'];
 // a padlock beside every setting Randomize changes; a locked setting keeps its value
 // (allRoomSize: the least size of every room, under Rooms)
 export const LOCKABLE = [...NUMS, ...SELS, ...TEXTS, ...CHKS.filter(k => k !== 'autoLight'), 'entrances', 'seed', 'preset', 'allRoomSize'];
@@ -490,6 +492,7 @@ export function formState(S) {
   h.shapesF = !S.shapes;
   h.roundRoofF = h.roundHint = !anyRoundRooms(S);
   h.oddHint = !S.oddRooms;
+  h.roundCrossingsF = !crossingsPossible(S);
   const labels = {
     roomsLbl: district ? 'Number of buildings (about)' : 'Number of rooms (including the core or main hall)',
     corridorLbl: district ? 'Road width (asphalt is one wider)' : 'Corridor width',

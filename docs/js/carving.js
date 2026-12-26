@@ -12,6 +12,7 @@ import { waySigns } from './waysigns.js';
 import { planRibs } from './ribs.js';
 import { planTunnels } from './tunnels.js';
 import { planVaults } from './vaults.js';
+import { planCrossings } from './crossings.js';
 import { planMonument } from './monuments.js';
 import { planCeilings } from './patterns.js';
 import { drawingOf } from './drawing.js';
@@ -211,6 +212,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const glassDesign = cfg.stainedGlass === 'theme' ? designFor(cfg.preset, cfg.style) : DESIGN_NAMES.includes(cfg.stainedGlass) ? cfg.stainedGlass : '';
   for (const s of model.monuments) planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add, inside });
   planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, add, inside, heightOf });
+  planCrossings({ model, onFloor, v, has, add });
   const vaults = planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, has, add, inside });
   planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights });
   if (cfg.thinRails && palette.rail) planRailings({ cfg, palette, plans, storeys, roleBlock, noLights, v, p, is, isHung, add, has, inside, notes, W, L, WALL });

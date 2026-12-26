@@ -127,14 +127,17 @@ export function sizeRooms(g, want) {
 // extra: [{ ax, lo, hi, k }] lines to put in first, k blocks somewhere from lo to hi along ax (for a sized
 // room on the floor above, which stands on this one), or [{ ax, ids, k }] somewhere across rooms ids (a district
 // building given a size), wherever they are by then
-export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
+// opt: { share: a line is best through as many rooms still too small as it can cross (crossings.js), fixed: ids no line may cross, even: only
+// ever put in an even number of lines on either side, so that odd rooms stay odd }
+export function stretchRooms(g, want, max = MAX_PLOT, extra = [], opt = {}) {
   let { W, L, type, sid, ground } = g;
   const { spaces } = g, sym = g.sym || [];
   const W0 = W, L0 = L;
   const sized = new Set([...want].filter(([id, w]) => spaces[id] && (w.w > 0 || w.l > 0)).map(([id]) => id));
   // lines put in move the ranges of the extra lines still to come
   const todo = extra.map(e => ({ ...e }));
-  let shift = null;
+  let shift = null, small = null;
+  const runs = [];                                 // every run of lines put in, in turn: { ax, p: where, k: how many }
   for (let q = 0; q < todo.length; q++) {
     const e = todo[q];
     let elo = e.lo, ehi = e.hi;
@@ -155,6 +158,7 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
     let did = false;
     for (const ax of ['x', 'z']) {
       const key = ax === 'x' ? 'w' : 'l';
+      if (opt.share) small = new Set([...want].filter(([id, w]) => w[key] > (box.get(id)?.[key] ?? Infinity)).map(([id]) => id));
       for (const [id, w] of want) {
         const b = box.get(id);
         if (!b || !(w[key] > b[key])) continue;
@@ -165,7 +169,7 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
     }
     if (!did) break;
   }
-  return W === W0 && L === L0 ? null : { W, L, type, sid, ground, gw: W - W0, gl: L - L0 };
+  return W === W0 && L === L0 ? null : { W, L, type, sid, ground, gw: W - W0, gl: L - L0, lines: runs };
 
   // the best line through room id along ax ('x': a column) for k more blocks, or null: { at, mid, k } (mid:
   // the copies go in on the mirror line; k: how many go in, on each side of it if not mid)
@@ -178,12 +182,13 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
     // itself. Only as a last resort for that one block, a corridor along the mirror line gets a block wider.
     const ctr = (n - 1) >> 1;
     if (mir && lo <= ctr && hi >= n - 1 - ctr) {
-      if (k >= 2) { const two = best(lo, ctr - 1); if (two) return { ...two, k: k >> 1 }; }
+      if (opt.even && k % 4 && ok(ctr) !== false) return { at: ctr, mid: true, k: k + k % 2 };
+      if (k >= 2) { const two = best(lo, ctr - 1); if (two) return { ...two, k: opt.even ? 2 * Math.ceil(k / 4) : k >> 1 }; }
       if (ok(ctr) !== false) return { at: ctr, mid: true, k };
       return k % 2 && ok(ctr, true) !== false ? { at: ctr, mid: true, k: 1 } : null;
     }
     const one = best(lo, hi);
-    return one && { ...one, k };
+    return one && { ...one, k: opt.even ? k + k % 2 : k };
 
     // the line from c0 to c1 crossing fewest other sized rooms, nearest the room's middle
     function best(c0, c1) {
@@ -236,9 +241,10 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
           for (let d = 1; d <= t && sid[cell(c, t - d)] === s.id && type[cell(c, t - d)] === FLOOR; d++) along++;
           if (across <= along) return false;
         }
-        if (sized.has(s.id) && s.id !== id) other.add(s.id);
+        if (opt.fixed?.has(s.id)) return false;
+        if ((small || sized).has(s.id) && s.id !== id) other.add(s.id);
       }
-      return other.size;
+      return small ? -other.size : other.size;
     }
   }
 
@@ -246,7 +252,8 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
   // many as fit under max where all of them don't (the plot grows to its limit before a room is given up on)
   function insert(ax, line) {
     const n = ax === 'x' ? W : L, mir = sym.includes(ax) && !line.mid;
-    const k = Math.min(line.k, Math.floor((max - n) / (mir ? 2 : 1)));
+    let k = Math.min(line.k, Math.floor((max - n) / (mir ? 2 : 1)));
+    if (opt.even) k -= k % 2;
     if (k < 1) return false;
     // copies after line.at; on the mirror's side, before its image, so the two sides stay mirrored. The one
     // further along goes in first, so the other's place is unchanged.
@@ -260,6 +267,7 @@ export function stretchRooms(g, want, max = MAX_PLOT, extra = []) {
   function put(ax, c, k, after) {
     const p = after ? c + 1 : c;   // where the copies start in the new grid
     if (shift) shift(ax, p, k);
+    runs.push({ ax, p, k });
     const nW = ax === 'x' ? W + k : W, nL = ax === 'x' ? L : L + k;
     const src = (x, z) => {
       if (ax === 'x') return (x < p ? x : x < p + k ? c : x - k) + z * W;

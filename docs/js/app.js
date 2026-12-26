@@ -215,7 +215,7 @@ function syncControls() {
 function footprintText() {
   const w = S.oddRooms ? oddSize(S.width | 0) : S.width | 0, l = S.oddRooms ? oddSize(S.length | 0) : S.length | 0;
   const g = LAY && LAY.grew;
-  return g ? `${w + g.w}×${l + g.l} (grown ${g.w} × ${g.l} to fit room sizes)` : `${w}×${l}`;
+  return g ? `${w + g.w}×${l + g.l} (grown ${g.w} × ${g.l} ${S.roundCrossings && LAY.rounds ? 'for round crossings' : 'to fit room sizes'})` : `${w}×${l}`;
 }
 
 // short summary of each section's settings, shown in its header so closed sections still say what they hold

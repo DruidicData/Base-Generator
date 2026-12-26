@@ -207,6 +207,12 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - Only rooms at least 7 wide are made round.
 - Each upper floor can have its own room shape. A round floor works best over a rectangular one.
 
+### Round crossings
+For **Ring** and **Grid** layouts with rectangular rooms. Where three or four corridors meet, they open into a round space with curved walls.
+- Rooms move and grow to make space, so the plot comes out larger than the footprint you set. The size built is shown in the Layout header.
+- With **Corridor ceilings** (Tiles tab) vaulted or glass, a dome goes over each one.
+- Only the ground floor has them. A crossing stays square where there is too little space, or beside a room you gave a size.
+
 ### Odd room sizes
 - Off by default. When ticked, every room's floor is an odd number of blocks across, both ways, so it has a middle row and column: room to centre a multiblock's controller, a doorway or a floor design.
 - Your other settings stay as they are. Instead:

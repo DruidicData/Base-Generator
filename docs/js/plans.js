@@ -244,13 +244,15 @@ function sizeMiss(S, lays) {
 // lines (in the ground floor's grid, before padding) to stretch it along for the short rooms of the floors above
 function upperLines(lays, pad) {
   const out = [];
+  // (where a place on the ground floor was before it was stretched for its round crossings, which comes after these lines)
+  const was = (ax, c) => { for (const e of (lays[0].roundLines || []).slice().reverse()) if (e.ax === ax) c = c >= e.p + e.k ? c - e.k : c >= e.p ? e.p - 1 : c; return c; };
   lays.forEach((l, k) => {
     if (!k || l === lays[k - 1]) return;
     for (const e of l.sizeShort || []) {
       const s = l.spaces.find(q => (q.origName || q.name) === e.name || q.name === e.name);
       if (!s || !s.box) continue;
-      if (e.want.w > e.w) out.push({ ax: 'x', lo: s.box.x0 - pad, hi: s.box.x1 - pad, k: e.want.w - e.w });
-      if (e.want.l > e.l) out.push({ ax: 'z', lo: s.box.z0 - pad, hi: s.box.z1 - pad, k: e.want.l - e.l });
+      if (e.want.w > e.w) out.push({ ax: 'x', lo: was('x', s.box.x0 - pad), hi: was('x', s.box.x1 - pad), k: e.want.w - e.w });
+      if (e.want.l > e.l) out.push({ ax: 'z', lo: was('z', s.box.z0 - pad), hi: was('z', s.box.z1 - pad), k: e.want.l - e.l });
     }
   });
   return out;

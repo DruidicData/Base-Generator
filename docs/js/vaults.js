@@ -6,6 +6,8 @@ import { FLOOR, DOOR, WALL } from './layout.js';
 import { whole, dull } from './detail.js';
 import { inBlock, inks } from './standing.js';
 import { tunnelLook } from './tunnels.js';
+import { crossingCells } from './crossings.js';
+import { roundPlan } from './rounds.js';
 
 const { abs, hypot, max, min, round, sqrt, ceil, floor } = Math;
 export const vaultsOn = cfg => cfg.fineDetail === 'tiles' && (cfg.corridorCeiling === 'vault' || cfg.corridorCeiling === 'glass');
@@ -51,6 +53,43 @@ function vaultAt(c) {
     return b > h ? look === 'tube' && b < h + 2 && abs(e - A * 0.55) < 0.8 ? 'ink' : 'body' : null;
   };
 }
+// A round crossing (crossings.js): the vaults of its corridors run in under a dome, which goes flat inside a ring, with ribs from its walls
+// to a boss in the middle. d: { X, Z: its middle from this block's corner, plan, w, l: half the width of the corridors, arms }
+const domed = (d, x, z) => {
+  const a = x - d.X, b = z - d.Z, out = -16 * d.plan.out(a / 16, b / 16);          // (in from its wall)
+  return [out, max(d.arms[a > 0 ? 0 : 1] ? d.l - abs(b) : -99, d.arms[b > 0 ? 2 : 3] ? d.w - abs(a) : -99), hypot(a, b), min(abs(abs(a) - abs(b)) / 1.4142, abs(a), abs(b)), abs(abs(a) - abs(b)) / 1.4142];
+};
+function domeAt(c) {
+  const { look, A, B, d } = c, curve = curveOf(look), top = (e, a = A) => e <= 0 ? -99 : B * curve(1 - min(1, e / a)), deep = look === 'arcade' ? 4 : 3, wide = look === 'arcade' ? 3.4 : 2.6, ring = d.ring;
+  return (x, b, z) => {
+    const [e, g, q, n, m] = domed(d, x, z), h0 = top(e), h1 = top(g), h = max(h0, h1), u = B - b;
+    if (e <= 0 && g <= 0) return 'body';
+    if (q < 13 && u < (look === 'arcade' ? 10 - q * 0.5 : 5)) return look === 'arcade' ? q < 4 && u > 6 ? 'amberlight' : q > 10 ? 'ink' : 'gold' : q > 7 && q < 10 && u > 3 ? 'glow' : q > 3 || u < 4 ? 'ink' : 'glow';
+    if (abs(q - ring) < 4.5 && u < deep + 1) return u > deep ? abs(q - ring) < 1.5 && look !== 'arcade' ? 'glow' : abs(q - ring) < 3 ? 'ink' : null : 'ink';
+    if (q < ring && n < wide - 0.6 && u < deep - 0.5) return look === 'shell' ? 'rib' : 'ink';
+    if (q > ring && h0 > h1 - 2 && m < wide && (b > h0 - deep || b > top(e - deep) - 1) && b >= 0) return look !== 'arcade' && b < h0 - deep + 1.4 && m < 1 ? 'glow' : look === 'shell' ? 'rib' : 'ink';
+    const w = max(e, g);
+    if (b < 5 && w < 4.5) { if (look === 'arcade') return w < (b < 1 ? 1.6 : b < 3 ? 3 : 4.5) ? 'ink' : null; return b < 1 || b >= 4 ? 'ink' : w < 3.6 ? 'glow' : null; }
+    if (c.cover && u < 1) return 'body';
+    return b > h ? 'body' : null;
+  };
+}
+// and the same out of glass, higher than its corridors' roofs
+function glassDome(c) {
+  const { look, A, B, d } = c, curve = curveOf(look), R = 8 * (d.plan.A + d.plan.B), low = e => e <= 2 ? -99 : 16 + B * curve(1 - min(1, (e - 2) / A)), up = e => e <= 2 ? -99 : 16 + d.rise * curve(1 - min(1, (e - 2) / (R - 2)));
+  return (x, b, z) => {
+    const [e, g, q, n, m] = domed(d, x, z), h0 = up(e), h1 = low(g), h = max(h0, h1), w = max(e, g);
+    if (w <= 0) return b < 16 ? 'body' : null;
+    if (w < 4 && b < 17.5) { if (b >= 16) return 'ink'; if (w < 2) return 'body'; return b < 1 || b >= 5 && b < 6 ? 'ink' : b < 5 && w < 3 ? 'glow' : b < 6 ? null : w < 3 ? 'body' : null; }
+    if (w < 2) return null;
+    if (q < 9 && b > h - 4 && b < h + 3) return look === 'arcade' ? q < 5 && b < h - 1 ? 'amberlight' : 'gold' : q < 5 && b < h - 1 ? 'glow' : 'ink';
+    const sheet = (f, k) => abs(b - f) < 1.1 || b < f && b > k - 0.6, near = h0 > h1 ? sheet(h0, up(e - 3)) : sheet(h1, low(g - 3));
+    if (h0 > h1 - 1 && m < 2 && b > h0 - 2.6 && b < h0 + 1.6 || h0 > h1 - 1 && m < 2 && b < h0 && b > up(e - 4.6)) return look !== 'arcade' && m < 1 && b < h0 - 1 ? 'glow' : look === 'shell' ? 'rib' : 'ink';
+    if (h0 > h1 && abs(q - R * 0.55) < 1.6 && abs(b - h0) < 1.8) return look === 'shell' ? 'rib' : 'ink';
+    if (abs(h0 - h1) < 2.4 && abs(b - h) < 1.8) return look === 'shell' ? 'rib' : 'ink';                  // (where a corridor's roof meets it)
+    return near && b > 15 ? 'glass' : null;
+  };
+}
 // A block of glass roof: b up from the ceiling's underside, half: how far from the wall its top is
 function glassAt(c) {
   const { look, A, B } = c, curve = curveOf(look), top = e => 16 + B * curve(1 - min(1, max(0, e) / A));
@@ -86,13 +125,14 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       if (!sp || sp.kind !== 'corridor' || sp.bridge || !sp.box) return;
       const { x0, z0, x1, z1 } = sp.box, high = heightOf(k, sp), y = Y + high, own = (x, z) => inb(x, z) && T(x, z) === FLOOR && P.SID(x, z) === r;
       if (high < 4) return;
+      const domes = (k ? [] : P.lay.rounds || []).filter(q => own(floor(q.x), floor(q.z))).map(q => ({ q, all: crossingCells(q), plan: roundPlan(q.A, q.B) })), inDome = new Map(domes.flatMap(d => d.all.map(([x, z]) => [at(x, z), d])));
       const cells = []; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (own(x, z)) cells.push([x, z]);
       const wallish = (x, z) => !inb(x, z) || T(x, z) === WALL || T(x, z) === DOOR;
       // ---- how wide it is, most of the way: the lines across it from wall to wall, and the stretches they make
       const runs = [], tally = new Map(), inRun = new Set();
       for (const ew of [true, false]) {
         const cell = (u, c) => ew ? [u, c] : [c, u], [u0, u1, c0, c1] = ew ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
-        const width = (u, c) => { if (u < u0 || u > u1 || !own(...cell(u, c)) || !wallish(...cell(u, c - 1))) return 0; let w = 1; while (own(...cell(u, c + w))) w++; return w < 12 && wallish(...cell(u, c + w)) ? w : 0; };
+        const width = (u, c) => { if (u < u0 || u > u1 || !own(...cell(u, c)) || inDome.has(at(...cell(u, c))) || !wallish(...cell(u, c - 1))) return 0; let w = 1; while (own(...cell(u, c + w))) w++; return w < 12 && wallish(...cell(u, c + w)) ? w : 0; };
         for (let c = c0; c <= c1; c++) for (let u = u0; u <= u1; u++) {
           const w = width(u, c); if (!w || width(u - 1, c) === w) continue;
           let n = 1; while (width(u + n, c) === w) n++;
@@ -132,7 +172,7 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       // ---- crossings: the cells in no stretch, taken together where they make up a square
       const crosses = [], seen = new Set();
       for (const [x, z] of cells) {
-        if (inRun.has(at(x, z)) || seen.has(at(x, z))) continue;
+        if (inRun.has(at(x, z)) || seen.has(at(x, z)) || inDome.has(at(x, z))) continue;
         const todo = [[x, z]], b = [x, z, x, z]; let n = 0; seen.add(at(x, z));
         while (todo.length) { const [a, c] = todo.pop(); n++; b[0] = min(b[0], a); b[1] = min(b[1], c); b[2] = max(b[2], a); b[3] = max(b[3], c); for (const [e, f] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (own(a + e, c + f) && !inRun.has(at(a + e, c + f)) && !seen.has(at(a + e, c + f))) { seen.add(at(a + e, c + f)); todo.push([a + e, c + f]); } }
         const X = b[2] - b[0] + 1, Z = b[3] - b[1] + 1;
@@ -142,22 +182,23 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       const body = [roleBlock('ceiling', r), palette.ceiling, palette.base].find(dull) || D.white, solids = [palette.frame, palette.pillar, palette.base, palette.slope].filter(dull);
       const ink = solids.sort((a, b) => abs(bright(b) - bright(body)) - abs(bright(a) - bright(body)))[0] || D.gray, line = roleBlock('bar', r) || palette.bar || body, light0 = [palette.slope, palette.wall, palette.base].filter(dull).sort((a, b) => bright(b) - bright(a))[0] || D.white;
       const top = roleBlock('light', r) || palette.light || line;
+      for (const { all } of domes) for (const [x, z] of all) if (!own(x, z) && (sky || model.rounds)) { cells.push([x, z]); good.add(at(x, z)); }      // (its wall's blocks, cut round)
       for (const [x, z] of cells) {
         if (!good.has(at(x, z))) continue;
-        const walls = []; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (inb(x + a, z + b) ? wallish(x + a, z + b) || sky && own(x + a, z + b) && !good.has(at(x + a, z + b)) : true) if (max(abs(a) - 1, 0) * 16 < A + 1 && max(abs(b) - 1, 0) * 16 < A + 1) walls.push([a, b]);
+        const walls = [], dome = inDome.get(at(x, z)), curved = !own(x, z); for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (inb(x + a, z + b) ? wallish(x + a, z + b) || sky && own(x + a, z + b) && !good.has(at(x + a, z + b)) : true) if (max(abs(a) - 1, 0) * 16 < A + 1 && max(abs(b) - 1, 0) * 16 < A + 1) walls.push([a, b]);
         const cross = crosses.find(q => x >= q.b[0] && x <= q.b[2] && z >= q.b[1] && z <= q.b[3]);
         // (only the walls that reach it count, so that most of a corridor is the same few blocks)
         const near = walls.filter(([a, b]) => hypot(max(abs(a) - 1, 0), max(abs(b) - 1, 0)) * 16 < A).filter(([a, b], _, all) => !(abs(a) + abs(b) > 1 && [[Math.sign(a), 0], [0, Math.sign(b)]].some(([e, f]) => (e || f) && all.some(q => q[0] === a - e && q[1] === b - f) && hypot(max(abs(a - e) - (abs(a - e) > 0), 0), max(abs(b - f) - (abs(b - f) > 0), 0)) <= hypot(max(abs(a) - 1, 0), max(abs(b) - 1, 0)) && (a - e === 0) === (a === 0) && (b - f === 0) === (b === 0))));
-        const c = { look, A, B, walls: near, ribs: ribs.get(at(x, z)) || [], cross: cross ? [cross.x - 16 * x, cross.z - 16 * z, cross.R, cross.S] : null, cover: !sky && (light(over(x, z)) || over(x, z).id !== body.id || (over(x, z).meta | 0) !== (body.meta | 0)), ridge: ridge.get(at(x, z)) || null, ...(sky && { beams: beams.get(at(x, z)) || [] }) };
-        const id = `vault|${sky}|${JSON.stringify(c)}`, draw = (sky ? glassAt : vaultAt)(c);
+        const c = { look, A, B, walls: dome ? [] : near, ribs: dome ? [] : ribs.get(at(x, z)) || [], cross: cross ? [cross.x - 16 * x, cross.z - 16 * z, cross.R, cross.S] : null, ...(dome && { d: { X: 16 * (dome.q.x - x), Z: 16 * (dome.q.z - z), A: dome.q.A, B: dome.q.B, w: 8 * (dome.q.x1 - dome.q.x0 + 1), l: 8 * (dome.q.z1 - dome.q.z0 + 1), arms: dome.q.arms, ring: max(20, 8 * (dome.q.A + dome.q.B) - A - 4), rise: 40 } }), cover: !sky && (light(over(x, z)) || over(x, z).id !== body.id || (over(x, z).meta | 0) !== (body.meta | 0)), ridge: ridge.get(at(x, z)) || null, ...(sky && { beams: beams.get(at(x, z)) || [] }) };
+        const id = `vault|${sky}|${JSON.stringify(c)}`, draw = (dome ? sky ? glassDome : domeAt : sky ? glassAt : vaultAt)(dome ? { ...c, d: { ...c.d, plan: dome.plan } } : c);
         const put = (h, f, more) => {
           const key = `${id}|${h - y}`, was = v(x, h, z);
           if (!inBlock(key, f)) { if (was) add(x, h, z, 'vaults', 'Vaulted ceiling', 'none', () => ({ at: () => null }), { clear: true }); return; }
           add(x, h, z, 'vaults', sky ? 'Glass ceiling' : 'Vaulted ceiling', `${key}|${lit}`, m => { const q = { ...inks(m, lit), rib: m.tints[2], top: m.tints[3] }; return { at: (a, b, e) => q[f(a, b, e)] || null }; }, { air: true, mat: body, ink, tints: [line, line, light0, top], line, outside: sky });
         };
         if (sky) {
-          if (v(x, y, z)) { add(x, y, z, 'vaults', 'Glass ceiling', 'none', () => ({ at: () => null }), { clear: true }); low[k].gone.add(at(x, z)); }
-          for (let h = 0; h < 3; h++) put(y + 1 + h, (a, b, e) => draw(a + 0.5, 16 * h + b + 0.5, e + 0.5));
+          if (v(x, y, z) && !curved) { add(x, y, z, 'vaults', 'Glass ceiling', 'none', () => ({ at: () => null }), { clear: true }); low[k].gone.add(at(x, z)); }
+          for (let h = 0; h < (dome ? 4 : 3); h++) put(y + 1 + h, (a, b, e) => draw(a + 0.5, 16 * h + b + 0.5, e + 0.5));
           low[k].set(at(x, z), y + 1);
         } else {
           for (let h = 0; h < rows; h++) put(y - rows + 1 + h, (a, b, e) => draw(a + 0.5, 16 * h + b + 0.5, e + 0.5));
