@@ -17,8 +17,8 @@ import { picture, bandKind, runsOneWay, BAND_NAMES, TECH_BANDS, PANEL_COUNT, RIN
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
-export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
-  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['ceilings', 'ceiling patterns'], ['frieze', 'patterns outside'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['pots', 'potted plants'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['wear', 'worn stone']];
+export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['furniture', 'furniture'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['ceilings', 'ceiling patterns'], ['frieze', 'patterns outside'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['benches', 'benches'], ['pots', 'potted plants'], ['boxes', 'window boxes and planters'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['fallen', 'fallen leaves'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
@@ -904,7 +904,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     place();
 
     // ---- what stands and hangs in the rooms
-    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r) });
+    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r), grpAt: (x, y, z) => { const q = thin.get(idx(x, y, z)); return q ? q.grp || 'light' : ''; } });
   });
 
   // ---- worn stone, on what is still plain

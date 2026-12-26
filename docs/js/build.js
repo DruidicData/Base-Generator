@@ -202,7 +202,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // outdoor ground or a courtyard
   // (and a necropolis's sacred lake, pyramid phase 5)
   const yardIs = lay.yards ? yardLook(cfg) : null;   // courtyards with a way in (yards.js)
-  const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake || yardIs === 'water' ? 2 : 0;
+  const WD = (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake || yardIs === 'water' || lay.yards?.some(y => y.look === 'water') ? 2 : 0;
   // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
   const HC = cfg.hiddenChamber && pyrBody && !cfg.basement && !CN ? 5 : 0;
   const F = Math.max(BF + CY, MD, WD, HC);                                  // layers below the ground floor
@@ -3571,11 +3571,11 @@ export function build(layIn, cfg, palette, roomAccent) {
   function courtyards(out) {
     const yard = notes.yard = new Uint8Array(W * L), KIND = { green: GROUND.GREEN, path: GROUND.PATH, sidewalk: GROUND.WALK, plaza: GROUND.PLAZA, light: GROUND.WALK };
     const lamp = role('streetLight'), partOf = part => part === 'yardLog' ? ref(palette.yardLog || palette.pillar) : part === 'yardLeaf' ? ref(palette.yardLeaf || palette.green || palette.base) : role(part);
-    for (const { cells, box, across, doors } of lay.yards) {
+    for (const { cells, box, across, doors, look } of lay.yards) {
       const open = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => !vox[idx(x, F + 1, z)]);
       let high = H;
       for (const [x, z] of open) for (let y = F + 2; y < F + high + 1; y++) if (y >= H || vox[idx(x, y, z)]) { high = y - F - 1; break; }
-      const d = yardDesign({ cells: open, box, across, look: yardIs, high, doors });
+      const d = yardDesign({ cells: open, box, across, look: look || yardIs, high, doors });
       for (const [x, z, part] of d.ground) { setAbs(x, F, z, part === 'light' && noLights ? role('sidewalk') : role(part)); outdoor.paved[at(x, z)] = 1; yard[at(x, z)] = KIND[part] || 0; }
       for (const [x, y, z, part] of d.blocks) { if (y === 1) outdoor.paved[at(x, z)] = 0; setAbs(x, F + y, z, partOf(part)); }
       for (const [x, z] of d.lamps) note('lamp', x, F + 1, z);

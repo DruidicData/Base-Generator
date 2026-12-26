@@ -5,6 +5,7 @@ import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull } from './detail.js';
 import { inks, inBlock } from './standing.js';
 import { ball, limb } from './figures-parts.js';
+import { bench, benchFor, windowBox, planter, cascade } from './furniture.js';
 
 const { abs, hypot, max, min, floor, sqrt, sin, cos, atan2, PI } = Math;
 // a number from 0 to 1 for a place, always the same one
@@ -65,6 +66,15 @@ const bloom = (X, Y, Z, R) => (x, y, z) => {
 };
 
 // ---------------------------------------------------------------- the plants: [blocks it takes to each side of its foot, blocks high, the shape]
+// ---- giant flowers: a thick stalk, leaves as long as an arm, a cup of petals, and bells that hang from a bent stalk
+const stalk = h => (x, y, z) => y < h && hypot(x - sin(y * 0.07), z) < 2.2 - y / h * 0.6 ? floor(y / 5) % 4 ? 'moss' : 'lime' : null;
+const giantLeaves = y => ring(3, (i, a) => blade(a + 0.4, 21, y * (0.3 + i * 0.35), 16, 12, 4.4, (t, v) => v < 0.8 ? 'lime' : 'moss', 1));
+const cup = (y0, h, ink, tip) => (x, y, z) => {
+  const t = (y - y0) / h, q = hypot(x, z), w = abs(sin(atan2(z, x) * 3)), R = t < 0 ? 0 : 3 + 9 * sin(min(1, t * 1.1) * 1.9) ** 0.8;
+  return t < 0 || t > 0.72 + 0.28 * w || q > R || q < R - 1.8 && t > 0.1 ? null : t > 0.6 + 0.2 * w ? tip : ink;
+};
+const bells = (ink, light, green) => any(limb([[0, 0, 0, 2], [-3, 26, 0, 1.8], [-1, 50, 0, 1.6], [6, 68, 0, 1.4], [14, 70, 0, 1.1]], green), ring(4, (i, a) => blade(a, 18, 0, 20, 14, 3.4, green)),
+  [[14, 66, 0, 6.4], [2, 54, 8, 5.4], [-8, 44, -4, 5]].map(([a, b, c, r], i) => [i ? limb([[-1, b - 4, 0, 1], [a, b + 2, c, 0.9]], green) : [], (x, y, z) => { const t = b - y, q = hypot(x - a, z - c), g = abs(sin(atan2(z - c, x - a) * 2.5)), R = t < 0 || t > r * 1.9 + g * 2 ? 0 : r * (0.45 + 0.55 * min(1, t / r / 1.2)) + (t > r * 1.5 ? 1 : 0); return q < R && (q > R - 1.6 || t < 2) ? ink : q < 1.7 && t > 1 && t < r * 1.6 ? light : null; }]));
 export const PLANTS = {
   // in pots
   balls: [0, 2, any(square('body', 'gold'), limb([[0, 8, 0, 1.1], [0, 30, 0, 1.1]], 'wood'), [[15, 5.6], [26, 4.2]].map(([h, r]) => ball(0, h, 0, r, r, r, (x, y, z) => chance(x / 2, y / 2, z / 2) > 0.8 ? 'lime' : 'moss')))],
@@ -97,6 +107,10 @@ export const PLANTS = {
     return y > 28 && y < 31 && hypot(x, z) < 1.6 ? 'pink' : null;
   }],
   barrel: [0, 1, (x, y, z) => cactus(4.8 * sqrt(max(0, 1 - ((y - 4) / 4.6) ** 2)), 8)(x, z) || (y > 7.6 && y < 9.8 && hypot(x, z) < 1.4 ? 'yellow' : null)],
+  // giant flowers, 4 and 5 blocks high
+  sunflower: [1, 5, any(stalk(62), giantLeaves(20), ring(14, (i, a) => blade(a, i % 2 ? 20 : 17, 62, i % 2 ? 9 : 14, i % 2 ? 9 : 8, 3.6, t => t > 0.75 ? 'orange' : 'yellow', 5)), (x, y, z) => { const q = hypot(x, z); return y > 60 && y < 67 - q * 0.35 && q < 8 ? y > 63 && (floor(atan2(z, x) * 5 + q) % 2) ? 'wood' : 'brown' : null; })],
+  tulip: [1, 4, any(stalk(42), giantLeaves(16), cup(42, 20, 'red', 'orange'))], lotus: [1, 4, any(stalk(38), giantLeaves(12), cup(38, 18, 'sky', 'pale'), ball(0, 45, 0, 3, 5, 3, 'gold'))],
+  bells: [1, 5, bells('lilac', 'whitelight', 'moss')], firebells: [1, 5, bells('red', 'orangelight', 'dark')], voidbells: [1, 5, bells('purple', 'purplelight', 'plum')],
   toadstools: [1, 2, any([[-5, -3, 20, 7, 'red'], [6, 5, 12, 4.8, 'purple'], [6, -7, 8, 3.4, 'red'], [-8, 8, 6, 2.8, 'purple']].map((q, i) => mushroom(...q, i)))],
   shards: [1, 2, any(crystal(-6.5, -3.5, 17, 'bluelight', 'sky', 0), crystal(4.5, 1.5, 23, 'purplelight', 'purple', 1), crystal(-3.5, 8.5, 12, 'purplelight', 'purple', 2))],
 };
@@ -194,10 +208,10 @@ const reeds = any([[-2, -3, 18, 0], [1.6, 0, 14, 1], [-3, 2.6, 11, 2], [4, -3.6,
 
 // ---------------------------------------------------------------- what grows in each theme. room and door: in pots; wild: in lawns
 export const KITS = [
-  [/tomb|temple/i, { room: ['palm', 'papyrus'], door: ['pricks', 'aloe'], wild: ['short', 'barrel', 'tall', 'saguaro'], dry: true, roots: ['brown', 'wood'], petal: 'sky' }],
-  [/nether/i, { room: ['thorn'], door: ['caps'], wild: ['toadstools'], dry: true, roots: ['plum', 'red'] }],
-  [/end city/i, { room: ['chorus'], door: ['gems'], wild: ['shards'], dry: true }],
-  [/arcane|alchemist/i, { room: ['fern', 'cherry', 'caps'], door: ['gems', 'caps'], wild: ['toadstools', 'shards', 'bracken', 'tuft'], vine: true, basket: true, beds: true, petal: 'lilac' }],
+  [/tomb|temple/i, { room: ['palm', 'papyrus'], door: ['pricks', 'aloe'], wild: ['short', 'barrel', 'tall', 'saguaro'], dry: true, giant: ['lotus'], roots: ['brown', 'wood'], petal: 'sky' }],
+  [/nether/i, { room: ['thorn'], door: ['caps'], wild: ['toadstools'], dry: true, giant: ['firebells'], roots: ['plum', 'red'] }],
+  [/end city/i, { room: ['chorus'], door: ['gems'], wild: ['shards'], dry: true, giant: ['voidbells'] }],
+  [/arcane|alchemist/i, { room: ['fern', 'cherry', 'caps'], door: ['gems', 'caps'], wild: ['toadstools', 'shards', 'bracken', 'tuft'], vine: true, basket: true, beds: true, giant: ['bells', 'voidbells', 'tulip'], petal: 'lilac' }],
   [/castle|keep|timber/i, { room: ['fern', 'cone', 'balls'], door: ['cone', 'balls'], wild: ['tall', 'tuft', 'bracken', 'short'], vine: true, ivy: true, basket: true, beds: true, petal: 'pink' }],
   [/steam|brass/i, { room: ['palm', 'fern', 'broad'], door: ['cone', 'broad'], wild: ['tall', 'tuft', 'short'], ivy: true, basket: true, beds: true, petal: 'pink' }],
   [/tidecaller/i, { room: ['palm', 'fern', 'broad'], door: ['broad', 'aloe'], wild: ['tall', 'tuft', 'short'], basket: true, beds: true, petal: 'pink' }],
@@ -213,7 +227,7 @@ export function kitFor(theme, style) {
 
 // ---------------------------------------------------------------- where they go
 export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L }) {
-  if (!cfg.potPlants && !cfg.wallPlants && !cfg.groundPlants) return;
+  if (!cfg.potPlants && !cfg.wallPlants && !cfg.groundPlants && !cfg.windowBoxes && !cfg.benches && !cfg.moss && !cfg.giantFlowers) return;
   const { storeys } = model, lit = !noLights, D = palette.detail, F = model.floorY | 0, kit = kitFor(cfg.preset, cfg.style), nth = (list, n) => list[n % list.length];
   // a number for a place, the same for its mirror images
   const roll = (x, z, y = 0) => { let h = Math.imul(min(x, W - 1 - x) + 1, 73856093) ^ Math.imul(min(z, L - 1 - z) + 1, 19349663) ^ Math.imul(y + 1, 83492791); h = Math.imul(h ^ h >>> 15, 2246822519); return (h ^ h >>> 13) >>> 0; };
@@ -303,6 +317,36 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
       }
     }
 
+    // ---- flowers in boxes: under the windows outside, and in long planters inside, along the railings of a floor that is open to the one below
+    if (cfg.windowBoxes && !kit.dry) {
+      const within = (x, z) => k === 0 && !!notes.yard && notes.yard[x + W * z] > 0, pane = (x, y, z) => T(x, z) === WALL && inside(x, y, z) && !!((p(x, y, z)?.flags | 0) & 1), D2 = palette.detail.wood || mat;
+      for (const [s, dx, dz] of SIDES) for (let c = 0; c < (dx ? W : L); c++) for (let u = 0; u < (dx ? L : W); u++) for (let y = Y + 2; y < Y + 6; y++) {
+        const at = i => dx ? [c, i] : [i, c], N = dx ? L : W, sill = i => { if (i < 0 || i >= N) return false; const [a, b] = at(i); return pane(a, y, b) && !pane(a, y - 1, b) && whole(p(a, y - 1, b)) && (a + dx < 0 || a + dx >= W || b + dz < 0 || b + dz >= L ? false : T(a + dx, b + dz) === OUT || within(a + dx, b + dz)) && empty(a + dx, b + dz, y - 1, y); };
+        if (!sill(u) || sill(u - 1)) continue;
+        let n = 1; while (sill(u + n)) n++;
+        // (long ones in parts of up to 4; windows one block wide have a box each, every other one where they stand close)
+        const parts = Math.ceil(n / 4), all = Array.from({ length: n }, (_, i) => at(u + i));
+        for (let i = 0; i < parts; i++) {
+          const cells = all.slice(Math.round(i * n / parts), Math.round((i + 1) * n / parts));
+          row('boxes', 'Window box', s, (s === 'S' || s === 'W' ? cells : cells.slice().reverse()).map(([a, b]) => [a + dx, b + dz]), y - 1, 2, `box|${cells.length}|${!!(kit.vine || kit.ivy)}`, (a, b, d) => windowBox(a, b, d, cells.length, 'wood', !!(kit.vine || kit.ivy)), null, { outside: true, mat });
+        }
+        u += n - 1;
+      }
+      const rail = (x, z) => sid(x, z) >= 0 && palette.rail && is(palette.rail, p(x, Y + 1, z));
+      for (const [s, dx, dz] of SIDES) for (let c = 0; c < (dx ? W : L); c++) for (let u = 0; u < (dx ? L : W); u++) {
+        const at = i => dx ? [c, i] : [i, c], N = dx ? L : W, ok = i => { if (i < 0 || i >= N) return false; const [a, b] = at(i), r = sid(a + dx, b + dz); return rail(a, b) && r >= 0 && !rail(a + dx, b + dz) && ground(a + dx, Y, b + dz) && empty(a + dx, b + dz, Y + 1, Y + 2) && !doorBy(a + dx, b + dz, 2) && [2, 3].every(j => sid(a + dx * j, b + dz * j) >= 0 && empty(a + dx * j, b + dz * j, Y + 1, Y + 2)); };
+        if (!ok(u)) continue;
+        let n = 1; while (ok(u + n)) n++;
+        // (3 long, with 2 between, from the middle out)
+        const many = floor((n + 2) / 5), left = (n - many * 5 + 2) / 2;
+        for (let i = 0; i < many; i++) { const a = 5 * i + (2 * i < many - 1 ? floor(left) : 2 * i === many - 1 ? floor(left) : Math.ceil(left)), cells = [0, 1, 2].map(j => at(u + a + j)); row('boxes', 'Planter', s, (s === 'S' || s === 'W' ? cells : cells.slice().reverse()).map(([e, f]) => [e + dx, f + dz]), Y + 1, 1, 'planter', (e, f, d) => planter(e, f, d, 3, 'body', 'accent'), sid(cells[0][0] + dx, cells[0][1] + dz));
+          // (on the other side of the railing, where a floor is open to the one below, they hang over its edge)
+          const over = cells.map(([e, f]) => [e - dx, f - dz]);
+          if (k && over.every(([e, f]) => sid(e, f) < 0 && T(e, f) !== WALL && empty(e, f, Y - 6, Y + 1)) && cells.every(([e, f]) => whole(p(e, Y, f)))) row('boxes', 'Hanging garden', { S: 'N', N: 'S', E: 'W', W: 'E' }[s], (s === 'N' || s === 'E' ? over : over.slice().reverse()), Y - 2, 3, 'cascade', (e, f, d) => cascade(e, 48 - f, d, 3), null); }
+        u += n - 1;
+      }
+    }
+
     // ---- outside, from here on: at the ground floor's walls and doors
     if (Y !== F) return;
     // (a courtyard with a way in, yards.js, is planted as the ground outside is)
@@ -346,10 +390,51 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
       const n = (q >>> 8) % 4, tall = min(h, 3 + (q >>> 12) % 3);
       row('climb', 'Climbing plant', s, (s === 'S' || s === 'W' ? cells : cells.reverse()).map(([a, b]) => [a + dx, b + dz]), F + 1, tall, `ivy|${cells.length}|${tall}|${n}`, (a, y, d) => ivy(a, y, d, cells.length, tall, n), null, outside);
     }
-    if (!cfg.groundPlants) return;
+    // ---- benches: with their backs to the walls of courtyards, and in the lawns beside paths, looking out over them
+    if (cfg.benches) {
+      // (only the bench itself needs a whole block under it: a trodden path is lower)
+      const walk = (x, z) => open0(x, z) && !!v(x, F, z) && ![GROUND.MOAT, GROUND.ROAD, GROUND.LINE].includes(on(x, z)) && !/water/.test(p(x, F, z)?.id || '') && empty(x, z, F + 1, F + 2);
+      const style = benchFor(cfg.preset), sat = [], way = q => [GROUND.PATH, GROUND.WALK, GROUND.PLAZA].includes(q), list = [];
+      for (const [s, dx, dz] of SIDES) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+        const cells = [-1, 0, 1].map(i => dx ? [x, z + i] : [x + i, z]);
+        if (!cells.every(([a, b]) => firm(a, b) && empty(a, b, F + 1, F + 1) && !doorBy(a, b, 2) && [1, 2].every(i => walk(a + i * dx, b + i * dz)))) continue;
+        const wall = cells.every(([a, b]) => T(a - dx, b - dz) === WALL) && (within(x, z) || way(on(x, z))), lawns = cells.every(([a, b]) => on(a, b) === GROUND.GREEN && way(on(a + dx, b + dz)));
+        if (!wall && !lawns) continue;
+        // (the farther along from a corner the better; the same for mirror images)
+        let room = 0; while (room < 9 && [-1, 1].every(i => { const e = i * (2 + room), a = dx ? x : x + e, b = dx ? z + e : z; return firm(a, b) && empty(a, b, F + 1, F + 1); })) room++;
+        list.push({ s, dx, dz, x, z, cells, rank: (wall ? 20 : 0) + room, tie: roll(x, z, 6) });
+      }
+      for (const q of list.sort((a, b) => b.rank - a.rank || a.tie - b.tie)) {
+        if (sat.some(([a, b]) => max(abs(a - q.x), abs(b - q.z)) < 10) || !q.cells.every(([a, b]) => empty(a, b, F + 1, F + 1))) continue;
+        sat.push([q.x, q.z]);
+        row('benches', 'Bench', q.s, q.s === 'S' || q.s === 'W' ? q.cells : q.cells.slice().reverse(), F + 1, 1, `bench|${style}`, (u, y, d) => bench(u, y, d, style), null, outside);
+      }
+    }
+    // ---- leaves on the ground under the trees
+    if (cfg.moss) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      if (!open0(x, z) || !ground(x, F, z) || !empty(x, z, F + 1, F + 1)) continue;
+      const q = roll(x, z, 8), tree = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { for (let y = 2; y < 9; y++) if (inside(x + a, F + y, z + b) && /leaves/.test(p(x + a, F + y, z + b)?.id || '')) return true; return false; });
+      if (!tree || q % 3 === 0) continue;
+      const n = (q >>> 5) % 5;
+      put('fallen', 'Fallen leaves', x, F + 1, z, `fallen|${n}`, (e, f, g) => { if (f) return null; for (let i = 0; i < 7; i++) { const a = 1.5 + chance(i, n, 1) * 13, b = 1.5 + chance(i, n, 2) * 13, t = chance(i, n, 3) * PI, X = (e + 0.5 - a) * cos(t) + (g + 0.5 - b) * sin(t), Z = (g + 0.5 - b) * cos(t) - (e + 0.5 - a) * sin(t); if (abs(X) / 2 + abs(Z) / 1.1 < 1) return ['lime', 'moss', 'yellow', 'orange'][(i + n) % 4]; } return null; }, null, outside);
+    }
+    if (!cfg.groundPlants && !cfg.giantFlowers) return;
     // ---- flower beds and hedges in the lawns, along paths, sidewalks and walls
     const lawn = (x, z, h) => (on(x, z) === GROUND.GREEN || kit.dry && on(x, z) === GROUND.YARD) && firm(x, z) && empty(x, z, F + 1, F + h), beds = [];
     const by = (x, z) => T(x, z) === WALL || [GROUND.PATH, GROUND.WALK, GROUND.PLAZA].includes(on(x, z));
+    // ---- giant flowers in the lawns, apart from each other
+    if (cfg.giantFlowers) {
+      const list = [], far = [];
+      for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) { if (on(x, z) !== GROUND.GREEN && !(kit.dry && on(x, z) === GROUND.YARD)) continue; const q = roll(x, z, 9); if (q % 11 === 0) list.push([q, x, z]); }
+      for (const [q, x, z] of list.sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[1] - b[1])) {
+        const name = nth(kit.giant || ['sunflower', 'tulip', 'bells'], q >>> 8), h = PLANTS[name][1];
+        if (far.some(([a, b]) => max(abs(a - x), abs(b - z)) < 12) || doorBy(x, z, 3)) continue;
+        let ok = true; for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1 && ok; a++) ok = lawn(x + a, z + b, h);
+        if (!ok) continue;
+        far.push([x, z]); grow('beds', 'Giant flower', name, x, F + 1, z, q >>> 11, null, outside);
+      }
+    }
+    if (!cfg.groundPlants) return;
     if (kit.beds) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) for (const ew of [true, false]) {
       const q = roll(x, z, ew ? 1 : 2); if (q % 9) continue;
       const kind = (q >>> 6) % 2, deep = kind ? 1 : 2, way = [2 * x >= W ? -1 : 1, 2 * z >= L ? -1 : 1];      // (from the corner outside, so that mirrored plots match)

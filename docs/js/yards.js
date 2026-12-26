@@ -17,6 +17,22 @@ export function yardLook(cfg) {
   const t = cfg.preset || '';
   return /tidecaller|utopia/i.test(t) ? 'water' : /tomb|nether|end city/i.test(t) ? 'monument' : /neo lab|industrial|station|bunker|warehouse|steam|brass/i.test(t) ? 'tech' : 'garden';
 }
+// a look of its own for a courtyard (Rooms tab): kept with the rooms' own settings, under the courtyard's name
+export const YARD_LOOKS = [['', 'As the building'], ['garden', 'Garden'], ['water', 'Water court'], ['monument', 'Monument court'], ['tech', 'Tech yard']];
+export const yardKey = name => `#yard ${name}`;
+const lookOf = (S, name) => { const k = S.roomOverrides?.[yardKey(name)]?.yard; return YARD_LOOKS.some(([v]) => v && v === k) ? k : ''; };
+// a courtyard's name: where it lies from the plot's middle, numbered where two would have the same
+function nameYards(yards, W, L) {
+  const seen = new Map();
+  for (const y of yards) {
+    const a = y.box.x0 + y.box.x1 - W + 1, b = y.box.z0 + y.box.z1 - L + 1, far = max(abs(a), abs(b)) * 0.4 + 1;
+    const ns = b < -far ? 'North' : b > far ? 'South' : '', ew = a < -far ? 'West' : a > far ? 'East' : '';
+    const name = ns && ew ? `${ns}-${ew}` : ns || ew || 'Middle', n = (seen.get(name) || 0) + 1;
+    seen.set(name, n); y.name = n > 1 ? `${name} ${n}` : name;
+  }
+}
+// the courtyards for the Rooms tab: [{ name, look (its own, '' for the building's) }]
+export const yardRows = (S, lay) => (lay?.yards || []).map(y => ({ name: y.name, look: lookOf(S, y.name) }));
 // the tree that suits a theme: its trunk and its leaves (these don't decay)
 const TREES = [[/castle|keep|bunker/i, 1, 5], [/temple|tomb|tidecaller/i, 3, 7], [/lab|utopia|station/i, 2, 6], [/./, 0, 4]];
 export function yardTree(theme) { const [, log, leaf] = TREES.find(q => q[0].test(theme || '-')); return { yardLog: { id: 'minecraft:log', meta: log }, yardLeaf: { id: 'minecraft:leaves', meta: leaf } }; }
@@ -32,7 +48,7 @@ export function acrossOf(cells, W) {
 const before = (a, b) => { for (let i = 0; i < a.length; i++) if (abs(a[i] - b[i]) > 1e-9) return a[i] - b[i]; return 0; };
 // Opens doorways 1 wide (2 where the courtyard's middle falls between two blocks) into every courtyard at least YARD_LEAST across, near the
 // middle of two of its walls, or of all four from 25 across: from corridors where it has any, else from the core, else from rooms. Upper floors that
-// repeat the ground floor share its plan; the builder leaves them walled (as with outside doorways). lays[0].yards: { cells, box, across, doors }.
+// repeat the ground floor share its plan; the builder leaves them walled (as with outside doorways). lays[0].yards: { cells, box, across, doors, name, look }.
 export function openYards(lays, S) {
   const g = lays[0];
   if (!yardLook(S) || !g.courts?.length) return lays;
@@ -76,6 +92,8 @@ export function openYards(lays, S) {
     for (const d of doors) for (const [x, z] of d.cells) type[x + z * W] = DOOR;
     yards.push({ cells, box, across, doors: doors.map(({ side, space, cells: c }) => ({ side, space, cells: c })) });
   }
+  nameYards(yards, W, L);
+  for (const y of yards) y.look = lookOf(S, y.name) || yardLook(S);
   if (yards.length) g.yards = yards;
   return lays;
 }

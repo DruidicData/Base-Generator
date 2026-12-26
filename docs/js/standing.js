@@ -7,6 +7,7 @@ import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
 import { desk, deskFor, deskWork } from './desks.js';
 import { banner, chain, signsFor } from './hangings.js';
+import { FURNITURE, furnitureFor } from './furniture.js';
 
 const { abs, hypot, max, min, floor } = Math;
 
@@ -19,7 +20,13 @@ const CHIPS = [
   [[0, 9, 4, 7, 2], [0, 12, 8, 4, 3], [9, 3, 7, 2, 2], [12, 5, 4, 3, 2]],
   [[11, 4, 5, 7, 2], [13, 5, 3, 4, 3], [2, 0, 8, 2, 2], [4, 2, 4, 2, 2]],
 ];
-const worn = (sides, n, flip, m) => (x, y, z) => {
+// (moss: a green crust at the bottom of some of the chips)
+const worn = (sides, n, flip, m, moss) => (x, y, z) => {
+  if (moss) for (const s of sides) {
+    const d = depth(s, x, z), ew = s === 'E' || s === 'W', c = ew ? z : x, u = flip[ew ? 1 : 0] ? 15 - c : c;
+    const chip = CHIPS[(n + (ew ? 1 : 0)) % CHIPS.length].find(([a, b, w, h, deep]) => d === deep - 1 && u >= a && u < a + w && y >= b && y < b + h);
+    if (chip && y < chip[1] + 2 + (u * 7 + n) % 3) return m.block(['moss', 'moss', 'lime', 'green'][(u * 5 + y * 3 + n) % 4]);
+  }
   for (const s of sides) {
     const d = depth(s, x, z), ew = s === 'E' || s === 'W', c = ew ? z : x, u = flip[ew ? 1 : 0] ? 15 - c : c;
     if (CHIPS[(n + (ew ? 1 : 0)) % CHIPS.length].some(([a, b, w, h, deep]) => d < deep && u >= a && u < a + w && y >= b && y < b + h)) return null;
@@ -45,7 +52,7 @@ export function shineFor(color) {
 const LIGHTS = { redlight: ['shineRed', 'red'], orangelight: ['shineOrange', 'orange'], amberlight: ['amber', 'yellow'], greenlight: ['shineGreen', 'lime'], bluelight: ['shineBlue', 'sky'], purplelight: ['shinePurple', 'purple'], whitelight: ['shineWhite', 'white'] };
 export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(shineFor(m.line.color)), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, glass: m.block(lit ? 'pane' : 'glass'), /* (a wide sheet of water: glass with no edge, or paint) */ still: m.block(lit ? 'pane' : 'sky'), dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
-export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf }) {
+export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
@@ -160,6 +167,45 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     }
   }
 
+  // ---- furniture along the walls (furniture.js): one or two pieces in most rooms, or as many as fit with a gap between. It stands on plain wall, between
+  // the light bars, clear of doors, signs, screens and windows, with two blocks free before it
+  const most = { some: 1, many: 3 }[cfg.furniture];
+  if (most) for (const { r, sp } of rooms) {
+    const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, n0 = numberOf(sp), kit = furnitureFor(cfg.preset, cfg.style, sp.name);
+    if (min(w, l) < 5 || most < 2 && !core(sp) && n0 % 4 === 3) continue;
+    const plain = (x, y, z) => whole(p(x, y, z)) && ['', 'keys', 'skirt'].includes(grpAt(x, y, z));
+    const fits = (s, dx, dz, cells, h) => cells.every(([x, z]) => {
+      if (T(x, z) !== WALL || !free(r, x + dx, z + dz, Y + 1, Y + h) || !ground(x + dx, z + dz) || doorBy(x + dx, z + dz, 2)) return false;
+      for (let y = 1; y <= h; y++) if (!plain(x, Y + y, z)) return false;
+      return [2, 3].every(i => free(r, x + i * dx, z + i * dz, Y + 1, Y + 2));
+    });
+    const mine = [], quads = Math.max(1, Math.round((w + l) / 14)), goal = most < 2 ? min(2, quads) : 2 * quads;
+    for (let i = 0; mine.length < goal && i < goal + kit.length; i++) {
+      const name = kit[(n0 + i) % kit.length], [len, h, at] = FURNITURE[name], tries = [];
+      if (h > heightOf(sp) - 1) continue;
+      for (const [s, dx, dz] of SIDES) {
+        const line = dx ? Array.from({ length: l }, (_, j) => [dx > 0 ? x0 - 1 : x1 + 1, z0 + j]) : Array.from({ length: w }, (_, j) => [x0 + j, dz > 0 ? z0 - 1 : z1 + 1]), list = s === 'S' || s === 'W' ? line : line.reverse(), N = list.length;
+        for (let a = 0; a + len <= N; a++) {
+          const cells = list.slice(a, a + len), mx = cells[0][0] + cells[len - 1][0], mz = cells[0][1] + cells[len - 1][1];
+          if (!fits(s, dx, dz, cells, h) || mine.some(q => abs(q[0] - mx) + abs(q[1] - mz) < 2 * len + 6)) continue;
+          // (the far walls first: away from the plot's middle, near the middle of the wall)
+          tries.push({ s, cells, mx, mz, rank: N * 0.2 - abs(2 * a + len - N) * 0.4 + (abs(mx - W + 1) + abs(mz - L + 1)) * 0.03 - mine.filter(q => q[2] === s).length * 6 });
+        }
+      }
+      const best = max(...tries.map(q => q.rank));
+      for (const { s, cells, mx, mz, rank } of tries) {
+        if (rank < best - 1e-6 || mine.some(q => abs(q[0] - mx) + abs(q[1] - mz) < 2 * len + 6)) continue;
+        const [, dx, dz] = SIDES.find(q => q[0] === s), flip = mx > W - 1 !== mz > L - 1;       // (its mirror image in the other half of the plot)
+        mine.push([mx, mz, s]);
+        cells.forEach(([x, z], c) => {
+          taken.add(col(x + dx, z + dz));
+          for (let y = 0; y < h; y++) put('furniture', 'Furniture', x + dx, Y + 1 + y, z + dz, `furniture|${name}|${s}|${c}|${y}|${flip}`,
+            (e, f, g) => { const u = 16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5; return at(flip ? 16 * len - u : u, 16 * y + f + 0.5, (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e) + 0.5); }, r);
+        });
+      }
+    }
+  }
+
   // ---- banners, hung over the ends of a room, and chains in its corners: always three blocks clear of the floor
   const roofed = (x, y, z) => whole(p(x, y + 1, z)) && !has(x, y + 1, z);
   const signs = signsFor(cfg.preset, cfg.style), nth = (list, n) => list[n % list.length];   // (each room has the next of its theme's signs)
@@ -200,9 +246,10 @@ export function planWear({ model, cfg, palette, plans, v, p, is, solid, add, has
     if (h % every || y >= H - 1 || has(x, y, z) || !solid(x, y, z) || !parts.some(q => is(q, p(x, y, z)))) continue;
     const k = storeys.reduce((n, st, j) => st.y < y ? j : n, 0);
     if (plans[k].T(x, z) !== WALL) continue;
+    const mossy = !!cfg.moss && (h >>> 12) % 3 > 0;
     const sides = SIDES.filter(([, dx, dz]) => !inside(x + dx, y, z + dz) || !v(x + dx, y, z + dz)).map(([s]) => s);
     if (!sides.length) continue;
     const n = (h >>> 8) % CHIPS.length, flip = [2 * x >= W, 2 * z >= L];
-    add(x, y, z, 'wear', 'worn edges', `${sides}|${n}|${flip}`, m => ({ at: worn(sides, n, flip, m) }), { outside: sides.length > 0 && [1, -1].some(a => plans[k].T(x + a, z) === 0 || plans[k].T(x, z + a) === 0) });
+    add(x, y, z, 'wear', 'worn edges', `${sides}|${n}|${flip}|${mossy}`, m => ({ at: worn(sides, n, flip, m, mossy) }), { outside: sides.length > 0 && [1, -1].some(a => plans[k].T(x + a, z) === 0 || plans[k].T(x, z + a) === 0) });
   }
 }

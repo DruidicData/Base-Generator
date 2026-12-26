@@ -422,6 +422,18 @@ Run them with `npm test` (Node 20 or newer).
 - The moat: water 2 deep over the whole bed, the ditch's top block left open, every water block held in (1 or more from the edge, behind the bank), and no note to fill it. Without the option the moat has no water.
 - Off by default: a plan builds the same as before (same size, height and blocks). Randomize gives water to about a quarter of the bases with open ground or a courtyard and to none without, fills about two moats in three and none without a moat, and keeps a locked choice.
 
+### Furniture and plants
+<!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
+<!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->
+<!-- test: furniture and plants: all off to begin with; on random bases they bring no new problems and mirrored plans stay mirrored -->
+<!-- test: flowers and benches: boxes under windows, planters by railings with leaves over the edge, moss in worn stone, none of the boxes in dry themes -->
+<!-- test: a look for each courtyard: named by where it lies, changed one at a time from the Rooms tab, and back to the building's -->
+*A ring base in several themes, 14 random bases, and a ring mirrored both ways with four courtyards.*
+- **Furniture:** every theme has five or more pieces. Each piece stands on the floor against a wall, never beside a doorway, with nothing right in front of it. **As much as fits** gives more than **A piece or two**.
+- **Flowers and benches:** each window box is by a window, hanging gardens hang free, moss adds to worn stone, and tombs, the Nether and the End have no window boxes or planters.
+- **Courtyards:** each is named by where it lies. Changing one leaves the others as they were, the base stays mirrored and passes the in-app checks, and going back to the building's look gives the same base again, block for block. Reassign colours keeps the looks.
+- All of it is off at first. Random bases with all of it on have no problem they did not have without, but for the note about many tiles.
+
 ### Courtyards you can use
 <!-- test: courtyards you can use (${look}${tiles ? ', fine detail' : ''}): two ways into each, clear and joined inside, mirrored, lit and passing every check -->
 <!-- test: courtyards: off to begin with, and then a plan is as it was; small gaps stay closed -->

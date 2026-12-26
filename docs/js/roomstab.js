@@ -3,6 +3,7 @@
 // needs of the page (initRooms) and calls renderRooms() after every build.
 import { roomRows, floorMap, MAP, changeRooms, allRoomsNote, ROOM_FLOORS, FIT_MACHINES, fitMachine, fitLabel } from './rooms.js';
 import { ROOM_PIECES } from './pieces.js';
+import { YARD_LOOKS, yardRows } from './yards.js';
 import { MAX_PLOT, roomsSizable } from './layout.js';
 
 let P = null;                              // the page: { S, plan, changed, drawView, openPicker, swatch, colour, allRooms }
@@ -76,7 +77,7 @@ function draw() {
   const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const top = box.querySelector('.rrows')?.scrollTop || 0;
   allRooms();
-  box.replaceChildren(...[floors(), modes(), list ? rows() : canvas(), ...(copy ? [copyBar()] : [picks(), editor()])].filter(Boolean));
+  box.replaceChildren(...[floors(), modes(), list ? rows() : canvas(), ...(copy ? [copyBar()] : [picks(), editor(), courtyards()])].filter(Boolean));
   if (map) paint();
   const listed = box.querySelector('.rrows');
   if (listed) {
@@ -236,6 +237,17 @@ function editor() {
     el('div', { className: 'presets' },
       el('button', { type: 'button', className: 'chip', textContent: many ? 'Reset these rooms' : 'Reset this room', disabled: !rs.some(q => q.changed), 'data-k': 'clear', title: 'Back to the building\'s settings and the first name', onclick: () => op({ do: 'clear', rooms: to }) }),
       many ? null : tab('Copy look to…', false, 'copy', () => { copy = { from: r, to: new Set() }; draw(); P.drawView(); }, 'Give other rooms its colours, floor and centrepiece')));
+}
+
+// the courtyards with a way in, on the ground floor: a look of its own for each
+function courtyards() {
+  const list = groups[floor]?.f ? [] : yardRows(P.S, P.plan.lays[0]);
+  if (!list.length) return null;
+  return el('div', { className: 'red' }, el('b', { textContent: 'Courtyards' }), ...list.map(y => {
+    const s = el('select', { 'aria-label': `Look of the ${y.name} courtyard`, 'data-k': `yard:${y.name}`, onchange: () => op({ do: 'yard', name: y.name, value: s.value }) }, ...YARD_LOOKS.map(([v, l]) => new Option(l, v)));
+    s.value = y.look;
+    return line(y.name, s);
+  }));
 }
 
 // one size for all rooms: a least size (smaller rooms grow to it, as far as the plot allows; larger ones keep theirs;

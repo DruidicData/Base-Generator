@@ -1,0 +1,89 @@
+// Furniture along the walls, benches, flowers in boxes, giant flowers and a look for each courtyard (DETAIL-PLAN.md section 32).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { DEFAULT, presets } from '../docs/js/themes.js';
+import { problems, isSymmetric } from '../docs/js/check.js';
+import { randomSettings } from '../docs/js/randomize.js';
+import { FLOOR, WALL, DOOR } from '../docs/js/layout.js';
+import { FURNITURE, furnitureFor } from '../docs/js/furniture.js';
+import { changeRooms, roomsForm } from '../docs/js/rooms.js';
+
+const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
+const base = (o = {}) => { const S = { ...DEFAULT(), style: 'ring', width: 64, length: 64, rooms: 12, preset: 'Castle', fineDetail: 'tiles', detailLimit: 0, ...o }; S.palette = { ...themes[S.preset] }; return S; };
+const cells = ({ model: m }, re) => { const out = []; m.vox.forEach((n, i) => { if (n && re.test(m.pal[n].label || '')) out.push([i % m.W, (i / (m.W * m.L)) | 0, ((i / m.W) | 0) % m.L]); }); return out; };
+const ALL = { furniture: 'many', windowBoxes: true, giantFlowers: true, moss: true, benches: true, wear: 'some' };
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+test('furniture: every theme has five or more pieces, and each stays in its blocks', () => {
+  for (const t of Object.keys(themes)) { const kit = furnitureFor(t, 'ring', 'Room 1'); assert.ok(new Set(kit).size >= 5, `${t}: ${kit}`); for (const k of kit) assert.ok(FURNITURE[k], k); }
+  assert.equal(furnitureFor('White lab', 'ring', 'Server Room')[0], 'rack'); assert.equal(furnitureFor('Castle', 'castle', 'Library')[0], 'books');
+  for (const [name, [w, h, at]] of Object.entries(FURNITURE)) {
+    const seen = new Set(); let n = 0;
+    for (let y = 0.5; y < 16 * h; y++) for (let u = 0.5; u < 16 * w; u++) for (let d = 0.5; d < 16; d++) { const q = at(u, y, d); if (q) { n++; seen.add(`${u >> 4},${y >> 4}`); } }
+    assert.ok(n > 300, name); assert.equal(seen.size, w * h, `${name} fills all of its ${w} by ${h} blocks`);
+  }
+});
+
+test('furniture: against walls, on the floor, clear of doors, with room to walk before it', () => {
+  for (const preset of ['White lab', 'Castle', 'Desert tomb', 'Steam era']) {
+    const some = compute(base({ preset, furniture: 'some' }), cat), many = compute(base({ preset, furniture: 'many' }), cat), { W, L } = many.model, lay = many.plan.lays[0], F = many.model.floorY;
+    const T = (x, z) => lay.type[x + z * W], at = (x, y, z) => many.model.vox[x + W * (z + L * y)], list = cells(many, /^Furniture/);
+    assert.ok(cells(some, /^Furniture/).length > 20 && list.length > cells(some, /^Furniture/).length, preset);
+    const own = new Set(list.map(String));
+    for (const [x, y, z] of list) {
+      assert.equal(T(x, z), FLOOR);
+      assert.ok(D4.some(([a, b]) => T(x + a, z + b) === WALL && at(x - a, y, z - b) === 0), 'a wall behind it and nothing before it');
+      assert.ok(y === F + 1 ? at(x, F, z) : own.has(`${x},${y - 1},${z}`), 'it stands on the floor');
+      for (const [a, b] of D4) assert.notEqual(T(x + a, z + b), DOOR);
+    }
+  }
+});
+
+test('furniture and plants: all off to begin with; on random bases they bring no new problems and mirrored plans stay mirrored', () => {
+  const D = DEFAULT(); assert.deepEqual([D.furniture, D.windowBoxes, D.giantFlowers, D.moss, D.benches], ['off', false, false, false, false]);
+  assert.equal(cells(compute(base(), cat), /^(Furniture|Window box|Planter|Hanging garden|Giant flower|Bench|Fallen leaves)/).length, 0);
+  let s = 90211, n = 0; const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  while (n < 14) {
+    const S = { ...DEFAULT(), ...randomSettings(rand, Object.keys(themes)), fineDetail: 'tiles', detailLimit: 0 };
+    if (S.width * S.length > 9000) continue;
+    n++; S.palette = { ...themes[S.preset] };
+    const list = o => { const r = compute({ ...S, ...o }, cat); return problems(r.plan.lays, r.model, r.stats, [0, 64, 0], { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }).filter(t => !/tiles, which/.test(t)); };
+    const was = list({});
+    assert.deepEqual(list(ALL).filter(t => !was.includes(t)), [], `${S.style} ${S.seed}`);
+  }
+  const r = compute(base({ ...ALL, symmetric: true, yards: 'garden', width: 96, length: 96 }), cat), { W, L } = r.model;
+  for (const re of [/^Furniture/, /^Bench/, /^Window box/, /^Giant flower/]) {
+    const list = cells(r, re), foot = new Set(list.map(([x, y, z]) => `${x},${y},${z}`)); assert.ok(list.length, String(re));
+    if (!/Giant/.test(re)) for (const [x, y, z] of list) assert.ok(foot.has(`${W - 1 - x},${y},${z}`) || foot.has(`${x},${y},${L - 1 - z}`) || foot.has(`${W - 1 - x},${y},${L - 1 - z}`), `${re} at ${x},${y},${z} has a mirror image`);
+  }
+});
+
+test('flowers and benches: boxes under windows, planters by railings with leaves over the edge, moss in worn stone, none of the boxes in dry themes', () => {
+  const r = compute(base({ ...ALL, floors: 3, atrium: 3, width: 80, length: 80, yards: 'garden' }), cat), { W, L, vox, pal } = r.model, at = (x, y, z) => pal[vox[x + W * (z + L * y)]];
+  const boxes = cells(r, /^Window box/); assert.ok(boxes.length);
+  for (const [x, y, z] of boxes) assert.ok(D4.some(([a, b]) => [0, 1].some(h => (at(x + a, y + h, z + b)?.flags | 0) & 1)), 'a window beside each box');
+  assert.ok(cells(r, /^Planter/).length && cells(r, /^Hanging garden/).length && cells(r, /^Bench/).length && cells(r, /^Fallen leaves/).length);
+  for (const [x, y, z] of cells(r, /^Hanging garden/)) assert.ok(!at(x, y - 3, z), 'nothing below it');
+  const plain = compute(base({ wear: 'many' }), cat), moss = compute(base({ wear: 'many', moss: true }), cat), tiles = q => q.model.pal.reduce((n, p, i) => n + (p?.detail && q.model.counts[i] ? p.detail.length : 0), 0);
+  assert.ok(tiles(moss) > tiles(plain), 'moss adds tiles to the worn stone');
+  for (const preset of ['Desert tomb', 'Nether fortress', 'End city']) assert.equal(cells(compute(base({ preset, windowBoxes: true }), cat), /^(Window box|Planter|Hanging garden)/).length, 0);
+});
+
+test('a look for each courtyard: named by where it lies, changed one at a time from the Rooms tab, and back to the building\'s', () => {
+  const S = base({ yards: 'garden', width: 96, length: 96, symmetric: true, fineDetail: 'off' }), go = () => compute(S, cat), looks = r => Object.fromEntries(r.plan.lays[0].yards.map(y => [y.name, y.look]));
+  const a = go(); assert.deepEqual(looks(a), { 'North-West': 'garden', 'North-East': 'garden', 'South-West': 'garden', 'South-East': 'garden' });
+  assert.ok(changeRooms(S, { do: 'yard', name: 'North-East', value: 'water' }) && changeRooms(S, { do: 'yard', name: 'South-West', value: 'tech' }));
+  const b = go(); assert.deepEqual(looks(b), { 'North-West': 'garden', 'North-East': 'water', 'South-West': 'tech', 'South-East': 'garden' });
+  assert.ok(!a.model.water.pools && b.model.water.pools > 0, 'only the water court has pools'); assert.ok(isSymmetric(b.plan.lays[0]));
+  assert.deepEqual(problems(b.plan.lays, b.model, b.stats, [0, 64, 0], { symmetric: true }), []);
+  const f = roomsForm(S, cat, b.plan, b.model.storeys).yards;
+  assert.deepEqual(f.list.map(y => y.look), ['', 'water', 'tech', '']); assert.equal(f.looks[0][0], '');
+  // Reassign colours keeps them; the building's look, and anything that isn't a look, clears them
+  changeRooms(S, { do: 'recolor', rot: 0 }); assert.equal(Object.keys(S.roomOverrides).length, 2); S.accentShift = 0;
+  changeRooms(S, { do: 'yard', name: 'North-East', value: '' }); changeRooms(S, { do: 'yard', name: 'South-West', value: 'nonsense' });
+  assert.deepEqual(S.roomOverrides, {});
+  assert.deepEqual(Buffer.from(go().model.vox.buffer), Buffer.from(a.model.vox.buffer));
+  assert.deepEqual(roomsForm({ ...S, yards: 'off' }, cat, compute({ ...S, yards: 'off' }, cat).plan, []).yards.list, []);
+});

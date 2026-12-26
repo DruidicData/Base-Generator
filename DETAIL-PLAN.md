@@ -284,6 +284,7 @@ Each phase ends in something usable.
 - **From Saved for later: lights and signs** (section 29). Built on 25 December 2026.
 - **From Saved for later: windows and arches** (section 30). Built on 25 December 2026.
 - **From Saved for later: patterns** (section 31). Built on 25 December 2026.
+- **From Saved for later: furniture and plants** (section 32). Built on 25 December 2026.
 
 ## 9. Tests
 
@@ -340,10 +341,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Importing 3D models** as statues, as obj2littletiles does.
 - **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
 - **Reading a schematic back** into the planner, to reuse detail built in game.
-- **Tanks** with lit bands and gauges, as in `details`.
 - **Glazed tunnels** between buildings, with round junctions, as in `tunnels and base`.
-- **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`: window boxes, long planters along railings, moss in the joints of worn stone, and fallen leaves.
-- **A look for each courtyard** of its own, in the Rooms tab, and **benches** in small tiles (section 28).
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **Very large sculptures:** the black hole, floating mine and swirl disc. These suit importing a model better than a generator.
 
@@ -734,7 +732,6 @@ Built on 25 December 2026, all four looks: `docs/js/yards.js` (the ways in and t
 - Beside a large square core a courtyard is L-shaped. It is then laid out in two or three rectangles with walks between.
 - The middle piece in fine detail is the plan's own centrepiece, else a statue or a machine. The benches of the drawing were left out: in ordinary blocks they were only steps.
 - The trees are real logs and leaves that don't decay. The planner's views draw the leaves with a moss texture, as the game's own is grey until it is tinted.
-- **For later:** a look of its own for each courtyard, in the Rooms tab; benches in small tiles.
 
 ## 29. Lights and signs
 
@@ -767,6 +764,17 @@ The third group from Saved for later, built on 25 December 2026. **Not seen in g
 - **Your own pattern** (`ownPattern`, `docs/js/drawing.js`): 16 by 16, with 32 inks. The code is 86 letters while only the first three inks are used, else 215. The core sends the mod the drawing and the inks with the setting, so the grid there needs no list of its own.
 - **Dyed colours** (`patternTint`, and the inks): white concrete dyed by LittleTiles, as on the lines (section 29).
 - **Waves and Patches** for gradients: soft noise shifts each step's edge, or picks between neighbouring steps.
+
+## 32. Furniture and plants
+
+The fourth group from Saved for later, built on 25 December 2026 after pictures of all of it. **Not seen in game yet.**
+
+- **Furniture along the walls** (`furniture`, `docs/js/furniture.js`): 34 pieces. You asked for about 5 designs a theme, so each has 5 or 6; some are shared. A room's own number picks where in its theme's list it starts, so neighbouring rooms differ. A room's name puts its own pieces first.
+- **Placing it:** each piece goes to the plain stretch of wall nearest the middle of a wall, away from the others, with two blocks free before it. On mirrored plans it is mirrored, the picture too.
+- **Window boxes, planters and hanging gardens** (`windowBoxes`): the leaves hang three blocks down, only where seven blocks below the edge are clear.
+- **Giant flowers** (`giantFlowers`): sunflower, tulip and bells; lotus, fiery bells and purple bells for tombs, the Nether and the End. At least 12 blocks apart.
+- **Moss and fallen leaves** (`moss`), and **benches** (`benches`), at least 10 blocks apart.
+- **A look for each courtyard:** kept with the rooms' own settings (`#yard North-West`), so share links, undo and Reset all rooms cover it. The ways in stay the same for every courtyard, so a mirrored plan stays mirrored. The rows show once **Inside the courtyards** is on.
 
 ## Sources
 

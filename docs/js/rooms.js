@@ -4,6 +4,7 @@
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { ROOM_PIECES } from './pieces.js';
+import { YARD_LOOKS, yardKey, yardRows } from './yards.js';
 import { MAX_PLOT, roomsSizable, OUT, WALL, DOOR, COURT } from './layout.js';
 import { turnPoint, turnedSize } from './turn.js';
 
@@ -145,6 +146,7 @@ export function floorMap(lay, rooms, q = 0) {
 //     · clear (back to the base's settings and the first name; a building's size stays)
 //   to one room: rename { orig, value } · bsize { w, l } (its building's size)
 //   to all: allsize { w, l } · recolor { rot } · reset
+//   to a courtyard (name): yard { value } (its own look, '' for the building's)
 export function changeRooms(S, op) {
   const list = op.rooms?.length ? op.rooms : [{ f: op.f, name: op.name, orig: op.orig }];
   const own = r => S.roomOverrides[rk(r.f | 0, r.name)] || {}, size = now => [op.w ?? now?.w, op.l ?? now?.l];
@@ -166,6 +168,7 @@ export function changeRooms(S, op) {
     });
     case 'bsize': setBuildingSize(S, op.f | 0, op.name, ...size(own(op).bsize)); return true;
     case 'allsize': setAllRoomSize(S, ...size(S.allRoomSize)); return true;
+    case 'yard': setYardLook(S, op.name, op.value || ''); return true;
     case 'recolor': recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns)); return true;
     case 'reset': resetRooms(S); return true;
     default: return false;
@@ -193,6 +196,10 @@ export function setRoomPiece(S, f, name, piece) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
   if (ROOM_PIECES.some(([v]) => v && v === piece)) ov.piece = piece; else delete ov.piece;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
+}
+// a courtyard's own look ('' for the building's)
+export function setYardLook(S, name, look) {
+  if (YARD_LOOKS.some(([v]) => v && v === look)) S.roomOverrides[yardKey(name)] = { yard: look }; else delete S.roomOverrides[yardKey(name)];
 }
 // "Fit a machine" in the Rooms list: a multiblock size (Machine pad size) and the inside size of a room that
 // holds it with a one-block border for hatches and walkways 3 wide round it, as Machine pads lays them
@@ -239,11 +246,11 @@ export const recolorTurns = ACCENT_SEQ.length;
 export function resetRooms(S) { S.roomOverrides = {}; S.roomNames = {}; S.accentShift = 0; }
 
 // the rooms ready to draw in the mod: each room's blocks with their names and colours, and what the size boxes
-// need: the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
+// need (yards: the ground floor's courtyards with a way in, and the looks they can have): the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
 // [label, inside size], and the largest size. Each floor has its map (floorMap)
 export function roomsForm(S, cat, plan, storeys) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
     groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
