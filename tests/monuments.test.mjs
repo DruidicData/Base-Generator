@@ -1,0 +1,106 @@
+// Monuments, the grand hall and the glazed tunnels between pavilions (DETAIL-PLAN.md section 33).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { DEFAULT, presets } from '../docs/js/themes.js';
+import { problems, isSymmetric } from '../docs/js/check.js';
+import { randomSettings } from '../docs/js/randomize.js';
+import { formState } from '../docs/js/settings.js';
+import { FLOOR, OUT, COURT } from '../docs/js/layout.js';
+import { MONUMENT_OPTIONS, REDRAWN, monumentName } from '../docs/js/monuments.js';
+import { GRAND } from '../docs/js/figures-grand.js';
+import { PIECES } from '../docs/js/pieces.js';
+
+const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
+const base = (o = {}) => { const S = { ...DEFAULT(), width: 48, length: 48, rooms: 5, fineDetail: 'tiles', detailLimit: 0, ...o }; S.palette = { ...themes[S.preset] }; return S; };
+const cells = ({ model: m }, re) => { const out = []; m.vox.forEach((n, i) => { if (n && re.test(m.pal[n].label || '')) out.push([i % m.W, (i / (m.W * m.L)) | 0, ((i / m.W) | 0) % m.L]); }); return out; };
+const found = (S, r) => problems(r.plan.lays, r.model, r.stats, [0, 64, 0], { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights }).filter(t => !/tiles, which/.test(t));
+
+test('monuments: every centrepiece has a large version of its own, and each theme picks one of them', () => {
+  const names = MONUMENT_OPTIONS.map(q => q[0]);
+  assert.equal(new Set(names).size, names.length);
+  for (const n of PIECES.filter(n => n !== 'hole')) assert.ok(names.includes(n), `${n} is on the menu`);
+  for (const n of names) {
+    assert.ok(GRAND[n] || REDRAWN[n], `${n} is drawn anew`);
+    if (!REDRAWN[n]) continue;
+    const { high, parts } = REDRAWN[n], list = parts();
+    assert.ok(high >= 60 && high <= 100 && list.length > 5, n);
+    for (const p of list) assert.ok(p.lo.length === 3 && p.lo.every((v, i) => v < p.hi[i]) && typeof p.at === 'function', `${n}: a part with a place and a shape`);
+  }
+  for (const preset of Object.keys(themes)) for (const seed of [1, 2, 3, 4, 5]) assert.ok(names.includes(monumentName(base({ preset, seed, monument: 'theme' }))), preset);
+  assert.equal(monumentName(base({ monument: 'nonsense' })), null);
+});
+
+test('monuments: before the entrance or in a courtyard, on open ground, clear of the building, and held up from below', () => {
+  for (const o of [{ monument: 'knight' }, { monument: 'cubes', preset: 'Castle', monumentAt: 'front', monumentSize: 17 }, { monument: 'theme', style: 'ring', center: 'courtyard', width: 80, length: 80, monumentAt: 'court' }]) {
+    const S = base(o), r = compute(S, cat), m = r.model, lay = r.plan.lays[0], [s] = m.monuments, own = cells(r, /^Monument$/);
+    assert.equal(m.monuments.length, 1); assert.equal(s.kind, o.monumentAt === 'court' ? 'court' : 'front');
+    assert.ok(own.length > 200);
+    for (const [x, , z] of own) { assert.ok(x >= s.x && z >= s.z && x < s.x + s.n && z < s.z + s.n || x >= s.x - s.court && z >= s.z - s.court && x < s.x + s.n + s.court && z < s.z + s.n + s.court); assert.ok([OUT, COURT].includes(lay.type[x + z * m.W]), 'nothing of it on a roof'); }
+    // (all of it hangs together: from the ground up, block by block, or touching it at a corner)
+    const left = new Set(own.map(String)), solid = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < m.W && y < m.H && z < m.L && m.vox[x + m.W * (z + m.L * y)];
+    const todo = own.filter(([x, y, z]) => solid(x, y - 1, z) && !left.has(`${x},${y - 1},${z}`)); todo.forEach(c => left.delete(String(c)));
+    while (todo.length) { const [x, y, z] = todo.pop(); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const k = `${x + a},${y + b},${z + c}`; if (left.delete(k)) todo.push([x + a, y + b, z + c]); } }
+    if (o.monument !== 'cubes') assert.ok(left.size < own.length * 0.05, `${left.size} of ${own.length} blocks stand free of the rest`);
+    assert.deepEqual(found(S, r), []);
+  }
+});
+
+test('monuments: a grand hall is a core open to the roof, and a base that can have none says so', () => {
+  for (const floors of [1, 2]) {
+    const S = base({ width: 72, length: 72, floors, monument: 'dragon', monumentAt: 'hall' }), r = compute(S, cat), [s] = r.model.monuments;
+    assert.equal(s.kind, 'hall');
+    for (let z = s.z; z < s.z + s.n; z++) for (let x = s.x; x < s.x + s.n; x++) assert.equal(r.plan.lays[0].type[x + z * r.model.W], FLOOR);
+    assert.ok(cells(r, /^Monument$/).length > 200); assert.deepEqual(found(S, r), []);
+  }
+  const castle = compute(base({ style: 'castle', preset: 'Castle', width: 72, length: 72, monument: 'dragon', monumentAt: 'hall' }), cat);
+  assert.notEqual(castle.model.monuments[0]?.kind, 'hall'); assert.ok(castle.model.warnings.some(w => /^A grand hall does not fit/.test(w)));
+  const none = compute(base({ monument: 'dragon', monumentAt: 'court' }), cat);
+  assert.equal(none.model.monuments.length, 0); assert.ok(none.model.warnings.some(w => /^There is no room for a monument/.test(w)));
+});
+
+test('monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base', () => {
+  const at = o => compute(base({ monument: 'obelisk', ...o }), cat).model;
+  for (const n of [12, 23, 35]) { const s = at({ monumentSize: n }).monuments[0]; assert.ok(s.n === n || s.n === n - 1, `${n}: ${s.n}`); }
+  assert.ok(at({ monumentSize: 35 }).H > at({ monumentSize: 17 }).H);
+  const two = at({ width: 160, length: 64, rooms: 8 }).monuments;
+  assert.equal(two.length, 2); assert.notEqual(two[0].name, two[1].name);
+  const [a, b] = two; assert.ok(a.x + a.n < b.x || b.x + b.n < a.x || a.z + a.n < b.z || b.z + b.n < a.z);
+});
+
+test('glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open', () => {
+  const o = { style: 'pavilion', width: 96, length: 96, rooms: 6, hall: 16 }, plain = compute(base(o), cat), seen = new Set();
+  assert.equal(cells(plain, /^Tunnel$/).length, 0);
+  for (const tunnels of ['shell', 'arcade', 'tube']) {
+    const S = base({ ...o, tunnels }), r = compute(S, cat), list = cells(r, /^Tunnel$/), m = r.model, F = m.floorY;
+    assert.ok(list.length > 100, tunnels); assert.deepEqual(found(S, r), [], tunnels);
+    seen.add(list.length + ' ' + list.reduce((n, [x, y, z]) => n + m.pal[m.vox[x + m.W * (z + m.L * y)]].detail.length, 0));
+    // (no hallway is walled up: every cell of its floor away from the edge has 2 blocks of air over it)
+    const lay = r.plan.lays[0], T = (x, z) => lay.type[x + z * m.W];
+    for (const [x, , z] of list) if (T(x, z) === FLOOR && [-1, 0, 1].every(a => [-1, 0, 1].every(b => T(x + a, z + b) === FLOOR))) for (const y of [1, 2]) assert.equal(m.vox[x + m.W * (z + m.L * (F + y))], 0, `${tunnels} at ${x},${z}`);
+  }
+  assert.equal(seen.size, 3, 'three looks');
+  assert.equal(cells(compute(base({ ...o, tunnels: 'shell', skybridge: false }), cat), /^Tunnel$/).length, 0);
+});
+
+test('monuments and tunnels: off to begin with, their menus show only where they do something, and random bases bring no new problems', () => {
+  const D = DEFAULT(); assert.deepEqual([D.monument, D.monumentSize, D.monumentAt, D.tunnels], ['off', 23, 'auto', 'off']);
+  const gone = o => { const h = formState({ ...D, fineDetail: 'tiles', ...o }).hidden; return ['monumentF', 'monumentSizeF', 'monumentAtF', 'tunnelsF'].map(k => !!h[k]); };
+  assert.deepEqual(gone({ fineDetail: 'off', monument: 'theme', style: 'pavilion' }), [true, true, true, true]);
+  assert.deepEqual(gone({}), [false, true, true, true]);
+  assert.deepEqual(gone({ monument: 'theme', style: 'pavilion' }), [false, false, false, false]);
+  assert.equal(gone({ style: 'pavilion', skybridge: false })[3], true);
+  let s = 70429, n = 0, stood = 0; const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  while (n < 10) {
+    const S = { ...DEFAULT(), ...randomSettings(rand, Object.keys(themes)), fineDetail: 'tiles', detailLimit: 0 };
+    if (S.width * S.length > 9000) continue;
+    n++; S.palette = { ...themes[S.preset] };
+    const more = { monument: MONUMENT_OPTIONS[Math.floor(rand() * MONUMENT_OPTIONS.length)][0], monumentSize: 12 + Math.floor(rand() * 16), monumentAt: ['auto', 'front', 'court', 'hall'][n % 4], tunnels: 'theme' };
+    const was = compute(S, cat), now = compute({ ...S, ...more }, cat), old = found(S, was); stood += now.model.monuments.length;
+    assert.deepEqual(found(S, now).filter(t => !old.includes(t) && !/^A grand hall does not fit|^There is no room for a monument/.test(t)), [], `${S.style} ${S.seed} ${JSON.stringify(more)}`);
+  }
+  assert.ok(stood >= 5);
+  const twin = compute(base({ style: 'ring', width: 96, length: 96, rooms: 12, symmetric: true, monument: 'galaxy' }), cat), { W } = twin.model, [q] = twin.model.monuments;
+  assert.equal(q.x * 2 + q.n, W, 'in line with the middle of a mirrored plan'); assert.ok(isSymmetric(twin.plan.lays[0]) || q.kind === 'front');
+});

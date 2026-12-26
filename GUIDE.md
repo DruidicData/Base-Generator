@@ -503,6 +503,12 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Names on the buildings:** in a base of several buildings, each one's name over its own outside doors, after its hall or its largest room.
   - **Direction signs:** where corridors meet, a thin board hung across each, with arrows to the nearest rooms each way. The corridor needs to be 3 blocks wide and 4 high, or 5 high for four names.
   - **Building sign:** the name you type, in large letters over the ways in, on the outside wall where there is room.
+- **Big structures** (each off at first; for looks only):
+  - **Monument:** one great sculpture on a stepped base, with pylons at its corners and paving round it. Choose a design or let the theme pick. Every centrepiece has a larger, finer version here. Most take 15,000 to 40,000 tiles at the usual size, 23 blocks across.
+  - **Size of the monument:** 12 to 35 blocks across. Twice the size takes about 4 times the tiles.
+  - **The monument stands:** in a courtyard or square wide enough for it, else before the main entrance, where the plot grows to make room. **In a grand hall inside** makes the core as large as the monument needs and open to the roof, under a dome. Castles and wizard towers have no grand hall.
+  - A base more than 150 blocks across gets a second monument, of another design.
+  - **Glazed tunnels between pavilions:** the glass hallways as rounded tunnels with ribs and lines of light, with a round bay in the middle of the longer ones: **White beams and struts**, **Arches** or **Round tube**. For the Pavilions layout, with its glass skybridges on.
 - **Furniture, flowers and benches** (each off at first; for looks only):
   - **Furniture along the walls:** **A piece or two** in most rooms, or **As much as fits**. Pieces are 2 or 3 blocks wide against plain wall, clear of doors, lights, windows and signs, with room to walk before them. Each theme has 5 or 6, and a room's name can choose: a library gets bookcases, a workshop a workbench, a kitchen a counter.
   - **Window boxes, planters and hanging gardens:** flowers under the outside windows and along railings. Where an upper floor is open to the one below, leaves hang over the edge. Not in tombs, the Nether or the End.

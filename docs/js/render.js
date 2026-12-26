@@ -1,5 +1,5 @@
 // Canvas renderers: top-down layer plan and isometric 3D view.
-import { solidAt, matrix, SHAPE } from './shapes.js';
+import { solidAt, matrix, SHAPE, SLOPES } from './shapes.js';
 import { detailFaces, boxAt, isClear } from './detail.js';
 
 // The height of the ground plane: the main floor, or, with a cut at or below it, under everything, so it never lies
@@ -202,6 +202,29 @@ const FACES = {
     [[1, 0, 0], [1, 0, 1], [1, 1, 1]], [[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[1, 0, 0], [1, 1, 1], [0, 1, 1]], [[0, 1, 0], [1, 0, 0], [0, 1, 1]]],
 };
 const CENTRE = { [SHAPE.roof]: [0.5, 0.33, 0.67], [SHAPE.roofOuter]: [0.25, 0.25, 0.75], [SHAPE.roofInner]: [0.42, 0.42, 0.58] };
+const prism = (id, front, back) => {                 // a slope from height front at z = 0 to back at z = 1
+  FACES[id] = [sq([0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]), sq([0, 0, 1], [1, 0, 1], [1, back, 1], [0, back, 1]), sq([0, front, 0], [1, front, 0], [1, back, 1], [0, back, 1]),
+    ...(front ? [sq([0, 0, 0], [1, 0, 0], [1, front, 0], [0, front, 0])] : []), ...[0, 1].map(x => front ? sq([x, 0, 0], [x, 0, 1], [x, back, 1], [x, front, 0]) : [[x, 0, 0], [x, 0, 1], [x, back, 1]])];
+  CENTRE[id] = [0.5, (front + back) / 4, 0.55];
+};
+for (const [id, [lo, hi]] of Object.entries(SLOPES)) prism(id, lo, hi);
+// a ridge (3, 4) and a valley (5, 6) as each stands with nothing beside it, and the three windows (30 to 32) as their frames
+{
+  const c = [0.5, 0.5, 0.5], floor = sq([0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]), ring = y => [[0, y, 0], [1, y, 0], [1, y, 1], [0, y, 1]], round = f => [0, 1, 2, 3].map(i => f(i, (i + 1) % 4)), lo = ring(0), hi = ring(1);
+  const l = [0, 0.5, 0.5], r = [1, 0.5, 0.5], walls = round((i, j) => sq(lo[i], lo[j], hi[j], hi[i]));
+  FACES[3] = [floor, sq(lo[0], lo[1], r, l), sq(lo[3], lo[2], r, l), [lo[0], lo[3], l], [lo[1], lo[2], r]];
+  FACES[4] = [floor, ...round((i, j) => [lo[i], lo[j], c])];
+  FACES[5] = [floor, walls[0], walls[2], sq(hi[0], hi[1], r, l), sq(hi[3], hi[2], r, l), ...[[0, 3, l], [1, 2, r]].flatMap(([i, j, p]) => [[lo[i], lo[j], p], [lo[i], hi[i], p], [lo[j], hi[j], p]])];
+  FACES[6] = [floor, ...walls, ...round((i, j) => [hi[i], hi[j], c])];
+  for (const id of [3, 4, 5, 6]) CENTRE[id] = [0.5, 0.2, 0.5];
+  const box = (x0, y0, z0, x1, y1, z1) => [sq([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]), sq([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]), sq([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]),
+    sq([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]), sq([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]), sq([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1])];
+  const a = 13 / 32, b = 19 / 32, e = 1 / 8, side = [...box(0, e, a, e, 1 - e, b), ...box(1 - e, e, a, 1, 1 - e, b)];
+  FACES[30] = [...box(0, 0, a, 1, e, b), ...box(0, 1 - e, a, 1, 1, b), ...side];
+  FACES[31] = [0, 1 - e].flatMap(y => [...box(0, y, a, b, y + e, b), ...box(a, y, b, b, y + e, 1)]).concat(box(a, e, a, b, 1 - e, b), box(0, e, a, e, 1 - e, b), box(a, e, 1 - e, b, 1 - e, 1));
+  FACES[32] = [...FACES[30], ...box(0.5 - e, e, a, 0.5 + e, 1 - e, b)];
+  for (const id of [30, 31, 32]) { FACES[id] = FACES[id].flatMap(([p, q, s, t]) => [[p, q, s], [p, s, t]]); CENTRE[id] = c; }
+}
 for (const [id, m] of Object.entries(MODELS)) {
   FACES[id] = m.tris.map(t => t.map(([x, y, z]) => [x + 0.5, y + 0.5, z + 0.5]));
   const pts = FACES[id].flat();                       // these models are convex: their centroid is inside
@@ -209,7 +232,7 @@ for (const [id, m] of Object.entries(MODELS)) {
 }
 // whether the point (x, y, z), centred, is inside a carved piece as it is placed: the faces above it, counted by the way
 // they face
-const WOUND = s => s >= SHAPE.pillarBase && s < SHAPE.slab;
+const FLAT = new Set([SHAPE.pillar, SHAPE.bevelOuter, SHAPE.bevelInner, SHAPE.slab, SHAPE.squareGlow, SHAPE.slabGlow]), WOUND = s => (!!MODELS[s] || s >= 30 && s <= 32) && !FLAT.has(s);
 const middles = new Map();
 function midOf(p) {
   const k = `${p.shape}|${p.side}|${p.turn}`;

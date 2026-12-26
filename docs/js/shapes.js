@@ -6,6 +6,8 @@
 // every case, orient() tries all 24 and keeps the one whose solid part matches what we want, tested
 // on a grid of points in the block.
 
+import { CATALOG } from './accatalog.js';       // (every shape there is; the ones below are those the planner places)
+
 export const SHAPE = {
   roof: 0,            // Roof Tile: a 45° wedge
   roofOuter: 1,       // Roof Outer Corner (hip)
@@ -18,21 +20,31 @@ export const SHAPE = {
   triglyph: 24, triglyphCorner: 25, metope: 26, architrave: 27, architraveCorner: 28,
   // arches 1, 2, 3 and 4 blocks across: a and b stand at the sides (a the lower), c is the crown
   arch1: 61, arch2: 62, arch3a: 63, arch3b: 64, arch3c: 65, arch4a: 66, arch4b: 67, arch4c: 68,
+  // round pieces: standing on y, in a full block
+  cylinder: 10, halfCylinder: 11, quarterCylinder: 12, roundOuter: 13, roundInner: 14, post: 16, pole: 17,
+  stairs: 91,
+  sphere: 33, hemisphere: 34, sphereQuarter: 35, sphereEighth: 36, roundOuterCap: 37, roundInnerCap: 38,
+  // shallow slopes, one block up over 2 (a), 3 (b) or 4 (c), numbered from the high end
+  a1: 94, a2: 95, b1: 96, b2: 97, b3: 98, c1: 99, c2: 100, c3: 101, c4: 102,
   slab: 90,
   roofGlow: 112,      // Roof Tile (Glow)
   squareGlow: 113,    // Square (Glow): a full cube that gives light 15
   slabGlow: 114,
 };
 // glowing versions (block ArchitectureCraft:shapeSE); shapes without one stay unlit
-export const GLOW_OF = { [SHAPE.roof]: SHAPE.roofGlow, [SHAPE.slab]: SHAPE.slabGlow };
-export const SHAPE_NAME = { 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 19: 'bevelled inner corner',
+export const GLOW_OF = { ...Object.fromEntries(CATALOG.filter(s => s.glow).map(s => [s.id, s.glow])), [SHAPE.roof]: SHAPE.roofGlow, [SHAPE.slab]: SHAPE.slabGlow };
+export const SHAPE_NAME = { ...Object.fromEntries(CATALOG.map(s => [s.id, s.name.toLowerCase()])), 0: 'slope', 1: 'slope outer corner', 2: 'slope inner corner', 15: 'round pillar', 18: 'bevelled outer corner', 19: 'bevelled inner corner',
   20: 'round pillar base', 21: 'Doric capital', 22: 'Ionic capital', 23: 'Corinthian capital', 24: 'triglyph', 25: 'triglyph corner', 26: 'metope', 27: 'architrave', 28: 'architrave corner',
   61: 'arch diameter 1', 62: 'arch diameter 2', 63: 'arch diameter 3 part A', 64: 'arch diameter 3 part B', 65: 'arch diameter 3 part C', 66: 'arch diameter 4 part A', 67: 'arch diameter 4 part B', 68: 'arch diameter 4 part C', 90: 'slab' };
 
+// a slope from height hi at the back of the block (z = 1) down to lo at the front
+export const SLOPES = { [SHAPE.a1]: [0.5, 1], [SHAPE.a2]: [0, 0.5], [SHAPE.b1]: [2 / 3, 1], [SHAPE.b2]: [1 / 3, 2 / 3], [SHAPE.b3]: [0, 1 / 3], [SHAPE.c1]: [0.75, 1], [SHAPE.c2]: [0.5, 0.75], [SHAPE.c3]: [0.25, 0.5], [SHAPE.c4]: [0, 0.25] };
+const sloped = ([lo, hi]) => (x, y, z) => y + 0.5 < lo + (hi - lo) * (z + 0.5);
 // solid part of each shape in its own frame, coordinates centred on the block (-0.5..0.5).
 // From gcewing.architecture.client.render.RenderRoof: the Roof Tile's sloped face runs from the
 // bottom edge at z = 0 to the top edge at z = 1; the corners are the two hip / valley combinations.
 const LOCAL = {
+  ...Object.fromEntries(Object.entries(SLOPES).map(([k, q]) => [k, sloped(q)])),
   [SHAPE.roof]: (x, y, z) => y < z,
   [SHAPE.slab]: (x, y) => y < 0,      // the lower half
   [SHAPE.roofOuter]: (x, y, z) => y < Math.min(z, -x),
@@ -44,6 +56,10 @@ const LOCAL = {
   [SHAPE.bevelInner]: (x, y, z) => x + y - z < 0.5,
   // models/shape/cylinder_r6h16.objson: a cylinder of radius 6/16 standing on y (drawn as 24 sides)
   [SHAPE.pillar]: (x, y, z) => x * x + z * z < 0.375 ** 2,
+  [SHAPE.cylinder]: (x, y, z) => x * x + z * z < 0.25, [SHAPE.post]: (x, y, z) => x * x + z * z < 0.0625, [SHAPE.pole]: (x, y, z) => x * x + z * z < 0.015625,
+  [SHAPE.halfCylinder]: (x, y, z) => x * x + (z - 0.5) ** 2 < 0.25, [SHAPE.quarterCylinder]: (x, y, z) => x < 0 && (x + 0.5) ** 2 + (z - 0.5) ** 2 < 0.25,
+  [SHAPE.roundOuter]: (x, y, z) => (x + 0.5) ** 2 + (z - 0.5) ** 2 < 1, [SHAPE.roundInner]: (x, y, z) => (x - 0.5) ** 2 + (z + 0.5) ** 2 > 1,
+  [SHAPE.sphere]: (x, y, z) => x * x + y * y + z * z < 0.25, [SHAPE.hemisphere]: (x, y, z) => x * x + (y + 0.5) ** 2 + z * z < 0.25,
 };
 
 const rot = (deg, i, j) => {
@@ -61,21 +77,25 @@ export const matrix = (side, turn) => mul(SIDE[side], TURN[turn]);
 
 const PTS = [];
 for (const a of [-0.4, -0.2, 0.03, 0.2, 0.4]) for (const b of [-0.4, -0.2, 0.03, 0.2, 0.4]) for (const c of [-0.4, -0.2, 0.03, 0.2, 0.4]) PTS.push([a, b, c]);
+// (points off the lines the shallow slopes run along)
+const FINE = []; for (let i = 0; i < 160; i++) FINE.push([0.618034, 0.754878, 0.569840].map((g, k) => ((i + 1) * g + k * 0.137) % 1 * 0.96 - 0.48));
 const cache = new Map();
 
 // side and turn that make `shape` solid exactly where want(x, y, z) is true (world axes: x east,
 // y up, z south; centred coordinates). key names the wanted geometry for caching.
-export function orient(shape, key, want) {
+// maybe: null where no way round fits, rather than an error.
+export function orient(shape, key, want, maybe = false) {
   const k = `${shape}|${key}`;
   if (cache.has(k)) return cache.get(k);
-  const solid = LOCAL[shape];
+  const solid = LOCAL[shape], pts = SLOPES[shape] || maybe ? FINE : PTS;
   let found = null;
   for (let side = 0; side < 6 && !found; side++) for (let turn = 0; turn < 4 && !found; turn++) {
     const m = matrix(side, turn);
     // world point -> local point: the inverse of a rotation is its transpose
-    if (PTS.every(([x, y, z]) => solid(m[0][0] * x + m[1][0] * y + m[2][0] * z, m[0][1] * x + m[1][1] * y + m[2][1] * z, m[0][2] * x + m[1][2] * y + m[2][2] * z) === want(x, y, z)))
+    if (pts.every(([x, y, z]) => solid(m[0][0] * x + m[1][0] * y + m[2][0] * z, m[0][1] * x + m[1][1] * y + m[2][1] * z, m[0][2] * x + m[1][2] * y + m[2][2] * z) === want(x, y, z)))
       found = { side, turn };
   }
+  if (!found && maybe) { cache.set(k, null); return null; }
   if (!found) throw new Error(`no orientation of shape ${shape} matches ${key}`);
   cache.set(k, found);
   return found;
@@ -191,10 +211,11 @@ export function slopeSeams(model) {
   const P = (x, y, z) => { const v = at(x, y, z); return v ? pal[v] : null; };
   for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const v = vox[x + W * (z + L * y)];
-    if (!v || pal[v].shape == null) continue;
+    if (!v || pal[v].shape == null || pal[v].cut === 'round') continue;      // (a round wall's top and foot are meant to show: rounds.js)
     for (const d of FACE) {
       const n = at(x + d[0], y + d[1], z + d[2]);
       if (d[1] < 0 && (y === 0 || (y === model.floorY && !n))) continue;   // standing on the ground (with a basement, the model goes on below it)
+      if (n && pal[n].cut === 'round') continue;
       if (n && pal[n].shape != null && d[0] + d[1] + d[2] < 0) continue;   // a pair of shapes: once
       if (!faceSeam(P, x, y, z, d)) continue;
       out.push({ x, y, z, d, kind: n ? 'mismatch' : 'open' });

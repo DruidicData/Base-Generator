@@ -847,7 +847,8 @@ test('schematic works in Schematica and WorldEdit: both block mappings, shape ti
 test('shape geometry agrees with ArchitectureCraft\'s own models (generated acmodels.js)', async () => {
   const { MODELS } = await import('../docs/js/acmodels.js');
   for (const [id, m] of Object.entries(MODELS)) {
-    if (id >= 20) continue;                          // (the carved pieces are drawn from the models alone: carved.test.mjs)
+    // (the carved pieces are drawn from the models alone: carved.test.mjs; the overhangs and the hollow corner aren't convex)
+    if (id >= 20 && id !== '33' && id !== '34' || [7, 8, 9, 14].includes(+id)) continue;
     // inside a convex mesh: behind every face plane, with normals pointing away from the centroid
     const pts = m.tris.flat(), c = [0, 1, 2].map(i => pts.reduce((a, q) => a + q[i], 0) / pts.length);
     const planes = m.tris.map(([a, b, d]) => {
@@ -862,7 +863,9 @@ test('shape geometry agrees with ArchitectureCraft\'s own models (generated acmo
     for (let a = -0.45; a <= 0.45; a += 0.1) for (let b = -0.45; b <= 0.45; b += 0.1) for (let d = -0.45; d <= 0.45; d += 0.1) {
       const mesh = inMesh(a, b, d);
       // skip points within a hair of the surface, where a 24-sided cylinder and a true circle differ
-      if (+id === SHAPE.pillar && Math.abs(Math.hypot(a, d) - 0.375) < 0.03) continue;
+      const near = { [SHAPE.pillar]: Math.hypot(a, d) - 0.375, [SHAPE.cylinder]: Math.hypot(a, d) - 0.5, [SHAPE.post]: Math.hypot(a, d) - 0.25, [SHAPE.pole]: Math.hypot(a, d) - 0.125, [SHAPE.halfCylinder]: Math.hypot(a, d - 0.5) - 0.5,
+        [SHAPE.quarterCylinder]: Math.hypot(a + 0.5, d - 0.5) - 0.5, [SHAPE.roundOuter]: Math.hypot(a + 0.5, d - 0.5) - 1, [SHAPE.sphere]: Math.hypot(a, b, d) - 0.5, [SHAPE.hemisphere]: Math.hypot(a, b + 0.5, d) - 0.5 }[id];
+      if (Math.abs(near) < 0.03) continue;
       assert.equal(solidAt({ shape: +id, side: 0, turn: 0 }, a, b, d), mesh, `${m.model} at ${a.toFixed(2)},${b.toFixed(2)},${d.toFixed(2)}`);
       checked++;
     }

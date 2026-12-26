@@ -3,6 +3,8 @@
 
 import { oddRooms } from './oddrooms.js';
 import { sizeRooms, stretchRooms } from './roomsize.js';
+import { bayPlan, roundIn } from './rounds.js';
+
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
 export function rng(seed) {
@@ -339,6 +341,17 @@ function genGrid(W, L, n, o, rand) {
 // Pavilions: separate room blocks on a grid with open ground between them, joined by hallways of a
 // set length (o.hall). The hallways form a tree from the core, so the ground between the blocks always
 // opens to the outside instead of becoming enclosed courtyards.
+// The round bay in the middle of a glazed tunnel (tunnels.js), as the strips of floor it adds to the hallway r: 4 wider than the hallway.
+// None where the hallway is too short for it, or the pavilions it joins are no wider (size).
+function bayRects(r, ew, size) {
+  const N = ew ? rw(r) : rl(r), w = ew ? rl(r) : rw(r), plan = bayPlan(N, w), out = [];
+  if (!plan || size < 2 * plan.B) return out;
+  const n = 2 * plan.B - 2, t0 = ew ? r.x0 : r.z0, a0 = (ew ? r.z0 : r.x0) - (n - w) / 2;
+  // (its floor: the blocks with the round plan all round them, which leaves a wall one block thick)
+  const floor = (i, j) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!roundIn(plan, i + 0.5 - N / 2 + a, j + 0.5 - n / 2 + b)) return false; return true; };
+  for (let i = 0; i < N; i++) { let e = 0; while (e < n / 2 && !floor(i, e)) e++; if (e < n / 2) out.push(ew ? R(t0 + i, a0 + e, t0 + i, a0 + n - 1 - e) : R(a0 + e, t0 + i, a0 + n - 1 - e, t0 + i)); }
+  return out;
+}
 function genPavilions(W, L, n, o, rand) {
   const p = new Plan(W, L);
   const h = clamp(o.hall | 0 || 6, 1, 40), gap = h + 2, MIN = 5;
@@ -389,7 +402,8 @@ function genPavilions(W, L, n, o, rand) {
         rect = R(xc, zs[a.j][1] + 2, xc + w - 1, zs[b.j][0] - 2);
       }
       if (o.noHalls) continue;      // floating bridges: the ground floor has none
-      const hall = p.add('corridor', 'Hallway', [rect], { bridge: true });
+      const across = a.j === b.j ? zs[a.j] : xs[a.i];
+      const hall = p.add('corridor', 'Hallway', [rect, ...(o.tunnel ? bayRects(rect, a.j === b.j, across[1] - across[0] + 1) : [])], { bridge: true });
       p.link(a.s, hall, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
       p.link(hall, b.s, dw(o, a.j === b.j ? rl(rect) : rw(rect)));
     }
@@ -1633,7 +1647,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
   if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);
@@ -1749,13 +1763,13 @@ export function offsetLay(lay, W, L, ox, oz, ids = 0) {
 
 // The open well of an atrium: the middle of the core (or the largest room) with its corners cut off, so
 // it reads as an octagon. Returns {void, space, box} or null when no room is large enough.
-export function atriumVoid(lay) {
+export function atriumVoid(lay, wide = false) {
   const live = lay.spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor');
   const sp = live.find(s => s.kind === 'hub') || live.sort((a, b) => b.area - a.area)[0];
   if (!sp) return null;
   const { W, L } = lay, b = sp.box;
   const w = b.x1 - b.x0 + 1, l = b.z1 - b.z0 + 1;
-  const m = Math.max(2, Math.round(Math.min(w, l) * 0.22));
+  const m = wide ? 3 : Math.max(2, Math.round(Math.min(w, l) * 0.22));      // (wide: a grand hall's, monuments.js)
   const x0 = b.x0 + m, x1 = b.x1 - m, z0 = b.z0 + m, z1 = b.z1 - m;
   if (x1 - x0 < 2 || z1 - z0 < 2) return null;
   const cut = Math.floor(Math.min(x1 - x0 + 1, z1 - z0 + 1) / 3);

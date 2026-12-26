@@ -2,7 +2,8 @@
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
 import { openYards } from './yards.js';
-import { generate, generateUpper, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
+import { withMonument, monumentName, monumentSize } from './monuments.js';
+import { generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
@@ -50,10 +51,26 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
 export function floorLays(S, bump = []) {
+  if (S.monumentAt === 'hall' && monumentName(S)) {
+    // (a hall that would take up a whole floor above, cut its rooms off or leave any too small to use, is left out)
+    const r = layFloors(S, bump), bad = r.lays.some((l, k) => l.unreachable?.length || k && !l.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || l.spaces.some(s => s.area > 0 && s.kind !== 'corridor' && !usable(l, s)));
+    if (!bad && !r.lays.noHall) return r;
+    const out = layFloors({ ...S, monumentAt: null }, bump); out.lays.noHall = true;
+    return out;
+  }
+  return layFloors(S, bump);
+}
+function layFloors(S, bump) {
+  if (S.floors > 1 && S.monumentAt === 'hall' && monumentName(S)) S = { ...S, atrium: S.floors, hallWell: true };       // (a hall is open to the roof)
+  if (S.monumentAt === 'hall' && monumentName(S) && !STYLES[S.style]?.tomb && !STYLES[S.style]?.pyramid && !STYLES[S.style]?.castle) {
+    // (and its core wide enough, unless it has a size of its own)
+    const own = (S.roomOverrides || {}).Core || {}, w = monumentSize(S) + (S.floors > 1 ? 8 : 4);
+    if (!own.size && Object.values(S.roomNames || {}).every(n => n !== 'Core') && !(S.roomNames || {}).Core) S = { ...S, roomOverrides: { ...S.roomOverrides, Core: { ...own, size: { w, l: w } } } };
+  }
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
-    return { lays: detailMargin(S, { lays, rise: null }).lays, noWell: well === false, rise: null, atriumCut: false };
+    return { lays: withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays, noWell: well === false, rise: null, atriumCut: false };
   }
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
   // (not with stair towers, which stand where an overhang would reach)
@@ -72,6 +89,7 @@ export function floorLays(S, bump = []) {
   const { lays, well, rise, atriumCut } = r;
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
   const st = detailMargin(S, addStairTowers(S, lays, rise));
+  { const m = withMonument(S, st.lays, st.rise); st.lays = m.lays; st.rise = m.rise; }
   openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
 }
@@ -261,7 +279,7 @@ function stack(S, bump, pad, lines) {
     if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), buildingSizes: buildingSizes(S), ...grow }), pad);
     else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
-    if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l) || false;
+    if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l, S.hallWell) || false;
     if (!k) rise = massRise(l, S);
     // massing: where only the core rises on, the floor below must keep floor (not the atrium's well) in
     // the core for the stairs up, so the atrium stops a floor short of that (no atrium at all when only

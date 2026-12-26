@@ -82,10 +82,13 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/furniture.js` | Furniture along the walls, benches, window boxes and planters |
 | `docs/js/patterns.js`, `drawing.js` | Patterns on ceilings; the pattern you draw yourself, as text and pixels |
 | `docs/js/pieces.js`, `figures*.js` | The centrepieces: which there are, what suits which theme, and their shapes |
-| `docs/js/emblem.js` | The GTNH emblem as a centrepiece (CC BY-NC-SA 4.0, see Licence) |
+| `docs/js/monuments.js` | Monuments and the grand hall: where they stand, their bases, and what suits which theme |
+| `docs/js/figures-grand*.js`, `grand-kit.js` | The monuments' sculptures, and the shapes they are drawn with |
+| `docs/js/tunnels.js`, `rounds.js` | Glazed tunnels between pavilions; round plans made of ArchitectureCraft shapes |
+| `docs/js/emblem.js`, `emblem-grand.js` | The GTNH emblem as a centrepiece and as a monument (CC BY-NC-SA 4.0, see Licence) |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |
 | `docs/js/carved.js` | The carved ArchitectureCraft pieces: arches, columns, the band round the roof edge |
-| `docs/js/acmodels.js` | ArchitectureCraft shape meshes (generated, MIT licence) |
+| `docs/js/acmodels.js`, `accatalog.js`, `SHAPES.md` | ArchitectureCraft shape meshes (MIT licence) and the catalogue of every shape (generated) |
 | `docs/js/turn.js` | Turns a build for the Facing option |
 | `docs/js/render.js`, `free.js` | Layer, 3D and Free view drawing |
 | `docs/js/schematic.js` | `.schematic` and setblock export |
@@ -137,7 +140,7 @@ For a deliberate trade-off, `npm run ratchet -- --accept` writes the baseline an
 <details>
 <summary>Rebuilding the ArchitectureCraft shapes</summary>
 
-`docs/js/acmodels.js` holds the meshes drawn from ArchitectureCraft's model files. To rebuild it, for example after a pack update:
+`docs/js/acmodels.js` holds the meshes drawn from ArchitectureCraft's model files. `docs/js/accatalog.js` and [SHAPES.md](SHAPES.md) list every shape. To rebuild all three, for example after a pack update:
 
 ```bash
 git clone --depth 1 https://github.com/GTNewHorizons/ArchitectureCraft /tmp/ac
@@ -239,7 +242,7 @@ If a tier is wrong, fix it in `data/tier-overrides.json`: `raw` for things found
 
 The planner's code is under the [MIT licence](LICENSE). It doesn't cover the block textures in `docs/textures.png` and `data/`, which belong to Mojang Studios and to each mod's authors (see Textures below), or ArchitectureCraft's shape models, which keep their own MIT licence.
 
-**One file is not under MIT:** `docs/js/emblem.js`, the GT New Horizons emblem, is adapted from the modpack's logo and so is under the logo's licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit it, don't sell it, and share changes under the same licence. The same goes for that emblem in the bases you build.
+**Two files are not under MIT:** `docs/js/emblem.js` and `docs/js/emblem-grand.js`, the GT New Horizons emblem as a centrepiece and as a monument, are adapted from the modpack's logo and so are under the logo's licence, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): credit it, don't sell it, and share changes under the same licence. The same goes for that emblem in the bases you build.
 
 ## Credits
 

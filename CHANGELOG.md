@@ -12,6 +12,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Monuments**, in the Tiles tab under **Big structures** (off at first): one great sculpture on a stepped base, with pylons and paving. All 66 designs are drawn anew, much larger and finer than the centrepieces, 12 to 35 blocks across, such as a world held by a giant, a brain on towers of servers, a dragon and a block of ground with a drilling rig. It stands in a courtyard, before the main entrance, or in a **grand hall** open to the roof. A base more than 150 blocks across gets a second one.
+- **Glazed tunnels between pavilions**, in the same place (off at first): rounded glass tunnels with ribs and lines of light in place of the plain glass hallways, in three looks, with round bays in the longer ones.
+- **A catalogue of every ArchitectureCraft shape**, with a picture: [SHAPES.md](SHAPES.md).
 - **Furniture along the walls**, in the Tiles tab (off at first): 34 pieces, 5 or 6 for each theme, such as server racks and vessels of lit liquid in labs, a boiler, clockwork and a stove for steam, a hearth and armour in castles, a mummy case and offerings in tombs, and a kitchen and a sofa in cities. Room names count too.
 - **Flowers and benches in tiles** (each off at first): **window boxes, planters and hanging gardens**, **giant flowers** 4 and 5 blocks high, **moss** in worn stone with **fallen leaves** under trees, and **benches outside**.
 - **A look for each courtyard**, in the Rooms section, on the page and in the mod: garden, water court, monument court or tech yard.
