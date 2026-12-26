@@ -926,6 +926,23 @@ Run them with `npm test` (Node 20 or newer).
 - **Direction signs** hang only in corridors, at least 3 blocks clear of the floor, held up by the ceiling, with nothing under them. On a mirrored plan they are mirrored. Checked with ceilings 4, 6 and 14 high.
 - Random bases with all of it on have no problem they did not have without.
 
+### Windows and arches
+<!-- test: windows inside: glass only in walls between the two kinds of space chosen, open on both sides, clear of doorways, and none when off -->
+<!-- test: windows inside: mirrored on a mirrored plan, and with frames and stained glass like the outside ones -->
+<!-- test: window frames: courtyard windows have them too, and round and traceried heads close the corners and leave glass below -->
+<!-- test: ribs across corridors: from wall to wall under the ceiling, 3 blocks clear in the middle, mirrored, in every style -->
+<!-- test: arches: every size is the same from both ends, joins up from block to block and is open in the middle -->
+<!-- test: arches between pillars: in pillared tomb halls and under floors on pillars, each held at both ends -->
+<!-- test: stained glass floors: level with the floor, the same from all four sides, lit from below unless lights are off -->
+<!-- test: windows and arches: random bases with all of it on have no problem they did not have without -->
+*Ring, grid and spine plans, a tomb, a base on pillars, and random bases.*
+- **Windows inside** are only in walls between the kinds of space chosen, open on both sides, at least 5 blocks from a doorway along the wall, and never in a vault or treasury. Tombs and pyramids get none. On a mirrored plan they are mirrored. With frames or stained glass on, they have them too.
+- **Window frames** also go on courtyard windows. Round and traceried heads leave less glass at the top of a window than below it.
+- **Ribs** stand only in corridors, meet the ceiling, leave at least 3 blocks to walk under, and are mirrored on a mirrored plan. Checked with sloped and square ceilings, high and low.
+- **Arches** of every style and size are the same from both ends, have no gap above stone, and are open in the middle. Between pillars they stand only where it was empty, and hang from something.
+- **Stained glass floors** fill the block to the top, look the same from all four sides, and give no light when lights are off.
+- Random bases with all of it on have no problem they did not have without, but for the note about many tiles.
+
 ### Themes
 <!-- test: themes: every block of every theme is in the pack catalogue, and every solid one has a real texture, none is mossy but in Jungle temple; the classic and magical themes are there -->
 - Every theme sets a block for every part (Tower roofs and Worn blocks may be left unset), and every block is in the pack.

@@ -282,6 +282,7 @@ Each phase ends in something usable.
 - **Phase 8: a new Rooms tab.** Asked for on 25 December 2026. Built: a map or list with one editor (section 27).
 - **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Built on 25 December 2026.
 - **From Saved for later: lights and signs** (section 29). Built on 25 December 2026.
+- **From Saved for later: windows and arches** (section 30). Built on 25 December 2026.
 
 ## 9. Tests
 
@@ -331,11 +332,8 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
 - **More tech patterns:** loading bars with a number, and patterns on ceilings and outside walls.
-- **Window frames for windows onto courtyards and between rooms.**
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
-- **Arched windows.** ArchitectureCraft's arches hold no glass, so an arched window would be open to the weather. The mod's own window shapes could do it, with their second material (`Name2`, `Data2`).
-- **Arches between columns, and ribs across corridors.**
-- **Balustrades and banisters** in ArchitectureCraft shapes, in place of the railings. They join their neighbours, so they need the sideways shift and `Disconnected`.
+- **Balustrades and banisters** in ArchitectureCraft shapes. The railings in tiles already cover most of this. They join their neighbours, so they need the sideways shift and `Disconnected`.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
@@ -348,7 +346,6 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Tanks** with lit bands and gauges, as in `details`.
 - **Glazed tunnels** between buildings, with round junctions, as in `tunnels and base`.
 - **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`: window boxes, long planters along railings, moss in the joints of worn stone, and fallen leaves.
-- **More stained glass:** glass domes and roof lights with a pattern, a glass floor medallion lit from below, and stained glass in courtyard windows.
 - **Dyed tiles** for more than glass.
 - **A look for each courtyard** of its own, in the Rooms tab, and **benches** in small tiles (section 28).
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
@@ -752,6 +749,17 @@ The first group from Saved for later, picked on 25 December 2026 and built that 
 - **Line colours** (`lineTint`, `barTint`): 14 colours, dyed white concrete with the lamp behind. The pictures on walls and signs keep the room's colours.
 - **Names on the buildings** (`nameplates`): the building sign's board, smaller, or a room sign's board where that doesn't fit.
 - **Direction signs** (`wayFinding`, `docs/js/waysigns.js`): the way to each room is walked through the corridors, not taken as the crow flies. Every corridor into a crossing gets a board if it has room, which may be too many: fewer is a small change.
+
+## 30. Windows and arches
+
+The second group from Saved for later, built on 25 December 2026. **Not seen in game yet.**
+
+- **Windows inside** (`roomWindows`, Details): your idea, in plain blocks, so it works without LittleTiles. They are cut last, where nothing stands against the wall, between the wall lights: 2 to 5 wide and 2 to 4 high. A long wall has every other one. Not in tombs or pyramids, or a vault or treasury. Randomize picks it on a quarter of the ring, cross, grid and spine plans.
+- **Window heads** (`windowFrames`: `round`, `tracery`): one shape over the whole window, in its own blocks. Tracery on a window one block wide is a single pointed light: two would leave almost no glass.
+- **Courtyard and inside windows** get the frames and stained glass of the outside ones.
+- **Ribs and arches** (`ribs`, `pillarArches`, `docs/js/ribs.js`): a thin wall of tiles under the ceiling with the opening cut out of it. Where a corridor's ceiling is sloped along the wall, the rib's block has the slope too, in steps of a sixteenth.
+- **Stained glass floor** (`medallions: 'glass'`): glass 2 sixteenths thick over a lamp, the same from all four sides.
+- **Left out:** carved balustrades, which the railings in tiles cover, and patterned dome glass: glass roofs already have pictures.
 
 ## Sources
 

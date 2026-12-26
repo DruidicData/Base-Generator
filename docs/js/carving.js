@@ -2,19 +2,20 @@
 // wall panels, patterns in the accent bands, over doorways and on pillars (hud.js draws them), skirting lines, thin railings and roof vents. planCarving looks at
 // the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
-import { FLOOR, WALL, DOOR, OUT, GROUND } from './layout.js';
+import { FLOOR, WALL, DOOR, OUT, COURT, GROUND } from './layout.js';
 import { SIDES, depth, whole, dull, isClear } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
 import { planPlants } from './plants.js';
 import { waySigns } from './waysigns.js';
-import { stained, designFor, DESIGN_NAMES } from './stained.js';
+import { planRibs } from './ribs.js';
+import { stained, glassMedal, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
-export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
+export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
   ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['pots', 'potted plants'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
@@ -96,7 +97,8 @@ function pillar(style, sides, end, m) {
 // window, [step along, step up]; style: 'cross' has glazing bars, 'pointed' a pointed head (head: how wide the window
 // is there, and which block of it this is)
 // pic: stained glass: the piece at (u, y) of this block; with no style, its rim is of lead
-function frame(axis, near, style, head, m, pic) {
+// arch: a round or a traceried head over the whole window: { style, n (blocks across), i (this one), rows, r (this row, from the top) }
+function frame(axis, near, style, head, m, pic, arch) {
   if (pic && !style) m = { ...m, frame: m.block('black') };
   const R = head ? 16 * head[1] - 4 : 0, mid = head ? 8 * head[1] - 0.5 - 16 * head[0] : 0;
   return (x, y, z) => {
@@ -107,11 +109,28 @@ function frame(axis, near, style, head, m, pic) {
       const h = y - Math.max(0, 13 - R * 0.87), off = Math.abs(u - mid);
       if (h > 0 && off > Math.sqrt(Math.max(0, R * R - h * h)) - R / 2) return m.frame;
     }
+    if (thick && arch && !opening(arch, u, y)) return m.frame;
     if (d < 6 || d > 9) return null;
     if (style === 'cross' && !pic && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
     if (pic && (d === 7 || d === 8)) { const q = pic(u, y); if (q === 'lead') return m.block('black'); if (q !== 'clear') return m.block(`tint${q[0].toUpperCase()}${q.slice(1)}`); }
     return d === 7 || d === 8 ? isClear(m.body) ? m.block('glass') : m.body : null;
   };
+}
+// is there glass at (u, y) of this block? Round: half a circle over the window (flatter where it is wide). Tracery: a pointed head
+// over lights with pointed tops of their own, and round eyes in the stone between them
+function opening({ style, n, i, rows, r }, u, y) {
+  const w = 8 * n - 2, a = 16 * i + u + 0.5 - 8 * n, h = 16 * (rows - r) - 16 + y + 0.5, top = 16 * rows - 2;      // (h: up from the foot of the head's lowest row)
+  const lights = n < 2 ? 1 : n, half = (w - lights + 1) / lights;
+  if (style === 'mullions') { for (let j = 0; j < lights; j++) if (Math.abs(a - (2 * j + 1 - lights) * (half + 1)) < half) return true; return Math.abs(a) > w; }
+  if (style === 'round') { const rise = Math.min(w, top), k = h - (top - rise); return k < 0 || (a / w) ** 2 + (k / rise) ** 2 < 1; }
+  const rise = Math.min(w * 1.73, top), foot = top - rise, point = (c, half, at, high) => { const k = (h - at) / high; return Math.abs(a - c) < half && (k < 0 || k < 1 && Math.abs(a - c) / half + 1 < Math.sqrt(4 - 3 * k * k)); };
+  if (!point(0, w, foot, rise)) return false;
+  if (lights < 2) return true;                         // (a window one block wide is a single light)
+  const high = Math.min(half * 1.73, rise * 0.6), at = foot - (n < 2 ? 3 : 2);
+  for (let j = 0; j < lights; j++) if (point((2 * j + 1 - lights) * (half + 1), half, at, high)) return true;
+  if (lights === 2) return Math.hypot(a, h - (foot + rise * 0.6)) < Math.max(1.8, w * 0.31);
+  const e = Math.hypot(a, h - (foot + rise * 0.56)), R = w * 0.27;
+  return e < R && e > R * 0.32 && (Math.abs(a) > 1 && Math.abs(h - (foot + rise * 0.56)) > 1);
 }
 // a sunken moulding 3 in from the edge of a panel: faces: [side, near]
 function panel(faces, m) {
@@ -595,7 +614,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     // (one colour a room, by what most of its floor is made of)
     const style = cfg.floorBorder, borders = ['lines', 'hazard', 'circuit'].includes(style);
     const floors = new Map(), lines = new Map();
-    const medals = ['mix', ...Array.from({ length: MEDAL_COUNT }, (_, i) => String(i))].includes(cfg.medallions);
+    const medals = ['mix', ...Array.from({ length: MEDAL_COUNT }, (_, i) => String(i)), 'glass'].includes(cfg.medallions), window = cfg.medallions === 'glass' && (glassDesign || designFor(cfg.preset, cfg.style));
     if (borders || medals) cells((x, z) => { const s = sid(x, z), q = p(x, Y, z); if (s < 0 || !solid(x, Y, z)) return; const m = floors.get(s) || new Map(), b = `${q.id}|${q.meta}`; m.set(b, { q, n: (m.get(b)?.n || 0) + 1 }); floors.set(s, m); });
     const lineOf = s => {
       if (!lines.has(s)) {
@@ -623,7 +642,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
         let bad = 0;
         for (let i = 0; i < b; i++) for (let c = 0; c < a; c++) {
           const face = ['S', kind, a, b, c, i, 1], x = X + c, z = Z + i;
-          if (!inked(face)) continue;
+          if (window ? !glassMedal(window, a, b, c, i) : !inked(face)) continue;
           const q = p(x, Y, z), light = lit && !!q && (q.glow || q.light > 0) && whole({ ...q, glow: false, light: 0 }) && !isHung(x, Y, z);
           if (sid(x, z) !== r || !solid(x, Y, z) && !light || has(x, Y, z) || v(x, Y + 1, z)) { bad++; continue; }
           // (a floor light gives way to a lamp under the picture, in the floor as it is beside it)
@@ -631,7 +650,8 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           if (light && !by) bad++; else list.push([x, z, face, by && p(by[0], Y, by[1])]);
         }
         if (bad) continue;
-        for (const [x, z, face, mat] of list) made.set(`${x},${Y},${z}`, { x, y: Y, z, mat, grp: 'medals', what: 'a floor medallion', sps: [r], faces: [face] });
+        if (window) for (const [x, z, [, , , , c, i], mat] of list) add(x, Y, z, 'medals', 'a stained glass floor', `${window}|${a}|${b}|${c}|${i}|${!!mat}|${noLights}`, m => { const at = glassMedal(window, a, b, c, i), glow = noLights ? m.block('white') : m.lamp; return { at: (x, y, z) => { const g = at(x, z); return !g ? m.body : g === 'rim' ? m.frame : g === 'lead' ? y > 12 ? m.block('black') : glow : y > 13 ? m.block(`tint${g[0].toUpperCase()}${g.slice(1)}`) : glow; } }; }, { ...(mat && { mat, any: true }), ink: medalInk(r) });
+        else for (const [x, z, face, mat] of list) made.set(`${x},${Y},${z}`, { x, y: Y, z, mat, grp: 'medals', what: 'a floor medallion', sps: [r], faces: [face] });
         break;
       }
     });
@@ -658,14 +678,17 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     });
 
     // ---- window frames, and stained glass in them: one picture over each window
-    const framed = ['plain', 'cross', 'pointed'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
+    const framed = ['plain', 'cross', 'pointed', 'round', 'tracery'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
     if (framed || glassKind) {
-      const panes = [], groups = new Map(), pane = (x, z) => { if (T(x, z) !== WALL) return ''; const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === OUT); return outs.length === 1 ? outs[0][1] ? 'z' : 'x' : ''; };
+      const indoors = new Set(); for (const i of model.panes || []) if (i >= Y * W * L && i <= top * W * L + W * L) indoors.add(i % (W * L));
+      const panes = [], groups = new Map(), // (which way it runs, and its glass: a window outside, one onto a courtyard, or one inside)
+      pane = (x, z) => { if (T(x, z) !== WALL) return null; if (indoors.has(x + W * z)) return { axis: T(x + 1, z) === FLOOR && T(x - 1, z) === FLOOR ? 'z' : 'x', glass: palette.glass || palette.window, t: 'in' }; for (const [t, glass] of [[OUT, palette.window], [COURT, palette.glass]]) { const outs = SIDES.filter(([, dx, dz]) => T(x + dx, z + dz) === t); if (outs.length === 1) return t === COURT && SIDES.some(([, dx, dz]) => room(x + dx, z + dz)?.bridge) ? null : { axis: outs[0][1] ? 'z' : 'x', glass, t }; if (outs.length) return null; } return null; };
       cells((x, z) => {
-        const axis = pane(x, z);
-        if (!axis) return;
-        const step = a => axis === 'x' ? [x + a, z] : [x, z + a], win = (a, y) => { const [X, Z] = step(a); return T(X, Z) === WALL && is(p(X, y, Z), palette.window); };
-        for (let y = Y + 1; y <= top; y++) if (win(0, y) && !has(x, y, z)) panes.push({ x, y, z, axis, win });
+        const of = pane(x, z);
+        if (!of) return;
+        const { axis, glass, t } = of;
+        const step = a => axis === 'x' ? [x + a, z] : [x, z + a], win = (a, y) => { const [X, Z] = step(a); return T(X, Z) === WALL && is(p(X, y, Z), glass) && pane(X, Z)?.t === t; };
+        for (let y = Y + 1; y <= top; y++) if (win(0, y) && !has(x, y, z)) panes.push({ x, y, z, axis, win, t });
       });
       if (glassKind) {
         // the blocks of each window: from its left end and its foot; a window that is no full rectangle gets a plain pattern
@@ -683,7 +706,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       }
       const pictures = new Map();
       for (const q of panes) {
-        const { x, y, z, axis, win } = q, near = near8.filter(([a, b]) => !win(a, y + b)), g = groups.get(q);
+        const { x, y, z, axis, win, t } = q, near = near8.filter(([a, b]) => !win(a, y + b)), g = groups.get(q);
         let head = null;
         if (framed === 'pointed' && !win(0, y + 1)) {
           let l = 0, r = 0;
@@ -691,13 +714,23 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           const n = l + r + 1;
           if (n < 3 && [...Array(n).keys()].every(i => !win(i - l, y + 1) && win(i - l, y - 1))) head = [l, n];
         }
+        // (over the window's top rows, if they are all as wide)
+        let arch = null;
+        if (framed === 'round' || framed === 'tracery') {
+          const ends = h => { let l = 0, r = 0; while (l < 12 && win(-l - 1, h)) l++; while (r < 12 && win(r + 1, h)) r++; return [l, r]; };
+          let up = 0; while (win(0, y + up + 1)) up++;
+          let down = 0; while (win(0, y - down - 1)) down++;
+          const [l, r] = ends(y + up), n = l + r + 1, tall = up + down + 1, rise = framed === 'round' ? 8 * n - 2 : (8 * n - 2) * 1.73, rows = Math.min(Math.ceil((rise + 2 + (framed === 'tracery' ? 3 : 0)) / 16), Math.max(1, tall - 1));
+          const same = Array.from({ length: Math.min(rows, tall) }, (_, i) => ends(y + up - i)).every(q => q[0] === l && q[1] === r);
+          if (same && tall > 1) arch = up < rows ? { style: framed, n, i: l, rows, r: up } : framed === 'tracery' ? { style: 'mullions', n, i: l, rows, r: up } : null;
+        }
         let pic = null, key = '';
         if (g) {
           const full = cfg.stainedFill === 'full', id = `${glassKind}|${g.w}|${g.h}|${g.look}|${full}|${g.whole}`, c = 16 * (g.of(q) - g.u0), r = 16 * (y - g.y0);
           if (!pictures.has(id)) pictures.set(id, stained(glassKind, g.w, g.h, g.look, full, g.whole));
           const draw = pictures.get(id); pic = (u, v) => draw(c + u, r + v); key = `|${id}|${c}|${r}`;
         }
-        add(x, y, z, 'frames', g ? 'stained glass' : 'a frame', `${axis}|${near.join(';')}|${framed}|${head}${key}`, m => ({ at: frame(axis, near, framed, head, m, pic) }), { any: true, outside: true });
+        add(x, y, z, 'frames', g ? 'stained glass' : 'a frame', `${axis}|${near.join(';')}|${framed}|${head}|${arch ? `${arch.style}${arch.n},${arch.i},${arch.rows},${Math.min(arch.r, arch.rows)}` : ''}${key}`, m => ({ at: frame(axis, near, framed, head, m, pic, arch) }), { any: true, outside: t !== 'in' });
       }
     }
 
@@ -836,6 +869,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   });
 
   // ---- worn stone, on what is still plain
+  if (cfg.ribs && cfg.ribs !== 'off' || cfg.pillarArches && cfg.pillarArches !== 'off') planRibs({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, has, add, inside });
   planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L });
   planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });
 

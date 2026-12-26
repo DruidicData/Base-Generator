@@ -562,9 +562,9 @@ test('stained glass: it fills the outside windows, one picture over each, and mi
     const face = (d, flip) => d.map(({ box: [a, b, c, e, f, g], block }) => [...(flip ? [16 - e, b, c, 16 - a, f, g] : [a, b, c, e, f, g]), block.id, `${block.meta | 0} ${block.dye ?? ''}`]), cut = l => { const s = new Map(); for (const [a, b, c, e, f, g, id, meta] of l) for (let x = a; x < e; x++) for (let y = b; y < f; y++) for (let z = c; z < g; z++) s.set(`${x},${y},${z}`, `${id}:${meta}`); return s; };
     if (o.stainedFill) for (const [x, y, z] of list.filter(q => q[2] === Math.max(...list.map(c => c[2]))).slice(0, 12)) assert.deepEqual(new Map([...cut(face(of(m.W - 1 - x, y, z), true))].sort()), new Map([...cut(face(of(x, y, z)))].sort()));
   }
-  assert.equal(glass(lone({})).length, 0); assert.equal(glass(lone({ stainedGlass: 'theme', windows: 'none' })).length, 0);
+  assert.equal(glass(lone({})).length, 0); assert.equal(glass(lone({ stainedGlass: 'theme', windows: 'none', courtWindows: false })).length, 0);
   const h = o => formState({ ...DEFAULT(), fineDetail: 'tiles', windows: 'tall', ...o }).hidden;
-  assert.equal(h({}).stainedFillF, true); assert.equal(h({ stainedGlass: 'gears' }).stainedFillF, false); assert.equal(h({ windows: 'none' }).stainedGlassF, true);
+  assert.equal(h({}).stainedFillF, true); assert.equal(h({ stainedGlass: 'gears' }).stainedFillF, false); assert.equal(h({ windows: 'none', courtWindows: false }).stainedGlassF, true); assert.equal(h({ windows: 'none', courtWindows: false, roomWindows: 'both' }).stainedGlassF, false);
 });
 
 test('standing pieces: desks, banners and chains suit the theme, and only some rooms have a desk', () => {

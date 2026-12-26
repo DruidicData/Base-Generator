@@ -534,6 +534,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (castle) gatehouse();
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
+  // (with everything that stands against a wall in place)
+  const panes = ['rooms', 'corridors', 'both'].includes(cfg.roomWindows) && !tomb && !pyrBody ? roomWindows(cfg.roomWindows) : null;
   // (before the gradients, which leave the worn blocks as they are)
   const chips = cfg.decay && pyrBody ? decay() : null;
   dropLines();                                       // (before the gradients, which repaint the walls the lines are cut into)
@@ -553,7 +555,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const layerEmpty = y => { for (let i = y * W * L, e = i + W * L; i < e; i++) if (vox[i]) return false; return true; };
   while (topY > 0 && layerEmpty(topY)) topY--;
   const H2 = Math.min(H, topY + (fine && hasVents(cfg) ? 2 : 1));      // (room for a vent on the highest roof)
-  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
+  const model = { W, L, H: H2, vox: H2 === H ? vox : vox.slice(0, W * L * H2), pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, panes, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
     crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, subY: CY, crypts, wedges: shell ? wedges() : [] };
   const carve = (p, sh) => ref({ ...p, glow: false }, sh);
@@ -2112,6 +2114,55 @@ export function build(layIn, cfg, palette, roomAccent) {
       unjoined.push(k); warnings.push(`Level ${N - 1 - k} of the tomb has no way up to the level above.`);
     }
     curAcc = accs[0];
+  }
+
+  // Windows inside: in the walls between two rooms, between a room and a corridor, or both. They go between
+  // the wall lights, 2 to 5 wide and 2 to 4 high, a few blocks from any doorway, where nothing stands against the wall on either side. A long
+  // wall has every other one, from its middle out. Returns the cells of the glass, by index.
+  function roomWindows(which) {
+    const cells = new Set(), glass = palette.glass || palette.window;
+    if (!glass) return cells;
+    for (const st of storeys) {
+      curAcc = accs[st.k];
+      const P = plans[st.k], T = P.T, room = (x, z) => inb(x, z) && T(x, z) === FLOOR ? P.spaces[P.SID(x, z)] : null, bar = barSets[st.k];
+      const open = s => !!s && s.area > 0 && !s.bridge && !s.stairTower && !/vault|treasur/i.test(s.name || '');
+      for (const [ax, az] of [[1, 0], [0, 1]]) for (let c = 0; c < (ax ? L : W); c++) {
+        const N = ax ? W : L, at2 = u => ax ? [u, c] : [c, u];
+        // the two rooms this column of wall stands between
+        const pair = u => {
+          if (u < 0 || u >= N) return null;
+          const [x, z] = at2(u); if (T(x, z) !== WALL) return null;
+          const a = room(x + az, z + ax), b = room(x - az, z - ax);
+          if (!open(a) || !open(b) || a === b) return null;
+          const halls = (a.kind === 'corridor') + (b.kind === 'corridor');
+          return halls > 1 || which === 'rooms' && halls || which === 'corridors' && !halls ? null : [a, b];
+        };
+        for (let u = 0; u < N; u++) {
+          const two = pair(u); if (!two) continue;
+          let n = 1; for (let q; (q = pair(u + n)) && q[0] === two[0] && q[1] === two[1];) n++;
+          const hs = two.map(s => clearH(st, s)), h = Math.min(...hs), lo = h > 5 ? 3 : 2, hi = Math.min(lo + 3, h > 4 ? h - 2 : h - 1), walls = [two[0].id, two[1].id, null].map(s => role('wall', s));
+          const fit = q => {
+            const [x, z] = at2(q); if (bar[at(x, z)] === 1) return 0;
+            for (let e = -4; e <= 4; e++) if (inb(...at2(q + e)) && T(...at2(q + e)) === DOOR) return 0;
+            let y = lo; for (; y <= hi; y++) { const i = idx(x, st.y + y, z); if (!walls.includes(vox[i]) || thin.has(i) || vox[idx(x + az, st.y + y, z + ax)] || vox[idx(x - az, st.y + y, z - ax)]) break; }
+            return y - lo;
+          };
+          const groups = [];
+          for (let q = u; q < u + n; q++) { let m = 0, high = 9; while (q + m < u + n && fit(q + m) > 1) high = Math.min(high, fit(q + m++));
+            if (!m) continue;
+            // (all the way between two wall lights that are close; otherwise 4 or 5 wide in the middle, with wall round it)
+            const lit = [q - 1, q + m].every(e => bar[at(...at2(e))] === 1), wide = Math.min(lit && m < 5 ? m : m - 2, 5 - (m + 1) % 2);
+            if (wide > 1) groups.push({ q: q + (m - wide) / 2, m: wide, high, off: Math.abs(2 * q + m - 2 * u - n) });
+            q += m;
+          }
+          const far = [...new Set(groups.map(g => g.off))].sort((a, b) => a - b);
+          for (const g of groups) if (groups.length < 3 || far.indexOf(g.off) % 2 === 0) for (let i = 0; i < g.m; i++) for (let y = lo; y < lo + g.high; y++) { const [x, z] = at2(g.q + i); vox[idx(x, st.y + y, z)] = ref(glass); cells.add(idx(x, st.y + y, z)); }
+          u += n - 1;
+        }
+      }
+    }
+    curAcc = accs[0];
+    return cells;
   }
 
   // Pillared halls: free-standing pillars on a grid 4 apart, centred on the hall, 2 or more in from its walls,

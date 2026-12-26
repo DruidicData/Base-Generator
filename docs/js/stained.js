@@ -127,6 +127,30 @@ function narrow(D, a, y, hw, H, h, look, f) {
   if (n > 1 && abs(z) + a < 3.6 && long > 8) return `${c[2]}d${round((y - foot) / each)}`;
   return f(v > 0 ? 1 : 0, `${v > 0 ? i + 1 : i}`);
 }
+// The same glass in a floor, a by b blocks: a round picture that looks the same from all four sides. Gives block (c, r)'s glass at (x, z):
+// a colour, 'lead', the stone 'rim' round it or null outside it; null for a block with nothing of it
+export function glassMedal(kind, a, b, c, r) {
+  const D = DESIGNS[kind], R = 8 * min(a, b) - 1.5, [p, q, s] = D.sets[0], [f, g] = D.field, edge = D.border || [D.corners || f, q], big = R > 30;
+  const glass = (u, v) => {
+    const d = hypot(u, v) / R, k = sector(abs(u), abs(v), 8), t = abs(cos(atan2(abs(u), abs(v)) * 4)), o = sector(abs(u), abs(v), big ? 16 : 8);
+    if (d > 0.93) return null;
+    if (d < 0.13) return s;
+    if (d < 0.3 + 0.26 * t) return `${k % 2 ? q : p}${k}`;
+    if (d < 0.62) return `${f}a`;
+    if (d < 0.8) return big && d > 0.7 - 0.06 * t && d < 0.72 + 0.06 * t && t > 0.6 ? `${s}o${k}` : `${o % 2 ? g : f}b${o}`;
+    return `${edge[o % 2]}e${o}`;
+  };
+  const at = (x, z) => {
+    const u = abs(16 * c + x + 0.5 - 8 * a), v = abs(16 * r + z + 0.5 - 8 * b), d = hypot(u, v);
+    if (d > R) return null;
+    if (d > R * 0.93) return 'rim';
+    const here = glass(u, v);
+    if ([[1, 0], [0, 1]].some(([e, h]) => glass(u + e, v + h) !== here)) return 'lead';
+    return here.match(/^(white|red|orange|yellow|lime|green|cyan|light|blue|purple|magenta|pink|brown|smoke)/)[0];
+  };
+  for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) if (at(x, z)) return at;
+  return null;
+}
 // The picture of design `kind` in a window w by h blocks: at(u, y) gives the glass there (or 'lead'), in sixteenths, u across from either end and
 // y up. whole: the window is a full rectangle (a cross-shaped one gets plain diamonds). Lines of lead run wherever two pieces meet.
 export function stained(kind, w, h, look = 0, full = false, whole = true) {
