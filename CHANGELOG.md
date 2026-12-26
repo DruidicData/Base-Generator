@@ -12,6 +12,9 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Your own pattern**, in the Tiles tab (off at first): draw it on a grid of 16 by 16, on the page and in the mod, in 15 plain colours, 14 that glow, the theme's block and the room's light colour, with **Mirror**, **Erase** and **Clear**. It goes into floor borders, floor medallions, wall panels, accent bands, ceilings and the outside walls.
+- **More patterns in tiles** (each off at first): **Knotwork** and **Loading bars** for the accent bands, **Ceiling patterns** (coffers, lines or circuit lines round the edge), a **Pattern along the outside**, and a **Colour of the patterns**.
+- **Waves** and **Patches**, two uneven blends for gradients.
 - **Windows inside** (Details, off at first): glass in the walls between rooms and corridors, between rooms, or both. Randomize picks it now and then.
 - **Windows and arches in tiles** (off at first): **Round arches** and **Stone tracery** for window frames, frames and stained glass in courtyard and inside windows too, **Ribs across corridors**, **Arches between pillars**, and a floor medallion of **stained glass, lit from below**.
 - **Signs in tiles** (off at first): **Names on the buildings**, over each building's own doors where a base has several, and **Direction signs** hung where corridors meet, with arrows to the nearest rooms each way.

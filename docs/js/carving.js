@@ -3,20 +3,22 @@
 // the finished build and adds to the list that finelights.js keeps, after the lights, so a block that has a light
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, COURT, GROUND } from './layout.js';
-import { SIDES, depth, whole, dull, isClear } from './detail.js';
+import { SIDES, depth, whole, dull, isClear, plainTint } from './detail.js';
 import { planStanding, planWear } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
 import { planPlants } from './plants.js';
 import { waySigns } from './waysigns.js';
 import { planRibs } from './ribs.js';
+import { planCeilings } from './patterns.js';
+import { drawingOf } from './drawing.js';
 import { stained, glassMedal, designFor, DESIGN_NAMES } from './stained.js';
-import { picture, bandKind, runsOneWay, BAND_NAMES, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE } from './hud.js';
+import { picture, bandKind, runsOneWay, BAND_NAMES, TECH_BANDS, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE, OWN, shines } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
 
 // what a line is called in the note about the limit, the most important first (finelights.js)
 export const CARVED_GROUPS = [['name', 'the building sign'], ['signs', 'room signs'], ['guide', 'maps and room lists'], ['pieces', 'centrepieces'], ['outside', 'street lamps, fountains and statues'], ['castle', 'battlements, portcullis and drawbridge'], ['inside', 'niches, the sarcophagus and glass roofs'], ['desks', 'desks'], ['banners', 'banners'], ['medals', 'floor medallions'], ['screens', 'screens'], ['crests', 'crests over doorways'], ['frames', 'window frames'], ['ribs', 'arches and ribs'], ['rails', 'thin railings'], ['grooves', 'pillar carving'],
-  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['pots', 'potted plants'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['wear', 'worn stone']];
+  ['borders', 'floor borders'], ['vents', 'roof vents'], ['keys', 'the accent bands\' patterns'], ['panels', 'wall panels'], ['ceilings', 'ceiling patterns'], ['frieze', 'patterns outside'], ['skirt', 'skirting lines'], ['chains', 'chains'], ['streets', 'kerbs and road lines'], ['pots', 'potted plants'], ['climb', 'climbing and hanging plants'], ['beds', 'beds, grass and pool plants'], ['wear', 'worn stone']];
 
 // ---------------------------------------------------------------- patterns: each gives the block at a voxel, from
 // m: { body, frame, line, lamp, block(name) } (addLines in detail.js)
@@ -158,9 +160,9 @@ function drawn(faces, m, lamp) {
   const f = faces.map(([s, kind, cols, rows, c, r, floor], i) => ({ s, floor, ink: m.tints[2 * i], line: m.tints[2 * i + 1], q: picture(kind, cols, rows), c: 16 * c, r: 16 * r }));
   const pixel = ({ s, q, c, r, floor }, x, y, z) => q.px[c + across(s, x, z) + q.W * (r + (floor ? 15 - depth(s, x, z) : 15 - y))];
   // (a lamp behind, where any of it is a line, or where there was one: lamp)
-  const lit = lamp || m.lamp !== m.line && f.some(({ q, c, r }) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (q.px[c + x + q.W * (r + y)] > PLATE) return true; return false; });
+  const lit = lamp || m.lamp !== m.line && f.some(({ q, c, r }) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (shines(q.px[c + x + q.W * (r + y)])) return true; return false; });
   return (x, y, z) => {
-    for (const e of f) if (e.floor ? y === 15 : !depth(e.s, x, z)) { const k = pixel(e, x, y, z); if (k) return k === PLATE ? e.ink : e.line; }
+    for (const e of f) if (e.floor ? y === 15 : !depth(e.s, x, z)) { const k = pixel(e, x, y, z); if (k) return k === PLATE ? e.ink : k < OWN ? e.line : m.block(`ink${k - OWN}`); }
     return lit && x > 6 && x < 9 && y > 6 && y < 9 && z > 6 && z < 9 ? m.lamp : m.body;
   };
 }
@@ -196,6 +198,9 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
+  const tinted = plainTint(cfg.patternTint), own = `own:${drawingOf(cfg.ownPattern)}`;
+  // what a picture's plates are made of: the colour chosen, or the first of these that stands out from the block it is on
+  const inkOn = (q, s) => tinted || [palette.frame, roleBlock('accent', s), palette.pillar].find(r => dull(r) && Math.abs(bright(r) - bright(q)) > 40) || palette.detail[bright(q) > 110 ? 'black' : 'white'];
   const openSides = (x, y, z) => SIDES.filter(([, dx, dz]) => inside(x + dx, y, z + dz) ? !v(x + dx, y, z + dz) : true).map(([s]) => s);
   const serif = serifFor(cfg.preset, cfg.style);              // (the letters of large signs)
   const rimOf = r => [roleBlock('accent', r), palette.pillar, palette.frame].find(q => dull(q) && bright(q) > 50) || palette.detail.white;
@@ -284,8 +289,6 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     };
     // which design a room has, by its size and place: the same for rooms that mirror each other
     const design = r => { const { area, box: b } = P.spaces[r]; return (area | 0) + (b ? 3 * Math.min(b.x0, W - 1 - b.x1) + 7 * Math.min(b.z0, L - 1 - b.z1) : 0); };
-    // what a picture's plates are made of: the first of these that stands out from the block it is on
-    const inkOn = (q, s) => [palette.frame, roleBlock('accent', s), palette.pillar].find(r => dull(r) && Math.abs(bright(r) - bright(q)) > 40) || palette.detail[bright(q) > 110 ? 'black' : 'white'];
     // the pictures of this floor, by block: one block may have one on each side
     const made = new Map();
     // Where a bay lies along its wall: how far its middle is from the plot's, and how its picture runs: a design that runs one
@@ -612,20 +615,21 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
 
     // ---- floor borders: rooms, and the core unless it has floor edge lines
     // (one colour a room, by what most of its floor is made of)
-    const style = cfg.floorBorder, borders = ['lines', 'hazard', 'circuit'].includes(style);
+    const style = cfg.floorBorder, borders = ['lines', 'hazard', 'circuit', 'own'].includes(style);
     const floors = new Map(), lines = new Map();
-    const medals = ['mix', ...Array.from({ length: MEDAL_COUNT }, (_, i) => String(i)), 'glass'].includes(cfg.medallions), window = cfg.medallions === 'glass' && (glassDesign || designFor(cfg.preset, cfg.style));
+    const medals = ['mix', ...Array.from({ length: MEDAL_COUNT }, (_, i) => String(i)), 'glass', 'own'].includes(cfg.medallions), window = cfg.medallions === 'glass' && (glassDesign || designFor(cfg.preset, cfg.style));
     if (borders || medals) cells((x, z) => { const s = sid(x, z), q = p(x, Y, z); if (s < 0 || !solid(x, Y, z)) return; const m = floors.get(s) || new Map(), b = `${q.id}|${q.meta}`; m.set(b, { q, n: (m.get(b)?.n || 0) + 1 }); floors.set(s, m); });
     const lineOf = s => {
       if (!lines.has(s)) {
         const { q } = [...floors.get(s).values()].reduce((a, c) => c.n > a.n ? c : a), b = bright(q);
         // (the first of these that stands out from the floor)
-        lines.set(s, [[roleBlock('accent', s), palette.frame, palette.pillar].find(r => dull(r) && Math.abs(bright(r) - b) > 45) || palette.detail[b > 110 ? 'black' : 'white'], q]);
+        lines.set(s, [tinted || [roleBlock('accent', s), palette.frame, palette.pillar].find(r => dull(r) && Math.abs(bright(r) - b) > 45) || palette.detail[b > 110 ? 'black' : 'white'], q]);
       }
       return lines.get(s);
     };
     // (their plates stand out from the floor and from the room's stripes across it)
     const medalInk = s => {
+      if (tinted) return tinted;
       const a = bright(lineOf(s)[1]), b = bright(roleBlock('accent', s)), all = [palette.frame, palette.pillar, palette.detail.black, palette.detail.white].filter(r => dull(r));
       const far = r => Math.min(Math.abs(bright(r) - a), Math.abs(bright(r) - b));
       return all.find(r => far(r) > 40) || all.reduce((m, r) => far(r) > far(m) ? r : m);
@@ -634,8 +638,8 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     if (medals) P.spaces.forEach((sp, r) => {
       if (!sp || !sp.box || sp.kind === 'corridor' || sp.bridge || !floors.has(r)) return;
       const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1;
-      const kind = `medal:${cfg.medallions === 'mix' ? design(r) % MEDAL_COUNT : cfg.medallions}`;
-      for (let n = Math.min(sp.kind === 'hub' ? 11 : 9, Math.floor(Math.min(w, l) * 0.72)); n > 2; n--) {
+      const kind = `medal:${cfg.medallions === 'own' ? own : cfg.medallions === 'mix' ? design(r) % MEDAL_COUNT : cfg.medallions}`;
+      for (let n = Math.min(cfg.medallions === 'own' ? 5 : sp.kind === 'hub' ? 11 : 9, Math.floor(Math.min(w, l) * 0.72)); n > 2; n--) {
         // (as odd or even as the room is, each way)
         const a = n - (n + w) % 2, b = n - (n + l) % 2, X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, list = [];
         if (Math.min(a, b) < 3) break;
@@ -674,9 +678,14 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       if (!sp || sp.kind === 'corridor' || sp.bridge || has(x, Y, z) || !solid(x, Y, z) || whole(p(x, Y + 1, z))) return;
       const walls = near8.filter(([a, b]) => wallish(x + a, z + b));
       if (!walls.length || style === 'circuit' && straight(x, z)) return;
+      if (style === 'own') {
+        const s = (SIDES.find(([, dx, dz]) => walls.some(([a, b]) => a === -dx && b === -dz)) || SIDES.find(([, , dz]) => dz && walls.some(([, b]) => b === -dz)))[0];
+        draw('borders', 'a floor border', s, [[x, z]], Y, 1, own + (placeOf(s, [[x, z]]).way === '<' ? '<' : ''), P.SID(x, z), true); return;
+      }
       add(x, Y, z, 'borders', 'a floor border', `${walls.join(';')}|${style}|${style === 'hazard' && `${2 * x >= W}|${2 * z >= L}`}`, m => ({ at: border(walls, m, style, [2 * x >= W, 2 * z >= L]) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
     });
 
+    place();
     // ---- window frames, and stained glass in them: one picture over each window
     const framed = ['plain', 'cross', 'pointed', 'round', 'tracery'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
     if (framed || glassKind) {
@@ -735,7 +744,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     }
 
     // ---- wall panels: on the plain wall inside, from above the skirting to under the bands
-    if (['plain', 'tech', 'rings', 'circuits', 'mix', 'glyphs'].includes(cfg.wallPanels)) {
+    if (['plain', 'tech', 'rings', 'circuits', 'mix', 'glyphs', 'own'].includes(cfg.wallPanels)) {
       const glyphs = cfg.wallPanels === 'glyphs', frameOf = r => glyphs ? PANEL_COUNT : design(r) % PANEL_COUNT;
       const not = ['skirting', 'pillar', 'base', 'frame', 'accent', 'trim', 'support'], faces = new Map();
       const plain = (x, y, z) => T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !partOf(x, y, z, not);
@@ -753,6 +762,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       // what is in the frame: a mix goes from emblem to circuits to bar graph (nothing in a small one, which would look crowded)
       const fillOf = (n, rows, i) => {
         if (glyphs) return n > 1 ? ['glyphs', i % 18] : null;
+        if (cfg.wallPanels === 'own') return n > 1 && rows > 1 ? ['own', own.slice(4)] : null;
         const f = rows < 3 || n * rows < 8 ? null : cfg.wallPanels === 'mix' ? n < 3 ? 'circuit' : ['emblem', 'circuit', 'graph'][i % 3] : { rings: 'emblem', circuits: 'circuit' }[cfg.wallPanels];
         return f && (n > 2 || f === 'circuit') ? [f, f === 'emblem' ? i % RING_COUNT : Math.floor(i / 3) % 6] : null;
       };
@@ -800,7 +810,10 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     }
 
     // ---- patterns in the accent bands
-    const pattern = cfg.bandPattern, tech = pattern === 'mix' || BAND_NAMES.includes(pattern);
+    const pattern = cfg.bandPattern, tech = pattern === 'mix' || pattern === 'own' || BAND_NAMES.includes(pattern);
+    const bandOf = (pattern, r, n) => pattern === 'own' ? own : bandKind(pattern === 'mix' ? TECH_BANDS[design(r) % TECH_BANDS.length] : pattern, design(r) + n);
+    // (one that runs one way; your own drawing is only turned round)
+    const turned = (kind, way) => runsOneWay(kind) && !(kind === own && way === '=') ? way : '';
     if (tech) {
       const inBand = (x, y, z, dx, dz) => { const r = sid(x + dx, z + dz); return r >= 0 && T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !v(x + dx, y, z + dz) && partOf(x, y, z, ['accent']) ? String(r) : null; };
       // under the wall's designs, or spread along the wall the same way
@@ -810,15 +823,41 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           const free = list.map(([x, z]) => inBand(x, y, z, dx, dz) != null);
           for (const [a, w] of free.includes(true) ? spots(n, goals, big, (a, b) => { for (let i = a; i <= b; i++) if (!free[i]) return false; return true; }) : []) {
             // (one that runs one way starts from the wall's end, or runs out from the wall's middle)
-            const off = 2 * a + w - n, kind = bandKind(pattern === 'mix' ? BAND_NAMES[design(r) % BAND_NAMES.length] : pattern, design(r) + Math.abs(off));
-            draw('keys', 'a tech band', s, list.slice(a, a + w), y, 1, kind + (runsOneWay(kind) ? !off ? '=' : off < 0 ? '' : '<' : ''), r);
+            const off = 2 * a + w - n, kind = bandOf(pattern, r, Math.abs(off));
+            draw('keys', 'a tech band', s, list.slice(a, a + w), y, 1, kind + turned(kind, !off ? '=' : off < 0 ? '' : '<'), r);
           }
         }
       });
       else for (let y = Y + 2; y <= top; y++) bays((x, z, dx, dz) => inBand(x, y, z, dx, dz), 5, (s, list, r) => {
         // (a room keeps to one family, and its designs take turns along the wall)
-        const { far, way } = placeOf(s, list), kind = bandKind(pattern === 'mix' ? BAND_NAMES[design(r) % BAND_NAMES.length] : pattern, design(r) + far);
-        draw('keys', 'a tech band', s, list, y, 1, kind + (runsOneWay(kind) ? way : ''), +r);
+        const { far, way } = placeOf(s, list), kind = bandOf(pattern, r, far);
+        draw('keys', 'a tech band', s, list, y, 1, kind + turned(kind, way), +r);
+      });
+      place();
+    }
+    // ---- a frieze outside: along the top of each outer wall, on its highest plain row
+    const frieze = cfg.outsidePattern;
+    if (frieze === 'key' || frieze === 'own' || BAND_NAMES.includes(frieze)) {
+      // (it takes the place of the short lines over the windows, where they are in its row)
+      const overWindow = (x, y, z) => thin.get(idx(x, y, z))?.what === 'window head line';
+      const highest = (x, z, dx, dz) => {
+        if (T(x, z) !== WALL || T(x + dx, z + dz) !== OUT || plans[k + 1] && plans[k + 1].T(x, z) !== OUT) return null;
+        for (let y = top; y > Y + 3; y--) if (solid(x, y, z) && (!has(x, y, z) || overWindow(x, y, z)) && !(inside(x + dx, y, z + dz) && v(x + dx, y, z + dz)) && !partOf(x, y, z, ['base', 'pillar', 'frame', 'trim', 'support', 'bar'])) return String(y);
+        return null;
+      };
+      bays(highest, 999, (s, list, h) => {
+        const n = list.length, y = +h, put = (a, w) => {
+          let i = a, e = a + w; const line = j => j >= 0 && j < n && overWindow(list[j][0], y, list[j][1]);
+          while (line(i - 1)) i--; while (line(e)) e++;
+          for (const [x, z] of list.slice(i, e)) if (overWindow(x, y, z)) thin.delete(idx(x, y, z));
+          const part = list.slice(a, a + w), off = 2 * a + w - n, kind = frieze === 'own' ? own : bandKind(frieze, (n >> 1) + Math.abs(off));
+          draw('frieze', 'a frieze', s, part, y, 1, kind + turned(kind, !off ? '=' : off < 0 ? '' : '<'), null);
+        };
+        if (n < 2) return;
+        if (frieze === 'key') { for (const [x, z] of list) { if (overWindow(x, y, z)) thin.delete(idx(x, y, z)); add(x, y, z, 'frieze', 'a frieze', `key|${s}`, m => ({ at: key([s], m) }), tinted ? { ink: tinted } : {}); } return; }
+        if (spread !== 'all' && frieze !== 'own') { for (const [a, w] of spots(n, goalsOf(n, () => true), Math.min(5, n), () => true)) put(a, w); return; }
+        const parts = Math.ceil(n / 5), at = i => { const t = i * n / parts; return t <= n / 2 ? Math.ceil(t - 0.5) : Math.floor(t + 0.5); };
+        for (let i = 0; i < parts; i++) put(at(i), at(i + 1) - at(i));
       });
       place();
     }
@@ -869,6 +908,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   });
 
   // ---- worn stone, on what is still plain
+  planCeilings({ cfg, W, L, storeys, plans, T_FLOOR: FLOOR, v: (x, y, z) => inside(x, y, z) ? v(x, y, z) : -1, p, solid, add, has, thin, idx, onFloor, roleBlock, inkOn, lit });
   if (cfg.ribs && cfg.ribs !== 'off' || cfg.pillarArches && cfg.pillarArches !== 'off') planRibs({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, has, add, inside });
   planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L });
   planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });

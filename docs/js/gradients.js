@@ -8,7 +8,7 @@ import { gradient, nearest, hexLab, defaultFilters, makePalette, gradientEnd, PA
 import { blockInfo, B } from './pipeline.js';
 import { roleShown, gradientShown, unsetText } from './parts.js';
 
-export const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise' };
+export const BLENDS = { bands: 'Bands', dither: 'Dither', noise: 'Noise', waves: 'Waves', patches: 'Patches' };
 // the gradient's extra filter: other variants of the chosen blocks only
 export const FAMILY = { key: 'family', label: 'Same families only', hint: 'Only other variants of the chosen blocks: concrete stays concrete, planks stay planks' };
 const ref = r => ({ id: r.id, meta: r.meta | 0 });

@@ -79,6 +79,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/randomize.js` | Random settings for Randomize |
 | `docs/js/shapes.js` | ArchitectureCraft shape ids and slope directions |
 | `docs/js/hud.js` | The futuristic patterns, drawn as pictures several blocks wide |
+| `docs/js/patterns.js`, `drawing.js` | Patterns on ceilings; the pattern you draw yourself, as text and pixels |
 | `docs/js/pieces.js`, `figures*.js` | The centrepieces: which there are, what suits which theme, and their shapes |
 | `docs/js/emblem.js` | The GTNH emblem as a centrepiece (CC BY-NC-SA 4.0, see Licence) |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |

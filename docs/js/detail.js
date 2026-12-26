@@ -89,7 +89,14 @@ export const DETAIL_BLOCKS = {
 // The colours a thin line can have in place of its block's: dyed white concrete, lit from behind. [name, colour]
 export const LINE_COLOURS = { white: ['White', 'f4fbff'], ice: ['Ice blue', 'b4e6ff'], cyan: ['Cyan', '2fe6ff'], teal: ['Teal', '1fd6b0'], green: ['Green', '35e05a'], lime: ['Lime', 'a8f02a'], yellow: ['Yellow', 'ffe83a'], amber: ['Amber', 'ffb52e'],
   orange: ['Orange', 'ff7a1f'], red: ['Red', 'ff3b30'], pink: ['Pink', 'ff7ac0'], magenta: ['Magenta', 'f03cff'], purple: ['Purple', '9a4dff'], blue: ['Blue', '3f78ff'] };
+// (and what patterns are drawn in: the same colours, with no light, and black)
+export const plainTint = k => k === 'black' ? { ...painted('1c1f22') } : LINE_COLOURS[k] ? painted(LINE_COLOURS[k][1]) : null;
+export const OWN_INKS = [];
 export const lineBlock = k => LINE_COLOURS[k] ? { ...painted(LINE_COLOURS[k][1]), flags: 8 } : null;
+// The colours a drawing of your own can have (drawing.js): each plain, then each lit from behind. Their blocks are ink3, ink4 and so on
+for (const [k, name] of [['black', 'Black'], ...Object.entries(LINE_COLOURS).map(([k, q]) => [k, q[0]])]) OWN_INKS.push({ name, color: plainTint(k).color, glow: false, block: plainTint(k) });
+for (const [k, [name, color]] of Object.entries(LINE_COLOURS)) OWN_INKS.push({ name, color, glow: true, block: lineBlock(k) });
+OWN_INKS.forEach((q, i) => { DETAIL_BLOCKS[`ink${i + 3}`] = q.block; });
 // Is it one of the clear glasses? Whole blocks keep theirs; panes made of tiles are cut from the clearest one
 export const isClear = p => !!p && /^(clear glass|thickened glass|glass|borderless glass|glass — borderless glass|quite clear glass)$/i.test(p.label || '');
 // Neonite 8 to 11 are so dark that a thin line of them looks unlit: the nearest bright one instead
@@ -329,7 +336,7 @@ export function addLines(model, lines, o) {
         const body = q.air && !q.mat ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
         const { at, more } = q.paint({ body, frame, line, tints, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
         return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])],
-          under: q.ground || q.grp === 'borders' || q.grp === 'medals' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
+          under: q.ground || q.grp === 'borders' || q.grp === 'medals' || q.grp === 'ceilings' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
       });
       n++;
       continue;

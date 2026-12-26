@@ -283,6 +283,7 @@ Each phase ends in something usable.
 - **Phase 9: courtyards you can use.** Asked for on 25 December 2026: small doors into the open spaces round the core, and decoration in them (section 28). Built on 25 December 2026.
 - **From Saved for later: lights and signs** (section 29). Built on 25 December 2026.
 - **From Saved for later: windows and arches** (section 30). Built on 25 December 2026.
+- **From Saved for later: patterns** (section 31). Built on 25 December 2026.
 
 ## 9. Tests
 
@@ -330,23 +331,18 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 **The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
-- **Knotwork** as a second pattern for the accent bands. Only the key pattern is built.
-- **More tech patterns:** loading bars with a number, and patterns on ceilings and outside walls.
 - **Each theme with its own set of details,** such as lanterns for stone and wood. For now they are chosen by hand.
 - **Balustrades and banisters** in ArchitectureCraft shapes. The railings in tiles already cover most of this. They join their neighbours, so they need the sideways shift and `Disconnected`.
 - **Randomize picking Fine detail.** It leaves the setting alone for now, as Schematica can't place LittleTiles.
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
-- **Noise gradients:** interlocking, organic colour bands and a patchy "map" mode, as in gtnh-blueprint, for our gradients.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
 - **Importing 3D models** as statues, as obj2littletiles does.
 - **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
-- **Drawing your own pattern** in the planner on a 16 × 16 grid, for walls and floors.
 - **Reading a schematic back** into the planner, to reuse detail built in game.
 - **Tanks** with lit bands and gauges, as in `details`.
 - **Glazed tunnels** between buildings, with round junctions, as in `tunnels and base`.
 - **Planters, hanging gardens and large flowers**, as in `15.48.20` and `image2`: window boxes, long planters along railings, moss in the joints of worn stone, and fallen leaves.
-- **Dyed tiles** for more than glass.
 - **A look for each courtyard** of its own, in the Rooms tab, and **benches** in small tiles (section 28).
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **Very large sculptures:** the black hole, floating mine and swirl disc. These suit importing a model better than a generator.
@@ -760,6 +756,17 @@ The second group from Saved for later, built on 25 December 2026. **Not seen in 
 - **Ribs and arches** (`ribs`, `pillarArches`, `docs/js/ribs.js`): a thin wall of tiles under the ceiling with the opening cut out of it. Where a corridor's ceiling is sloped along the wall, the rib's block has the slope too, in steps of a sixteenth.
 - **Stained glass floor** (`medallions: 'glass'`): glass 2 sixteenths thick over a lamp, the same from all four sides.
 - **Left out:** carved balustrades, which the railings in tiles cover, and patterned dome glass: glass roofs already have pictures.
+
+## 31. Patterns
+
+The third group from Saved for later, built on 25 December 2026. **Not seen in game yet**, but the mod's drawing grid passes its self-test.
+
+- **Knotwork and loading bars** (`bandPattern`): 3 designs each, for the accent bands and the outside. The bars' number is left out on stretches under 3 blocks. Loading bars are the one design that is not the same turned round, as they fill one way.
+- **Ceilings** (`ceilingPattern`, `docs/js/patterns.js`): coffers, lines, circuit lines or your own, 3 sixteenths deep at most. Where the floor above has a border or a medallion, one block holds both.
+- **Outside** (`outsidePattern`): the highest plain row of each outer wall. It takes the place of the lines over the windows. On walls under 10 blocks high the windows, the trim line and the roof line usually leave no such row, so there is none.
+- **Your own pattern** (`ownPattern`, `docs/js/drawing.js`): 16 by 16, with 32 inks. The code is 86 letters while only the first three inks are used, else 215. The core sends the mod the drawing and the inks with the setting, so the grid there needs no list of its own.
+- **Dyed colours** (`patternTint`, and the inks): white concrete dyed by LittleTiles, as on the lines (section 29).
+- **Waves and Patches** for gradients: soft noise shifts each step's edge, or picks between neighbouring steps.
 
 ## Sources
 

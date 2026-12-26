@@ -2,9 +2,15 @@
 // corners, hatching, chevrons, gauges, bar graphs and small emblems. Each design is a picture in sixteenths of a block
 // that runs over several blocks. Most are the same from the left as from the right; the others run one way, and carving.js
 // turns them so that mirrored plans stay mirrored. It also cuts them into the blocks. Plain JavaScript, no browser APIs: the in-game mod runs it too.
-import { pixel } from './lettering.js';
+import { pixel, textWidth } from './lettering.js';
+import { drawingPixels, INKS } from './drawing.js';
 
 export const PLATE = 1, LIT = 2;                    // a pixel: 0 the block itself, a plate, or a line that may be lit
+
+export const OWN = 32;                              // (from OWN on: an ink of your own drawing's)
+const ownInk = k => k > 2 ? OWN + k : k;
+// is there a light behind this pixel?
+export const shines = k => k >= OWN ? INKS[k - OWN].glow : k > PLATE;
 
 // A picture W by H, y down from the top. Drawn in halves (u counts out from the middle), or one way (u from its start).
 function pen(W, H, way) {
@@ -176,15 +182,67 @@ const BANDS = {
     }),
   ],
 };
-export const BAND_NAMES = Object.keys(BANDS);
+// ---- and two that a mix of tech designs leaves out
+// a strand of an interlaced band: over the others where `over` is true, with a gap beside it there
+function weave(q, strands, thick = 1.7, gap = 1.3) {
+  for (let y = 0; y < q.H; y++) for (let u = 0; u < q.w; u++) {
+    const near = strands.map(f => f(u + 0.5, y + 0.5)).filter(s => s.d < thick + gap).sort((a, b) => b.z - a.z);
+    if (near.length && near[0].d < thick) q.set(u, y, PLATE); else if (near.length) q.set(u, y, 0);
+  }
+}
+// how far (u, y) is from the curve y = f(u), looking along it
+const offCurve = (f, u, y) => { let d = 99; for (let e = -4; e <= 4; e += 0.5) d = Math.min(d, Math.hypot(e, f(u + e) - y)); return d; };
+BANDS.knot = [
+  // two strands plaited, closed in a point at each end, with a light in every loop
+  q => {
+    const e = q.w - 2, n = Math.max(0, Math.round(e / 11 - 0.5)), P = e / (n + 0.5), wave = g => u => u > e ? 8 : 8 + g * 5.2 * Math.sign(Math.cos(Math.PI * u / P)) * Math.abs(Math.cos(Math.PI * u / P)) ** 0.75;
+    weave(q, [1, -1].map(g => (u, y) => ({ d: offCurve(wave(g), u, y), z: g * (Math.floor(u / P) % 2 ? -1 : 1) })));
+    for (let i = 0; i <= n; i++) { const u = Math.round(i * P); q.rect(u ? u - 1 : 0, 7, u, 8, LIT); }
+  },
+  // rings linked in a chain, a light in each
+  q => {
+    const s = 9.5, n = Math.max(0, Math.floor((q.w - 8) / s)), c = Array.from({ length: n + 2 }, (_, i) => i - 1).map(i => i * s);
+    weave(q, c.map((m, i) => (u, y) => { const a = u - m; return { d: Math.abs(Math.hypot(a, y - 8) - 5.6), z: (y < 8) === (a > 0) ? 1 : 0 }; }), 1.4, 1.1);
+    for (const m of c) if (m >= 0) q.rect(Math.max(0, Math.round(m) - 1), 7, Math.round(m), 8, LIT);
+  },
+  // three strands, between two thin lines
+  oneWay(q => {
+    const P = Math.max(1, Math.round((q.W - 4) / 21)), k = 2 * Math.PI * P / (q.W - 4), at = j => u => 8 + 4 * Math.sin(k * (u - 2) + 2 * Math.PI * j / 3);
+    weave(q, [0, 1, 2].map(j => (u, y) => ({ d: offCurve(at(j), u, y), z: Math.sin(2 * (k * (u - 2) + 2 * Math.PI * j / 3)) })), 1.2, 1);
+    for (const [x0, y0, x1, y1] of [[0, 0, q.W - 1, 2], [0, 13, q.W - 1, 15], [0, 0, 2, 15], [q.W - 3, 0, q.W - 1, 15]]) q.rect(x0, y0, x1, y1, 0);
+    q.rect(1, 1, q.W - 2, 1); q.rect(1, 14, q.W - 2, 14); q.rect(1, 1, 1, 14); q.rect(q.W - 2, 1, q.W - 2, 14);
+  }),
+];
+// Loading bars, each with how far it is: the number is written last, so it always reads the right way. full: 0 to 1
+// (no room for the number on two blocks)
+const after = q => q.W < 48 ? 2 : 21, howFull = q => 0.35 + 0.55 * wave(q.W >> 4);
+const loading = f => { oneWay(f); f.after = (q, turn) => { if (q.W < 48) return; const s = `${Math.round(100 * howFull(q))}%`, w = textWidth(s); const x = turn ? q.W - 3 - w : 3; for (let y = 0; y < 5; y++) for (let u = 0; u < w; u++) if (pixel(s, u, y)) q.px[x + u + q.W * (y + 5)] = PLATE; }; return f; };
+BANDS.loading = [
+  // blocks in a frame
+  loading(q => {
+    const a = after(q), e = q.W - 3; q.stroke([[a, 3], [e, 3], [e, 12], [a, 12], [a, 3]], 1);
+    const n = Math.max(1, Math.floor((e - a - 2) / 4)); for (let i = 0; i < n; i++) q.rect(a + 2 + 4 * i, 5, a + 4 + 4 * i, 10, i < n * howFull(q) ? LIT : 0);
+  }),
+  // slanted blocks between two lines
+  loading(q => {
+    const a = after(q), e = q.W - 3; q.rect(a, 2, e, 2); q.rect(a, 13, e, 13);
+    for (let y = 4; y <= 11; y++) for (let u = a; u <= e; u++) { const b = u - a + y - 4, i = Math.floor(b / 6); if (b >= 0 && b % 6 < 4 && 6 * i + 4 <= e - a + 1) q.set(u, y, 6 * i < (e - a - 6) * howFull(q) ? LIT : PLATE); }
+  }),
+  // a thin line with a mark that slides along a scale
+  loading(q => {
+    const a = after(q) + 1, e = q.W - 4, m = Math.round(a + (e - a) * howFull(q)); q.rect(a, 7, e, 8); q.rect(a, 7, m, 8, LIT);
+    q.rect(m - 1, 4, m + 1, 11, LIT); for (let u = a; u <= e; u += 5) q.rect(u, 12, u, 13);
+  }),
+];
+export const BAND_NAMES = Object.keys(BANDS), TECH_BANDS = BAND_NAMES.filter(b => b !== 'knot' && b !== 'loading');
 // the design of a family ('mix': of all of them) for this number, as picture() has it
 export function bandKind(name, n) {
-  const all = name === 'mix' ? BAND_NAMES.flatMap(b => BANDS[b].map((_, i) => [b, i])) : BANDS[name].map((_, i) => [name, i]), [b, i] = all[n % all.length];
+  const all = name === 'mix' ? TECH_BANDS.flatMap(b => BANDS[b].map((_, i) => [b, i])) : BANDS[name].map((_, i) => [name, i]), [b, i] = all[n % all.length];
   return `band:${b}:${i}`;
 }
 export const bandCount = name => BANDS[name].length;
 // does it run one way? Then its kind takes '<' at the end to run the other way, or '=' to run out from the middle
-export const runsOneWay = kind => { const [a, b, c] = kind.split(':'); return a === 'band' && !!BANDS[b][c].way; };
+export const runsOneWay = kind => { const [a, b, c] = kind.split(':'); return a === 'own' || a === 'band' && !!BANDS[b][c].way; };
 
 const PANELS = [
   // thick corners, joined by thin lines, with a hatched foot
@@ -285,8 +343,15 @@ const SIGNS = ['3c4242243c08083e08', '003c42995a24183c', '00006699996600ff', '10
 export const SIGN_COUNT = SIGNS.length;
 export const signAt = (n, u, y) => !!(SIGNS[n][y] >> u & 1);     // is this pixel of a sign inked? y from its top
 
+// your own drawing (drawing.js) in the middle of a picture, each of its pixels k by k
+function stamp(q, text, k) {
+  const px = drawingPixels(text), x0 = (q.W - 16 * k) >> 1, y0 = (q.H - 16 * k) >> 1;
+  for (let y = 0; y < 16 * k; y++) for (let x = 0; x < 16 * k; x++) { const c = px[Math.floor(x / k) + 16 * Math.floor(y / k)]; if (c) q.px[x0 + x + q.W * (y0 + y)] = ownInk(c); }
+}
 // ---------------------------------------------------------------- what else a panel may hold
 const FILLS = {
+  // your own drawing, as large as fits
+  own(q, k) { stamp(q, k, Math.floor((Math.min(q.W, q.H) - 14) / 16)); },
   emblem(q, k) { const R = Math.min(q.w - 12, (q.H >> 1) - 14, 28); if (R >= 9) ring(q, k % RINGS.length, q.H / 2, R); },
   // circuit lines
   circuit(q, k) {
@@ -413,7 +478,7 @@ function wall(q, frame, link, parts) {
       continue;
     }
     const r = pen(16 * n, q.H);
-    PANELS[frame](r); if (a) FILLS[a](r, +k);
+    PANELS[frame](r); if (a) FILLS[a](r, a === 'own' ? k : +k);
     // (where the lines leave it)
     for (const t of parts.split('_')) if (t[0] === 'l') { const [d, l, way] = t.slice(1).split('-'); if (way !== 'right' && +d + +l === +c || way !== 'left' && +d === +c + +n) { r.rect(r.w - 8, m - 4, r.w - 3, m + 4); r.rect(r.w - 2, m - 2, r.w - 1, m + 2); r.rect(r.w - 6, m - 2, r.w - 5, m + 2, LIT); break; } }
     put(r, 16 * c, 16 * n);
@@ -622,21 +687,25 @@ export function floorMap(cols, rows, w, l, at, here) {
 
 const made = new Map();
 // The picture of this kind, `cols` by `rows` blocks: { W, H, px }. 'band:<family>:<n>' (one block long: a small emblem), with '<' or '=' after it
-// (runsOneWay), 'medal:<n>', 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
+// (runsOneWay), 'own:<drawing>' (drawing.js, again on every block), 'medal:<n>', 'panel:<n>', 'panel:<n>:<fill>:<n>', 'column:<n>', 'crest:<n>:<emblem>' or 'wall:<panel>:<lines>:<parts>' (wall).
 export function picture(kind, cols, rows) {
   const key = `${kind}|${cols}|${rows}`;
   if (!made.has(key)) {
     if (made.size > 400) made.clear();
-    const turn = /[<=]$/.test(kind) ? kind.slice(-1) : '', [a, b, c, d] = kind.replace(/[<=]$/, '').split(':');
-    const f = a === 'band' && cols > 1 ? BANDS[b][c] : null, q = pen(16 * cols, 16 * rows, !!f && f.way);
+    let turn = /[<=]$/.test(kind) ? kind.slice(-1) : ''; const [a, b, c, d] = kind.replace(/[<=]$/, '').split(':');
+    const f = a === 'band' && (cols > 1 || b === 'knot') ? BANDS[b][cols > 1 ? c : c % 2] : null, q = pen(16 * cols, 16 * rows, !!f && f.way);
+    if (turn === '=' && f && f.after) turn = '';                          // (a bar with a number runs one way, wherever it is)
     if (f) f(q);
     else if (a === 'band') small(q, (BAND_NAMES.indexOf(b) + +c) % SMALL.length);
-    else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c) FILLS[c](q, +d); }
+    else if (a === 'panel') { PANELS[b % PANELS.length](q); if (c) FILLS[c](q, c === 'own' ? d : +d); }
+    else if (a === 'own') { const p = drawingPixels(b); for (let i = 0; i < q.px.length; i++) q.px[i] = ownInk(p[(i % q.W & 15) + 16 * ((i / q.W | 0) & 15)]); }
+    else if (a === 'medal' && b === 'own') stamp(q, c, Math.floor(Math.min(q.W, q.H) / 16));
     else if (a === 'wall') wall(q, b % PANELS.length, c % LINKS.length, d);
     else if (a === 'medal') medal(q, b % MEDAL_COUNT);
     else if (a === 'column') COLUMNS[b % COLUMNS.length](q);
     else CRESTS[b % CRESTS.length](q, +c || 0);
-    if (turn && f && f.way) { const { W, px } = q, was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; if (turn === '<' || x >= W / 2) px[i] = was[i - x + W - 1 - x]; } }
+    if (turn && (a === 'own' || f && f.way)) { const { W, px } = q, was = px.slice(); for (let i = 0; i < px.length; i++) { const x = i % W; if (turn === '<' || x >= W / 2) px[i] = was[i - x + W - 1 - x]; } }
+    if (f && f.after) f.after(q, turn);
     made.set(key, q);
   }
   return made.get(key);

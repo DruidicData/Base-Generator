@@ -121,12 +121,27 @@ export const GRADIENT_PARTS = [
   { key: 'spire', label: 'Tower roofs', role: 'spire', dirs: ['each'], hint: 'The spires over round rooms with wizard tower roofs, and pyramid roofs' },
 ];
 export const GRADIENT_DIRS = { up: 'Up the whole build', outside: 'Over the whole outside, ground to roof', storey: 'Up each storey', floor: 'One step per floor', each: 'Up each one on its own', out: 'Out from the middle of each room', across: 'West to east', along: 'North to south' };
+// smooth noise, 0 to 1, in clouds about 7 blocks across with smaller ones on their edges
+function cloud(x, y, z, seed) {
+  const at = (a, b, c) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ seed; h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const smooth = (px, py, pz) => {
+    const a = Math.floor(px), b = Math.floor(py), c = Math.floor(pz), s = t => t * t * (3 - 2 * t), u = s(px - a), w = s(py - b), v = s(pz - c), mix = (p, q, t) => p + (q - p) * t;
+    const row = (b, c) => mix(at(a, b, c), at(a + 1, b, c), u);
+    return mix(mix(row(b, c), row(b + 1, c), w), mix(row(b, c + 1), row(b + 1, c + 1), w), v);
+  };
+  return 0.7 * smooth(x / 7, y / 5, z / 7) + 0.3 * smooth(x / 3 + 40, y / 2.5 + 40, z / 3 + 40);
+}
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // The step (0 to n-1) at a place t (0 to 1) along a gradient of n steps. bands: n even bands. dither and
 // noise blend each pair of neighbouring steps: the share of the next step grows evenly between them, in a
-// 4 x 4 ordered pattern (dither) or at random (noise, the same for the same x, y, z and seed). Upright parts
+// 4 x 4 ordered pattern (dither) or at random (noise, the same for the same x, y, z and seed). waves: bands with
+// edges that run in and out of each other; patches: clouds of every step all over, wherever along the gradient. Upright parts
 // take the pattern on (x + z, y), flat ones on (x, z).
 export function gradientStep(t, n, blend, x, y, z, flat = false, seed = 0) {
+  if (blend === 'waves' || blend === 'patches') {
+    const f = cloud(x, y, z, seed);
+    return Math.max(0, Math.min(n - 1, Math.floor(blend === 'waves' ? t * n + (f - 0.5) * Math.min(5, 1.1 * n) : ((f - 0.5) * 1.9 + 0.5) * n)));
+  }
   if (blend !== 'dither' && blend !== 'noise') return Math.min(n - 1, Math.floor(t * n));
   const v = t * (n - 1), b = Math.floor(v), f = v - b;
   const [a, c] = flat ? [x, z] : [x + z, y];

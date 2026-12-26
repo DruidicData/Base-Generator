@@ -167,7 +167,10 @@ test('tech patterns: every design is drawn at every size, the same from left and
     assert.ok(px.filter(Boolean).length > W * H * 0.02, name);
     px.forEach((k, i) => { if (k === LIT) assert.ok(i % W > 0 && i % W < W - 1 && i >= W && i < W * (H - 1), name); });
     if (!runsOneWay(kind) || c === 1) assert.deepEqual(px, flip(q), name);
-    else {
+    else if (kind.startsWith('band:loading')) {          // (its number always reads from the left, so only its bar is turned round, and it never runs out from the middle)
+      const t = picture(kind + '<', c, r), W2 = c < 3 ? 0 : 21; assert.deepEqual(picture(kind + '=', c, r).px, px, name);
+      for (let y = 0; y < H; y++) for (let x = W2; x < W; x++) assert.equal(t.px[W - 1 - x + W * y], px[x + W * y], name);
+    } else {
       assert.notDeepEqual(px, flip(q), name); assert.deepEqual(picture(kind + '<', c, r).px, flip(q), name);
       const m = picture(kind + '=', c, r); assert.deepEqual(m.px, flip(m), name);
     }
