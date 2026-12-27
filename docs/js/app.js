@@ -18,7 +18,7 @@ import { recolorRooms, resetRooms } from './rooms.js';
 import { initRooms, renderRooms, roomFocus, pickRoom, roomNames } from './roomstab.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
-import { INKS, drawingPixels, drawingText } from './drawing.js';
+import { INKS, DRAWN, drawingKey, drawingPixels, drawingText, isDrawing } from './drawing.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, TEXTS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
 
 const $ = id => document.getElementById(id);
@@ -139,48 +139,68 @@ function renderFloorPlans() {
   }
 }
 
-// ---- drawing your own pattern: a grid of 16 by 16 under its code (drawing.js), its inks, and how it looks side by side
-const pad = { ink: 1, both: true, px: null };
-function drawPad() {
-  const box = $('ownPad'); if (!box) return;
-  box.hidden = $('ownPatternF').hidden;
+// ---- drawing your own patterns: a grid of 16 by 16 under each one's code (drawing.js), its inks, how it looks side
+// by side, and copies of the drawings other details have. The ink and Mirror are the same on every grid.
+const pads = [], pen = { ink: 1, both: true };
+const padPaint = (g, px, x, y, k) => { for (let i = 0; i < 256; i++) { g.fillStyle = '#' + (INKS[px[i]].color || 'a9adb0'); g.fillRect(x + (i & 15) * k, y + (i >> 4) * k, k, k); } };
+function drawPad(p) {
+  const { box, key } = p;
+  box.hidden = $(key + 'F').hidden;
   if (box.hidden) return;
-  if (!pad.px || pad.of !== S.ownPattern && !pad.on) { pad.px = drawingPixels(S.ownPattern); pad.of = S.ownPattern; }
-  const c = $('padC').getContext('2d'), s = $('padC').width / 16;
-  const paint = (g, x, y, k) => { for (let i = 0; i < 256; i++) { g.fillStyle = '#' + (INKS[pad.px[i]].color || 'a9adb0'); g.fillRect(x + (i & 15) * k, y + (i >> 4) * k, k, k); } };
-  paint(c, 0, 0, s);
-  for (let i = 0; i < 256; i++) if (INKS[pad.px[i]].glow) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect((i & 15) * s + s / 2 - 1, (i >> 4) * s + s / 2 - 1, 3, 3); }
+  if (!p.px || p.of !== S[key] && !p.on) { p.px = drawingPixels(S[key]); p.of = S[key]; }
+  const cv = box.querySelector('.padC'), c = cv.getContext('2d'), s = cv.width / 16;
+  padPaint(c, p.px, 0, 0, s);
+  for (let i = 0; i < 256; i++) if (INKS[p.px[i]].glow) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect((i & 15) * s + s / 2 - 1, (i >> 4) * s + s / 2 - 1, 3, 3); }
   c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; c.beginPath();
   for (let i = 1; i < 16; i++) { const a = i * s + 0.5; c.moveTo(a, 0); c.lineTo(a, 16 * s); c.moveTo(0, a); c.lineTo(16 * s, a); }
   c.stroke(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.moveTo(8 * s + 0.5, 0); c.lineTo(8 * s + 0.5, 16 * s); c.moveTo(0, 8 * s + 0.5); c.lineTo(16 * s, 8 * s + 0.5); c.stroke();
-  const g = $('padT').getContext('2d'); for (let i = 0; i < 4; i++) paint(g, 32 * (i & 1), 32 * (i >> 1), 2);
-  box.querySelectorAll('[data-ink]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.ink === pad.ink)));
-  $('padN').textContent = INKS[pad.ink].name;
+  const g = box.querySelector('.padT').getContext('2d'); for (let i = 0; i < 4; i++) padPaint(g, p.px, 32 * (i & 1), 32 * (i >> 1), 2);
+  box.querySelectorAll('[data-ink]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.ink === pen.ink)));
+  box.querySelector('[data-pad=mirror]').setAttribute('aria-pressed', String(pen.both));
+  box.querySelector('[data-pad=ink]').textContent = INKS[pen.ink].name;
+  const seen = new Set([S[key]]);            // (one button for each different drawing)
+  box.querySelectorAll('[data-from]').forEach(b => { const d = S[b.dataset.from]; b.hidden = !isDrawing(d) || seen.has(d); if (!b.hidden) seen.add(d); });
+  box.querySelector('[data-pad=copies]').hidden = seen.size < 2;
 }
-function bindPad() {
-  const box = document.createElement('div');
-  box.id = 'ownPad'; box.className = 'pad';
+const drawPads = () => pads.forEach(drawPad);
+function bindPads() {
   const chip = k => `<button type="button" class="chip" data-ink="${k}" title="${INKS[k].hint}">${INKS[k].name}</button>`;
   const row = glow => `<div class="inks" role="group" aria-label="${glow ? 'Glowing' : 'Plain'} colours">${INKS.map((q, k) => k > 2 && q.glow === glow ? `<button type="button" class="ink${glow ? ' lit' : ''}" data-ink="${k}" style="background:#${q.color}" title="${q.name}" aria-label="${q.name}"></button>` : '').join('')}</div>`;
-  box.innerHTML = '<div class="padt"><canvas id="padC" width="224" height="224" role="img" aria-label="Your pattern, 16 by 16: draw on it with the mouse or a finger"></canvas><div class="padr"><canvas id="padT" width="64" height="64" role="img" aria-label="Your pattern on four blocks"></canvas>'
-    + chip(0) + '<button type="button" class="chip" id="padB" aria-pressed="true" title="Draw both halves at once">Mirror</button><button type="button" class="chip" id="padX">Clear</button></div></div>'
-    + `<div class="padr2">${chip(1)}${chip(2)}</div><small class="mute">Plain</small>${row(false)}<small class="mute">Glowing</small>${row(true)}<small>Drawing with: <b id="padN"></b></small>`;
-  $('ownPatternF').after(box);
-  const cv = $('padC'), keep = () => { S.ownPattern = pad.of = drawingText(pad.px); $('ownPattern').value = S.ownPattern; changed(); };
-  const put = e => {
-    const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 16), y = Math.floor((e.clientY - r.top) / r.height * 16);
-    if (x < 0 || y < 0 || x > 15 || y > 15) return;
-    for (const u of pad.both ? [x, 15 - x] : [x]) pad.px[u + 16 * y] = pad.rub ? 0 : pad.ink;
-    drawPad();
-  };
-  // (the right button erases)
-  cv.addEventListener('pointerdown', e => { pad.on = true; pad.rub = e.button === 2; cv.setPointerCapture(e.pointerId); put(e); e.preventDefault(); });
-  cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('pointermove', e => { if (pad.on) put(e); });
-  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (pad.on) { pad.on = false; keep(); } });
-  box.querySelectorAll('[data-ink]').forEach(b => b.addEventListener('click', () => { pad.ink = +b.dataset.ink; drawPad(); }));
-  $('padB').addEventListener('click', () => { pad.both = !pad.both; $('padB').setAttribute('aria-pressed', String(pad.both)); });
-  $('padX').addEventListener('click', () => { pad.px.fill(0); keep(); drawPad(); });
+  const nameOf = k => $(k + 'F').querySelector('span').textContent;
+  for (const d of DRAWN) {
+    const key = drawingKey(d), box = document.createElement('div'), p = { key, box, px: null, on: false }, name = nameOf(key);
+    box.className = 'pad'; box.dataset.drawing = key;
+    box.innerHTML = `<div class="padt"><canvas class="padC" width="224" height="224" role="img" aria-label="${name}, 16 by 16: draw on it with the mouse or a finger"></canvas><div class="padr"><canvas class="padT" width="64" height="64" role="img" aria-label="${name} on four blocks"></canvas>`
+      + chip(0) + '<button type="button" class="chip" data-pad="mirror" title="Draw both halves at once">Mirror</button><button type="button" class="chip" data-pad="clear">Clear</button></div></div>'
+      + `<div class="padr2">${chip(1)}${chip(2)}</div><small class="mute">Plain</small>${row(false)}<small class="mute">Glowing</small>${row(true)}<small>Drawing with: <b data-pad="ink"></b></small>`
+      + `<div class="padr2" data-pad="copies"><small class="mute">Copy from</small>${DRAWN.filter(o => o !== d).map(o => `<button type="button" class="chip" data-from="${drawingKey(o)}">${nameOf(o)}</button>`).join('')}</div>`;
+    $(key + 'F').after(box); pads.push(p);
+    const cv = box.querySelector('.padC'), keep = code => { S[key] = p.of = code; p.px = drawingPixels(code); $(key).value = code; drawPads(); changed(); };
+    let last = null;
+    const put = e => {
+      const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * 16), y = Math.floor((e.clientY - r.top) / r.height * 16);
+      // (a quick stroke skips squares: the line between is filled)
+      const [a, b] = last || [x, y], n = Math.max(Math.abs(x - a), Math.abs(y - b), 1); last = [x, y];
+      for (let i = 0; i <= n; i++) {
+        const X = Math.round(a + (x - a) * i / n), Y = Math.round(b + (y - b) * i / n);
+        if (X < 0 || Y < 0 || X > 15 || Y > 15) continue;
+        for (const u of pen.both ? [X, 15 - X] : [X]) p.px[u + 16 * Y] = p.rub ? 0 : pen.ink;
+      }
+      drawPad(p);
+    };
+    // (the right button erases)
+    cv.addEventListener('pointerdown', e => { if (document.activeElement === $(key)) $(key).blur(); p.on = true; p.rub = e.button === 2; last = null; cv.setPointerCapture(e.pointerId); put(e); e.preventDefault(); });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointermove', e => { if (p.on) put(e); });
+    for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { if (p.on) { p.on = false; keep(drawingText(p.px)); } });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ink) { pen.ink = +b.dataset.ink; drawPads(); }
+      else if (b.dataset.from) keep(S[b.dataset.from]);
+      else if (b.dataset.pad === 'mirror') { pen.both = !pen.both; drawPads(); }
+      else if (b.dataset.pad === 'clear') keep(drawingText(Array(256).fill(0)));
+    });
+  }
 }
 
 function syncControls() {
@@ -201,7 +221,7 @@ function syncControls() {
   $('facing').value = String(S.facing | 0);
   $('styleHint').textContent = fs.texts.styleHint;
   for (const [id, hide] of Object.entries(fs.hidden)) $(id).hidden = hide;
-  drawPad();
+  drawPads();
   for (const [id, text] of Object.entries(fs.labels)) setLabel($(id), text);
   $('atrium').max = $('atriumR').max = fs.max.atrium;
   renderFloorPlans();
@@ -349,8 +369,8 @@ function bindControls() {
     setSetting(S, k, $(k).value);
     syncControls(); changed();
   });
-  for (const k of TEXTS) $(k).addEventListener('change', () => { setSetting(S, k, $(k).value); $(k).value = S[k]; drawPad(); changed(); });
-  bindPad();
+  for (const k of TEXTS) $(k).addEventListener('change', () => { setSetting(S, k, $(k).value); $(k).value = S[k]; drawPads(); changed(); });
+  bindPads();
   for (const k of CHKS) $(k).addEventListener('change', () => {
     setSetting(S, k, $(k).checked);
     for (const o of ['symmetric', 'mirror']) $(o).checked = !!S[o];

@@ -1,7 +1,7 @@
 // Patterns on ceilings (DETAIL-PLAN.md section 31). Plain JavaScript, no browser APIs: the
 // in-game mod runs it too.
 import { SIDES, depth } from './detail.js';
-import { drawingOf } from './drawing.js';
+import { ownKind } from './drawing.js';
 import { picture, bandKind, runsOneWay, PLATE, OWN, shines } from './hud.js';
 
 // ---------------------------------------------------------------- ceilings
@@ -24,7 +24,7 @@ const edge = (walls, ink) => (x, z) => {
 export function planCeilings({ cfg, W, L, storeys, plans, T_FLOOR, v, p, solid, add, has, thin, idx, onFloor, roleBlock, inkOn, lit }) {
   const style = cfg.ceilingPattern;
   if (!['coffers', 'lines', 'circuit', 'own'].includes(style)) return;
-  const near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b), own = `own:${drawingOf(cfg.ownPattern)}`;
+  const near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b), own = ownKind(cfg, 'ceilingPattern');
   storeys.forEach((st, k) => {
     onFloor(k);
     const P = plans[k], rooms = new Map();

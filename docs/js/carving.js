@@ -15,7 +15,7 @@ import { planVaults } from './vaults.js';
 import { planCrossings } from './crossings.js';
 import { planMonument } from './monuments.js';
 import { planCeilings } from './patterns.js';
-import { drawingOf } from './drawing.js';
+import { ownKind } from './drawing.js';
 import { stained, glassMedal, designFor, DESIGN_NAMES } from './stained.js';
 import { picture, bandKind, runsOneWay, BAND_NAMES, TECH_BANDS, PANEL_COUNT, RING_COUNT, COLUMN_COUNT, CREST_COUNT, LINK_COUNT, SMALL_COUNT, MEDAL_COUNT, SCREEN_COUNT, TINTS, LETTER, board, marquee, screen, directory, floorMap, PLATE, OWN, shines } from './hud.js';
 import { cleanName, layOut, textWidth, serifFor, fillList, listWidth, LIST_ROWS } from './lettering.js';
@@ -203,7 +203,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
-  const tinted = plainTint(cfg.patternTint), own = `own:${drawingOf(cfg.ownPattern)}`;
+  const tinted = plainTint(cfg.patternTint), own = k => ownKind(cfg, k);
   // what a picture's plates are made of: the colour chosen, or the first of these that stands out from the block it is on
   const inkOn = (q, s) => tinted || [palette.frame, roleBlock('accent', s), palette.pillar].find(r => dull(r) && Math.abs(bright(r) - bright(q)) > 40) || palette.detail[bright(q) > 110 ? 'black' : 'white'];
   const openSides = (x, y, z) => SIDES.filter(([, dx, dz]) => inside(x + dx, y, z + dz) ? !v(x + dx, y, z + dz) : true).map(([s]) => s);
@@ -647,7 +647,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     if (medals) P.spaces.forEach((sp, r) => {
       if (!sp || !sp.box || sp.kind === 'corridor' || sp.bridge || !floors.has(r)) return;
       const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1;
-      const kind = `medal:${cfg.medallions === 'own' ? own : cfg.medallions === 'mix' ? design(r) % MEDAL_COUNT : cfg.medallions}`;
+      const kind = `medal:${cfg.medallions === 'own' ? own('medallions') : cfg.medallions === 'mix' ? design(r) % MEDAL_COUNT : cfg.medallions}`;
       for (let n = Math.min(cfg.medallions === 'own' ? 5 : sp.kind === 'hub' ? 11 : 9, Math.floor(Math.min(w, l) * 0.72)); n > 2; n--) {
         // (as odd or even as the room is, each way)
         const a = n - (n + w) % 2, b = n - (n + l) % 2, X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, list = [];
@@ -689,7 +689,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       if (!walls.length || style === 'circuit' && straight(x, z)) return;
       if (style === 'own') {
         const s = (SIDES.find(([, dx, dz]) => walls.some(([a, b]) => a === -dx && b === -dz)) || SIDES.find(([, , dz]) => dz && walls.some(([, b]) => b === -dz)))[0];
-        draw('borders', 'a floor border', s, [[x, z]], Y, 1, own + (placeOf(s, [[x, z]]).way === '<' ? '<' : ''), P.SID(x, z), true); return;
+        draw('borders', 'a floor border', s, [[x, z]], Y, 1, own('floorBorder') + (placeOf(s, [[x, z]]).way === '<' ? '<' : ''), P.SID(x, z), true); return;
       }
       add(x, Y, z, 'borders', 'a floor border', `${walls.join(';')}|${style}|${style === 'hazard' && `${2 * x >= W}|${2 * z >= L}`}`, m => ({ at: border(walls, m, style, [2 * x >= W, 2 * z >= L]) }), { line: lineOf(P.SID(x, z)).find((r, i) => i || !is(p(x, Y, z), r)) });
     });
@@ -771,7 +771,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       // what is in the frame: a mix goes from emblem to circuits to bar graph (nothing in a small one, which would look crowded)
       const fillOf = (n, rows, i) => {
         if (glyphs) return n > 1 ? ['glyphs', i % 18] : null;
-        if (cfg.wallPanels === 'own') return n > 1 && rows > 1 ? ['own', own.slice(4)] : null;
+        if (cfg.wallPanels === 'own') return n > 1 && rows > 1 ? ['own', own('wallPanels').slice(4)] : null;
         const f = rows < 3 || n * rows < 8 ? null : cfg.wallPanels === 'mix' ? n < 3 ? 'circuit' : ['emblem', 'circuit', 'graph'][i % 3] : { rings: 'emblem', circuits: 'circuit' }[cfg.wallPanels];
         return f && (n > 2 || f === 'circuit') ? [f, f === 'emblem' ? i % RING_COUNT : Math.floor(i / 3) % 6] : null;
       };
@@ -820,9 +820,9 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
 
     // ---- patterns in the accent bands
     const pattern = cfg.bandPattern, tech = pattern === 'mix' || pattern === 'own' || BAND_NAMES.includes(pattern);
-    const bandOf = (pattern, r, n) => pattern === 'own' ? own : bandKind(pattern === 'mix' ? TECH_BANDS[design(r) % TECH_BANDS.length] : pattern, design(r) + n);
+    const bandOf = (pattern, r, n) => pattern === 'own' ? own('bandPattern') : bandKind(pattern === 'mix' ? TECH_BANDS[design(r) % TECH_BANDS.length] : pattern, design(r) + n);
     // (one that runs one way; your own drawing is only turned round)
-    const turned = (kind, way) => runsOneWay(kind) && !(kind === own && way === '=') ? way : '';
+    const turned = (kind, way) => runsOneWay(kind) && !(kind.startsWith('own:') && way === '=') ? way : '';
     // how full a loading bar is: another number wherever it hangs, the same for its mirror images
     const full = (kind, list, y) => {
       if (!kind.startsWith('band:loading')) return kind;
@@ -865,7 +865,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
           let i = a, e = a + w; const line = j => j >= 0 && j < n && overWindow(list[j][0], y, list[j][1]);
           while (line(i - 1)) i--; while (line(e)) e++;
           for (const [x, z] of list.slice(i, e)) if (overWindow(x, y, z)) thin.delete(idx(x, y, z));
-          const part = list.slice(a, a + w), off = 2 * a + w - n, kind = frieze === 'own' ? own : full(bandKind(frieze, (n >> 1) + Math.abs(off)), part, y);
+          const part = list.slice(a, a + w), off = 2 * a + w - n, kind = frieze === 'own' ? own('outsidePattern') : full(bandKind(frieze, (n >> 1) + Math.abs(off)), part, y);
           draw('frieze', 'a frieze', s, part, y, 1, kind + turned(kind, !off ? '=' : off < 0 ? '' : '<'), null);
         };
         if (n < 2) return;

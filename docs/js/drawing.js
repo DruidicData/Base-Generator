@@ -1,6 +1,15 @@
 // The pattern you draw yourself (DETAIL-PLAN.md section 31): 16 by 16 pixels, each one of 32 inks, and how it is written as text.
 import { OWN_INKS } from './detail.js';
 
+// the details that can show a drawing (their choice 'own'), each with one of its own: floorBorder's is the setting floorBorderDrawing
+export const DRAWN = ['floorBorder', 'medallions', 'wallPanels', 'bandPattern', 'ceilingPattern', 'outsidePattern'];
+export const drawingKey = k => `${k}Drawing`;
+export const DRAWINGS = DRAWN.map(drawingKey);
+// plans once had one drawing for all of them (ownPattern): each of them gets it. Changes S.
+export function splitDrawing(S) {
+  if (isDrawing(S.ownPattern)) for (const k of DRAWINGS) if (!S[k]) S[k] = S.ownPattern;
+  delete S.ownPattern;
+}
 // ink 0 is the block itself, 1 the patterns' colour (from the theme), 2 the room's light colour, and from 3 on the colours of its own
 export const INKS = [
   { name: 'Erase', hint: 'Back to the block itself', color: '', glow: false },
@@ -27,6 +36,7 @@ export function drawingPixels(s) {
   return Array.from({ length: 256 }, (_, i) => { let n = 0; for (let j = 4; j >= 0; j--) n = n << 6 | ABC.indexOf(s[5 * ((i / 6) | 0) + j]); return n >> 5 * (i % 6) & 31; });
 }
 // its name in a picture's kind
+export const ownKind = (cfg, k) => `own:${drawingOf(cfg[drawingKey(k)])}`;
 export const drawingOf = s => isDrawing(s) ? s : drawingText(START);
 // a letter for each pixel, as the mod's grid has it, and back: a setting may be given either way
 export const drawingGrid = s => drawingPixels(s).map(k => ABC[k]).join('');

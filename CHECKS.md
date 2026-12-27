@@ -1029,6 +1029,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: your own pattern: its code holds every ink, a short code still reads, and anything else gives the first drawing -->
 <!-- test: your own pattern: the mod gets the grid and its inks with the setting, and can give it back as a grid -->
 <!-- test: your own pattern: every colour of it is in the floor border, the medallions, the panels, the bands, the ceiling and the outside -->
+<!-- test: your own patterns: each detail shows its own drawing and no other -->
+<!-- test: your own patterns: a plan from when all details shared one drawing opens with it in all of them, from its link too -->
 <!-- test: ceiling patterns: in the ceilings of rooms only, open below, closed above, mirrored, and off at first -->
 <!-- test: patterns along the outside: one row, on outer walls only, level with them, mirrored, and taking the place of the lines over the windows -->
 <!-- test: colour of the patterns: the plates and strands take it, and the lines that glow keep their room's -->
@@ -1036,6 +1038,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: patterns: random bases with all of it on have no problem they did not have without -->
 *Drawings made at random, a ring base with each pattern in turn, and random bases.*
 - **Your own pattern** comes back from its code exactly, with all 32 inks. A drawing with every ink in it puts nearly all of its 29 colours into each place it can go (20 in wall panels, which cut some of it off). A code that makes no sense gives the first drawing. The mod gets the same grid and inks as the page.
+- **Each detail's own drawing:** with a different colour drawn for each of the six details, each shows its own and none of the others'. A detail's grid shows only while it is set to your own pattern.
+- **Plans with one shared drawing**, from before, open with that drawing in all six details, from a share link too, and the mod does not take them for plans of a newer planner. A new link keeps the six apart.
 - **Ceiling patterns** are only in rooms, never corridors, with nothing below them and 13 sixteenths of the block whole above. They are mirrored on a mirrored plan.
 - **Patterns along the outside** make one row, only on outer walls and level with them, at both amounts, and mirrored on a mirrored plan.
 - **Colour of the patterns** shows in all of them, and lines that glow stay as they were.

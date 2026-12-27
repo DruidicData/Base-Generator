@@ -46,7 +46,7 @@ test('with Match the theme the settings it decides are hidden, and switching to 
   const shown = P => form(P).panels.flatMap(p => p.groups.flatMap(g => g.items)).filter(i => !i.hidden).map(i => i.key);
   for (const k of SET_KEYS) assert.ok(!shown(S).includes(k), k);
   for (const k of ['detailSet', 'detailAmount', 'monument', 'signText']) assert.ok(shown(S).includes(k), k);
-  assert.ok(!shown({ ...S, bandPattern: 'own' }).includes('ownPattern'));
+  assert.ok(!shown({ ...S, bandPattern: 'own' }).includes('bandPatternDrawing'));
   // (typing a name puts the sign up)
   assert.equal(themeDetails(S).buildingSign, 'off'); assert.equal(themeDetails({ ...S, signText: 'HQ' }).buildingSign, 'lit');
   assert.ok(!ownDetails(S));

@@ -2,6 +2,7 @@
 // no browser, so the website and the in-game mod (MOD-PLAN.md) share them. Moved from app.js unchanged; the block
 // catalogue (pipeline.js catalogFrom) is passed in.
 import { ROLES } from './build.js';
+import { splitDrawing } from './drawing.js';
 import { canMake, standIn } from './colour.js';
 import { B, blockInfo } from './pipeline.js';
 
@@ -266,7 +267,7 @@ export const RANDOM_LATER = ['Desert tomb', 'Tomb world', 'Jungle temple'];
 export const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,
   hall: 8, skybridge: true, floatBridges: false, roomH: 14, hubH: 14, corrH: 14, doorH: 7, basement: false, basementH: 4, groundFill: false, floors: 1, storeyH: 6, service: false, serviceH: 2, floorPlans: [], symmetric: false, mirror: false,
-  floorStyle: 'aisle', yards: 'off', roomWindows: 'off', ceilingPattern: 'off', outsidePattern: 'off', patternTint: 'own', ownPattern: '', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', pyramidPlan: 'random', pyramidTop: 'auto', pyramidRooms: 'chambers', pyramidFaces: 'smooth', terraceDepth: 6, pyramidStairs: 'inside', pyramidEntrance: false, pyramidGallery: false, roofComb: false, decay: false, faceBands: 'off', capstoneBlock: 'auto', capstoneSize: '5', cornerRidges: false, serdab: false, lightSlot: false, sarcophagus: false, necroPlace: 'middle', necroDecor: false, tombDetails: false, corbelCeilings: false, wallNiches: false, obelisks: 'off', taludTablero: false, roofCombs: false, ridgeLines: false, panelledWall: false, districtCauseway: false, cryptLevels: 0, hiddenChamber: false, pyramidShafts: false, relievingChambers: false, tombLevels: 2, tombDescent: 'corridor', tombEntrance: 'mastaba', tombAxis: 'straight', tombWell: false, cryptHalls: false, necroSats: 2, causeway: true, enclosure: 'single', avenue: 'statues', sacredLake: true, mastabas: true, crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
+  floorStyle: 'aisle', yards: 'off', roomWindows: 'off', ceilingPattern: 'off', outsidePattern: 'off', patternTint: 'own', floorBorderDrawing: '', medallionsDrawing: '', wallPanelsDrawing: '', bandPatternDrawing: '', ceilingPatternDrawing: '', outsidePatternDrawing: '', padSize: 'auto', massing: 'none', stairTowers: '0', castlePlan: 'random', castleTowers: 'random', pyramidRoof: 'off', pyramidPlan: 'random', pyramidTop: 'auto', pyramidRooms: 'chambers', pyramidFaces: 'smooth', terraceDepth: 6, pyramidStairs: 'inside', pyramidEntrance: false, pyramidGallery: false, roofComb: false, decay: false, faceBands: 'off', capstoneBlock: 'auto', capstoneSize: '5', cornerRidges: false, serdab: false, lightSlot: false, sarcophagus: false, necroPlace: 'middle', necroDecor: false, tombDetails: false, corbelCeilings: false, wallNiches: false, obelisks: 'off', taludTablero: false, roofCombs: false, ridgeLines: false, panelledWall: false, districtCauseway: false, cryptLevels: 0, hiddenChamber: false, pyramidShafts: false, relievingChambers: false, tombLevels: 2, tombDescent: 'corridor', tombEntrance: 'mastaba', tombAxis: 'straight', tombWell: false, cryptHalls: false, necroSats: 2, causeway: true, enclosure: 'single', avenue: 'statues', sacredLake: true, mastabas: true, crenels: 'auto', portcullis: false, barbican: false, moat: false, moatWater: false, drawbridge: false, towerRoof: 'auto', flankTowers: false, machicolations: false, bartizans: false, talus: false, grandEntrance: false, perimeterWall: false, bentApproach: false, water: false, parapetLamps: false, corridorEdges: 'light', windows: 'slots', courtyard: 'glass', lightSpacing: 5,
   monument: 'off', monumentSize: 23, monumentAt: 'auto', tunnels: 'off',
   centerpiece: 'off', centerpieceAt: 'hub', desks: 'off', banners: 'off', chains: false, wear: 'off', furniture: 'off', windowBoxes: false, giantFlowers: false, moss: false, benches: false,
   medallions: 'off', buildingSign: 'off', nameplates: 'off', wayFinding: 'off', signText: '', directory: 'off', screens: 'off',
@@ -282,8 +283,8 @@ export const DEFAULT = () => ({
 });
 
 // every setting a plan of this planner can hold: the defaults, and those the page adds as it is used (the
-// palette generator's). A plan with others was made with a newer planner (the in-game mod says so).
-export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'paletteGen', 'accentShift'];
+// palette generator's), and ownPattern, which older plans have (adoptSettings). A plan with others was made with a newer planner (the in-game mod says so).
+export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'paletteGen', 'accentShift', 'ownPattern'];
 
 // a saved plan, share link or project completed as the page completes it: the defaults under it, its theme's
 // blocks under its palette (roles added since it was saved)
@@ -293,6 +294,7 @@ export function adoptSettings(obj, cat) {
   const S = { ...DEFAULT(), ...obj };
   // (the limit on fine detail once counted blocks)
   S.detailLimit = { 5000: '100000', 10000: '250000', 20000: '500000', 40000: '1000000' }[S.detailLimit] || S.detailLimit;
+  splitDrawing(S);
   const all = presets(cat);
   S.palette = { ...(all[S.preset] || all['White lab']), ...(S.palette || {}) };
   return S;

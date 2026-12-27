@@ -761,7 +761,7 @@ The third group from Saved for later, built on 25 December 2026. **Not seen in g
 - **Knotwork and loading bars** (`bandPattern`): 3 designs each, for the accent bands and the outside. The bars' number is left out on stretches under 3 blocks. Loading bars are the one design that is not the same turned round, as they fill one way.
 - **Ceilings** (`ceilingPattern`, `docs/js/patterns.js`): coffers, lines, circuit lines or your own, 3 sixteenths deep at most. Where the floor above has a border or a medallion, one block holds both.
 - **Outside** (`outsidePattern`): the highest plain row of each outer wall. It takes the place of the lines over the windows. On walls under 10 blocks high the windows, the trim line and the roof line usually leave no such row, so there is none.
-- **Your own pattern** (`ownPattern`, `docs/js/drawing.js`): 16 by 16, with 32 inks. The code is 86 letters while only the first three inks are used, else 215. The core sends the mod the drawing and the inks with the setting, so the grid there needs no list of its own.
+- **Your own patterns** (`floorBorderDrawing` and five more, one for each detail in `DRAWN`, `docs/js/drawing.js`; a single `ownPattern` until 26 December 2026, which `adoptSettings` splits): 16 by 16, with 32 inks. The code is 86 letters while only the first three inks are used, else 215. The core sends the mod the drawing and the inks with the setting, so the grid there needs no list of its own.
 - **Dyed colours** (`patternTint`, and the inks): white concrete dyed by LittleTiles, as on the lines (section 29).
 - **Waves and Patches** for gradients: soft noise shifts each step's edge, or picks between neighbouring steps.
 
