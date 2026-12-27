@@ -95,6 +95,12 @@ test('courtyards: trees have trunks one block thick, and crops and flowers grow 
     assert.ok(d.sown.length > 3, `${look} ${w}x${l}`);
     assert.equal(new Set(d.blocks.map(q => q.slice(0, 3).join())).size, d.blocks.length, 'one block in a place');
   }
+  // (giant flowers: some in a garden of any shape, one round the corner of the core too)
+  for (const cut of [0, 9, 14]) {
+    const cells = []; for (let z = 0; z < 23; z++) for (let x = 0; x < 23; x++) if (x < 23 - cut || z < 23 - cut) cells.push([x, z]);
+    const d = yardDesign({ cells, box: { x0: 0, z0: 0, x1: 22, z1: 22 }, across: 14, look: 'garden', high: 12, tiles: true, giant: true });
+    assert.ok(d.sown.some(q => q[3] === 'giant'), `a corner of ${cut} cut off`);
+  }
   const { model: m } = compute(base({ yards: 'tech', preset: 'Space station', fineDetail: 'tiles' }), cat);
   for (const what of ['Crop', 'Growing lamp']) assert.ok(m.pal.some((p, i) => p?.label === what && m.counts[i] > 0), what);
 });

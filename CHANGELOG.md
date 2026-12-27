@@ -14,6 +14,7 @@ The version shows at the foot of the planner page.
 ## Unreleased
 - **Courtyards drawn anew:** a garden with flower beds, hedges and trees round a fountain, a pool with trees in its corners, a statue in a colonnade, and in place of the tech yard a **greenhouse**, with rows of crops under lamps. Trees have trunks one block thick.
 - Fixed: doorways stand in the middle of the corridor they end, and look the same on both sides. A doorway in a short wall may be one block wider than set.
+- Fixed: no giant flowers grew in a courtyard that goes round a corner of the core.
 - Fixed: a courtyard with a monument in it has no glass roof for the monument to go through.
 - Fixed: upstairs, a spiral stair could open onto a corner cut at an angle, with no way past it.
 - Fewer lanterns, farther apart, and far fewer roof vents, over rooms only. Each loading bar shows its own number.

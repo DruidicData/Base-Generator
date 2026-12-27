@@ -179,8 +179,8 @@ export function yardDesign({ cells, box, across, look, high, doors = [], tiles =
     for (let y = 3; y <= 5; y++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((y < 5 || !a || !b) && (y > 3 || a || b) && (far.get(key(x + a, z + b)) || 0) > 1) over(x + a, y, z + b, 'yardLeaf');
   };
   const sow = (x, y, z, kind, n) => { if (!taken.has(key(x, z)) || y > 1) out.sown.push([x, y, z, kind, n]); };
-  const all = plots(box, inner);
-  for (const plot of all) for (const [x0, x1] of bays(plot.x0, plot.x1)) for (const [z0, z1] of bays(plot.z0, plot.z1)) {
+  let groves = 0;
+  for (const plot of plots(box, inner)) for (const [x0, x1] of bays(plot.x0, plot.x1)) for (const [z0, z1] of bays(plot.z0, plot.z1)) {
     const su = x1 - x0, sv = z1 - z0, R = min(su, sv) + 1, quarter = floor(R / 4);
     const each = f => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (inner(x, z)) { const U = abs(2 * x - x0 - x1), V = abs(2 * z - z0 - z1); f(x, z, U, V, min(su - U, sv - V) / 2); } };
     const along = (lo, hi) => { const n = max(1, round((hi - lo + 2) / 9)), list = []; for (let i = 0; i <= n; i++) if (2 * i !== n || (hi - lo) % 2 === 0) list.push(2 * i <= n ? lo - 1 + round(i * (hi - lo + 2) / n) : hi + 1 - round((n - i) * (hi - lo + 2) / n)); return list; };
@@ -213,8 +213,8 @@ export function yardDesign({ cells, box, across, look, high, doors = [], tiles =
       for (const [x, z] of posts) if (free([[x, z]])) for (let y = 1; y <= 3; y++) block(x, y, z, 'yardLog');
       if (posts.length) each((x, z, U, V) => { const [u, w, n] = longX ? [U, V, su] : [V, U, sv], q = path + 2 - (path + (longX ? sv : su)) % 2; if (u === n && w <= q) { over(x, 4, z, 'yardLeaf'); if (w < q) over(x, 5, z, 'yardLeaf'); } });
       if (R >= 9 && !room && !snug) for (const [x, z] of four(0, 0)) lamp(x, z);
-      // (giant flowers, where they are asked for, stand in place of the trees, on 3 blocks by 3: in every second part of a courtyard, or all of one in one piece)
-      const tall = giant && tiles && high >= 6 && (all.length < 2 || all.indexOf(plot) % 2) ? trees.splice(0) : [], clear = new Set();
+      // (giant flowers, where they are asked for, stand in place of the trees, on 3 blocks by 3: in the first part of a courtyard that has any, and every second after it)
+      const tall = giant && tiles && high >= 6 && trees.length && groves++ % 2 === 0 ? trees.splice(0) : [], clear = new Set();
       for (const [x, z] of tall) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) clear.add(key(x + a, z + b)); lay(x, z, 'green'); out.sown.push([x, 1, z, 'giant', 0]); }
       for (const [x, z] of trees) { lay(x, z, 'green'); if (min(bedW, bedL) < 5) small(x, z); else tree(x, z, 5); }
       each((x, z, U, V, e) => {
