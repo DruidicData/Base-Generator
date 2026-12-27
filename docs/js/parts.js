@@ -7,6 +7,7 @@ import { anyRoundRooms } from './settings.js';
 import { presets, presetTier, adaptToTier } from './themes.js';
 import { setProgress, canMake, nearest, FILTERS } from './colour.js';
 import { blockInfo, blockKey, progressIndex } from './pipeline.js';
+import { HALLS } from './yards.js';
 import { tileVolume } from './detail.js';
 
 // the eight parts a theme's strip shows
@@ -98,7 +99,7 @@ export function aboveTier(S, cat) {
     for (const st of gr.steps || []) { const i = info(st); if (i && i.tier > p) out.push({ where: `${g.label} gradient`, row: i }); }
   }
   for (const [room, ov] of Object.entries(S.roomOverrides || {}))
-    for (const k of ['accent', 'bar']) { const i = ov[k] && info(ov[k]); if (i && i.tier > p) out.push({ where: room, row: i }); }
+    for (const k of ['accent', 'bar']) { const i = ov[k] && info(ov[k]); if (i && i.tier > p) out.push({ where: room === HALLS ? 'Corridors' : room, row: i }); }
   return out;
 }
 // Adapt to my tier: every block past the player's progress swapped for one they can make, and the theme marked as

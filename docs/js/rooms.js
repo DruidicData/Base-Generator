@@ -5,7 +5,9 @@ import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { ROOM_PIECES } from './pieces.js';
 import { ownOptions } from './ownpieces.js';
-import { YARD_LOOKS, yardKey, yardRows } from './yards.js';
+import { YARD_LOOKS, yardKey, yardRows, HALLS } from './yards.js';
+import { withDetails } from './themesets.js';
+import { FAMILY, FAMILIES } from './detailmenu.js';
 import { MAX_PLOT, roomsSizable, OUT, WALL, DOOR, COURT } from './layout.js';
 import { turnPoint, turnedSize } from './turn.js';
 
@@ -77,9 +79,17 @@ export function roomRows(S, plan) {
         ...(fronts.has(s.bld) ? { front: fronts.get(s.bld) } : {}),
         w, l, want, sizable: !s.tower && !s.stairTower && roomsSizable(S), note: notes.length ? notes.join(' · ') : null });
     }
-    out.push({ f, label, rooms });
+    out.push({ f, label, rooms, halls: hallRow(S, lay, acc) });
   });
   return out;
+}
+
+// a floor's corridors and tunnels, all of them as one row: how many, their two colours, and whether those are their own
+// (else the core's); null for a floor with none
+function hallRow(S, lay, acc) {
+  const all = lay.spaces.filter(s => s.kind === 'corridor' && s.area > 0), a = acc[all[0]?.id] || {}, own = S.roomOverrides[HALLS] || {};
+  const tubes = all.filter(s => s.bridge && s.spoke).length;
+  return all.length ? { name: tubes === all.length ? 'Tunnels' : tubes ? 'Corridors and tunnels' : 'Corridors', n: all.length, accent: a.accent || S.palette.accent, bar: a.bar || S.palette.bar, changed: !!(own.accent || own.bar) } : null;
 }
 
 // what a room's first name says it is: "Lobby 3" a Lobby, "North-West Room 2" a Room
@@ -146,6 +156,7 @@ export function floorMap(lay, rooms, q = 0) {
 //     stays as set for each room; 0: as laid out) · look { accent, bar, floor, piece } (another room's look, whole)
 //     · clear (back to the base's settings and the first name; a building's size stays)
 //   to one room: rename { orig, value } · bsize { w, l } (its building's size)
+//   to the corridors and tunnels: halls { which: 'accent'|'bar', ref } (no ref: both back to the core's colours)
 //   to all: allsize { w, l } · recolor { rot } · reset
 //   to a courtyard (name): yard { value } (its own look, '' for the building's)
 export function changeRooms(S, op) {
@@ -169,6 +180,9 @@ export function changeRooms(S, op) {
     });
     case 'bsize': setBuildingSize(S, op.f | 0, op.name, ...size(own(op).bsize)); return true;
     case 'allsize': setAllRoomSize(S, ...size(S.allRoomSize)); return true;
+    case 'halls':
+      if (op.ref?.id && (op.which === 'accent' || op.which === 'bar')) S.roomOverrides[HALLS] = { ...S.roomOverrides[HALLS], [op.which]: op.ref }; else delete S.roomOverrides[HALLS];
+      return true;
     case 'yard': setYardLook(S, op.name, op.value || ''); return true;
     case 'recolor': recolorRooms(S, 1 + (Math.abs(op.rot | 0) % recolorTurns)); return true;
     case 'reset': resetRooms(S); return true;
@@ -193,6 +207,16 @@ export function setRoomFloor(S, f, name, design) {
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
 export const roomPieces = S => [...ROOM_PIECES, ...ownOptions(S)];
+// The choices of a floor design, a centrepiece and a machine to fit, with pictures: [value, name, picture, family]. A picture is a file
+// in docs/img without its ending, or the key of a piece of your own; "As the building" has the picture of what the building has
+const AS = 'As the building';
+export const floorChoices = S => ROOM_FLOORS.map(([v, l]) => [v, v ? l : AS, `choices/floorStyle-${v || S.floorStyle}`, '']);
+export const pieceChoices = S => {
+  const all = withDetails(S).centerpiece, pic = v => /^own-/.test(v) ? v : `details/centerpiece-${v === 'none' ? 'off' : v}`;
+  return roomPieces(S).map(([v, l]) => [v, v ? l.replace(FAMILY, '') : AS, pic(v || all || 'off'), FAMILIES.find(f => l.startsWith(`${f}:`)) || '']);
+};
+export const PIECE_FAMILIES = FAMILIES;
+export const fitChoices = () => FIT_MACHINES.map(([n, ex]) => [String(fitMachine(n)), `${ex}: ${fitMachine(n)} × ${fitMachine(n)}`, `choices/padSize-${n}`, '']);
 // a room's own centrepiece (LittleTiles only): a piece, a family's mix, 'none', or '' for the building's
 export function setRoomPiece(S, f, name, piece) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
@@ -256,12 +280,13 @@ export function turnedName(name, q) {
 }
 
 // the rooms ready to draw in the mod: each room's blocks with their names and colours, and what the size boxes
-// need (yards: the ground floor's courtyards with a way in, and the looks they can have): the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
+// need (choices: the floor designs, centrepieces and machines as the picture menus have theirs (menuform.js), [value, name, what it is,
+// picture, family]; yards: the ground floor's courtyards with a way in, and the looks they can have): the size for all rooms and its note (all: null where rooms can't be sized), the machines to fit as
 // [label, inside size], and the largest size. Each floor has its map (floorMap)
 export function roomsForm(S, cat, plan, storeys) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, pieces: roomPieces(S), yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]).map(y => ({ ...y, label: turnedName(y.name, S.facing & 3) })) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+  return { floors: ROOM_FLOORS, pieces: roomPieces(S), choices: Object.fromEntries([['floor', floorChoices(S)], ['piece', pieceChoices(S)], ['fit', fitChoices()]].map(([k, of]) => [k, of.map(([v, l, pic, fam]) => [v, l, '', pic, fam])])), families: PIECE_FAMILIES, yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]).map(y => ({ ...y, label: turnedName(y.name, S.facing & 3) })) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
-    groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
+    groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), halls: g.halls && { ...g.halls, accent: show(g.halls.accent), bar: show(g.halls.bar) }, rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };
 }

@@ -334,8 +334,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 **The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
-- **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
-- **Smaller changes to the Rooms tab,** shown to you on 27 December 2026: search and **Only changed** over the list; a line that opens its room in place, so the settings are not below the list; pictures for the floor, the centrepiece and the machine, as the other tabs have; corridors and tunnels under one line at the end; and names on the map. The map can also be a few pixels too wide for its column, which brings up a sideways scroll bar.
+- **Another shape for the Rooms tab** (section 27): a window of its own with a large plan.
 
 **Dropped by your choice, 27 December 2026:** balustrades in ArchitectureCraft shapes (the tile railings are better), slanted tiles on the statues (a new kind of tile in every view and exporter, for a curve that already reads as one), and Place tiles paying from a backpack (LittleTiles' own bag is enough).
 
@@ -690,6 +689,18 @@ Asked for on 25 December 2026: the tab is too cumbersome to navigate, more so no
 2. The page: the map or list, and the editor. Keyboard and screen reader use as well as the mouse; the list is the way in without a mouse.
 3. The mod: the same in `RoomsPanel`, in a column 176 to 230 wide, with the map drawn from the core's data. An autotest step.
 4. Pictures of both, on a small base, a district and the largest tomb.
+
+### Five changes, 27 December 2026
+
+You picked all five. Built on the page (`docs/js/roomstab.js`) and in the mod (`RoomsPanel`).
+
+1. The list has a box to **find a room** by name, and **Only changed**.
+2. A line in the list opens its room in place; a second click folds it away. The list no longer scrolls inside the tab.
+3. The floor, the centrepiece and the machine to fit are pictures. A click opens a gallery, which stays open while you pick other rooms.
+4. **Corridors and tunnels** have one line at the end of the list, and a click on one in the map picks them. They had no settings before: now they have an accent and light bars of their own, one pair for the whole base (`#halls` in `roomOverrides`), the core's until chosen.
+5. The map shows each room's name where it fits, else its number.
+
+The map also no longer comes out wider than its column.
 
 ## 28. Phase 9: courtyards you can use
 

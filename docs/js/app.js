@@ -15,7 +15,7 @@ import { catalogFrom, blockInfo, ownInk, blockKey, roomKey, makeFloors as floors
 import { initShell, openWin, setBadge, showPanel, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
 import { recolorRooms, resetRooms } from './rooms.js';
-import { initRooms, renderRooms, roomFocus, pickRoom, roomNames } from './roomstab.js';
+import { initRooms, renderRooms, roomsShown, roomFocus, pickRoom, roomNames } from './roomstab.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { initDetailMenu } from './detailmenu.js';
@@ -458,7 +458,7 @@ function bindControls() {
   $('bShuffle').addEventListener('click', () => { S.seed = 1 + Math.floor(Math.random() * 99999); $('seed').value = S.seed; changed(); });
   for (const [i, k] of ['ox', 'oy', 'oz'].entries()) $(k).addEventListener('change', () => { S.origin[i] = +$(k).value | 0; changed(false); drawView(); renderResults(); });
   $('facing').addEventListener('change', () => { S.facing = (+$('facing').value | 0) & 3; syncControls(); changed(false); drawView(); renderResults(); });
-  initRooms({ get S() { return S; }, get plan() { return { lays: LAYS, accs: FLOORACC }; }, changed: () => changed(), drawView, openPicker, swatch, label: b => info(b)?.label || '', colour: b => info(b)?.color || '888888' });
+  initRooms({ get S() { return S; }, get plan() { return { lays: LAYS, accs: FLOORACC }; }, changed: () => changed(), drawView, openPicker, swatch, label: b => info(b)?.label || '', colour: b => info(b)?.color || '888888', openWin, ownPicture: k => { const p = (S.ownPieces || []).find(p => ownKeyOf(p) === k); return p && OWN.picture(p); } });
   $('bRecolor').addEventListener('click', () => {
     const rot = 1 + Math.floor(Math.random() * ACCENT_SEQ.length);
     recolorRooms(S, rot); changed();
@@ -1464,7 +1464,7 @@ function bindExport() {
   if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); CHOICES.shown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, menus: [MENU, CHOICES] });
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); CHOICES.shown(); roomsShown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, menus: [MENU, CHOICES] });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

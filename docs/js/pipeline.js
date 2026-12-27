@@ -12,7 +12,7 @@ import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
 import { DETAIL_BLOCKS } from './detail.js';
-import { yardTree } from './yards.js';
+import { yardTree, HALLS } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
@@ -99,8 +99,10 @@ export function roomAccents(S, cat, lay, f = 0) {
     const ov = S.roomOverrides[roomKey(f, s.name)] || {};
     out[s.id] = { accent: ov.accent || acc, bar: ov.bar || bar, floor: ov.floor || null, ...(ov.piece && { piece: ov.piece }) };
   }
-  // corridors share the core's accent
-  for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = hub ? out[hub.id] : null;
+  // corridors share the core's accent, or have a pair of colours of their own (HALLS)
+  const own = S.roomOverrides[HALLS], base = hub ? out[hub.id] : null;
+  const halls = own && (own.accent || own.bar) ? { floor: null, ...base, accent: own.accent || base?.accent || S.palette.accent, bar: own.bar || base?.bar || S.palette.bar } : base;
+  for (const s of lay.spaces) if (s.kind === 'corridor') out[s.id] = halls;
   return out;
 }
 

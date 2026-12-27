@@ -8,7 +8,8 @@ import { GRADIENT_PARTS } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { catalogJson, lcg } from '../tools/parity/plans.mjs';
 import * as G from '../docs/js/gradients.js';
-import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, roomsForm, ROOM_FLOORS, changeRooms, floorMap, kindOf, MAP } from '../docs/js/rooms.js';
+import { existsSync } from 'node:fs';
+import { roomRows, renameRoom, setRoomBlock, setRoomFloor, recolorRooms, resetRooms, roomsForm, ROOM_FLOORS, changeRooms, floorMap, kindOf, MAP, FIT_MACHINES, fitMachine } from '../docs/js/rooms.js';
 import { turnPoint } from '../docs/js/turn.js';
 import { resultNotes, lightLevels, roomsOf } from '../docs/js/results.js';
 
@@ -132,6 +133,36 @@ test('the Rooms section: a change goes to every room picked, a look is copied wh
   assert.equal(changeRooms(S, { do: 'nothing' }), false);
   assert.equal(changeRooms(S, { do: 'block', which: 'wall', ref: wool, rooms: pickd }), false, 'only the accent and light bars');
   assert.deepEqual(['Lobby 3', 'North-West Room 2', 'South Hall', 'Core', 'East Wing'].map(kindOf), ['Lobby', 'Room', 'Hall', 'Core', 'Wing']);
+});
+
+test('the corridors and tunnels are one row in the Rooms section: a pair of colours for all of them, on every floor, and back to the core\'s', () => {
+  const S = plan({ style: 'ring', rooms: 7, seed: 3, floors: 2, fineDetail: 'tiles', tunnels: 'shell', yards: 'garden' }), at = () => { const p = compute(S, cat).plan; return [p, roomRows(S, p)]; };
+  const [p0, g0] = at(), h = g0[0].halls, halls = p => p.lays.flatMap((l, f) => l.spaces.filter(s => s.kind === 'corridor' && s.area > 0).map(s => p.accs[f][s.id]));
+  assert.equal(h.n, p0.lays[0].spaces.filter(s => s.kind === 'corridor' && s.area > 0).length);
+  assert.ok(h.n > 1 && !h.changed); assert.match(h.name, /^Corridors/);
+  const core = g0[0].rooms.find(r => r.orig === 'Core'), wool = { id: 'minecraft:wool', meta: 4 };
+  assert.equal(key(h.accent), key(core.accent), 'the core\'s, until others are chosen');
+  assert.ok(changeRooms(S, { do: 'halls', which: 'accent', ref: wool }));
+  const [p1, g1] = at();
+  assert.ok(halls(p1).length > h.n && halls(p1).every(a => key(a.accent) === 'minecraft:wool:4' && key(a.bar) === key(core.bar)), 'every one, upstairs too');
+  assert.ok(g1.every(g => g.halls.changed)); assert.equal(key(g1[0].rooms.find(r => r.orig === 'Core').accent), key(core.accent), 'the core keeps its own');
+  assert.equal(roomsForm(S, cat, p1).groups[0].halls.accent.id, 'minecraft:wool');
+  changeRooms(S, { do: 'halls' });
+  assert.deepEqual(S.roomOverrides, {}); assert.equal(key(at()[1][0].halls.accent), key(core.accent));
+  // a plan without any has no such row
+  const T = plan({ style: 'village', rooms: 6, seed: 3 }), v = compute(T, cat).plan;
+  if (!v.lays[0].spaces.some(s => s.kind === 'corridor' && s.area > 0)) assert.equal(roomRows(T, v)[0].halls, null);
+});
+
+test('every choice for a room has its picture: floors, centrepieces and machines', () => {
+  const S = plan({ fineDetail: 'tiles', floorStyle: 'mixed' }), { choices, families } = roomsForm(S, cat, compute(S, cat).plan);
+  for (const k of ['floor', 'piece', 'fit']) for (const [v, name, , pic, family] of choices[k]) {
+    assert.ok(name && !name.startsWith('Floor:'), `${k} ${v} has a name`);
+    assert.ok(existsSync(new URL(`../docs/img/${pic}.webp`, import.meta.url)), `${k} ${v || '(as the building)'}: ${pic}`);
+    assert.ok(!family || families.includes(family));
+  }
+  assert.deepEqual([choices.floor.length, choices.fit.map(c => c[0])], [ROOM_FLOORS.length, FIT_MACHINES.map(([n]) => String(fitMachine(n)))]);
+  assert.deepEqual([choices.floor[0][3], choices.piece[1][3]], ['choices/floorStyle-mixed', 'details/centerpiece-off'], 'as the building shows what the building has');
 });
 
 test('the map in the Rooms section has every room, at its size, with a point inside it', () => {

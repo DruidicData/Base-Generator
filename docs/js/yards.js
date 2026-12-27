@@ -20,6 +20,7 @@ export function yardLook(cfg) {
 // a look of its own for a courtyard (Rooms tab): kept with the rooms' own settings, under the courtyard's name
 export const YARD_LOOKS = [['', 'As the building'], ['garden', 'Garden'], ['water', 'Water court'], ['monument', 'Monument court'], ['tech', 'Greenhouse']];
 export const yardKey = name => `#yard ${name}`;
+export const HALLS = '#halls';             // the corridors' and tunnels' own colours, one pair for all of them (pipeline.js roomAccents)
 const lookOf = (S, name) => { const k = S.roomOverrides?.[yardKey(name)]?.yard; return YARD_LOOKS.some(([v]) => v && v === k) ? k : ''; };
 // a courtyard's name: where it lies from the plot's middle, numbered where two would have the same
 function nameYards(yards, W, L) {
