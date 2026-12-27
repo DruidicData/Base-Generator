@@ -4,6 +4,7 @@
 import { PANELS, formState } from './settings.js';
 import { DRAWN, INKS, drawingKey, drawingPixels, isDrawing } from './drawing.js';
 import { matching, withDetails } from './themesets.js';
+import { esc, fill as set, lockButton, GALLERY_HEAD, keepInside, zoneKeys } from './menukit.js';
 
 const GROUPS = PANELS.find(p => p.key === 'tiles').groups;
 export const ITEMS = Object.fromEntries(GROUPS.flatMap(g => g.items).filter(i => i.key).map(i => [i.key, i]));
@@ -55,7 +56,6 @@ const ROOM = [
 ];
 const OVER = ['outside', 'walls', 'ceilings', 'floors', 'plants', 'openings', 'signs', 'pillars', 'lights', 'inside'];     // (what is clicked first where two overlap: the last)
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const $ = id => document.getElementById(id);
 
 // plan(): the plan's settings; pick(key, value): set a detail; mode('off' | 'theme' | 'own'); lock(keys): their padlocks;
@@ -75,7 +75,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
   const win = document.createElement('div');
   win.className = 'win dgal'; win.id = 'detailWin'; win.dataset.pnl = 'tiles'; win.hidden = true;
   win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Choices for a detail');
-  win.innerHTML = '<div class="wh"><h2></h2><button type="button" class="step" data-step="-1">‹ Previous</button><button type="button" class="step" data-step="1">Next ›</button><button type="button" class="x" data-close aria-label="Close">×</button></div>'
+  win.innerHTML = GALLERY_HEAD
     + `<div class="dgf" hidden><input type="search" placeholder="Find…" aria-label="Find a choice">${['', ...FAMILIES].map(f => `<button type="button" class="chip" data-fam="${f}">${f || 'All'}</button>`).join('')}</div>`
     + '<div class="wb"><div class="hero"><img class="ex" alt=""><div><h3></h3><b></b><p></p></div></div><div class="shots"></div><p class="hint" hidden>No choice by that name.</p><div class="dgs"></div></div>';
   document.body.append(win);
@@ -109,17 +109,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
   };
   const picture = (k, v) => { const f = pictureOf(k, v); return f ? `img/details/${f}` : ownPicture(k); };
   const img = (k, v) => { const u = picture(k, v); return u ? `<img class="ex" src="${u}" alt="" loading="lazy" decoding="async">` : ''; };
-  const lk = (keys, what) => {
-    const n = keys.filter(k => (plan().locks || []).includes(k)).length;
-    return `<button type="button" class="lk" ${keys.length > 1 ? `data-keys="${keys.join(' ')}"` : `data-lock="${keys[0]}"`} data-f="lk-${keys[0]}" aria-pressed="${n === keys.length ? 'true' : n ? 'mixed' : 'false'}" aria-label="Lock &quot;${esc(what)}&quot; when randomizing" title="Lock: Randomize keeps this setting">${padlock(!n)}</button>`;
-  };
-  // new contents for a box, only when they differ, with the keyboard's place kept (data-f names each control)
-  const set = (el, html) => {
-    if (el._html === html) return;
-    const a = document.activeElement, f = el.contains(a) && a.dataset.f;
-    el._html = html; el.innerHTML = html;
-    if (f) el.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
-  };
+  const lk = lockButton(plan, padlock);
 
   // ---- the panel
   function paintPanel() {
@@ -178,8 +168,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
       slot.replaceChildren(...want);
     }
   }
-  // the window ends above the foot of the page, wherever it was moved to (on phones the page sets its size)
-  const fit = () => { win.style.maxHeight = innerWidth > 980 ? `${Math.max(300, innerHeight - win.offsetTop - 10)}px` : ''; };
+  const fit = keepInside(win);
   function paint() {
     if (panel.hidden && win.hidden) return;
     read();
@@ -220,9 +209,8 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
     }
     paint();
   });
-  menu.addEventListener('keydown', e => { const z = e.target.closest('[data-zone]'); if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); zone(z.dataset.zone); } });
+  zoneKeys(menu, z => zone(z.dataset.zone));
   search.addEventListener('input', paint);
-  addEventListener('resize', fit); q('.wh').addEventListener('pointerup', fit); q('.wh').addEventListener('pointerdown', () => { win.style.maxHeight = `${win.offsetHeight}px`; });
   win.addEventListener('mouseover', e => { const t = e.target.closest('.shot'); t ? look(t.dataset.pick, t.dataset.v) : look(shownKey, value(shownKey)); });
   win.addEventListener('mouseleave', () => look(shownKey, value(shownKey)));
   // closed with its button or Escape (ui.js): the row is no longer marked
@@ -231,6 +219,9 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
   const keyOf = el => Object.keys(field).find(k => field[k] === el);
   return {
     paint,
+    panel: () => 'tiles',
+    // show a part's details (from the Details tab)
+    zone,
     // the panel shown changed: the gallery goes with this one
     shown() { if (panel.hidden) win.hidden = true; else paint(); },
     // for the setting finder: a setting's field here, whether it can be set now, the words to find it by, and showing it

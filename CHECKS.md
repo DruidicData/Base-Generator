@@ -1262,6 +1262,15 @@ The Tiles tab's picture, lists and gallery are in `docs/js/detailmenu.js`; the p
 - Every setting of the Tiles tab can be reached: over the picture, in the list of one part of the base, or under the detail it belongs to. No detail is in two lists.
 - Every choice of every detail has a picture in the gallery, except the pattern you draw yourself, and no picture is there without a choice for it.
 
+### The Details and Plan panels
+Their pictures, lists and gallery are in `docs/js/choicemenu.js`; the pictures are in `docs/img/choices`, made with `tools/detail-pictures/choices.html`.
+<!-- test: Details and Plan panels: every setting has its place -->
+<!-- test: Details and Plan panels: a setting the plan can use is shown once, and no other -->
+<!-- test: Details and Plan panels: every choice in the gallery has its picture, and no picture is left over -->
+- Every setting of the two tabs and of the castle options has a place: always in view, in the list of one part, or under the setting it belongs to. The gallery of layouts has each layout once.
+- For every layout with 1 and 3 floors, and for 60 random bases: each setting the plan can use can be reached, and none is listed twice.
+- Every choice has a picture in the gallery, except "Picked from the seed", and no picture is there without a choice for it.
+
 ### Blocks as data
 The page's Blocks section (which parts show, their groups, the themes, Adapt to my tier and the materials list) is in `docs/js/parts.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
 <!-- test: every part is in one group of the Blocks list, or under Other -->

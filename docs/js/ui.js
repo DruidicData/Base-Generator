@@ -13,7 +13,8 @@ const store = {
 
 export const MOD_SEEN = 'gtnh-mod-seen';
 let current = 'plan';
-let onPanel = () => {}, rooms = null, details = null;     // app.js's: redraws the view for the open panel; { names, pick } of the rooms; the Fine detail panel (detailmenu.js)
+let onPanel = () => {}, rooms = null, menus = [];     // app.js's: redraws the view for the open panel; { names, pick } of the rooms; the picture menus (detailmenu.js, choicemenu.js)
+const menuOf = el => menus.find(m => m.has(el));
 const phone = () => matchMedia(PHONE).matches;
 const panels = () => [...document.querySelectorAll('.pnl[data-pnl]')];
 const railBtn = key => document.querySelector(`#rail [data-go="${key}"]`);
@@ -38,8 +39,8 @@ function setSheet(open) {
 
 // bring a setting into view, in its panel or window, and make it flash
 function reveal(el) {
-  const win = el.closest('.win');
-  if (details?.has(el)) { showPanel('tiles'); el = details.open(el); }
+  const win = el.closest('.win'), menu = menuOf(el);
+  if (menu) { showPanel(menu.panel(el)); el = menu.open(el); }
   else if (win) { showPanel(win.dataset.pnl); openWin(win.id); }
   else showPanel(el.closest('.pnl').dataset.pnl);
   const sg = el.closest('.sg'); if (sg) setShut(sg, false);
@@ -137,11 +138,11 @@ function find(q) {
     if (el.closest('.dirs') || el.parentElement.closest('.fld,.chk,.row,.sbtn')) continue;
     const label = labelOf(el); if (!label) continue;
     const words = `${label} ${el.title || ''} ${el.querySelector('[title]')?.title || ''}`.toLowerCase();
-    const fine = details?.has(el);
-    if (!words.includes(q) && !(fine && details.words(el).toLowerCase().includes(q))) continue;
+    const menu = menuOf(el);
+    if (!words.includes(q) && !(menu && menu.words(el).toLowerCase().includes(q))) continue;
     const w = el.closest('.win');
-    const where = fine ? details.where(el) : w ? `${panelTitle(w.dataset.pnl)} › ${w.querySelector('h2').textContent}` : panelTitle(el.closest('.pnl').dataset.pnl);
-    ((fine ? details.usable(el) : applicable(el)) ? hits : unused).push({ el, label, where, score: label.toLowerCase().startsWith(q) ? 0 : label.toLowerCase().includes(q) ? 1 : 2 });
+    const where = menu ? menu.where(el) : w ? `${panelTitle(w.dataset.pnl)} › ${w.querySelector('h2').textContent}` : panelTitle(el.closest('.pnl').dataset.pnl);
+    ((menu ? menu.usable(el) : applicable(el)) ? hits : unused).push({ el, label, where, score: label.toLowerCase().startsWith(q) ? 0 : label.toLowerCase().includes(q) ? 1 : 2 });
   }
   // the rooms by name
   for (const r of rooms?.names() || []) if (r.name.toLowerCase().includes(q)) hits.push({ room: r, label: r.name, where: `Rooms${r.floor ? ` › ${r.floor}` : ''}`, score: r.name.toLowerCase().startsWith(q) ? 0 : 1 });
@@ -217,9 +218,9 @@ function dragWin(w) {
 }
 
 // ---------------------------------------------------------------- start
-export function initShell({ onResize, onPanel: op, rooms: rs, details: ds } = {}) {
+export function initShell({ onResize, onPanel: op, rooms: rs, menus: ms } = {}) {
   if (op) onPanel = op;
-  rooms = rs || null; details = ds || null;
+  rooms = rs || null; menus = ms || [];
   // rail
   $('rail').addEventListener('click', e => {
     const b = e.target.closest('[data-go]'); if (!b) return;

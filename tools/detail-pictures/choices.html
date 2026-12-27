@@ -1,0 +1,127 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Example pictures</title>
+<!-- Takes a picture of every choice in the Fine detail menu: a small base is built with and without it, and the camera looks where the two differ.
+     The pictures of the Details and Plan galleries (docs/img/choices). As shoot.html, with whole bases, bases without their roof and bases cut in half (README.md). -->
+<style>body{margin:0;background:#16181d;color:#ddd;font:12px sans-serif}#c{width:480px;height:320px;position:fixed;right:0;bottom:0}#s{display:flex;flex-wrap:wrap;gap:4px}#s div{width:172px}#s img{width:172px;display:block}#s h4{flex-basis:100%;margin:4px 0 0}</style>
+<div id="s"></div><canvas id="c"></canvas>
+<script type="module">
+const J=new URL('../../docs/js/',location.href).href;
+const [{catalogFrom,compute},{DEFAULT,presets},{SET_KEYS},{PANELS,WINDOWS},{loadAtlas,atlasInfo},{STYLES}]=await Promise.all(['pipeline','themes','themesets','settings','render','layout'].map(n=>import(J+n+'.js')));
+let src=await (await fetch(J+'free.js')).text();
+src=src.replace(/from '\.\//g,`from '${J}`).replace('alpha: false }','alpha: false, preserveDrawingBuffer: true }').replace('0.13 + 0.87 *', '(opt.dim ? 0.1 : 0.5) + (opt.dim ? 0.9 : 0.5) *').replace('persp(0.75','persp(cam.fov || 0.75').replace('gl.clearColor(15 / 255, 29 / 255, 31 / 255, 1)','gl.clearColor(...(cam.sky || [0.06, 0.11, 0.12]), 1)').replace('    reset, draw,','    reset, draw, shoot(c) { Object.assign(cam, c); frame(); },');
+// sun: one low, warm light along the wall, with shadows (a depth picture taken from the light), so shallow relief shows
+const put=(a,b)=>{if(!src.includes(a))throw new Error('free.js changed: '+a);src=src.replace(a,()=>b)};
+put('uniform mat4 uMvp; uniform vec2 uSize;','uniform mat4 uMvp; uniform vec2 uSize; out highp vec3 vPos;');
+put('vCol = aCol; gl_Position','vPos = aPos; vCol = aCol; gl_Position');
+put('out vec4 o;',`out vec4 o; in highp vec3 vPos; uniform highp mat4 uSunM; uniform vec4 uSun; uniform vec3 uEye; uniform highp sampler2DShadow uShade;
+vec3 soft(vec3 c) { return mix(c, 0.65 + 0.35 * (1.0 - exp((0.65 - c) / 0.35)), step(0.65, c)); }
+vec3 sun() {
+  if (uSun.w < 0.5) return vec3(1.0);
+  vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (dot(n, uEye - vPos) < 0.0) n = -n;
+  float d = max(dot(n, uSun.xyz), 0.0), l = 0.0; vec3 q = (uSunM * vec4(vPos + n * 0.025, 1.0)).xyz * 0.5 + 0.5;
+  if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) l = 1.0;
+  else for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) l += texture(uShade, vec3(q.xy + vec2(i, j) / 2048.0, q.z - 0.0012)) / 9.0;
+  return vec3(0.42, 0.47, 0.60) + vec3(2.9, 2.55, 2.0) * d * l * uSun.w;
+}`);
+put('o = vec4(t.rgb * vCol.rgb, c);','o = vec4(uSun.w < 0.5 ? t.rgb * vCol.rgb : soft(t.rgb * vCol.rgb * sun()), c);');put('{ o = vCol; return; }','{ o = vec4(uSun.w < 0.5 ? vCol.rgb : soft(vCol.rgb * sun()), vCol.a); return; }');
+put('gl.useProgram(prog);',`gl.useProgram(prog); const U = n => gl.getUniformLocation(prog, n); gl.uniform1i(U('uShade'), 1); gl.uniform4f(U('uSun'), 0, 0, 0, 0); gl.uniform3f(U('uEye'), ...eye);
+    if (!frame.t) { frame.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, frame.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+      for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+      frame.b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, frame.t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    if (cam.sun) {
+      const e = [eye[0] - cam.tgt[0], eye[2] - cam.tgt[2]], x = Math.abs(e[0]) > Math.abs(e[1]), g = Math.sign, v = cam.sun, t = v[1] * (x ? g(e[1]) : g(e[0]));
+      let l = x ? [v[0] * g(e[0]), v[2], t] : [t, v[2], v[0] * g(e[1])]; const n = Math.hypot(...l); l = l.map(q => q / n);
+      const r = cam.sunR || 7, z = v[4] || 3, M = mul([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / z, 0, 0, 0, 0, 1], look(cam.tgt.map((q, i) => q + l[i] * 0.001), cam.tgt, [0, 1, 0]));
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.b); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+      gl.uniformMatrix4fv(uMvp, false, M); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0); gl.uniform2f(uSize, ...atlasSize); gl.uniform1f(uCut, 0.5);
+      if (parts.solid) { gl.bindVertexArray(parts.solid.vao); gl.drawElements(gl.TRIANGLES, parts.solid.count, gl.UNSIGNED_INT, 0); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.uniformMatrix4fv(U('uSunM'), false, M); gl.uniform4f(U('uSun'), ...l, v[3] || 1);
+    }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, frame.t);`);
+const {buildMesh,createFreeView}=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+const cat=catalogFrom(await (await fetch(J+'../blocks.json')).json()),themes=presets(cat);await loadAtlas(J+'../textures.png');
+const cv=document.getElementById('c'),FV=createFreeView(cv);FV.setAtlas(atlasInfo().img);
+const ITEMS=Object.fromEntries([...PANELS.filter(p=>['plan','details'].includes(p.key)).flatMap(p=>p.groups.flatMap(g=>g.items)),...WINDOWS.castleWin.items].filter(i=>i.key).map(i=>[i.key,i]));
+ITEMS.style.options=Object.entries(STYLES).map(([k,v])=>[k,v.label]);
+const OFFV={};
+// the scene for a setting: s settings it needs, out seen from outside, on the choice the camera is aimed by, d distances to try
+const TOWN={style:'town',width:96,length:96,rooms:10},PYR={style:'pyramid',width:64,length:64,floors:4,preset:'Jungle temple',shapes:true},NEC={style:'necropolis',width:160,length:160,floors:3,preset:'Jungle temple'},CAS={style:'castle',width:96,length:96,floors:2,preset:'Castle'},TOMB={style:'tomb',width:64,length:96,tombLevels:2,preset:'Desert tomb'},RING={style:'ring',width:72,length:72,rooms:12,center:'courtyard'},LOW={roomH:7,hubH:7,corrH:6,doorH:4};
+const SC={
+ style:{s:{width:80,length:80,rooms:9,...LOW},w:{cut:5,pitch:.85,k:1.15,up:0},v:{ring:{s:{rooms:12}},spine:{s:{rooms:10}},grid:{s:{rooms:14}},pavilion:{s:{rooms:9}},tower:{s:{width:64,length:64,floors:3,preset:'Arcane sanctum'},w:{cut:0,pitch:.42,up:14,k:1.35}},
+  warehouse:{s:{width:128,length:128,preset:'Warehouse'},w:{cut:0,pitch:.6}},industrial:{s:{width:128,length:128,preset:'Industrial'},w:{cut:0,pitch:.6}},city:{s:{width:128,length:128,rooms:14,floors:3,preset:'Cityscape'},w:{cut:0,pitch:.6}},village:{s:{width:112,length:112,rooms:10,preset:'Timber hall'},w:{cut:0,pitch:.6}},town:{s:{width:112,length:112,rooms:12,floors:2,preset:'Timber hall'},w:{cut:0,pitch:.65}},suburb:{s:{width:128,length:128,rooms:14,preset:'Utopia'},w:{cut:0,pitch:.65}},
+  castle:{s:CAS,w:{cut:0,pitch:.55,up:6}},pyramid:{s:{...PYR,floors:4},w:{cut:0,pitch:.4,up:14,k:1.5}},tomb:{s:TOMB,w:{cut:0,sx:.5,earth:1,yaw:1.3,pitch:.2,up:-3,size:80,k:.95}},necropolis:{s:NEC,w:{cut:0,pitch:.55}}}},
+ roomShape:{s:{width:80,length:80,rooms:9,...LOW},w:{cut:5,pitch:.9,k:1.1,up:0}},oddRooms:{s:{...LOW,floorStyle:'cross'},w:{cut:3,pitch:1.3,yaw:0,at:'big',size:24,k:1.2,up:0}},roundCrossings:{s:{style:'grid',width:96,length:96,rooms:12,...LOW,corridor:5},w:{cut:5,pitch:1,k:1,up:0}},
+ center:{s:{...RING,...LOW},w:{pitch:.85,k:1.15},v:{none:{s:{style:'spine'}}}},
+ roundRoof:{s:{style:'cross',width:80,length:80,roomShape:'round',...LOW},w:{pitch:.55,k:1.2}},hangTurrets:{s:{style:'tower',floors:3,preset:'Arcane sanctum'},w:{at:[.48,.74],up:11,yaw:.55,pitch:-.03,size:38,k:1.05}},
+ skybridge:{s:{style:'pavilion',width:80,length:80,rooms:6,hall:14,...LOW},w:{pitch:.7,k:.85,up:0}},floatBridges:{s:{style:'pavilion',width:64,length:64,rooms:3,hall:16,...LOW,floors:2,skybridge:false},w:{at:[.48,.8],up:6,yaw:.3,pitch:.14,size:36,k:1}},
+ castlePlan:{s:CAS,w:{pitch:.75,k:1.2,up:4}},castleTowers:{s:CAS,w:{pitch:.42,k:1.05,up:9}},portcullis:{s:CAS,out:1,d:[9,12],p:[-.1,.15]},moat:{s:CAS,w:{pitch:.5,k:1.15}},moatWater:{s:{...CAS,moat:true},w:{pitch:.5,at:[.62,.85],size:50,k:1,up:2}},
+ towerRoof:{s:CAS,w:{pitch:.42,k:1.05,up:9}},flankTowers:{s:{...CAS,width:128,length:128},w:{pitch:.42,k:1.05,up:8}},barbican:{s:CAS,w:{pitch:.42,yaw:.5,at:[.5,.92],size:50,k:1.05,up:5}},drawbridge:{s:{...CAS,moat:true,moatWater:true},w:{pitch:.4,yaw:.6,at:[.5,.95],size:34,k:1,up:3}},
+ pyramidPlan:{s:PYR,w:{pitch:.38,k:1.45,up:13},v:{nubian:{w:{k:1.75,up:22}},tombworld:{w:{k:1.75,up:22}}}},pyramidRooms:{s:PYR,w:{cut:5,pitch:.95,k:1.1,up:0}},pyramidTop:{s:PYR,w:{pitch:.38,k:1.3,up:16}},pyramidFaces:{s:PYR,w:{pitch:.38,k:1.45,up:13}},faceBands:{s:{...PYR,preset:'Jungle temple'},w:{pitch:.38,k:1.45,up:13}},cornerRidges:{s:{...PYR,preset:'Jungle temple'},w:{pitch:.38,k:1.45,up:13}},
+ capstoneBlock:{s:{...PYR,preset:'Jungle temple'},w:{pitch:.3,size:20,k:1.1,up:32}},capstoneSize:{s:{...PYR,preset:'Jungle temple',capstoneBlock:'gold'},w:{pitch:.3,size:26,k:1.1,up:30}},pyramidStairs:{s:{...PYR,pyramidPlan:'step'},w:{pitch:.45,k:1.45,up:10}},pyramidEntrance:{s:PYR,out:1,d:[12,15],p:[.0,.3]},lightSlot:{s:PYR,out:1,d:[9,12],p:[-.1,.2]},
+ pyramidGallery:{s:{...PYR,preset:'Jungle temple'},w:{fit:true,sx:.5,past:-1,yaw:1.35,pitch:.1,up:10,size:34,k:1}},roofComb:{s:{...PYR,pyramidPlan:'temple'},out:1,d:[14,18],p:[.0,.3]},hiddenChamber:{s:PYR,w:{fit:true,slice:true,earth:9,yaw:.2,pitch:.14,up:-1,size:27,k:1}},pyramidShafts:{s:{...PYR,floors:1},w:{sx:.51,at:[.51,.93],yaw:1.1,pitch:.12,up:5,size:13,k:1.05}},relievingChambers:{s:{...PYR,floors:3},w:{fit:true,slice:true,yaw:.12,pitch:.1,size:26,k:1.05}},decay:{s:{...PYR,preset:'Jungle temple'},w:{pitch:.38,size:44,k:1.2,up:12}},
+ tombDescent:{s:TOMB,w:{sx:.5,earth:1,yaw:1.4,pitch:.12,size:76,k:1,up:-6}},tombEntrance:{s:TOMB,w:{pitch:.35,yaw:.6,at:[.5,.86],size:40,k:1.15,up:4}},tombAxis:{s:TOMB,w:{cut:-6,pitch:1.2,yaw:.2,at:[.5,.55],size:96,k:1.05,up:-8}},tombWell:{s:TOMB,w:{fit:true,sx:.5,earth:1,yaw:1.4,pitch:.2,size:26,k:1.05}},cryptHalls:{s:TOMB,w:{cut:-6,pitch:1,yaw:.3,at:[.5,.5],size:60,k:1.05,up:-8}},tombDetails:{s:TOMB,d:[5,7],deep:1},sarcophagus:{s:TOMB,d:[5,6],deep:1},serdab:{s:TOMB,d:[4,6],deep:1},
+ causeway:{s:NEC,w:{pitch:.5,yaw:.5,at:[.5,.72],size:46,k:1.05,up:2}},enclosure:{s:NEC,w:{pitch:.5,k:1.15}},avenue:{s:NEC,out:1,d:[16,22],p:[.2,.6]},sacredLake:{s:NEC,w:{pitch:.7,yaw:3.6,at:[.5,.2],size:90,k:1.1,up:0}},mastabas:{s:NEC,w:{pitch:.6,k:1.1}},necroPlace:{s:NEC,w:{pitch:.7,k:1.15}},necroDecor:{s:NEC,w:{cut:4,pitch:.8,k:1.1,up:0}},
+ floorStyle:{s:{...LOW,width:80,length:80,rooms:5},w:{cut:3,pitch:1.05,yaw:.35,at:'big',size:26,k:1.05,up:0},v:{mixed:{w:{at:null,size:80,k:.85}}}},padSize:{s:{...LOW,width:128,length:128,rooms:5,floorStyle:'pads'},w:{cut:4,pitch:.95,yaw:.5,at:'core',size:44,k:1.1,up:0}},corridorEdges:{off:'none',on:'light',d:[6,8],p:[.1,.6]},
+ windows:{off:'none',on:'tall',out:1,d:[9,12]},courtyard:{s:{...RING,...LOW},w:{pitch:.8,at:'yard',size:50,k:1.1}},yards:{s:{...RING,...LOW,width:80,length:80,courtyard:'open',preset:'Utopia'},w:{pitch:.85,at:'yard',size:42,k:1.1,up:0}},courtWindows:{s:{...RING,courtyard:'open'},out:1,d:[8,11]},roomWindows:{s:{style:'grid',rooms:8,width:80,length:80},on:'both',d:[6,8],own:['corridors','rooms'],v:{rooms:{s:{style:'spine',rooms:10}}}},bands:{d:[7,9]},corbelCeilings:{s:{style:'spine',roomH:8,hubH:8,corrH:7,doorH:4,corridor:5,preset:'Jungle temple'},d:[5,7],p:[-.5,-.1]},
+ parapet:{s:{...LOW,roofSlope:false},w:{pitch:.4,at:[.8,.62],size:22,k:1,up:7}},crenels:{s:{...LOW,preset:'Stone keep'},w:{pitch:.3,at:[.8,.62],size:22,k:1,up:7}},machicolations:{s:{...LOW,preset:'Stone keep',crenels:'2-1'},w:{pitch:.12,at:[.8,.62],size:20,k:1,up:6}},bartizans:{s:{...LOW,preset:'Stone keep',crenels:'2-1'},out:1,d:[11,14],p:[-.1,.3]},pyramidRoof:{s:LOW,w:{pitch:.45,at:'core',size:44,k:1.1,up:8}},talus:{s:{...LOW,preset:'Stone keep'},out:1,d:[8,10],p:[.1,.4]},roofCombs:{s:{...LOW,preset:'Jungle temple'},out:1,d:[14,18],p:[.1,.4]},taludTablero:{s:{...LOW,preset:'Jungle temple'},out:1,d:[10,13],p:[.0,.3]},grandEntrance:{s:LOW,out:1,d:[13,17],p:[.0,.3]},
+ obelisks:{s:{...TOWN,preset:'Desert tomb'},out:1,d:[18,24],p:[.1,.6],own:['pairs']},perimeterWall:{s:LOW,w:{pitch:.6,k:1.15}},panelledWall:{s:{...LOW,perimeterWall:true},out:1,d:[12,15],p:[.05,.35]},bentApproach:{s:{...LOW,perimeterWall:true},w:{pitch:.75,yaw:.2,at:[.5,.75],size:70,k:1.1,up:0}},districtCauseway:{s:TOWN,out:1,d:[26,34],p:[.4,1]},water:{s:{...TOWN},out:1,d:[20,28],p:[.4,.9]},
+ shapes:{s:{...LOW,roomShape:'octagon'},w:{pitch:.45,size:60,k:1.05,at:[.6,.6],up:6}},chamfer:{s:{trim:false},d:[6,8]},trim:{d:[5,7]},bevel:{s:LOW,d:[5,7],p:[0,.4]},roofSlope:{s:LOW,w:{pitch:.35,at:[.8,.62],size:22,k:1,up:6}},
+};
+for(const s of Object.values(SC))s.d??=[6,8,9];window.SC=SC;
+const make=o=>{const S={...DEFAULT(),width:64,length:64,rooms:9,fineDetail:'off',castlePlan:'keep',castleTowers:'round',pyramidPlan:'true',preset:'White lab',...o};S.palette={...themes[S.preset]};return compute(S,cat)};
+// a whole base: w = {yaw, pitch, k: how far off (in base widths), at: 'core' or [x, z] in parts of the plot, up: height looked at, cut: height the roof is taken off at, slice: cut in half}
+const whole=(r,w)=>{const m=w.earth?earthed(r.model,w.earth):r.model,sp=r.plan.lays[0].spaces,core=w.at==='big'?sp.filter(q=>q.box&&q.kind!=='corridor'&&q.kind!=='hub').sort((a,b)=>b.area-a.area)[0].box:w.at==='core'?(sp.find(q=>q.kind==='hub'&&q.box)||sp.filter(q=>q.box&&q.kind!=='corridor').sort((a,b)=>b.area-a.area)[0]).box:w.at==='yard'?{x0:m.W*.4,x1:m.W*.6,z0:m.L*.4,z1:m.L*.6}:null,
+ c=core?[(core.x0+core.x1+1)/2,(core.z0+core.z1+1)/2]:Array.isArray(w.at)?[w.at[0]*m.W,w.at[1]*m.L]:[m.W/2,m.L/2],size=w.size||Math.max(m.W,m.L);
+ return {tgt:[w.sx?m.W*w.sx:c[0],m.floorY+(w.up??4),w.slice?m.L*(w.slice===true?.5:w.slice):c[1]],yaw:w.yaw??.62,pitch:w.pitch??.62,dist:size*(w.k??1.25),fov:.75,sunR:size*.75,c:1,diff:0}};
+const middle=(a,b)=>{const m=b.model,n=a.model,o=n.W===m.W&&n.L===m.L?m.floorY-n.floorY:null,A=sig(n),B=sig(m),t=[[],[],[]];if(o===null)return null;for(let i=0;i<m.vox.length;i++){const y=i/(m.W*m.L)|0,j=i-o*m.W*m.L;if((j>=0&&j<n.vox.length?A(j):0)!==B(i)){t[0].push(i%m.W);t[1].push(y-m.floorY);t[2].push((i/m.W|0)%m.L)}}return t[0].length?t.map(q=>{q.sort((x,y)=>x-y);return [q[q.length*.05|0],q[q.length>>1],q[q.length*.95|0]]}):null};
+const earthed=(m,n)=>{const S=m.W*m.L,add=Math.max(0,n-m.floorY),H=m.H+add,F=m.floorY+add,vox=new m.vox.constructor(S*H);vox.set(m.vox,S*add);const pal=[...m.pal,{id:'minecraft:dirt',meta:0,label:'Dirt',tile:-1,top:-1,color:'7a5636',flags:0,light:0}],d=pal.length-1,out=new Uint8Array(S*F),st=[];const go=(x,y,z)=>{if(x<0||z<0||y<0||x>=m.W||z>=m.L||y>=F)return;const i=x+m.W*(z+m.L*y);if(!out[i]&&!vox[i]){out[i]=1;st.push(i)}};for(let i=0;i<S;i++)go(i%m.W,0,i/m.W|0);while(st.length){const i=st.pop(),x=i%m.W,y=i/S|0,z=(i/m.W|0)%m.L;go(x+1,y,z);go(x-1,y,z);go(x,y+1,z);go(x,y-1,z);go(x,y,z+1);go(x,y,z-1)}for(let i=0;i<out.length;i++)if(out[i])vox[i]=d;return {...m,vox,pal,H,floorY:F,light:null}};
+const trimmed=(m,w)=>{if(w&&w.earth)m=earthed(m,w.earth);if(w&&w.sx){const at=Math.round(m.W*w.sx),vox=m.vox.slice();for(let i=0;i<vox.length;i++)if(i%m.W>at)vox[i]=0;return {...m,vox}}if(!w||!w.slice)return m;const at=Math.round(m.L*(w.slice===true?.5:w.slice)),vox=m.vox.slice();for(let i=0;i<vox.length;i++)if((i/m.W|0)%m.L>at)vox[i]=0;return {...m,vox}};
+let ids=new Map();const sig=m=>{const p=m.pal.map(p=>{if(!p)return 0;const k=JSON.stringify([p.id,p.meta,p.shape,p.detail?.map(d=>[d.box,d.block?.id,d.block?.meta])]);if(!ids.has(k))ids.set(k,ids.size+1);return ids.get(k)});return i=>p[m.vox[i]]};
+let rs=1;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
+function aim(a,b,sc){ // where to stand to see best what b has and a has not
+ const {W,L,H,vox,pal,floorY}=b.model,ca=sig(a.model),cb=sig(b.model),aw=a.model.W,al=a.model.L,ox=(W-aw)>>1,oz=(L-al)>>1,oy=floorY-a.model.floorY,caAt=i=>{const x=i%W-ox,z=(i/W|0)%L-oz,y=(i/(W*L)|0)-oy;return x>=0&&z>=0&&y>=0&&x<aw&&z<al&&y<a.model.H?ca(x+aw*(z+al*y)):0},ch=new Uint8Array(vox.length),list=[];
+ const I=(x,y,z)=>x+W*(z+L*y),inb=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<W&&y<H&&z<L;
+ for(let i=0;i<vox.length;i++)if(vox[i]&&(caAt(i)!==cb(i))){if(sc.m&&!sc.m.test(pal[vox[i]].label||''))continue;ch[i]=1;list.push(i)}
+ if(sc.hi){const top=(i)=>{for(let k=1;k<=sc.hi;k++)if(!ch[i+k*W*L])return true;return false};const l2=list.filter(top);list.length=0;list.push(...l2);ch.fill(0);l2.forEach(i=>ch[i]=1)}
+ if(!list.length)return null;
+ const roof=(x,y,z)=>{if(!inb(x,y,z))return false;for(let k=y+1;k<H;k++)if(vox[I(x,k,z)])return true;return false};
+ const free=(x,y,z)=>{for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(let k=0;k<2;k++)if(inb(x+a,y+k,z+c)&&vox[I(x+a,y+k,z+c)])return false;return true};
+ rs=7;const top=[];const fov=sc.fov||.95,ty=Math.tan(fov/2),tx=ty*1.5;
+ const comp=new Int32Array(vox.length),bits=[null];for(const i0 of list){if(comp[i0])continue;const n=bits.length,st=[i0],lo=[1e9,1e9,1e9],hi=[-1,-1,-1];let c=0;comp[i0]=n;while(st.length){const i=st.pop(),p=[i%W,i/(W*L)|0,(i/W|0)%L];c++;p.forEach((v,k)=>{lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v+1)});for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let e=-1;e<2;e++){const x=p[0]+a,y=p[1]+b,z=p[2]+e;if(inb(x,y,z)&&ch[I(x,y,z)]&&!comp[I(x,y,z)]){comp[I(x,y,z)]=n;st.push(I(x,y,z))}}}bits.push({c,lo,hi,size:Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])})}
+ for(let n=0;n<900;n++){
+  const i=list[rnd()*list.length|0],B=bits[comp[i]],one=B.size<=(sc.max||9),t=one?B.lo.map((v,k)=>(v+B.hi[k])/2):[i%W+.5,(i/(W*L)|0)+.5,(i/W|0)%L+.5],yaw=rnd()*6.283,pitch=sc.p?sc.p[0]+rnd()*(sc.p[1]-sc.p[0]):sc.out?rnd()*.5-.1:rnd()*.9-.45,d=(one&&B.size>2&&!sc.near?Math.max(sc.d[0],B.size*.62/ty):sc.d[rnd()*sc.d.length|0])*(.9+rnd()*.35),cp=Math.cos(pitch);
+  const e=[t[0]+d*cp*Math.sin(yaw),t[1]+d*Math.sin(pitch),t[2]+d*cp*Math.cos(yaw)],E=e.map(Math.floor);
+  if(E[1]<=(sc.deep?0:floorY)||!free(...E)||!!roof(...E)!==!sc.out)continue;
+  const f=t.map((v,k)=>(v-e[k])/d),r=[-f[2],0,f[0]],rl=Math.hypot(...r);r[0]/=rl;r[2]/=rl;const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  let hit=0,near=0,wt=0,nothing=0;
+  for(let gy=-4;gy<=4;gy++)for(let gx=-6;gx<=6;gx++){const sx=gx/6.5*tx,sy=gy/4.5*ty,D=[0,1,2].map(k=>f[k]+r[k]*sx+u[k]*sy),w=Math.exp(-(gx*gx/18+gy*gy/9));wt+=w;let got=0;
+   for(let s=.4;s<d*2.4;s+=.45){const x=Math.floor(e[0]+D[0]*s),y=Math.floor(e[1]+D[1]*s),z=Math.floor(e[2]+D[2]*s);if(!inb(x,y,z))continue;const v=vox[I(x,y,z)];if(!v)continue;got=1;if(ch[I(x,y,z)]){hit+=w;if(s<2)near++}else{if(pal[v].flags&1&&!pal[v].detail)continue;if(s<2.2)near++}break}
+   if(!got)nothing++}
+  const c=hit/wt,skew=Math.abs(Math.sin(2*yaw));                                  // (a little to one side, not along the wall nor square on)
+  const sc2=Math.min(c,.4)+(one?.08:0)-near*.02+skew*.1-Math.abs(pitch)*.12-nothing*.001;
+  if(hit)top.push({s:sc2,c,tgt:t,yaw,pitch,dist:d,fov});
+ }
+ // of the likeliest places, the one where the two pictures differ most (a detail in a wall shows on one side of it only)
+ top.sort((p,q)=>q.s-p.s);const pick=top.filter((_,i)=>i<40||i%Math.ceil(top.length/50)===0).slice(0,90);if(!pick.length)return null;
+ const px=r=>{mesh(r,sc.out);return pick.map(c=>{FV.shoot({...moved(c,r.model,b.model),sun:sc.same?null:SUN,sky:SKY(sc.out)});const s=document.createElement('canvas');s.width=48;s.height=32;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,48,32);return x.getImageData(0,0,48,32).data})};
+ const pa=px(a),pb=px(b);let best=null;pick.forEach((c,n)=>{let d=0;for(let i=0;i<pa[n].length;i+=4){const X=(i/4%48-23.5)/24,Y=((i/4/48|0)-15.5)/16;if(X>.95||Y>.9)continue;const g=(p,j)=>p[i+j*4]*.4+p[i+j*4+1]*.4+p[i+j*4+2]*.2,e=j=>(g(pb[n],0)-g(pb[n],j))-(g(pa[n],0)-g(pa[n],j));d+=Math.min(90,Math.abs(e(1))+Math.abs(e(48)))*Math.exp(-(X*X+Y*Y)*1.2)}
+  const v=Math.min(d/1536/8,1)*.6+c.s*.6;if(!best||v>best.v)best={...c,v,diff:d/1536}});
+ if(best)best.ref={W,L,floorY};return best}
+const moved=(c,m,r)=>({...c,tgt:[c.tgt[0]+((m.W-r.W)>>1),c.tgt[1]+m.floorY-r.floorY,c.tgt[2]+((m.L-r.L)>>1)]});
+const SKY=out=>out?[.53,.68,.82]:[.05,.06,.08];
+let DIM=false,SUN=null;/* sun: how much the light comes from straight on, along the wall, and above */let WH=null;const mesh=(r,out)=>{const m=trimmed(r.model,WH),A=atlasInfo();FV.setMesh(buildMesh(m,{cut:WH?.cut?m.floorY+WH.cut:undefined,ground:WH?.earth?false:undefined,tex:true,cols:A.cols,light:!out,dim:DIM,size:[A.img.width,A.img.height]}),m.W,m.H,m.L)};
+const show=(r,cam,out)=>{mesh(r,out);FV.shoot({...(cam.ref?moved(cam,r.model,cam.ref):cam),sun:SUN,sky:SKY(out)});
+ const s=document.createElement('canvas');s.width=300;s.height=200;const x=s.getContext('2d');x.imageSmoothingQuality='high';if(!out)x.filter='brightness(1.08)';x.drawImage(cv,0,0,300,200);return s};
+window.run=async(keys,{save=false,sheet=true,only}={})=>{const log=[];if(sheet)document.getElementById('s').innerHTML='';
+ for(const k of keys){const it=ITEMS[k],sc=SC[k]&&{...SC[k]},vals=it.type==='check'?[[false,'Off'],[true,'On']]:it.options;if(!sc){log.push(k+': no scene');continue}
+  const offv=sc.off??(it.type==='check'?false:'off'),on=sc.on??(it.type==='check'?true:vals[vals.length-1][0]);let cam=null;SUN=sc.sun||(sc.w?[.5,.55,.55,.5,sc.w.size||110]:null);WH=sc.w||null;
+  if(sc.w?.fit)try{const M=middle(make({...sc.s,[k]:offv}),make({...sc.s,[k]:on}));if(!M){log.push(k+': nothing to fit');continue}const g=make({...sc.s,[k]:on}).model;sc.w={...sc.w,at:[(M[0][1]+.5)/g.W,(M[2][1]+.5)/g.L],up:sc.w.up??M[1][1],...(sc.w.slice?{slice:(M[2][1]+(sc.w.past||0))/g.L}:{}),...(sc.w.sx?{sx:(M[0][1]+(sc.w.past||0))/g.W}:{})};WH=sc.w;log.push(k+' '+JSON.stringify(M))}catch(e){log.push(k+': '+e.message);continue}
+  try{if(!sc.w){cam=aim(make({...sc.s,[k]:offv}),make({...sc.s,[k]:on}),sc);if(!cam){log.push(k+': no difference');continue}log.push(k+': '+cam.c.toFixed(2)+' '+cam.diff.toFixed(1))}}catch(e){log.push(k+': '+e.message);continue}
+  if(sheet){const h=document.createElement('h4');h.textContent=k;document.getElementById('s').append(h)}
+  for(const [v,l] of vals){if(only&&!only.includes(String(v)))continue;const S={...sc.s,[k]:v};let r;try{r=make({...S,...(sc.v?.[v]?.s||{})})}catch(e){log.push(k+' '+v+': '+e.message);continue}
+   if(sc.w){WH={...sc.w,...(sc.v?.[v]?.w||{})}}const cm=sc.w?whole(r,WH):sc.own?.includes(v)?aim(make({...sc.s,...(sc.v?.[v]?.s||{}),[k]:offv}),r,sc)||cam:cam;
+   const s=show(r,cm,!!sc.w||sc.out);if(sheet&&document.getElementById('s').children.length<400){const d=document.createElement('div'),i=new Image;i.src=s.toDataURL('image/webp',.7);d.append(i,l);document.getElementById('s').append(d)}
+   if(save&&v!=='random'&&k!=='shapes'){const bl=await new Promise(q=>s.toBlob(q,'image/webp',.8));await fetch(`/choices/${k}-${v}.webp`,{method:'POST',body:bl})}
+   await new Promise(q=>setTimeout(q))}}
+ return log};
+document.head.insertAdjacentHTML('beforeend','<style>#c{opacity:.01}#s div,#s img{width:150px}</style>');window.ready=true;
+</script>

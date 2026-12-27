@@ -840,3 +840,7 @@ From your question whether there was only one wall lantern, on 26 December 2026.
 ## The Tiles tab as a picture and a gallery (26 December 2026)
 
 The tab had grown to 69 settings in one long list. You picked the mix of two mockups, a picture of a room and a detail browser with example pictures (`docs/js/detailmenu.js`). The plain controls are still in the page, out of sight, so `settings.js`, the padlocks and the finder work as before. A new design needs a picture: see `tools/detail-pictures/README.md`. The in-game mod still shows the long list.
+
+## Details and Plan the same way (27 December 2026)
+
+The Details and Plan tabs got the same treatment (`docs/js/choicemenu.js`; what it shares with the Tiles tab is in `docs/js/menukit.js`). Details has a building to pick a part from, with a link to the matching part of the Tiles tab. Plan has the layout as a picture and one list for each part of it, castle options included. The in-game mod still shows the lists and the castle window.

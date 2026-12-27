@@ -1,4 +1,8 @@
-# Example pictures for the Fine detail gallery
+# Example pictures for the galleries
+
+Two pages: `shoot.html` for the Tiles tab, `choices.html` for Details and Plan (last section).
+
+## The Tiles tab
 
 The gallery in the Tiles tab shows each choice as a picture (`docs/img/details/<setting>-<choice>.webp`, 300 × 200).
 `tests/detailmenu.test.mjs` fails when a choice has no picture, so a new design needs one:
@@ -9,3 +13,8 @@ The gallery in the Tiles tab shows each choice as a picture (`docs/img/details/<
 
 A new setting needs a scene in `SC` in `shoot.html`: the plan that shows it best. The camera then finds, by building a small base with and
 without the detail, the place where the two differ most. `sun` lights a scene from the side, for shallow relief.
+
+## Details and Plan
+
+The same with <http://127.0.0.1:8773/tools/detail-pictures/choices.html>, which saves to `docs/img/choices`; `tests/choicemenu.test.mjs` checks
+that each choice has one. Its scenes can also show a whole base (`fit`), without its roof, cut in half, or below the ground (`earth`).

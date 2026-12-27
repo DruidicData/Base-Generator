@@ -12,13 +12,14 @@ import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
 import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
-import { initShell, openWin, setBadge, showRoom } from './ui.js';
+import { initShell, openWin, setBadge, showPanel, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
 import { recolorRooms, resetRooms } from './rooms.js';
 import { initRooms, renderRooms, roomFocus, pickRoom, roomNames } from './roomstab.js';
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { initDetailMenu } from './detailmenu.js';
+import { initChoiceMenu } from './choicemenu.js';
 import { SET_KEYS, matching, themeDetails, ownDetails } from './themesets.js';
 import { INKS, DRAWN, drawingKey, drawingPixels, drawingText, isDrawing } from './drawing.js';
 import { formState, oddHintText, LIGHT_SWITCHES, NUMS, SELS, CHKS, TEXTS, LOCKABLE, setSetting, toggleLocks as lockToggle } from './settings.js';
@@ -207,7 +208,7 @@ function bindPads() {
 }
 
 // ---- the Fine detail panel (detailmenu.js): its picture, lists and gallery set the plain controls' settings
-let MENU = null;
+let MENU = null, CHOICES = null;                  // the picture menus: Tiles, and Details and Plan
 function pickDetail(k, v) {
   // changing one detail of a theme's set: the rest of the set stays, now chosen by hand
   if (matching(S) && SET_KEYS.includes(k)) {
@@ -250,7 +251,7 @@ function syncControls() {
   renderRoles();
   summarize();
   syncLocks();
-  MENU?.paint();
+  MENU?.paint(); CHOICES?.paint();
 }
 
 // the footprint the plan builds: with odd room sizes an odd one, and grown where room sizes needed it
@@ -373,7 +374,7 @@ let timer = 0;
 function changed(rebuild = true) {
   saveLocal();
   summarize();
-  MENU?.paint();
+  MENU?.paint(); CHOICES?.paint();
   if (!rebuild) return;
   clearTimeout(timer);
   $('busy').classList.add('on');
@@ -395,6 +396,7 @@ function bindControls() {
   for (const k of TEXTS) $(k).addEventListener('change', () => { setSetting(S, k, $(k).value); $(k).value = S[k]; drawPads(); changed(); });
   bindPads();
   MENU = initDetailMenu({ plan: () => S, pick: pickDetail, mode: detailMode, lock: toggleLocks, padlock: PADLOCK, openWin });
+  CHOICES = initChoiceMenu({ plan: () => S, pick: (k, v) => { setSetting(S, k, v); syncControls(); changed(); }, lock: toggleLocks, padlock: PADLOCK, openWin, tiles: part => { showPanel('tiles'); MENU.zone(part); } });
   for (const k of CHKS) $(k).addEventListener('change', () => {
     setSetting(S, k, $(k).checked);
     for (const o of ['symmetric', 'mirror']) $(o).checked = !!S[o];
@@ -1425,7 +1427,7 @@ function bindExport() {
   if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, details: MENU });
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); CHOICES.shown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, menus: [MENU, CHOICES] });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);

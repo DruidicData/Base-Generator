@@ -91,6 +91,8 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/crossings.js` | Round spaces where corridors cross |
 | `docs/js/emblem.js`, `emblem-grand.js` | The GTNH emblem as a centrepiece and as a monument (CC BY-NC-SA 4.0, see Licence) |
 | `docs/js/detailmenu.js`, `docs/img/details/` | The Tiles tab: the picture of a room, the lists of details and the gallery, with its pictures (made with `tools/detail-pictures/`) |
+| `docs/js/choicemenu.js`, `docs/img/choices/` | The Details and Plan tabs: their pictures, lists and gallery (pictures made with `tools/detail-pictures/choices.html`) |
+| `docs/js/menukit.js` | What the two picture menus share |
 | `docs/js/carving.js` | Carved detail in LittleTiles: room signs and their letters, floor borders, window frames, pillars, panels, railings, vents |
 | `docs/js/carved.js` | The carved ArchitectureCraft pieces: arches, columns, the band round the roof edge |
 | `docs/js/acmodels.js`, `accatalog.js`, `SHAPES.md` | ArchitectureCraft shape meshes (MIT licence) and the catalogue of every shape (generated) |
