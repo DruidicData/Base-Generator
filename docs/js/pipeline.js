@@ -7,6 +7,7 @@
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
 import { floorLays, floorPlan, roomKey } from './plans.js';
 import { withDetails, matching } from './themesets.js';
+import { monumentName } from './monuments.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
@@ -214,6 +215,13 @@ export function lockedValues(st) {
   return fixed;
 }
 
+// a monument that doesn't stand where it was asked for: the base is usable, so Randomize looks for a better one only
+// this many times
+const MONUMENT_TRIES = 4;
+// the layouts with a core that a grand hall mostly fits in: with one asked for and the layout not locked, Randomize picks from these
+const HALL_STYLES = ['cross', 'pavilion', 'ring', 'grid', 'spine'];
+const isMonumentNote = w => /^(A grand hall does not fit|There is no room for a monument)/.test(w);
+
 // Randomize: random settings, keeping the locked ones, tried until a candidate passes check.js (up to 15 tries), so
 // every random base is usable. `before` is the current settings, rand a function giving numbers in [0, 1). Returns
 // { S, result, tried, last }: the new settings and their build (both null when no try passed), the number of tries,
@@ -224,9 +232,11 @@ export function randomBase(before, cat, rand) {
   setProgress(p);
   const fit = p < 0 ? all : all.filter(n => presetTier(cat, n) <= p);
   const names = fit.length ? fit : all, later = RANDOM_LATER.filter(n => presets(cat)[n] && (p < 0 || presetTier(cat, n) <= p));
-  let tried = 0, found = null, last = [], S = null;
+  let tried = 0, found = null, last = [], S = null, near = null;
+  const lock = before.locks || [], hall = before.fineDetail === 'tiles' && before.monumentAt === 'hall' && !lock.includes('style') && (!matching(before) || lock.includes('monument')) && monumentName(before);
   for (; tried < 15 && !found; tried++) {
-    S = { ...clone(before), ...randomSettings(rand, names, lockedValues(before), { symmetric: before.symmetric, mirror: before.mirror, later, details: matching(before) }) };
+    const fixed = lockedValues(before); if (hall) fixed.style = HALL_STYLES[Math.floor(rand() * HALL_STYLES.length)];
+    S = { ...clone(before), ...randomSettings(rand, names, fixed, { symmetric: before.symmetric, mirror: before.mirror, later, details: matching(before) }) };
     // a new theme starts without gradients (they were made from the old theme's blocks)
     if (!(before.locks || []).includes('preset')) {
       S.palette = { ...presets(cat)[S.preset] }; S.gradients = {}; S.paletteFrom = null;
@@ -243,10 +253,13 @@ export function randomBase(before, cat, rand) {
         // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
         if (before.allowSeams) last = last.filter(w => !isSeamWarning(w));
       };
+      const usable = () => last.every(isMonumentNote);
       check();
-      if (!last.length) { lightUp(S, r); check(); }
+      // (one whose only fault is where its monument stands is kept, in case no better one comes)
+      if (!last.length || !near && usable()) { lightUp(S, r); check(); if (last.length && usable()) near = { S, r }; }
       if (!last.length) found = r;
     } catch (e) { last = [String(e.message || e)]; }
+    if (!found && near && tried + 1 >= MONUMENT_TRIES) { S = near.S; found = near.r; }
   }
   return { S: found ? S : null, result: found, tried, last };
 }

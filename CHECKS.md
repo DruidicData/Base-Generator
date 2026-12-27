@@ -427,6 +427,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: monuments: every centrepiece has a large version of its own, and each theme picks one of them -->
 <!-- test: monuments: before the entrance or in a courtyard, on open ground, clear of the building, and held up from below -->
 <!-- test: monuments: a grand hall is a core open to the roof, and a base that can have none says so -->
+<!-- test: monuments: Randomize takes a base with the monument outside when no grand hall fits after a few tries -->
 <!-- test: monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base -->
 <!-- test: glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open -->
 <!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, whose glass roofs stay, with every room still reached -->
@@ -439,7 +440,7 @@ Run them with `npm test` (Node 20 or newer).
 *Small bases with one monument each, a wide base, grand halls of 1 and 2 floors, pavilions with each tunnel, and 10 random bases.*
 - **Designs:** every centrepiece on the menu has a large version of its own, drawn anew, and each theme picks one of them. A name that isn't a design gives no monument.
 - **Place:** before the main entrance or in a courtyard, never on a roof, on ground nothing else uses. What it is made of holds together from the ground up, but for parts meant to float.
-- **Grand hall:** the monument stands on the core's floor, open to the roof. Castles and wizard towers have no grand hall, and a base with no courtyard has no place for one asked for there: each says so in a note.
+- **Grand hall:** the monument stands on the core's floor, open to the roof. Castles and wizard towers have no grand hall, and a base with no courtyard has no place for one asked for there: each says so in a note. **Randomize** picks a layout a hall mostly fits in (Cross, Pavilion, Ring, Grid or Spine) unless the layout is locked, looks for a base with a hall 4 times, then takes one with the monument outside that passes every other check.
 - **Size:** what was asked for, or one block less so that it lines up with the middle of the plot. Only a base more than 150 blocks across has a second, of another design, clear of the first.
 - **Tunnels:** each of the three looks is different, only on pavilions with skybridges, and the way through stays open.
 - All of it is off at first. The menus show only where they do something. Random bases with all of it on have no problem they did not have without. On a mirrored plan the monument is in line with the middle.

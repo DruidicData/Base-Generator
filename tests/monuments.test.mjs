@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems, isSymmetric } from '../docs/js/check.js';
 import { randomSettings } from '../docs/js/randomize.js';
@@ -128,6 +128,22 @@ test('monuments and tunnels: off to begin with, their menus show only where they
   assert.ok(stood >= 5);
   const twin = compute(base({ style: 'ring', width: 96, length: 96, rooms: 12, symmetric: true, monument: 'galaxy' }), cat), { W } = twin.model, [q] = twin.model.monuments;
   assert.equal(q.x * 2 + q.n, W, 'in line with the middle of a mirrored plan'); assert.ok(isSymmetric(twin.plan.lays[0]) || q.kind === 'front');
+});
+
+test('monuments: Randomize takes a base with the monument outside when no grand hall fits after a few tries', () => {
+  let n = 0;
+  for (const seed of [977, 1954]) {
+    let s = seed; const rand = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const S = { ...DEFAULT(), style: 'castle', width: 64, length: 64, locks: ['style', 'width', 'length'], fineDetail: 'tiles', monument: 'galaxy', monumentAt: 'hall', palette: { ...themes['White lab'] } }, g = randomBase(S, cat, rand);
+    assert.ok(g.result, g.last[0]); assert.ok(g.tried >= 4, 'looks for a hall first');   // (a castle has none)
+    assert.ok(g.result.stats, 'lit and checked'); if (g.result.model.warnings.some(w => /^A grand hall/.test(w))) n++;
+    assert.deepEqual(found(g.S, g.result).filter(w => !/^A grand hall|^There is no room for a monument/.test(w)), [], 'nothing else is wrong');
+  }
+  assert.ok(n, 'and the note says so');
+  // with the layout free, it picks ones a hall fits in
+  let s = 31, halls = 0; const rand = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296, free = { ...DEFAULT(), width: 88, length: 88, locks: ['width', 'length'], fineDetail: 'tiles', monument: 'galaxy', monumentAt: 'hall' };
+  for (let k = 0; k < 3; k++) { const g = randomBase(free, cat, rand); assert.ok(g.result, g.last[0]); assert.ok(['cross', 'pavilion', 'ring', 'grid', 'spine'].includes(g.S.style)); if (g.result.model.monuments[0]?.kind === 'hall') halls++; }
+  assert.ok(halls >= 2, `${halls} halls of 3`);
 });
 
 test('monuments: the slopes along a wall that its court cuts short end in a full block', () => {
