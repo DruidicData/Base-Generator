@@ -12,6 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **The Tiles tab is easier to use:** click a part of a room in a picture (walls, floors, windows, outside and so on) and only that part's details are listed. Each detail opens a **gallery** with a picture of every choice, 380 in all. **Off**, **Match theme** and **By hand** are three buttons, and changing one detail of a theme's set keeps the rest of it. The setting finder looks through the choices too: try "gears".
 - **Courtyards drawn anew:** a garden with flower beds, hedges and trees round a fountain, a pool with trees in its corners, a statue in a colonnade, and in place of the tech yard a **greenhouse**, with rows of crops under lamps. Trees have trunks one block thick.
 - Fixed: doorways stand in the middle of the corridor they end, and look the same on both sides. A doorway in a short wall may be one block wider than set.
 - Fixed: furniture, desks, centrepieces and plants could stand at the foot or the top of stairs. The 3 blocks there stay clear, 2 more to each side, and 2 round a ladder.

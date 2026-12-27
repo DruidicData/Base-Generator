@@ -1,0 +1,111 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Example pictures</title>
+<!-- Takes a picture of every choice in the Fine detail menu: a small base is built with and without it, and the camera looks where the two differ.
+     See README.md: run([...keys]) draws, and with save set sends each picture to serve.mjs. -->
+<style>body{margin:0;background:#16181d;color:#ddd;font:12px sans-serif}#c{width:480px;height:320px;position:fixed;right:0;bottom:0}#s{display:flex;flex-wrap:wrap;gap:4px}#s div{width:172px}#s img{width:172px;display:block}#s h4{flex-basis:100%;margin:4px 0 0}</style>
+<div id="s"></div><canvas id="c"></canvas>
+<script type="module">
+const J=new URL('../../docs/js/',location.href).href;
+const [{catalogFrom,compute},{DEFAULT,presets},{SET_KEYS},{PANELS},{loadAtlas,atlasInfo},{pictureOf}]=await Promise.all(['pipeline','themes','themesets','settings','render','detailmenu'].map(n=>import(J+n+'.js')));
+let src=await (await fetch(J+'free.js')).text();
+src=src.replace(/from '\.\//g,`from '${J}`).replace('alpha: false }','alpha: false, preserveDrawingBuffer: true }').replace('0.13 + 0.87 *', '(opt.dim ? 0.1 : 0.5) + (opt.dim ? 0.9 : 0.5) *').replace('persp(0.75','persp(cam.fov || 0.75').replace('gl.clearColor(15 / 255, 29 / 255, 31 / 255, 1)','gl.clearColor(...(cam.sky || [0.06, 0.11, 0.12]), 1)').replace('    reset, draw,','    reset, draw, shoot(c) { Object.assign(cam, c); frame(); },');
+// sun: one low, warm light along the wall, with shadows (a depth picture taken from the light), so shallow relief shows
+const put=(a,b)=>{if(!src.includes(a))throw new Error('free.js changed: '+a);src=src.replace(a,()=>b)};
+put('uniform mat4 uMvp; uniform vec2 uSize;','uniform mat4 uMvp; uniform vec2 uSize; out highp vec3 vPos;');
+put('vCol = aCol; gl_Position','vPos = aPos; vCol = aCol; gl_Position');
+put('out vec4 o;',`out vec4 o; in highp vec3 vPos; uniform highp mat4 uSunM; uniform vec4 uSun; uniform vec3 uEye; uniform highp sampler2DShadow uShade;
+vec3 soft(vec3 c) { return mix(c, 0.65 + 0.35 * (1.0 - exp((0.65 - c) / 0.35)), step(0.65, c)); }
+vec3 sun() {
+  if (uSun.w < 0.5) return vec3(1.0);
+  vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (dot(n, uEye - vPos) < 0.0) n = -n;
+  float d = max(dot(n, uSun.xyz), 0.0), l = 0.0; vec3 q = (uSunM * vec4(vPos + n * 0.025, 1.0)).xyz * 0.5 + 0.5;
+  if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) l = 1.0;
+  else for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) l += texture(uShade, vec3(q.xy + vec2(i, j) / 2048.0, q.z - 0.0012)) / 9.0;
+  return vec3(0.42, 0.47, 0.60) + vec3(2.9, 2.55, 2.0) * d * l * uSun.w;
+}`);
+put('o = vec4(t.rgb * vCol.rgb, c);','o = vec4(uSun.w < 0.5 ? t.rgb * vCol.rgb : soft(t.rgb * vCol.rgb * sun()), c);');put('{ o = vCol; return; }','{ o = vec4(uSun.w < 0.5 ? vCol.rgb : soft(vCol.rgb * sun()), vCol.a); return; }');
+put('gl.useProgram(prog);',`gl.useProgram(prog); const U = n => gl.getUniformLocation(prog, n); gl.uniform1i(U('uShade'), 1); gl.uniform4f(U('uSun'), 0, 0, 0, 0); gl.uniform3f(U('uEye'), ...eye);
+    if (!frame.t) { frame.t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, frame.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+      for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+      frame.b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, frame.t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    if (cam.sun) {
+      const e = [eye[0] - cam.tgt[0], eye[2] - cam.tgt[2]], x = Math.abs(e[0]) > Math.abs(e[1]), g = Math.sign, v = cam.sun, t = v[1] * (x ? g(e[1]) : g(e[0]));
+      let l = x ? [v[0] * g(e[0]), v[2], t] : [t, v[2], v[0] * g(e[1])]; const n = Math.hypot(...l); l = l.map(q => q / n);
+      const r = 7, z = v[4] || 3, M = mul([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / z, 0, 0, 0, 0, 1], look(cam.tgt.map((q, i) => q + l[i] * 0.001), cam.tgt, [0, 1, 0]));
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame.b); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+      gl.uniformMatrix4fv(uMvp, false, M); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0); gl.uniform2f(uSize, ...atlasSize); gl.uniform1f(uCut, 0.5);
+      if (parts.solid) { gl.bindVertexArray(parts.solid.vao); gl.drawElements(gl.TRIANGLES, parts.solid.count, gl.UNSIGNED_INT, 0); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.uniformMatrix4fv(U('uSunM'), false, M); gl.uniform4f(U('uSun'), ...l, v[3] || 1);
+    }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, frame.t);`);
+const {buildMesh,createFreeView}=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+const cat=catalogFrom(await (await fetch(J+'../blocks.json')).json()),themes=presets(cat);await loadAtlas(J+'../textures.png');
+const cv=document.getElementById('c'),FV=createFreeView(cv);FV.setAtlas(atlasInfo().img);
+const ITEMS=Object.fromEntries(PANELS.find(p=>p.key==='tiles').groups.flatMap(g=>g.items).filter(i=>i.key).map(i=>[i.key,i]));
+const OFFV={pillarCarve:'plain',columns:'square',trimStyle:'full',barStyle:'full',ceilStyle:'full',stainedFill:'clear',wallAmount:'some',lineTint:'own',barTint:'own',patternTint:'own',centerpieceAt:'hub',techLit:true};
+const PLAIN=Object.fromEntries(SET_KEYS.map(k=>[k,k in OFFV?OFFV[k]:ITEMS[k]?.type==='check'?false:'off']));
+const TOWN={style:'town',width:80,length:80,rooms:8};
+// the scene for a setting: s settings it needs, out seen from outside, on the choice the camera is aimed by, d distances to try
+const SC={
+ wallPanels:{s:{wallBars:false,wallAmount:'all'},on:'mix',d:[7,9]},bandPattern:{on:'plates'},wallAmount:{s:{wallPanels:'rings',wallBars:false,style:'ring',width:64,length:64},on:'all',base:{wallPanels:'off'},d:[13,15]},skirtLines:{s:{pal:{skirting:'sidewalk'}},d:[4,5],near:1},wear:{sun:[.35,.5,.75,1.7,1],s:{preset:'Stone keep',wallBars:false},m:/^Stone Bricks/,on:'many',d:[3.4,4.2],near:1,fov:.85},
+ medallions:{on:'2',d:[7,8],p:[.5,.95]},floorBorder:{on:'hazard',d:[5,6],p:[.4,.9]},floorLines:{d:[5,7]},ceilingPattern:{on:'coffers',d:[6,8]},ceilStyle:{on:'wide',d:[5,6]},trimStyle:{d:[4,5]},coveLights:{s:{chamfer:false},d:[4,6]},
+ corridorCeiling:{like:'ribs',s:{style:'ring'}},ribs:{s:{style:'ring'},on:'pointed',d:[7,9]},windowFrames:{s:{windows:'slots'},on:'cross',out:1,d:[5,6]},stainedGlass:{s:{windows:'slots',windowFrames:'plain'},on:'church',out:1,d:[4,5]},stainedFill:{s:{windows:'slots',windowFrames:'plain',stainedGlass:'planets'},on:'full',out:1,d:[4,5]},
+ openLines:{each:1,v:{windows:{out:1,d:[5,6]}},on:'doors',d:[5,7]},windowLines:{out:1,d:[5,6]},arches:{d:[5,7]},doorCrest:{d:[4,6]},
+ columns:{sun:[.6,.8,.02,.5,1.5],s:{floors:2,overhang:5,pal:{support:'wall'}},out:1,on:'corinthian',hi:2,d:[3.6,4.4],near:1,fov:.8,alt:{square:{hi:0,d:[5,6],fov:.75}}},pillarCarve:{same:1,sun:[.45,.9,.3,.4,1],s:{pal:{pillar:'sidewalk'}},on:'bands',d:[3.5,4.5],near:1,m:/carving/},pillarArches:{s:{floors:2,overhang:5,pal:{support:'wall'}},out:1,on:'round',d:[7,9]},pillarLines:{s:{floors:3,overhang:3,pal:{support:'sidewalk'}},out:1,d:[4,5],near:1},
+ stairLines:{s:{floors:2},d:[4,6]},thinRails:{s:{floors:2,width:64,length:64},d:[4,6]},barStyle:{on:'double',d:[4,5]},barTint:{s:{barStyle:'thin'},on:'red',d:[4,5]},lineTint:{s:{floorLines:true},on:'red',d:[5,7]},lanterns:{each:1,near:1,s:{style:'ring',width:96,length:96,rooms:14,symmetric:true,chamfer:false},m:/lantern/i,on:'both',d:[3,4],p:[-.6,.3]},
+ patternTint:{s:{bandPattern:'plates'},on:'red',d:[5]},techLit:{dim:1,s:{bandPattern:'circuit',techLit:true,floorLights:false,ceilingLights:false,wallBars:false,autoLight:false},d:[5]},
+ roomSigns:{m:/sign/i,s:{style:'ring',width:96,length:96,rooms:14,symmetric:true,chamfer:false},near:1,fov:1.15,on:'white',d:[2.4,3,3.5]},wayFinding:{near:1,m:/sign/i,s:{style:'ring',width:96,length:96,rooms:14,symmetric:true,chamfer:false},on:'white',d:[4,5]},directory:{each:1,s:{rooms:9,width:64,length:64},on:'both',d:[3,4]},buildingSign:{s:{signText:'HOME BASE'},on:'lit',out:1,d:[7,9]},nameplates:{s:TOWN,on:'lit',out:1,d:[6,8]},screens:{s:{wallBars:false},on:'rooms',d:[5,6]},
+ centerpiece:{on:'knight',d:[6,7]},furniture:{each:1,on:'many',d:[5,7]},desks:{on:'rooms',d:[4,5]},banners:{on:'hub',d:[6,8]},chains:{d:[5,7]},potPlants:{d:[4,5]},insideTiles:{deep:1,s:{style:'tomb',preset:'Desert tomb',wallNiches:true,sarcophagus:true},d:[4,6]},
+ monument:{none:{monument:'off'},s:{monumentAt:'front',monumentSize:19},on:'knight',out:1,stand:1},monumentAt:{s:{monument:'galaxy',monumentSize:15,style:'ring',center:'courtyard',width:96,length:96},on:'court',none:{monument:'off'},stand:1,out:1,place:{auto:{pitch:.6,d:3.2,yaw:.7},court:{pitch:.6,d:3.2,yaw:.7},hall:{in:1,pitch:.05,d:.74,yaw:.785,fov:1.5}}},
+ outsidePattern:{on:'plates',out:1,d:[5,7]},carvedBand:{sun:[.35,.5,.8,.8],s:{pal:{frame:'wall',base:'wall',pillar:'wall'}},on:'frieze',out:1,near:1,p:[-.35,.05],d:[3.5,5]},fasciaLines:{out:1,d:[6,8]},roofVents:{s:{width:64,length:64},out:1,d:[7,10]},tunnels:{s:{style:'pavilion',width:80,length:80},on:'shell',out:1,d:[10,14]},
+ outsideTiles:{m:/Street lamp/,s:TOWN,out:1,d:[6,7]},castleTiles:{m:/Portcullis|boards|chain/i,max:99,s:{style:'castle',preset:'Castle',width:96,length:96,portcullis:true,drawbridge:true,moat:true},out:1,d:[12]},
+ groundPlants:{s:TOWN,out:1,d:[5,7]},wallPlants:{s:{...TOWN,preset:'Utopia'},out:1,d:[6,8]},windowBoxes:{s:{...TOWN,windows:'tall'},out:1,d:[4,5]},giantFlowers:{s:{...TOWN,yards:'garden'},out:1,d:[7,9]},moss:{sun:[.35,.5,.75,1,1],s:{...TOWN,preset:'Stone keep',wear:'many'},out:1,d:[4,5]},benches:{s:TOWN,out:1,d:[4,5]},
+};
+for(const s of Object.values(SC))s.d??=[6,8,9];window.SC=SC;
+const make=o=>{const S={...DEFAULT(),...PLAIN,width:64,length:64,rooms:9,atrium:1,fineDetail:'tiles',detailAmount:'all',detailLimit:0,preset:'White lab',...o};S.palette={...themes[S.preset]};for(const [k,v] of Object.entries(o.pal||{}))S.palette[k]=S.palette[v];delete S.pal;return compute(S,cat)};
+let ids=new Map();const sig=m=>{const p=m.pal.map(p=>{if(!p)return 0;const k=JSON.stringify([p.id,p.meta,p.shape,p.detail?.map(d=>[d.box,d.block?.id,d.block?.meta])]);if(!ids.has(k))ids.set(k,ids.size+1);return ids.get(k)});return i=>p[m.vox[i]]};
+let rs=1;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
+function aim(a,b,sc){ // where to stand to see best what b has and a has not
+ const {W,L,H,vox,pal,floorY}=b.model,ca=sig(a.model),cb=sig(b.model),same=a.model.W===W&&a.model.L===L&&a.model.H===H,ch=new Uint8Array(vox.length),list=[];
+ const I=(x,y,z)=>x+W*(z+L*y),inb=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<W&&y<H&&z<L;
+ for(let i=0;i<vox.length;i++)if(vox[i]&&(!same||ca(i)!==cb(i))){if(!same&&!sc.m&&!pal[vox[i]].detail||sc.m&&!sc.m.test(pal[vox[i]].label||''))continue;ch[i]=1;list.push(i)}
+ if(sc.hi){const top=(i)=>{for(let k=1;k<=sc.hi;k++)if(!ch[i+k*W*L])return true;return false};const l2=list.filter(top);list.length=0;list.push(...l2);ch.fill(0);l2.forEach(i=>ch[i]=1)}
+ if(!list.length)return null;
+ const roof=(x,y,z)=>{if(!inb(x,y,z))return false;for(let k=y+1;k<H;k++)if(vox[I(x,k,z)])return true;return false};
+ const free=(x,y,z)=>{for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(let k=0;k<2;k++)if(inb(x+a,y+k,z+c)&&vox[I(x+a,y+k,z+c)])return false;return true};
+ rs=7;const top=[];const fov=sc.fov||.95,ty=Math.tan(fov/2),tx=ty*1.5;
+ const comp=new Int32Array(vox.length),bits=[null];for(const i0 of list){if(comp[i0])continue;const n=bits.length,st=[i0],lo=[1e9,1e9,1e9],hi=[-1,-1,-1];let c=0;comp[i0]=n;while(st.length){const i=st.pop(),p=[i%W,i/(W*L)|0,(i/W|0)%L];c++;p.forEach((v,k)=>{lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v+1)});for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let e=-1;e<2;e++){const x=p[0]+a,y=p[1]+b,z=p[2]+e;if(inb(x,y,z)&&ch[I(x,y,z)]&&!comp[I(x,y,z)]){comp[I(x,y,z)]=n;st.push(I(x,y,z))}}}bits.push({c,lo,hi,size:Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])})}
+ for(let n=0;n<900;n++){
+  const i=list[rnd()*list.length|0],B=bits[comp[i]],one=B.size<=(sc.max||9),t=one?B.lo.map((v,k)=>(v+B.hi[k])/2):[i%W+.5,(i/(W*L)|0)+.5,(i/W|0)%L+.5],yaw=rnd()*6.283,pitch=sc.p?sc.p[0]+rnd()*(sc.p[1]-sc.p[0]):sc.out?rnd()*.5-.1:rnd()*.9-.45,d=(one&&B.size>2&&!sc.near?Math.max(sc.d[0],B.size*.62/ty):sc.d[rnd()*sc.d.length|0])*(.9+rnd()*.35),cp=Math.cos(pitch);
+  const e=[t[0]+d*cp*Math.sin(yaw),t[1]+d*Math.sin(pitch),t[2]+d*cp*Math.cos(yaw)],E=e.map(Math.floor);
+  if(E[1]<=(sc.deep?0:floorY)||!free(...E)||!!roof(...E)!==!sc.out)continue;
+  const f=t.map((v,k)=>(v-e[k])/d),r=[-f[2],0,f[0]],rl=Math.hypot(...r);r[0]/=rl;r[2]/=rl;const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  let hit=0,near=0,wt=0,nothing=0;
+  for(let gy=-4;gy<=4;gy++)for(let gx=-6;gx<=6;gx++){const sx=gx/6.5*tx,sy=gy/4.5*ty,D=[0,1,2].map(k=>f[k]+r[k]*sx+u[k]*sy),w=Math.exp(-(gx*gx/18+gy*gy/9));wt+=w;let got=0;
+   for(let s=.4;s<d*2.4;s+=.45){const x=Math.floor(e[0]+D[0]*s),y=Math.floor(e[1]+D[1]*s),z=Math.floor(e[2]+D[2]*s);if(!inb(x,y,z))continue;const v=vox[I(x,y,z)];if(!v)continue;got=1;if(ch[I(x,y,z)]){hit+=w;if(s<2)near++}else{if(pal[v].flags&1&&!pal[v].detail)continue;if(s<2.2)near++}break}
+   if(!got)nothing++}
+  const c=hit/wt,skew=Math.abs(Math.sin(2*yaw));                                  // (a little to one side, not along the wall nor square on)
+  const sc2=Math.min(c,.4)+(one?.08:0)-near*.02+skew*.1-Math.abs(pitch)*.12-nothing*.001;
+  if(hit)top.push({s:sc2,c,tgt:t,yaw,pitch,dist:d,fov});
+ }
+ // of the likeliest places, the one where the two pictures differ most (a detail in a wall shows on one side of it only)
+ top.sort((p,q)=>q.s-p.s);const pick=top.filter((_,i)=>i<40||i%Math.ceil(top.length/50)===0).slice(0,90);if(!pick.length)return null;
+ const px=r=>{mesh(r,sc.out);return pick.map(c=>{FV.shoot({...c,sun:sc.same?null:SUN,sky:SKY(sc.out)});const s=document.createElement('canvas');s.width=48;s.height=32;const x=s.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,48,32);return x.getImageData(0,0,48,32).data})};
+ const pa=px(a),pb=px(b);let best=null;pick.forEach((c,n)=>{let d=0;for(let i=0;i<pa[n].length;i+=4){const X=(i/4%48-23.5)/24,Y=((i/4/48|0)-15.5)/16;if(X>.95||Y>.9)continue;const g=(p,j)=>p[i+j*4]*.4+p[i+j*4+1]*.4+p[i+j*4+2]*.2,e=j=>(g(pb[n],0)-g(pb[n],j))-(g(pa[n],0)-g(pa[n],j));d+=Math.min(90,Math.abs(e(1))+Math.abs(e(48)))*Math.exp(-(X*X+Y*Y)*1.2)}
+  const v=Math.min(d/1536/8,1)*.6+c.s*.6;if(!best||v>best.v)best={...c,v,diff:d/1536}});
+ return best}
+const SKY=out=>out?[.53,.68,.82]:[.05,.06,.08];
+let DIM=false,SUN=null;/* sun: how much the light comes from straight on, along the wall, and above */const mesh=(r,out)=>{const m=r.model,A=atlasInfo();FV.setMesh(buildMesh(m,{tex:true,cols:A.cols,light:!out,dim:DIM,size:[A.img.width,A.img.height]}),m.W,m.H,m.L)};
+const show=(r,cam,out)=>{mesh(r,out);FV.shoot({...cam,sun:SUN,sky:SKY(out)});
+ const s=document.createElement('canvas');s.width=300;s.height=200;const x=s.getContext('2d');x.imageSmoothingQuality='high';if(!out)x.filter='brightness(1.08)';x.drawImage(cv,0,0,300,200);return s};
+window.run=async(keys,{save=false,sheet=true,only}={})=>{const log=[];if(sheet)document.getElementById('s').innerHTML='';
+ for(const k of keys){const it=ITEMS[k],sc=SC[k]&&{...SC[k]},vals=it.type==='check'?[[false,'Off'],[true,'On']]:it.options;if(!sc){log.push(k+': no scene');continue}
+  const offv=k in OFFV&&k!=='techLit'?OFFV[k]:it.type==='check'?false:sc.none?null:'off',on=sc.on??(it.type==='check'?true:vals[vals.length-1][0]);let cam;DIM=!!sc.dim;SUN=sc.sun||null;
+  try{const a=make({...sc.s,...(sc.base||{}),[k]:offv??vals[0][0],...(sc.none||{})}),b=make({...sc.s,[k]:on});if(sc.like){const t=SC[sc.like];cam=aim(make({...t.s,...sc.s,[sc.like]:'off'}),make({...t.s,...sc.s,[sc.like]:t.on}),t)}else if(sc.stand){const q=b.model.monuments[0],m=b.model,cx=q.x+q.n/2,cz=q.z+q.n/2;cam={tgt:[cx,q.y+q.n*.62,cz],yaw:Math.atan2(cx-m.W/2,cz-m.L/2)+.45,pitch:.16,dist:q.n*2.25,fov:.75,c:1,diff:0}}else cam=aim(a,b,sc);if(!cam){log.push(k+': no difference');continue}log.push(`${k}: ${cam.c.toFixed(2)} ${cam.diff.toFixed(1)}`)}catch(e){log.push(k+': '+e.message);continue}
+  if(sheet){const h=document.createElement('h4');h.textContent=k;document.getElementById('s').append(h)}
+  for(const [v,l] of vals){if(only&&!only.includes(String(v)))continue;const S={...sc.s,[k]:v};if(v==='own'&&!/Tint/.test(k))continue;const r=make(S);let cm=sc.alt?.[v]?aim(make({...sc.s,[k]:v}),make({...sc.s,[k]:sc.on}),{...sc,...sc.alt[v]}):cam;if(sc.place){const q=r.model.monuments[0],m=r.model,cx=q.x+q.n/2,cz=q.z+q.n/2;cm={tgt:[cx,q.y+q.n*.55,cz],yaw:Math.atan2(cx-m.W/2,cz-m.L/2)+.5,pitch:.16,dist:q.n*2.3,fov:.75,...sc.place[v]};if(sc.place[v]?.d)cm.dist=q.n*sc.place[v].d}else if(sc.each&&v!==offv){const a=make({...S,...(sc.none||{[k]:offv})});Object.assign(sc,sc.v?.[v]);cm=aim(a,r,sc)||cam}
+   const s=show(r,cm,sc.place?!sc.place[v]?.in:sc.v&&!sc.v[v]?SC[k].out:sc.out);if(sheet&&document.getElementById('s').children.length<400){const d=document.createElement('div'),i=new Image;i.src=s.toDataURL('image/webp',.7);d.append(i,l);document.getElementById('s').append(d)}
+   if(save&&pictureOf(k,String(v))===`${k}-${v}.webp`){const bl=await new Promise(q=>s.toBlob(q,'image/webp',.8));await fetch(`/${k}-${String(v).replace(/[^\w-]/g,'')}.webp`,{method:'POST',body:bl})}
+   await new Promise(q=>setTimeout(q))}}
+ return log};
+document.head.insertAdjacentHTML('beforeend','<style>#c{opacity:.01}#s div,#s img{width:150px}</style>');window.ready=true;
+</script>

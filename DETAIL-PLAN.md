@@ -836,3 +836,7 @@ From your question whether there was only one wall lantern, on 26 December 2026.
 - [SoulessRaven/gtnh-blueprint](https://github.com/SoulessRaven/gtnh-blueprint): LittleTiles schematics, and what Schematica shows for them
 - [OrderedSet86/obj2littletiles](https://github.com/OrderedSet86/obj2littletiles): placing LittleTiles from a file in GTNH 2.9.2
 - `data/gtnh-2.9.2-game/blocks.jsonl.gz`: the light each block gives
+
+## The Tiles tab as a picture and a gallery (26 December 2026)
+
+The tab had grown to 69 settings in one long list. You picked the mix of two mockups, a picture of a room and a detail browser with example pictures (`docs/js/detailmenu.js`). The plain controls are still in the page, out of sight, so `settings.js`, the padlocks and the finder work as before. A new design needs a picture: see `tools/detail-pictures/README.md`. The in-game mod still shows the long list.

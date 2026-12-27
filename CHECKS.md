@@ -1255,6 +1255,13 @@ The page's settings controls are also written down as data in `docs/js/settings.
 - Setting a value from a control changes the plan as the page does: numbers are rounded and kept in range (the atrium no higher than the floors), a tower's domes become spires, only one mirror switch stays on, and a section's padlock locks every setting in it and in its windows.
 - For every style, with one floor and with three, the controls settings.js gives the mod (`form`) carry the plan's values, show and hide as the page's rules say, offer every style and progress stage, and relabel Rooms for districts.
 
+### The Fine detail panel
+The Tiles tab's picture, lists and gallery are in `docs/js/detailmenu.js`; the pictures are in `docs/img/details`, made with `tools/detail-pictures`.
+<!-- test: Fine detail panel: every setting has its place, and none is listed twice -->
+<!-- test: Fine detail panel: every choice in the gallery has its picture, and no picture is left over -->
+- Every setting of the Tiles tab can be reached: over the picture, in the list of one part of the base, or under the detail it belongs to. No detail is in two lists.
+- Every choice of every detail has a picture in the gallery, except the pattern you draw yourself, and no picture is there without a choice for it.
+
 ### Blocks as data
 The page's Blocks section (which parts show, their groups, the themes, Adapt to my tier and the materials list) is in `docs/js/parts.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
 <!-- test: every part is in one group of the Blocks list, or under Other -->
