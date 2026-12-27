@@ -599,6 +599,12 @@ export function build(layIn, cfg, palette, roomAccent) {
     const is = (p, r) => !!r && !!p && p.id === r.id && (p.meta | 0) === (r.meta | 0) && whole(p) && !p.glow, lampOf = accs.flatMap(a => (a || []).map(s => s && s.bar)).concat(palette.bar).filter(Boolean);
     columns(model, CAPITALS[cfg.columns], p => is(p, palette.pillar) || is(p, palette.support), p => p.shape == null && (p.glow || p.light > 0) && lampOf.some(r => r.id === p.id && (r.meta | 0) === (p.meta | 0)), carve);
   }
+  // (a slope along a wall's foot that a monument's court cuts short ends in a full block)
+  if (AC && monuments.length) for (let n = 0; n < 3; n++) {
+    const cut = slopeSeams(model).filter(q => q.kind === 'open' && !q.d[1] && monuments.some(m => q.x >= m.x - m.court - 2 && q.z >= m.z - m.court - 2 && q.x < m.x + m.n + m.court + 2 && q.z < m.z + m.n + m.court + 2 && !(q.x >= m.x - m.court && q.z >= m.z - m.court && q.x < m.x + m.n + m.court && q.z < m.z + m.n + m.court && m.open(q.x, q.z) && q.y > m.y + 1)));
+    if (!cut.length) break;
+    for (const q of cut) putIn(q.x, q.y, q.z, { ...pal[model.vox[q.x + W * (q.z + L * q.y)]], glow: false }, null);
+  }
   setPaver(model);
   model.counts = new Uint32Array(pal.length);
   { const c = model.counts, vv = model.vox; for (let i = 0; i < vv.length; i++) c[vv[i]]++; }

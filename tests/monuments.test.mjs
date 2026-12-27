@@ -104,3 +104,11 @@ test('monuments and tunnels: off to begin with, their menus show only where they
   const twin = compute(base({ style: 'ring', width: 96, length: 96, rooms: 12, symmetric: true, monument: 'galaxy' }), cat), { W } = twin.model, [q] = twin.model.monuments;
   assert.equal(q.x * 2 + q.n, W, 'in line with the middle of a mirrored plan'); assert.ok(isSymmetric(twin.plan.lays[0]) || q.kind === 'front');
 });
+
+test('monuments: the slopes along a wall that its court cuts short end in a full block', () => {
+  for (const o of [{ style: 'suburb', width: 136, length: 104, seed: 53983, preset: 'Cityscape', talus: true }, { style: 'pyramid', width: 144, length: 120, corridor: 3, seed: 9950, floors: 2, storeyH: 5, preset: 'Jungle temple', pyramidPlan: 'ziggurat', pyramidRooms: 'grid', pyramidStairs: 'front' }]) {
+    const { rooms, ...rest } = base(o), S = { ...rest, rooms: DEFAULT().rooms, monument: 'galaxy' }, r = compute(S, cat);
+    assert.ok(r.model.monuments.length, o.style);
+    assert.equal(r.model.seams.length, 0, o.style);
+  }
+});
