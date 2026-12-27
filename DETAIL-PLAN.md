@@ -335,6 +335,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
+- **Smaller changes to the Rooms tab,** shown to you on 27 December 2026: search and **Only changed** over the list; a line that opens its room in place, so the settings are not below the list; pictures for the floor, the centrepiece and the machine, as the other tabs have; corridors and tunnels under one line at the end; and names on the map. The map can also be a few pixels too wide for its column, which brings up a sideways scroll bar.
 
 **Dropped by your choice, 27 December 2026:** balustrades in ArchitectureCraft shapes (the tile railings are better), slanted tiles on the statues (a new kind of tile in every view and exporter, for a curve that already reads as one), and Place tiles paying from a backpack (LittleTiles' own bag is enough).
 
