@@ -433,6 +433,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, whose glass roofs stay, with every room still reached -->
 <!-- test: tunnels in place of streets: from one front door to every other under glass, the roads gone, floors above without them -->
 <!-- test: tunnels in place of streets: mirrored plans stay mirrored, every base keeps a way in, and random towns bring no new problems -->
+<!-- test: tunnels run into each other: the floor of each is all its own, the crossings stay open, and a way in from outside is a portal -->
+<!-- test: glazed tunnels: a round bay is closed all over, its dome run into the tunnel, with nothing of the plain wall left -->
+<!-- test: monuments: cut from plain colours, so no block edge draws a grid over them, and lit from inside -->
+<!-- test: a grand hall: in a cross or between pavilions the plot grows and nothing else is squeezed, so its doorways keep their width -->
 <!-- test: monuments: the slopes along a wall that its court cuts short end in a full block -->
 <!-- test: monuments and tunnels: off to begin with, their menus show only where they do something, and random bases bring no new problems -->
 <!-- check: A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor. -->

@@ -2,12 +2,13 @@
 // one of three looks, with a round bay in the middle of the longer ones. The bay's floor is laid out with the hallway (layout.js,
 // bayRects); here its walls and roof, and the hallway's, are redrawn. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, OUT, DOOR, COURT } from './layout.js';
-import { dull } from './detail.js';
+import { dull, whole } from './detail.js';
 import { inBlock, inks } from './standing.js';
 import { bayPlan, bayAt, roundPlan, roundCut } from './rounds.js';
 import { STREET_STYLES } from './streets.js';
+import { netOf, drawNet, nearCell } from './joints.js';
 
-const { abs, hypot, max, min, round, sqrt, ceil, floor, atan2, PI } = Math;
+const { abs, hypot, max, min, round, sqrt, ceil, floor, sin, atan2, PI } = Math;
 export const TUNNELS = ['shell', 'arcade', 'tube'];
 // (a district has a choice of its own: tunnels in place of its streets)
 const chosen = cfg => (STREET_STYLES.includes(cfg.style) ? cfg.tunnelStreets : cfg.tunnels) || 'off';
@@ -27,8 +28,6 @@ const LOOKS = {
   // white beams above and below, a line of light along each, and struts in a V outside the glass
   shell: { pitch: 80, at(d, b, u, { half, T, flat, bay }) {
     const a = abs(u);
-    if (bay && (b < 18 || b >= T - 6 && b < T - 4)) return d >= 5 && d < 11 ? 'glow' : null;
-    if (bay && b >= T - 4) return d >= 6 && d < 12 ? 'ink' : null;
     if (b < 9) return d >= 1 && d < (b > 5 ? 19 - b : 14) ? b < 3 ? 'ink' : 'body' : null;
     if (b < 11) return d >= 4 && d < 11 ? d >= 5 && d < 10 ? 'glow' : 'ink' : null;
     if (b < T - 6) {
@@ -76,31 +75,44 @@ const LOOKS = {
 };
 // how far a point is out from the glass
 const oval = (x, y, A, B) => { const q = hypot(x / A, y / B); return q < 0.01 ? -min(A, B) : (q - 1) * q / hypot(x / (A * A), y / (B * B)); };
+// (worked out once for each point across a tunnel of one size)
+const kept = new Map(), SPAN = 512;
+const once = (name, f) => (d, b, o) => {
+  const u = 2 * (d + 64), v = 2 * b;
+  if (u !== floor(u) || v !== floor(v) || u < 0 || v < 0 || u >= SPAN || v >= SPAN) return f(d, b, o);
+  if (!o.kept || o.keptT !== o.T || o.keptH !== o.half) { const k = `${name}|${o.half}|${o.T}|${!!o.flat}`; if (!kept.has(k)) { if (kept.size > 24) kept.clear(); kept.set(k, new Float64Array(SPAN * SPAN).fill(NaN)); } o.kept = kept.get(k); o.keptT = o.T; o.keptH = o.half; }
+  const i = u + SPAN * v, was = o.kept[i]; return was === was ? was : (o.kept[i] = f(d, b, o));
+};
 const skin = {
-  arcade: (d, b, { half, T, flat }) => { const foot = T - 26; return flat || b <= foot ? d - 9 : oval(half + d, b - foot, half + 9, 39); },
-  tube: (d, b, { half, T, flat }) => { if (flat) return d - 8; const h0 = T * 0.45, A = half + 13; return oval(half + d, b - h0, A, b > h0 ? T + 13 - h0 : h0 / sqrt(1 - ((half + 2) / A) ** 2)); },
+  arcade: once('arcade', (d, b, { half, T, flat }) => { const foot = T - 26; return flat || b <= foot ? d - 9 : oval(half + d, b - foot, half + 9, 39); }),
+  tube: once('tube', (d, b, { half, T, flat }) => { if (flat) return d - 8; const h0 = T * 0.45, A = half + 13; return oval(half + d, b - h0, A, b > h0 ? T + 13 - h0 : h0 / sqrt(1 - ((half + 2) / A) ** 2)); }),
+  shell: (d, b, { T }) => max(d - 7.5, b - T - 7),
 };
 
 // The whole of a tunnel as one picture: (t, a, b): along from its start, across from its middle line, and up from its floor. A bay
 // (plan: rounds.js) is drawn on a grid half as fine, on straight sides: its kerb and its roof's edge are ArchitectureCraft shapes
-function drawing(look, { N, w, h, flat, plan, mid }) {
+function drawing(look, { N, w, h, flat, plan, mid }, ribs = null) {
   const { pitch, at, inside } = LOOKS[look], T = 16 * h, half = 8 * w, long = 16 * N, m = max(1, round(long / pitch)), o = { half, T, flat, pitch: long / m, bay: 0 };
   if (!plan) return (t, a, b) => at(abs(a) - half, b, (t % o.pitch) - o.pitch / 2, o);
-  const Rb = 8 * (plan.A + plan.B) - 16.6, n = 4 * max(1, round(2 * PI * Rb / pitch / 4)), B = { half: Rb, T, flat, bay: 1, pitch: 2 * PI * Rb / n }, hole = holeOf(plan);
+  const Rb = 8 * (plan.A + plan.B) - 16.6, n = 4 * max(1, round(2 * PI * Rb / pitch / 4)), B = { half: Rb, T, flat, bay: 1, pitch: 2 * PI * Rb / n };
   return (t, a, b) => {
     const d = abs(a) - half, x = 2 * floor((t - 16 * mid) / 2) + 1, z = 2 * floor(a / 2) + 1, y = 2 * floor(b / 2) + 1, out = 16 * plan.out((t - 16 * mid) / 16, a / 16);
-    if (out >= 0) return at(d, b, (t % o.pitch) - o.pitch / 2, o);
+    const straight = () => at(d, b, ribs ? ribs(t) : (t % o.pitch) - o.pitch / 2, o); if (out >= 0) return straight();
     if (inside(d, b, o)) return null;
-    if (b < 16) return null;
-    if (look === 'shell' && !flat && b >= T) {              // (the raised rim of the window in its roof)
-      const e = 16 * hole.out(x / 16, z / 16), f = y - T - 16;
-      return f < 0 || f > 10 ? null : e >= -4 && e < 7 ? f > 8 ? e < 1 ? 'ink' : null : f < 2 && e >= 5 ? 'glow' : e < 5 ? 'body' : null : e < -4 && f > 4 && f < 6 ? 'glass' : null;
-    }
     const e = 16 * plan.out(x / 16, z / 16) + 16, turn = (atan2(z, x) / (2 * PI) + 1) * n % 1;
-    return at(e, y, (turn - 0.5) * B.pitch, B);
+    // (the beams and the skylight of the shell run on round the bay in one piece: whatever is nearer the edge of the two together)
+    if (look === 'shell') {
+      if (d < e) return straight();
+      if (flat || e >= -10 || b < T) return at(e, b, (turn - 0.5) * B.pitch, B);
+      const r = hypot(x, z), f = y - T, s = (atan2(z, x) / (2 * PI) * 8 + 8.5) % 1 - 0.5;                    // (eight beams from a ring in the middle)
+      if (r >= 17 && r < 23 && f > 2 && f < 12) return f < 4 ? 'glow' : 'ink';
+      return r >= 22 && r * abs(sin(s * PI / 4)) < 2 && f > 4 && f < 10 ? 'body' : f > 6 && f < 8 ? 'glass' : null;
+    }
+    if (b < 16) return null;
+    // (where the dome comes down inside the tunnel's own glass, that glass goes on until the dome is over it)
+    return at(e, y, (turn - 0.5) * B.pitch, B) || (inside(e, y, B) ? null : straight());
   };
 }
-const holeOf = plan => roundPlan(plan.A - 3, plan.B - 3);
 
 // The tunnels of a floor: { sp, r, q: the hallway itself, ew, N, w, h, flat, plan, x0, z0: where its middle line starts }
 function tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf }) {
@@ -125,13 +137,13 @@ function blocksOf(look, palette) {
 }
 
 // The solid parts of the bays, laid in whole blocks and shapes before the tiles go in: the kerb the glass stands on, the edge of the
-// floor under it, and in the shell the roof, a ring round its window. put(x, y, z, block, shape)
+// floor under it. put(x, y, z, block, shape)
 export function layBays({ model, cfg, palette, plans, heightOf, put }) {
   if (!tunnelsOn(cfg)) return;
   const { W, L, H, vox, pal, storeys } = model, look = tunnelLook(cfg), { mat, ink } = blocksOf(look, palette), v = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L ? 0 : vox[x + W * (z + L * y)], cuts = cfg.shapes !== false;
   storeys.forEach((st, k) => { for (const t of tunnelsOf({ cfg, P: plans[k], k, plans, st, W, L, heightOf })) {
     const { q, ew, N, w, h, flat, plan, own, mid } = t; if (!plan) continue;
-    const T = plans[k].T, along = (p, a, b, out) => ew ? roundCut(p, a, b, out) : roundCut(roundPlan(p.B, p.A), b, a, out), hole = holeOf(plan), reach = ceil(plan.B - w / 2);
+    const T = plans[k].T, along = (p, a, b, out) => ew ? roundCut(p, a, b, out) : roundCut(roundPlan(p.B, p.A), b, a, out), reach = ceil(plan.B - w / 2);
     for (let i = 0; i < N; i++) for (let j = -reach; j < w + reach; j++) {
       const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, a = i + 0.5 - mid, b = j + 0.5 - w / 2, floor = own(x, z);
       if (!floor && T(x, z) !== WALL) continue;
@@ -140,11 +152,10 @@ export function layBays({ model, cfg, palette, plans, heightOf, put }) {
       if (!floor) {
         const Y = st.y, open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([g, f]) => outdoors(T(x + g, z + f)));
         if (v(x, Y, z) && piece && open.length && open.every(([g, f]) => !v(x + g, Y, z + f))) lay(Y, null, piece);
-        lay(Y + 1, look === 'tube' ? ink : mat, piece);
+        // (on a lawn its corners are grass: the kerb covers the rest of that block)
+        else if (c !== 'full' && open.length && open.every(([g, f]) => whole(pal[v(x + g, Y, z + f)]))) lay(Y, pal[v(x + open[0][0], Y, z + open[0][1])], null);
+        if (look !== 'shell') lay(Y + 1, look === 'tube' ? ink : mat, piece);
       }
-      if (look !== 'shell' || flat) continue;
-      const g = along(hole, a, b, true), roof = piece || (g === null ? undefined : g === 'full' || !cuts ? null : g);
-      put(x, st.y + h + 1, z, roof === undefined ? undefined : mat, roof || null);
     }
   } });
 }
@@ -153,30 +164,50 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
   if (!tunnelsOn(cfg)) return 0;
   const { W, L, pal, storeys } = model, look = tunnelLook(cfg), lit = !noLights, D = palette.detail, { mat, ink } = blocksOf(look, palette);
   let made = 0;
-  storeys.forEach((st, k) => {
-    onFloor(k);
-    const P = plans[k], T = P.T, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
-    for (const { sp, r, q, ew, N, w, h, flat, plan, own, mid } of tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf })) {
-      const at = drawing(look, { N, w, h, flat, plan, mid }), reach = plan ? ceil(plan.B - w / 2) : 1, lo = -reach, hi = w + reach - 1;
-      const accent = [roleBlock('accent', r), palette.accent].find(dull) || D.white, line = roleBlock('bar', r) || palette.bar || accent;
-      // (in a district it runs on through the doorway where it ends on another one, in place of the wall over that)
-      const joins = i => { const e = i < 0 ? -2 : N + 1; for (let j = 0; j < w; j++) { const c = (n, m) => ew ? [q.x0 + n, q.z0 + m] : [q.x0 + m, q.z0 + n]; if (T(...c(i, j)) !== DOOR || T(...c(e, j)) !== FLOOR || !P.spaces[P.SID(...c(e, j))]?.street) return false; } return true; };
-      const from = sp.street && joins(-1) ? -1 : 0, to = sp.street && joins(N) ? N : N - 1;
-      for (let i = from; i <= to; i++) for (let j = lo; j <= hi; j++) {
-        const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, over = i < 0 || i === N;
-        if (!inb(x, z) || over && (j < 0 || j >= w)) continue;
-        const floor = own(x, z), wall = over || T(x, z) === WALL; if (!floor && !wall && !outdoors(T(x, z))) continue;
+  // all one shape where they meet (joints.js)
+  const runTogether = (list, { P, T, st }) => {
+    const { w, h } = list[0], pad = look === 'shell' ? 16 : 9, net = netOf({ T, SID: P.SID, list, w, kind: look, pitch: LOOKS[look].pitch }), inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L, done = new Set();
+    const gate = net.flatMap(s => [s.gate, ...Object.values(s.gates || {})]).find(Boolean);
+    const ids = new Set(list.map(q => q.r)), street = (x, z) => T(x, z) === FLOOR && ids.has(P.SID(x, z));
+    const tall = (x, z) => { let y = 1; while (y <= h && !v(x, st.y + y, z)) y++; return y - 1; }, high0 = gate ? tall(...gate) : 0;
+    for (const { r, q, ew, N, flat, plan, own, mid } of list) {
+      const accent = [roleBlock('accent', r), palette.accent].find(dull) || D.white, line = roleBlock('bar', r) || palette.bar || accent, me = net.find(s => s.t?.r === r), from = ew ? q.x0 : q.z0;
+      const bay = plan && me.parts.find(([a, b]) => 16 * (from + mid) > a && 16 * (from + mid) < b), step = bay && (bay[1] - bay[0]) / max(1, round((bay[1] - bay[0]) / LOOKS[look].pitch));
+      const off = bay && bay[0] - 16 * from, old = bay && drawing(look, { N, w, h, flat, plan, mid }, t => { const u = ((t - off) % step + step) % step; return min(u, step - u); }), reach = bay ? ceil(plan.B - w / 2) : 0;
+      for (let i = -2; i <= N + 1; i++) for (let j = -max(2, reach); j < w + max(2, reach); j++) {
+        const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, id = x + W * z; if (!inb(x, z) || done.has(id)) continue;
+        const round = bay && abs(i + 0.5 - mid) < plan.A + 1, type = T(x, z), end = i < 0 ? 'lo' : i >= N ? 'hi' : null, edge = j < 0 || j >= w;
+        if (!round && (j < -2 || j > w + 1) || end && me.ends[end] === 'house') continue;
+        // (its own floor and walls, the ways through into another or out, and the ground by a portal)
+        const floor = street(x, z), wall = type === WALL && (i >= -1 && i <= N && (round || j >= -1 && j <= w)) || type === DOOR && (end ? (i === -1 || i === N) && !edge : j === -1 || j === w);
+        if (floor && !own(x, z) || !floor && !wall && !outdoors(type)) continue;
+        const near = nearCell(net, x, z, w); if (!near.length && !round) continue;
+        done.add(id);
+        const X = 16 * x, Z = 16 * z;
+        const doorH = near.some(s => s.ends.lo === 'gate' || s.ends.hi === 'gate') ? high0 : 0;
+        const pic = round ? null : drawNet(near, { kind: look, look: LOOKS[look], skin: skin[look], w, h, doorH });
+        // (alike wherever they look alike from this block: where each one is, where it stops and how its ribs fall)
+        const here = round ? `bay|${N}|${flat}|${mid}|${off}|${step}|${ew}|${i}|${j}` : near.map(s => { const t = s.ew ? X : Z, near = look === 'arcade' ? s.ribs.filter((q, i) => (s.ribs[i + 1] ?? q) > t && (s.ribs[i - 1] ?? q) < t + 16) : s.ribs.filter(q => q > t - pad && q < t + 16 + pad);
+          return [s.ew ? 'x' : 'z', s.c - (s.ew ? Z : X), s.lo > t - 17 ? s.lo - t : '', s.hi < t + 33 ? s.hi - t : '', s.flat ? 1 : 0, s.lo > t - 17 ? s.ends.lo : '', s.hi < t + 33 ? s.ends.hi : '', s.cuts.map(c => { const q = [c(X, Z), c(X + 16, Z), c(X, Z + 16), c(X + 16, Z + 16)]; return min(...q) > 8 ? '' : q.join('/'); }).join(), near.map(q => q - t)].join(':'); }).sort().join('|') + `|${doorH}`;
         for (let y = 1; y <= h + (flat ? 0 : 2); y++) {
           const Y = st.y + y, was = v(x, Y, z);
-          if (model.bays.has(x + W * (z + L * Y))) continue;             // (a kerb or a roof laid already)
+          if (model.bays.has(x + W * (z + L * Y))) continue;
           if (!inside(x, Y, z) || was && (floor && y <= h || !floor && !wall || y > h + 1)) continue;
-          const key = `tunnel|${look}|${N}|${w}|${h}|${flat}|${plan ? mid : ''}|${ew}|${i}|${j}|${y}`, f = (a, b, c) => at(16 * i + (ew ? a : c) + 0.5, 16 * j + (ew ? c : a) + 0.5 - 8 * w, 16 * (y - 1) + b + 0.5);
-          if (!inBlock(key, f)) { if (was) add(x, Y, z, 'tunnels', 'Tunnel', 'none', () => ({ at: () => null }), { clear: true, outside: true }); continue; }
+          const key = `net|${look}|${w}|${h}|${here}|${y}`, f = round ? (a, b, c) => old(16 * i + (ew ? a : c) + 0.5, 16 * j + (ew ? c : a) + 0.5 - 8 * w, 16 * (y - 1) + b + 0.5) : (a, b, c) => pic(X + a + 0.5, 16 * (y - 1) + b + 0.5, Z + c + 0.5);
+          if (!inBlock(key, f)) { if (was || type === DOOR) add(x, Y, z, 'tunnels', 'Tunnel', 'none', () => ({ at: () => null }), { clear: true, outside: true }); continue; }
           add(x, Y, z, 'tunnels', 'Tunnel', `${key}|${lit}`, m => { const c = inks(m, lit); return { at: (a, b, e) => c[f(a, b, e)] || null }; }, { air: true, mat, ink, tints: [accent, line], line, outside: true });
         }
       }
-      made++;
     }
+    return list.length;
+  };
+  storeys.forEach((st, k) => {
+    onFloor(k);
+    const P = plans[k], T = P.T;
+    // (those of one width and height together)
+    const alike = new Map();
+    for (const q of tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf })) { const key = `${q.w}|${q.h}`; if (!alike.has(key)) alike.set(key, []); alike.get(key).push(q); }
+    for (const list of alike.values()) made += runTogether(list, { P, T, st });
   });
   return made;
 }

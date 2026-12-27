@@ -193,7 +193,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const tomb = Array.isArray(layIn) && layIn.tomb || null;
   const keep = tomb ? new Set() : null;
   // (a stair tower is as tall as the space behind its doorway, so their roofs meet flush)
-  const topH = s => { if (isTunnel(cfg, s)) return tunnelHigh(Math.min(s.rects[0].x1 - s.rects[0].x0, s.rects[0].z1 - s.rects[0].z0) + 1, cfg.corrH); if (shell && KF === N - 1) return Math.max(3, cfg.storeyH | 0 || 6); if (capped) return lays[N - 1].spaces.some(q => q.temple && q.area) ? cfg.hubH : cfg.roomH; if (s.pylon) return Math.min(40, (cfg.hubH | 0) + 8); const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
+  const topH = s => { if (isTunnel(cfg, s)) return tunnelHigh(s.wide || Math.min(s.rects[0].x1 - s.rects[0].x0, s.rects[0].z1 - s.rects[0].z0) + 1, cfg.corrH); if (shell && KF === N - 1) return Math.max(3, cfg.storeyH | 0 || 6); if (capped) return lays[N - 1].spaces.some(q => q.temple && q.area) ? cfg.hubH : cfg.roomH; if (s.pylon) return Math.min(40, (cfg.hubH | 0) + 8); const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const BF = cfg.basement && !tomb ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor

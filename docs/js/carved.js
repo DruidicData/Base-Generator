@@ -39,6 +39,7 @@ export function arches(model, plans, frame, ref) {
       while (T(...at(w)) === DOOR) { const [a, b] = at(w); seen.add(a + W * b); w++; }
       const high = i => { const [a, b] = at(i); let h = 0; while (h < 40 && st.y + h + 1 < model.H && !g.v(a, st.y + h + 1, b)) h++; return h; };
       const h = high(0), y = st.y + h;
+      if (g.p(x, y + 1, z)?.label === 'Tunnel') continue;                 // (a glazed tunnel's portal is round already)
       if (h < 3 || T(...at(-1)) !== WALL || T(...at(w)) !== WALL) continue;
       let ok = true;
       for (let i = -1; i <= w && ok; i++) {

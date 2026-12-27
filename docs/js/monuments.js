@@ -18,7 +18,7 @@ import { GRAND_G } from './figures-grand-g.js';
 import { GRAND_H } from './figures-grand-h.js';
 import { GRAND_I } from './figures-grand-i.js';
 import { emblemGrand } from './emblem-grand.js';
-import { inBlock, inks, painted } from './standing.js';
+import { inBlock, inks, paintedPlain } from './standing.js';
 import { ownPiece, ownSculpture, isOwn } from './ownpieces.js';
 
 const { abs, hypot, max, min, floor, ceil, round } = Math;
@@ -324,12 +324,13 @@ const pylon = (x, y, z, w, h, old) => {
 
 export function planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add, inside }) {
   const w = figureWide(s.n), T = tiersOf(s.n), g = sculpture(s.name, w, s.own), lit = !noLights, { pale, dark, accent } = blocksOf(palette), bar = roleBlock('bar') || palette.bar || accent, { C, cut } = g;
-  const more = { air: true, mat: pale, ink: dark, tints: [accent, bar], line: bar, outside: true, entry: true }, put = (x, y, z, key, at, what) => {
-    if (inside(x, y, z) && !v(x, y, z) && !has(x, y, z)) add(x, y, z, 'monument', what, `${key}|${lit}`, m => painted(m, lit, at), more);
+  const more = { air: true, mat: pale, ink: dark, tints: [accent, bar], line: bar, outside: true, entry: true }, put = (x, y, z, key, at, what, deep = () => false) => {
+    if (inside(x, y, z) && !v(x, y, z) && !has(x, y, z)) add(x, y, z, 'monument', what, `${key}|${lit}`, m => paintedPlain(m, lit, at, deep), more);
   };
   const x0 = s.x + (s.n - w) / 2, z0 = s.z + (s.n - w) / 2, Y0 = s.y + 1 + T;
   for (let y = 0; y < g.rows; y++) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) if (g.kind(x, y, z) === 1)
-    put(x0 + x, Y0 + y, z0 + z, `${s.name}|${w}|${x}|${y}|${z}`, (a, b, c) => g.at(x * C + floor(a / cut), y * C + floor(b / cut), z * C + floor(c / cut)), 'Monument');
+    put(x0 + x, Y0 + y, z0 + z, `${s.name}|${w}|${x}|${y}|${z}`, (a, b, c) => g.at(x * C + floor(a / cut), y * C + floor(b / cut), z * C + floor(c / cut)), 'Monument',
+      (a, b, c) => { const i = x * C + floor(a / cut), j = y * C + floor(b / cut), k = z * C + floor(c / cut), end = w * C - 1; return i > 0 && k > 0 && i < end && k < end && !!(g.at(i - 1, j, k) && g.at(i + 1, j, k) && g.at(i, j, k - 1) && g.at(i, j, k + 1) && g.at(i, j + 1, k) && (!j || g.at(i, j - 1, k))); });
   // a line of light along the edge of the bottom step, between the stairs
   const cx = s.x + s.n / 2, cz = s.z + s.n / 2;
   for (let t = 0; t < 1; t++) {

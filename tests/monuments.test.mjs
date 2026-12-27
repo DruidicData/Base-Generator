@@ -9,6 +9,7 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { FLOOR, OUT, COURT } from '../docs/js/layout.js';
 import { MONUMENT_OPTIONS, REDRAWN, monumentName } from '../docs/js/monuments.js';
+import { floorLays } from '../docs/js/plans.js';
 import { GRAND } from '../docs/js/figures-grand.js';
 import { PIECES } from '../docs/js/pieces.js';
 
@@ -151,5 +152,45 @@ test('monuments: the slopes along a wall that its court cuts short end in a full
     const { rooms, ...rest } = base(o), S = { ...rest, rooms: DEFAULT().rooms, monument: 'galaxy' }, r = compute(S, cat);
     assert.ok(r.model.monuments.length, o.style);
     assert.equal(r.model.seams.length, 0, o.style);
+  }
+});
+
+test('monuments: cut from plain colours, so no block edge draws a grid over them, and lit from inside', () => {
+  const EDGED = /froglight|gold_block|iron_block|glowstone|lightgem/;
+  for (const [monument, preset] of [['hole', 'Steam era'], ['pharaoh', 'Desert tomb'], ['plasma', 'White lab'], ['dragon', 'Castle'], ['gears', 'Steam era'], ['idol', 'Jungle temple']]) for (const noLights of [false, true]) {
+    if (!themes[preset]) continue;
+    const r = compute(base({ width: 64, length: 64, monument, preset, monumentSize: 25, noLights }), cat); let lit = 0;
+    for (const q of r.model.pal) if (q?.label === 'Monument' && q.detail) {
+      const spots = q.detail.filter(d => EDGED.test(d.block.id) && d.block.dye == null), size = spots.reduce((n, { box: b }) => n + (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]), 0);
+      assert.ok(size <= 8, `${monument}: ${spots[0]?.block.label}`); lit += spots.length; if (noLights) assert.equal(q.light, 0);
+    }
+    if (monument === 'hole' && !noLights) assert.ok(lit > 50);
+  }
+});
+test('a grand hall: in a cross or between pavilions the plot grows and nothing else is squeezed, so its doorways keep their width', () => {
+  for (const [style, seed] of [['cross', 11], ['cross', 3], ['pavilion', 7], ['pavilion', 11]]) {
+    const o = { ...base({ style, seed, width: 124, length: 96, rooms: 13, corridor: 5, door: 4, monument: 'hole', monumentSize: 25 }) }, lays = floorLays({ ...o, monumentAt: 'hall' }).lays, l = lays[0], was = floorLays({ ...o, monumentAt: 'front' }).lays[0];
+    assert.ok(lays.monuments[0].kind === 'hall' && l.W >= 124); let doors = 0;
+    for (const d of l.doors) { doors++; assert.ok(d.cells.length >= 4, `${style} ${seed}: ${JSON.stringify(d.cells)}`); }
+    assert.ok(doors > 5);
+    const rooms = q => q.spaces.filter(s => s.kind === 'room' && s.area).map(s => s.area).sort((a, b) => a - b);
+    if (style === 'cross') assert.ok(rooms(l)[0] >= rooms(was)[0] * 0.8, 'no room shrinks');
+  }
+});
+
+test('glazed tunnels: a round bay is closed all over, its dome run into the tunnel, with nothing of the plain wall left', () => {
+  for (const tunnels of ['tube', 'arcade', 'shell']) {
+    const r = compute(base({ style: 'pavilion', preset: 'Space station', width: 90, length: 90, rooms: 9, corridor: 5, door: 4, seed: 7, hall: 14, roomH: 7, corrH: 6, tunnels }), cat), m = r.model, l = r.plan.lays[0], Y = m.storeys[0].y; let bays = 0;
+    const at = (x, y, z) => m.pal[m.vox[x + m.W * (z + m.L * y)]];
+    for (const s of l.spaces) if (s.bridge && s.rects.length > 1) {
+      bays++; const b = s.box;
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+        const i = x + l.W * z, own = l.type[i] === FLOOR && l.sid[i] === s.id, col = Array.from({ length: 9 }, (_, y) => at(x, Y + 2 + y, z)).filter(Boolean);
+        if (own) for (let k = 0; k < 16; k++) { const u = (k & 3) * 4 + 2, w = (k >> 2) * 4 + 2; assert.ok(col.some(q => q.detail?.some(({ box: c }) => c[0] <= u && c[3] > u && c[2] <= w && c[5] > w)), `${tunnels}: a hole over ${x} ${z}`); }
+        const inner = x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([c, d]) => l.sid[i + c + l.W * d] === s.id && l.type[i + c + l.W * d] === FLOOR) && l.type[i] === 2 && (s.ew ?? b.x1 - b.x0 > b.z1 - b.z0 ? x >= b.x0 && x <= b.x1 : z >= b.z0 && z <= b.z1);
+        if (inner && l.type[i] === 2) assert.ok(col.every(q => q.label === 'Tunnel'), `${tunnels}: ${col.map(q => q.label).join()} at ${x} ${z}`);
+      }
+    }
+    assert.ok(bays > 2, tunnels);
   }
 });

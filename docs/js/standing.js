@@ -3,7 +3,7 @@
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { CHAIRS, BEDS, chairFor, bedFor, whole1, wholeOf } from './works.js';
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
-import { SIDES, depth, whole, wholeOrLamp, dull } from './detail.js';
+import { SIDES, depth, whole, wholeOrLamp, dull, flatOf } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
 import { ownPiece, standing, across } from './ownpieces.js';
@@ -56,6 +56,20 @@ export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).
 
 // what a piece is painted with: its inks (a piece of your own brings its own blocks: '@...')
 export const painted = (m, lit, at) => { const k = inks(m, lit); return { at: (a, b, c) => { const q = at(a, b, c); return q ? k[q] ||= q[0] === '@' ? m.block(q) : null : null; } }; };
+// The same for a great sculpture, in plain colours (flatOf): what shines is lit by one spot of the real lamp in each block,
+// inside the figure if it can be (`deep`), else the spot nearest the middle of the block, where a lamp's texture is plain too
+const PLAIN = new Set(['body', 'ink', 'line', 'glow', 'lamp', 'gold', 'iron', 'accent', 'bar', ...Object.keys(LIGHTS)]);
+const inBody = at => (x, y, z) => min(x, y, z) > 1 && max(x, y, z) < 14 && [[2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, 2], [0, 0, -2]].every(([a, b, c]) => at(x + a, y + b, z + c));
+export const paintedPlain = (m, lit, at, deep) => {
+  const own = painted(m, lit, at), k = inks(m, lit), flat = new Map(), plain = q => { if (!flat.has(q)) flat.set(q, PLAIN.has(q) && k[q].dye == null ? flatOf(k[q]) : null); return flat.get(q); };
+  let best = null, far = 1e9;
+  if (lit) for (let y = 1; y < 16; y += 2) for (let z = 1; z < 16; z += 2) for (let x = 1; x < 16; x += 2) {
+    const q = at(x, y, z); if (!q || !PLAIN.has(q) || !(k[q].light > 0)) continue;
+    const d = max(abs(x - 8), abs(y - 8), abs(z - 8)) + (deep(x, y, z) ? 0 : 100);
+    if (d < far) { far = d; best = [x >> 1, y >> 1, z >> 1]; }
+  }
+  return { at: (x, y, z) => { const q = at(x, y, z); return !q ? null : best && x >> 1 === best[0] && y >> 1 === best[1] && z >> 1 === best[2] ? own.at(x, y, z) : plain(q) || own.at(x, y, z); } };
+};
 
 // The floor to keep clear for stairs: 3 blocks before the lowest step of a flight and 3 past its highest, and 2 to each side of that, and 2 round a ladder.
 // steps: the stair blocks of the flights; notes: a spiral's ways in and out, which are at its side. Gives (x, z, y) => whether that spot of the floor at height y is one
@@ -89,7 +103,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     if (!inBlock(key, at)) return;
     const mat = [palette.pillar, palette.frame, palette.base].find(dull) || palette.detail.black, ink = [rim(r), palette.frame, palette.pillar, palette.detail.white].find(q => dull(q) && !is(q, mat)) || palette.detail.white;
     const accent = [roleBlock('accent', r), palette.accent].find(dull) || palette.detail.white, bar = roleBlock('bar', r) || accent;
-    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => work ? work(inks(m, lit)) : painted(m, lit, at), { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
+    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => work ? work(inks(m, lit)) : grp === 'pieces' ? paintedPlain(m, lit, at, inBody(at)) : painted(m, lit, at), { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
   };
 
   // Steps on foot from the ways in (upstairs, from the core or the corridors) to every spot of the floor

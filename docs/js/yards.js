@@ -68,7 +68,7 @@ export function openYards(lays, S) {
     }
     const ways = [];
     for (const r of runs.values()) {
-      const ts = r.ts.sort((a, b) => a - b), mid = r.dx ? box.z0 + box.z1 : box.x0 + box.x1, w = mid % 2 ? 2 : 1;
+      const ts = r.ts.sort((a, b) => a - b), mid = r.dx ? box.z0 + box.z1 : box.x0 + box.x1, w = mid % 2 ? 2 : 3;
       for (let i = 0; i < ts.length;) {
         let j = i; while (j + 1 < ts.length && ts[j + 1] === ts[j] + 1) j++;
         const a = ts[i], b = ts[j], n = b - a + 1; i = j + 1;

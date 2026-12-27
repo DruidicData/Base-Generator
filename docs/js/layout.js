@@ -69,22 +69,26 @@ function compass(x, z, W, L) {
 // (corridors that run into each other stay open full width)
 const dw = (o, w) => Math.max(1, Math.min(o.door, w));
 
+const crossArm = (W, L) => clamp(Math.round(Math.min(W, L) * 0.16), 5, Math.min(W, L) - 8);
+// A cross round a grand hall that wide: how wide its arms (cs) and its core (hs) are. The plot is larger by the difference
+export const crossHall = (W, L, hall) => { const cs = crossArm(W, L); return { cs, hs: Math.max(cs, hall + (hall - cs & 1)) }; };
 function genCross(W, L, n, o, rand) {
   const p = new Plan(W, L);
   const cw = o.corridor;
-  const cs = clamp(Math.round(Math.min(W, L) * 0.16), 5, Math.min(W, L) - 8);
-  const cxi = Math.floor((W - cs) / 2), czi = Math.floor((L - cs) / 2);
-  const core = R(cxi, czi, cxi + cs - 1, czi + cs - 1);
+  // the core, and the width of the arms. A grand hall is wider than its arms, on a plot larger by as much, so all the rest keeps its size (plans.js)
+  const { cs, hs } = o.hallCore || crossHall(W, L, 0);
+  const cxi = Math.floor((W - cs) / 2), czi = Math.floor((L - cs) / 2), g = (hs - cs) / 2;
+  const core = R(cxi - g, czi - g, cxi + cs - 1 + g, czi + cs - 1 + g);
   const k = clamp(Math.round(Math.min(W, L) / 22), 2, 6);         // link corridor length
   const kc = clamp(Math.round(Math.min(W, L) / 44), 1, 3);         // corner connector length
   const hub = p.add('hub', 'Core', [core]);
   const cwx = Math.min(cw, cs), lx0 = cxi + Math.floor((cs - cwx) / 2), lz0 = czi + Math.floor((cs - cwx) / 2);
 
   const armDefs = {
-    N: { r: R(core.x0, 1, core.x1, core.z0 - 3 - k), link: R(lx0, core.z0 - 1 - k, lx0 + cwx - 1, core.z0 - 2), axis: 'z' },
-    S: { r: R(core.x0, core.z1 + 3 + k, core.x1, L - 2), link: R(lx0, core.z1 + 2, lx0 + cwx - 1, core.z1 + 1 + k), axis: 'z' },
-    W: { r: R(1, core.z0, core.x0 - 3 - k, core.z1), link: R(core.x0 - 1 - k, lz0, core.x0 - 2, lz0 + cwx - 1), axis: 'x' },
-    E: { r: R(core.x1 + 3 + k, core.z0, W - 2, core.z1), link: R(core.x1 + 2, lz0, core.x1 + 1 + k, lz0 + cwx - 1), axis: 'x' },
+    N: { r: R(cxi, 1, cxi + cs - 1, core.z0 - 3 - k), link: R(lx0, core.z0 - 1 - k, lx0 + cwx - 1, core.z0 - 2), axis: 'z' },
+    S: { r: R(cxi, core.z1 + 3 + k, cxi + cs - 1, L - 2), link: R(lx0, core.z1 + 2, lx0 + cwx - 1, core.z1 + 1 + k), axis: 'z' },
+    W: { r: R(1, czi, core.x0 - 3 - k, czi + cs - 1), link: R(core.x0 - 1 - k, lz0, core.x0 - 2, lz0 + cwx - 1), axis: 'x' },
+    E: { r: R(core.x1 + 3 + k, czi, W - 2, czi + cs - 1), link: R(core.x1 + 2, lz0, core.x1 + 1 + k, lz0 + cwx - 1), axis: 'x' },
   };
   const nArms = clamp(n - 1, 0, 4);
   const armOrder = ['N', 'S', 'E', 'W'].slice(0, nArms);
@@ -130,10 +134,10 @@ function genCross(W, L, n, o, rand) {
     if (!A || !B) continue;
     // x-limit from the N/S arm, z-limit from the E/W arm
     let x0, x1, z0, z1;
-    if (ew === 'W') { x1 = A.r.x0 - 3 - kc; x0 = x1 - clamp(Math.round(x1 * 0.42), 5, x1 - 2) + 1; }
-    else { x0 = A.r.x1 + 3 + kc; const span = W - 2 - x0; x1 = x0 + clamp(Math.round((W - 1 - x0) * 0.42), 5, span) - 1; }
-    if (ns === 'N') { z1 = B.r.z0 - 3 - kc; z0 = z1 - clamp(Math.round(z1 * 0.42), 5, z1 - 2) + 1; }
-    else { z0 = B.r.z1 + 3 + kc; const span = L - 2 - z0; z1 = z0 + clamp(Math.round((L - 1 - z0) * 0.42), 5, span) - 1; }
+    if (ew === 'W') { x1 = A.r.x0 - g - 3 - kc; x0 = x1 - clamp(Math.round(x1 * 0.42), 5, x1 - 2) + 1; }
+    else { x0 = A.r.x1 + g + 3 + kc; const span = W - 2 - x0; x1 = x0 + clamp(Math.round((W - 1 - x0) * 0.42), 5, span) - 1; }
+    if (ns === 'N') { z1 = B.r.z0 - g - 3 - kc; z0 = z1 - clamp(Math.round(z1 * 0.42), 5, z1 - 2) + 1; }
+    else { z0 = B.r.z1 + g + 3 + kc; const span = L - 2 - z0; z1 = z0 + clamp(Math.round((L - 1 - z0) * 0.42), 5, span) - 1; }
     const r = R(x0, z0, x1, z1);
     if (!valid(r) || rw(r) < 4 || rl(r) < 4) continue;
     const room = p.add('room', cornerName[c], [r]);
@@ -419,19 +423,24 @@ function genPavilions(W, L, n, o, rand) {
   const { c, r, m } = best;
   const cols = splitLen(W - 2 - (c - 1) * gap + (c - 1), c, rand, 0.2);
   const rows = splitLen(L - 2 - (r - 1) * gap + (r - 1), r, rand, 0.2);
-  const xs = [], zs = [];
-  for (let i = 0, x = 1; i < c; i++) { xs.push([x, x + cols[i] - 1]); x += cols[i] + gap; }
-  for (let j = 0, z = 1; j < r; j++) { zs.push([z, z + rows[j] - 1]); z += rows[j] + gap; }
   // use the m cells nearest the middle (a compact, connected cluster)
   const cells = [];
   for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) cells.push({ i, j, d: Math.hypot((i - (c - 1) / 2) / c, (j - (r - 1) / 2) / r) + rand() * 1e-3 });
   cells.sort((a, b) => a.d - b.d);
   const used = cells.slice(0, m);
+  // (a grand hall in the middle block: its column and row are as wide as it needs, on a plot larger by as much)
+  if (o.hallCore) {
+    const w = o.hallCore.hs, { i, j } = used[0];
+    p.W += Math.max(0, w - cols[i]); p.L += Math.max(0, w - rows[j]); cols[i] = Math.max(w, cols[i]); rows[j] = Math.max(w, rows[j]);
+  }
+  const xs = [], zs = [];
+  for (let i = 0, x = 1; i < c; i++) { xs.push([x, x + cols[i] - 1]); x += cols[i] + gap; }
+  for (let j = 0, z = 1; j < r; j++) { zs.push([z, z + rows[j] - 1]); z += rows[j] + gap; }
   const at = new Map(used.map(u => [`${u.i},${u.j}`, u]));
   used.forEach((u, k) => {
     const rect = R(xs[u.i][0], zs[u.j][0], xs[u.i][1], zs[u.j][1]);
     const hub = k === 0 && m >= 4 && o.center !== 'none';
-    u.s = p.add(hub ? 'hub' : 'room', hub ? 'Core' : `${compass((rect.x0 + rect.x1) / 2, (rect.z0 + rect.z1) / 2, W, L)} Pavilion`, [rect]);
+    u.s = p.add(hub ? 'hub' : 'room', hub ? 'Core' : `${compass((rect.x0 + rect.x1) / 2, (rect.z0 + rect.z1) / 2, p.W, p.L)} Pavilion`, [rect]);
   });
   // a random spanning tree of hallways, grown outwards from the middle block
   const seen = new Set([`${used[0].i},${used[0].j}`]);
@@ -1700,7 +1709,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
   if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
+  const o = { hallCore: cfg.hallCore, corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);

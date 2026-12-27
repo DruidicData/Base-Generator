@@ -861,7 +861,8 @@ Your idea, 27 December 2026: tunnels that connect everything, instead of roads. 
 
 - **The main one** runs down the longest clear way through the middle, past the most front doors, and has a way in from outside at each end. Round a town's square, or in a mirrored plan with no way through, four make a ring instead.
 - **From every front door** another leads to the nearest tunnel by the cheapest way: along the old roads where it can, with few turns. **It joins a tunnel close by rather than run beside it** (your note the same day): in 420 random plans, long stretches side by side fell to about a third. A door none can reach moves along its wall or to another side. In random plans 94% of the buildings are joined, and a note says how many are not. Mirrored plans stay mirrored.
-- **Where two meet,** the glass runs on through the doorway. Round bays stand where a tunnel has 2 blocks clear beside it, the longest tunnels first, and 22 blocks or more apart.
+- **Where two meet** they are one shape (`joints.js`, your note of 27 December: like the arched ceilings). Both vaults go on to the other's middle, what stands inside either is left out, and a rib runs along the line where they cross. Two that meet at their ends stop at the diagonal. Ribs sit on half blocks, evenly between the crossings, so the same few hundred pieces make up all of them. A way in from outside is a portal: a thick ring round the tunnel's outline and a fanlight over a beam. Pavilion and courtyard tunnels are drawn the same way.
+- Round bays stand where a tunnel has 2 blocks clear beside it, the longest tunnels first, and 22 blocks or more apart.
 - **A town leaves more room** between its houses with this on, or tunnels could not reach over a third of them.
 - **The roads become lawn.** Floors above have no tunnels.
 - **Files:** `streets.js` plans them on the finished ground floor; `tunnels.js` draws them.

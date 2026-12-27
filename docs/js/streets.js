@@ -146,16 +146,27 @@ export function layTunnels(lay, corridor, sym = null, square = false) {
     if (!heap.length) for (const k of best.keys()) dead[k >> 2] = 1;
     return null;
   };
+  // the pieces a way is laid in: the floor of each, from beyond the wall of the one before (the first from the building's)
+  const piecesOf = r => {
+    const pts = [r.start, ...r.turns.map(q => [q[0], q[1]]), r.end], ds = [r.d0, ...r.turns.map(q => q[2])];
+    return ds.map((d, i) => {
+      const [a, b] = STEPS[d], [px, pz] = pts[i], [qx, qz] = pts[i + 1];
+      let x0 = min(px, qx), x1 = max(px, qx) + w - 1, z0 = min(pz, qz), z1 = max(pz, qz) + w - 1;
+      // (as far as its end, which for one shorter than it is wide is nearer than a whole block of it)
+      if (a > 0) x1 = qx + w - 1; if (a < 0) x0 = qx; if (b > 0) z1 = qz + w - 1; if (b < 0) z0 = qz;
+      if (i) { if (a > 0) x0 = px + w + 1; if (a < 0) x1 = px - 2; if (b > 0) z0 = pz + w + 1; if (b < 0) z1 = pz - 2; }
+      else { if (a > 0) x0 = px; if (a < 0) x1 = px + w - 1; if (b > 0) z0 = pz; if (b < 0) z1 = pz + w - 1; }
+      return { a, b, x0, z0, x1, z1 };
+    });
+  };
+  // (none that crosses itself)
+  const whole1 = r => { if (!r) return null; const p = piecesOf(r); return p.some((a, i) => p.some((b, j) => j > i && a.x0 <= b.x1 + 1 && b.x0 <= a.x1 + 1 && a.z0 <= b.z1 + 1 && b.z0 <= a.z1 + 1)) ? null : r; };
   const build = (e, r) => {
     // (from another side of it: its front door moves there)
     if (r.cells) { for (const q of e.cells) type[at(...q)] = WALL; for (const q of r.cells) type[at(...q)] = DOOR; }
-    const room = e.space, front = r.cells || e.cells, pts = [r.start, ...r.turns.map(q => [q[0], q[1]]), r.end], ds = [r.d0, ...r.turns.map(q => q[2])]; let was = null;
-    for (let i = 0; i < ds.length; i++) {
-      const [a, b] = STEPS[ds[i]], [px, pz] = pts[i], [qx, qz] = pts[i + 1];
-      // (from beyond the wall of the one before; the first from the building's)
-      let x0 = min(px, qx), x1 = max(px, qx) + w - 1, z0 = min(pz, qz), z1 = max(pz, qz) + w - 1;
-      if (i) { if (a > 0) x0 = px + w + 1; if (a < 0) x1 = px - 2; if (b > 0) z0 = pz + w + 1; if (b < 0) z1 = pz - 2; }
-      else { if (a > 0) x0 = px; if (a < 0) x1 = px + w - 1; if (b > 0) z0 = pz; if (b < 0) z1 = pz + w - 1; }
+    const room = e.space, front = r.cells || e.cells, parts = piecesOf(r); let was = null;
+    for (let i = 0; i < parts.length; i++) {
+      const { a, b, x0, z0, x1, z1 } = parts[i], [px, pz] = r.turns[i - 1] || r.start;
       const s = stamp(x0, z0, x1, z1, !!a);
       if (i) doorway(was.id, s.id, row(px, pz, a, b, 1));
       else {
@@ -199,8 +210,8 @@ export function layTunnels(lay, corridor, sym = null, square = false) {
     const set = [[e, q => q]]; let whole = true;
     sym.forEach((ax, i) => { if (on[i]) for (const [g, fn] of [...set]) { const h = imageOf(g, ax); if (!h) whole = false; else if (!set.some(q => q[0] === h)) set.push([h, r => turned(fn(r), ax)]); } });
     if (!whole) { done.add(e); continue; }
-    let r = route(e, inside);
-    if (!r && pass) for (const o of others(e)) if ((r = route(o, inside))) { r.cells = o.cells; break; }
+    let r = whole1(route(e, inside));
+    if (!r && pass) for (const o of others(e)) if ((r = whole1(route(o, inside)))) { r.cells = o.cells; break; }
     if (!r) continue;
     for (const [g, fn] of set) {
       const q = fn(r); q.id = r.id;

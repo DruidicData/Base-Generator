@@ -91,6 +91,9 @@ export const LINE_COLOURS = { white: ['White', 'f4fbff'], ice: ['Ice blue', 'b4e
   orange: ['Orange', 'ff7a1f'], red: ['Red', 'ff3b30'], pink: ['Pink', 'ff7ac0'], magenta: ['Magenta', 'f03cff'], purple: ['Purple', '9a4dff'], blue: ['Blue', '3f78ff'] };
 // (and what patterns are drawn in: the same colours, with no light, and black)
 export const plainTint = k => k === 'black' ? { ...painted('1c1f22') } : LINE_COLOURS[k] ? painted(LINE_COLOURS[k][1]) : null;
+// A block's plain colour, with no texture. A great sculpture is cut from these: an edge or a dark corner on every block of a
+// lamp or of gold draws a grid over it. (lit: it stands before a lamp, so it is as bright as one)
+export const flatOf = q => { const c = q.light > 0 && q.color !== '777778' ? q.color : q.light > 0 ? 'f4fbff' : q.color; return { ...painted(c), label: q.label, flags: q.light > 0 ? 8 : (q.flags | 0) & 8 }; };
 export const OWN_INKS = [];
 export const lineBlock = k => LINE_COLOURS[k] ? { ...painted(LINE_COLOURS[k][1]), flags: 8 } : null;
 // The colours a drawing of your own can have (drawing.js): each plain, then each lit from behind. Their blocks are ink3, ink4 and so on
@@ -324,15 +327,18 @@ export function addLines(model, lines, o) {
   const next = (i, dx, dz) => { const x = i % W + dx, z = ((i / W) | 0) % L + dz; return x < 0 || z < 0 || x >= W || z >= L ? -1 : i + dx + dz * W; };
   // (a block that has been cut to a shape is meant whole again: tiles are cut from the full block)
   const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape, dye, bare }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0, ...(dye != null && { dye }), ...(bare && { bare }) });
-  const seen = new Map();                          // one object per block, so painted blocks compare by identity
+  const alike = new Map(), seen = new Map();       // (alike: what is cut alike is one entry). One object per block, so painted blocks compare by identity
   const one = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(o.noLights && r.light > 0 ? unlit(r, blocks) : r)); return seen.get(k); };
   const may = v => v && !(o.noLights && (pal[v].light > 0 || pal[v].glow));      // may this full block be placed?
   const entry = (key, make) => {
     if (!made.has(key)) {
       const { label, color, detail: cut, under, works, meta } = make(), detail = o.noLights ? cut.map(d => d.block.light > 0 ? { ...d, block: one(d.block) } : d) : cut;
+      const same = works?.length || under ? null : `${meta | 0}|${label}|${color}|${detail.map(({ box, foot, block, ...rest }) => Object.keys(rest).length ? key : `${box}|${foot || ''}|${block.id}|${block.meta | 0}|${block.dye ?? ''}`).join(';')}`;
+      if (same && alike.has(same)) { made.set(key, alike.get(same)); return alike.get(same); }
       pal.push({ id: TILES_BLOCK, meta: meta | 0, glow: false, label, color, light: Math.max(...detail.map(d => d.block.light)),
         flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail, ...(under && { under }), ...(works?.length && { works }) });
       made.set(key, pal.length - 1);
+      if (same) alike.set(same, pal.length - 1);
     }
     return made.get(key);
   };

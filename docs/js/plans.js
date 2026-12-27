@@ -3,7 +3,7 @@
 // app and the tests, so both build bases the same way.
 import { openYards } from './yards.js';
 import { withMonument, monumentName, monumentSize } from './monuments.js';
-import { generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
+import { generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, crossHall, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { withoutTunnels } from './streets.js';
@@ -66,7 +66,10 @@ function layFloors(S, bump) {
   if (S.monumentAt === 'hall' && monumentName(S) && !STYLES[S.style]?.tomb && !STYLES[S.style]?.pyramid && !STYLES[S.style]?.castle) {
     // (and its core wide enough, unless it has a size of its own)
     const own = (S.roomOverrides || {}).Core || {}, w = monumentSize(S) + (S.floors > 1 ? 8 : 4);
-    if (!own.size && Object.values(S.roomNames || {}).every(n => n !== 'Core') && !(S.roomNames || {}).Core) S = { ...S, roomOverrides: { ...S.roomOverrides, Core: { ...own, size: { w, l: w } } } };
+    // (in a cross, and between pavilions, the plot grows and everything else keeps its size: only the core is wider)
+    const hallCore = !own.size && S.style === 'pavilion' ? { hs: w } : S.style === 'cross' && !own.size && crossHall(S.width | 0, S.length | 0, w), more = hallCore ? hallCore.hs - hallCore.cs || 0 : 0;
+    if (hallCore && (more ? Math.max(S.width, S.length) + more : 2 * w + Math.max(S.width, S.length)) <= MAX_PLOT) S = { ...S, width: S.width + more, length: S.length + more, hallCore };
+    else if (!own.size && Object.values(S.roomNames || {}).every(n => n !== 'Core') && !(S.roomNames || {}).Core) S = { ...S, roomOverrides: { ...S.roomOverrides, Core: { ...own, size: { w, l: w } } } };
   }
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.pyramid) {
@@ -280,7 +283,7 @@ function stack(S, bump, pad, lines) {
     const below = k === 1 && float ? withHalls : lays[k - 1];
     let l;
     if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), buildingSizes: buildingSizes(S), ...grow }), pad);
-    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
+    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, hallCore: S.style === 'cross' && fp.style === 'cross' ? S.hallCore : null, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l, S.hallWell) || false;
     if (!k) rise = massRise(l, S);
