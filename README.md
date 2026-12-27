@@ -4,6 +4,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 
 **[Open the planner](https://druidicdata.github.io/Base-Generator/)**: it runs entirely in your browser, with no install or account.
 
+- Its blocks were read from GTNH 2.9.2, and all of them are in 2.9.3 too.
 - Pick a size, a room count and a layout style. The planner lays out connected rooms, corridors and stairs.
 - Choose any of about 12,400 blocks from the pack, or start from one of 23 themes.
 - Add small detail in LittleTiles: lit lines, signs, doors that open, sculptures and monuments.
