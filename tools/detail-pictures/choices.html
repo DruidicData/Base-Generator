@@ -109,8 +109,13 @@ function aim(a,b,sc){ // where to stand to see best what b has and a has not
 const moved=(c,m,r)=>({...c,tgt:[c.tgt[0]+((m.W-r.W)>>1),c.tgt[1]+m.floorY-r.floorY,c.tgt[2]+((m.L-r.L)>>1)]});
 const SKY=out=>out?[.53,.68,.82]:[.05,.06,.08];
 let DIM=false,SUN=null;/* sun: how much the light comes from straight on, along the wall, and above */let WH=null;const mesh=(r,out)=>{const m=trimmed(r.model,WH),A=atlasInfo();FV.setMesh(buildMesh(m,{cut:WH?.cut?m.floorY+WH.cut:undefined,ground:WH?.earth?false:undefined,tex:true,cols:A.cols,light:!out,dim:DIM,size:[A.img.width,A.img.height]}),m.W,m.H,m.L)};
-const show=(r,cam,out)=>{mesh(r,out);FV.shoot({...(cam.ref?moved(cam,r.model,cam.ref):cam),sun:SUN,sky:SKY(out)});
- const s=document.createElement('canvas');s.width=300;s.height=200;const x=s.getContext('2d');x.imageSmoothingQuality='high';if(!out)x.filter='brightness(1.08)';x.drawImage(cv,0,0,300,200);return s};
+// (drawn at twice its size for the picture only: aim compares places on the small canvas, so a larger picture keeps its place)
+const PW=600,PH=400,size=(w,h)=>{const d=Math.min(2,window.devicePixelRatio||1);cv.style.width=w/d+'px';cv.style.height=h/d+'px'};
+const show=(r,cam,out)=>{mesh(r,out);size(PW*2,PH*2);FV.shoot({...(cam.ref?moved(cam,r.model,cam.ref):cam),sun:SUN,sky:SKY(out)});cv.style.width=cv.style.height='';
+ const s=document.createElement('canvas');s.width=PW;s.height=PH;const x=s.getContext('2d');x.imageSmoothingQuality='high';if(!out)x.filter='brightness(1.08)';x.drawImage(cv,0,0,PW,PH);return s};
+// how far a picture is from the one it replaces (0 to 255, both made small), so a retake that shows something else is noticed
+const apart=async(s,u)=>{const i=new Image;i.src=u;try{await i.decode()}catch{return null}const px=q=>{const c=document.createElement('canvas');c.width=60;c.height=40;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(q,0,0,60,40);return x.getImageData(0,0,60,40).data},a=px(s),b=px(i);let d=0;for(let n=0;n<a.length;n++)d+=Math.abs(a[n]-b[n]);return d/7200};
+const told=async(log,s,n,u)=>{const d=await apart(s,u);if(d===null)log.push(n+': new');else if(d>5)log.push(n+': differs from the last by '+d.toFixed(1))};
 window.run=async(keys,{save=false,sheet=true,only}={})=>{const log=[];if(sheet)document.getElementById('s').innerHTML='';
  for(const k of keys){const it=ITEMS[k],sc=SC[k]&&{...SC[k]},vals=it.type==='check'?[[false,'Off'],[true,'On']]:it.options;if(!sc){log.push(k+': no scene');continue}
   const offv=sc.off??(it.type==='check'?false:'off'),on=sc.on??(it.type==='check'?true:vals[vals.length-1][0]);let cam=null;SUN=sc.sun||(sc.w?[.5,.55,.55,.5,sc.w.size||110]:null);WH=sc.w||null;
@@ -120,7 +125,7 @@ window.run=async(keys,{save=false,sheet=true,only}={})=>{const log=[];if(sheet)d
   for(const [v,l] of vals){if(only&&!only.includes(String(v)))continue;const S={...sc.s,[k]:v};let r;try{r=make({...S,...(sc.v?.[v]?.s||{})})}catch(e){log.push(k+' '+v+': '+e.message);continue}
    if(sc.w){WH={...sc.w,...(sc.v?.[v]?.w||{})}}const cm=sc.w?whole(r,WH):sc.own?.includes(v)?aim(make({...sc.s,...(sc.v?.[v]?.s||{}),[k]:offv}),r,sc)||cam:cam;
    const s=show(r,cm,!!sc.w||sc.out);if(sheet&&document.getElementById('s').children.length<400){const d=document.createElement('div'),i=new Image;i.src=s.toDataURL('image/webp',.7);d.append(i,l);document.getElementById('s').append(d)}
-   if(save&&v!=='random'&&k!=='shapes'){const bl=await new Promise(q=>s.toBlob(q,'image/webp',.8));await fetch(`/choices/${k}-${v}.webp`,{method:'POST',body:bl})}
+   if(save&&v!=='random'&&k!=='shapes'){const n=`${k}-${v}`;await told(log,s,n,`/docs/img/choices/${n}.webp`);window.saved=(window.saved||0)+1;const bl=await new Promise(q=>s.toBlob(q,'image/webp',.8));await fetch(`/choices/${k}-${v}.webp`,{method:'POST',body:bl})}
    await new Promise(q=>setTimeout(q))}}
  return log};
 document.head.insertAdjacentHTML('beforeend','<style>#c{opacity:.01}#s div,#s img{width:150px}</style>');window.ready=true;

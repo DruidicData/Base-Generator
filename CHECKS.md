@@ -1260,7 +1260,7 @@ The Tiles tab's picture, lists and gallery are in `docs/js/detailmenu.js`; the p
 <!-- test: Fine detail panel: every setting has its place, and none is listed twice -->
 <!-- test: Fine detail panel: every choice in the gallery has its picture, and no picture is left over -->
 - Every setting of the Tiles tab can be reached: over the picture, in the list of one part of the base, or under the detail it belongs to. No detail is in two lists.
-- Every choice of every detail has a picture in the gallery, except the pattern you draw yourself, and no picture is there without a choice for it.
+- Every choice of every detail has a picture in the gallery, except the pattern you draw yourself, and no picture is there without a choice for it. Each is 600 × 400, so it stays sharp in the large preview.
 
 ### The Details and Plan panels
 Their pictures, lists and gallery are in `docs/js/choicemenu.js`; the pictures are in `docs/img/choices`, made with `tools/detail-pictures/choices.html`.
@@ -1269,7 +1269,7 @@ Their pictures, lists and gallery are in `docs/js/choicemenu.js`; the pictures a
 <!-- test: Details and Plan panels: every choice in the gallery has its picture, and no picture is left over -->
 - Every setting of the two tabs and of the castle options has a place: always in view, in the list of one part, or under the setting it belongs to. The gallery of layouts has each layout once.
 - For every layout with 1 and 3 floors, and for 60 random bases: each setting the plan can use can be reached, and none is listed twice.
-- Every choice has a picture in the gallery, except "Picked from the seed", and no picture is there without a choice for it.
+- Every choice has a picture in the gallery, except "Picked from the seed", and no picture is there without a choice for it. Each is 600 × 400, so it stays sharp in the large preview.
 
 ### The picture menus for the mod
 The in-game mod draws the Plan, Details and Tiles menus from `docs/js/menuform.js`, which gives the page's own parts, lists, choices and pictures as data.

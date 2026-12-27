@@ -1,7 +1,7 @@
 // The Fine detail panel's lists and its gallery's pictures (docs/js/detailmenu.js): nothing in settings.js may be missing from them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ITEMS, HEAD, PLACES, SUBS, choicesOf, pictureOf, mainOf } from '../docs/js/detailmenu.js';
 import { DRAWINGS, DRAWN, drawingKey } from '../docs/js/drawing.js';
 
@@ -24,4 +24,6 @@ test('Fine detail panel: every choice in the gallery has its picture, and no pic
   }
   assert.deepEqual([...want].filter(f => !have.has(f)), [], 'missing: make them with tools/detail-pictures');
   assert.deepEqual([...have].filter(f => !want.has(f)), [], 'left over');
+  // (a WebP file's width and height, less one, are 3 bytes each from byte 24)
+  assert.deepEqual([...have].filter(f => { const b = readFileSync(new URL(`../docs/img/details/${f}`, import.meta.url)); return b.readUIntLE(24, 3) !== 599 || b.readUIntLE(27, 3) !== 399; }), [], 'not 600 x 400: take them again');
 });

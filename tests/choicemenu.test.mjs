@@ -39,4 +39,6 @@ test('Details and Plan panels: every choice in the gallery has its picture, and 
   for (const k of new Set(['style', ...listed, ...subs])) if (!isNative(k)) for (const [v] of choicesOf(k)) { const f = pictureOf(k, v); if (f) want.add(f); }
   assert.deepEqual([...want].filter(f => !have.has(f)), [], 'missing: make them with tools/detail-pictures/choices.html');
   assert.deepEqual([...have].filter(f => !want.has(f)), [], 'left over');
+  // (a WebP file's width and height, less one, are 3 bytes each from byte 24)
+  assert.deepEqual([...have].filter(f => { const b = readFileSync(new URL(`../docs/img/choices/${f}`, import.meta.url)); return b.readUIntLE(24, 3) !== 599 || b.readUIntLE(27, 3) !== 399; }), [], 'not 600 x 400: take them again');
 });
