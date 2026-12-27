@@ -1,6 +1,7 @@
 // What stands or hangs in a room, in LittleTiles detail (DETAIL-PLAN.md, section 20): centrepieces, desks, banners and chains,
 // and worn stone. carving.js calls planStanding for each floor, last of all, so nothing here covers another detail.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { CHAIRS, BEDS, chairFor, bedFor, whole1, wholeOf } from './works.js';
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, wholeOrLamp, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
@@ -68,7 +69,9 @@ export function stairWays({ W, L, vox, pal }, steps, notes = []) {
   return (x, z, y) => keep.has(key(x, y, z));
 }
 
-export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt, stairWay }) {
+// rooms people sleep in, by their names
+export const SLEEPS = name => /bed|sleep|dorm|barrack|quarters|cabin|crew|bunk|guest/i.test(name || '') && !/headquarter|bedrock/i.test(name);
+export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt, stairWay, sleeps }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
@@ -77,11 +80,12 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const free = (r, x, z, y0, y1) => { if (sid(x, z) !== r || taken.has(col(x, z))) return false; for (let y = y0; y <= y1; y++) if (!inside(x, y, z) || v(x, y, z) || has(x, y, z)) return false; return true; };
   const ground = (x, z) => { const q = p(x, Y, z); return !!q && q.shape == null && !q.detail && (wholeOrLamp(q) || !((q.flags | 0) & 5)); };   // (any full block bears a piece, a floor of planks with a tile entity too)
   const doorBy = (x, z, n) => { for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
-  const put = (grp, what, x, y, z, key, at, r, more) => {
+  // (work: makes it a piece that works, see works.js)
+  const put = (grp, what, x, y, z, key, at, r, more, work) => {
     if (!inBlock(key, at)) return;
     const mat = [palette.pillar, palette.frame, palette.base].find(dull) || palette.detail.black, ink = [rim(r), palette.frame, palette.pillar, palette.detail.white].find(q => dull(q) && !is(q, mat)) || palette.detail.white;
     const accent = [roleBlock('accent', r), palette.accent].find(dull) || palette.detail.white, bar = roleBlock('bar', r) || accent;
-    add(x, y, z, grp, what, `${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
+    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => { const k = inks(m, lit); return work ? work(k) : { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
   };
 
   // Steps on foot from the ways in (upstairs, from the core or the corridors) to every spot of the floor
@@ -167,6 +171,13 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
         for (let y = 0; y < (own ? 2 : 1); y++) put('desks', 'Desk', x + dx, Y + 1 + y, z + dz, `desk|${kind}|${s}|${n}|${own}|${c}|${y}`,
           (e, f, g) => desk(16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g), 16 * y + f, s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e, n, own, kind), r);
       });
+      // a chair at it, in the middle: over two blocks at a desk 2 wide
+      const seats = (n === 3 ? [cells[1]] : cells).map(([x, z]) => [x + 2 * dx, z + 2 * dz]), chair = chairFor(cfg.preset, cfg.style);
+      if (cfg.chairs && seats.every(([x, z]) => ground(x, z) && !doorBy(x, z, 1) && !stairWay(x, z, Y))) {
+        const at = c => (e, f, g) => CHAIRS[chair]((n === 3 ? 0 : 16 * c - 8) + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5, f + 0.5, 15.5 - (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e));
+        const blocks = seats.map(([x, z], c) => ({ at: at(c), off: [x - seats[0][0], 0, z - seats[0][1]] }));
+        seats.forEach(([x, z], c) => { taken.add(col(x, z)); put('seats', 'Chair', x, Y + 1, z, `chair|${chair}|${s}|${n}|${c}`, at(c), r, null, wholeOf('chair', blocks, c)); });
+      }
     }
     return any;
   };
@@ -180,6 +191,43 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
       if (!left) break;
       if (sat.some(b => g.some(q => beside(q.sp.box, b)))) continue;
       const some = g.filter(seat); if (some.length) { left--; sat.push(...some.map(q => q.sp.box)); }
+    }
+  }
+
+  // ---- beds, their heads in a corner: one in a bedroom, up to four where a crew sleeps, and in the smallest room of the ground floor where no room is named for it
+  if (cfg.beds) {
+    const bed = bedFor(cfg.preset, cfg.style);
+    const lay = ({ r, sp }) => {
+      const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, goal = /dorm|barrack|crew|bunk/i.test(sp.name || '') ? 4 : 1, mine = [];
+      for (let i = 0; i < goal; i++) {
+        const tries = [];
+        for (const [s, dx, dz] of SIDES) {
+          const line = dx ? Array.from({ length: l }, (_, j) => [dx > 0 ? x0 - 1 : x1 + 1, z0 + j]) : Array.from({ length: w }, (_, j) => [x0 + j, dz > 0 ? z0 - 1 : z1 + 1]), list = s === 'S' || s === 'W' ? line : line.reverse(), N = list.length;
+          for (let a = 0; a + 2 <= N; a++) {
+            const cells = list.slice(a, a + 2), mx = cells[0][0] + cells[1][0], mz = cells[0][1] + cells[1][1], end = min(a, N - 2 - a);
+            if (!cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + 2) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && !stairWay(x + dx, z + dz, Y) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2))) continue;
+            if (mine.some(q => abs(q[0] - mx) + abs(q[1] - mz) < 8)) continue;
+            tries.push({ s, dx, dz, cells, mx, mz, foot: a > N - 2 - a || a === N - 2 - a && mx > W - 1 !== mz > L - 1, rank: -2 * end + (abs(mx - W + 1) + abs(mz - L + 1)) * 0.03 + (dx ? 0.01 : 0) });
+          }
+        }
+        const best = max(...tries.map(q => q.rank));
+        for (const { s, dx, dz, cells, mx, mz, foot, rank } of tries) {
+          if (rank < best - 1e-6 || mine.some(q => abs(q[0] - mx) + abs(q[1] - mz) < 8)) continue;
+          mine.push([mx, mz]);
+          const at = c => (e, f, g) => { const u = 16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5; return BEDS[bed](foot ? 32 - u : u, f + 0.5, (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e) + 0.5); };
+          const spots = cells.map(([x, z]) => [x + dx, z + dz]), blocks = spots.map(([x, z], c) => ({ at: at(c), off: [x - spots[0][0], 0, z - spots[0][1]] }));
+          // (which way it lies, foot to head, as the game counts them: south, west, north, east)
+          const meta = ({ S: 1, E: 0, N: 3, W: 2 }[s] + (foot ? 2 : 0)) % 4;
+          spots.forEach(([x, z], c) => { taken.add(col(x, z)); put('sleep', 'Bed', x, Y + 1, z, `bed|${bed}|${s}|${foot}|${c}`, at(c), r, { meta, piece: `bed|${spots[0]}|${Y}` }, wholeOf('bed', blocks, c)); });
+        }
+      }
+      return mine.length;
+    };
+    if (sleeps) rooms.filter(({ sp }) => SLEEPS(sp.name)).forEach(lay);
+    // (and rooms that mirror each other both have one)
+    else if (Y === model.storeys[0].y) {
+      const list = rooms.filter(({ sp }) => !core(sp)).sort((a, b) => (a.sp.area | 0) - (b.sp.area | 0));
+      for (const { sp } of list) { const n = numberOf(sp); if (list.filter(q => numberOf(q.sp) === n).map(lay).some(Boolean)) break; }
     }
   }
 
@@ -215,8 +263,8 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
         mine.push([mx, mz, s]);
         cells.forEach(([x, z], c) => {
           taken.add(col(x + dx, z + dz));
-          for (let y = 0; y < h; y++) put('furniture', 'Furniture', x + dx, Y + 1 + y, z + dz, `furniture|${name}|${s}|${c}|${y}|${flip}`,
-            (e, f, g) => { const u = 16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5; return at(flip ? 16 * len - u : u, 16 * y + f + 0.5, (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e) + 0.5); }, r);
+          for (let y = 0; y < h; y++) { const own = (e, f, g) => { const u = 16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5; return at(flip ? 16 * len - u : u, 16 * y + f + 0.5, (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e) + 0.5); };
+            put('furniture', 'Furniture', x + dx, Y + 1 + y, z + dz, `furniture|${name}|${s}|${c}|${y}|${flip}`, own, r, null, cfg.chairs && name === 'sofa' ? whole1('chair', own) : null); }
         });
       }
     }

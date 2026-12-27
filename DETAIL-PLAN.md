@@ -340,7 +340,6 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
 - **Glazed tunnels in more places:** between buildings in city, town, suburb and village layouts, and across the courtyards of Ring and Cross bases.
 - **Importing 3D models** as statues, as obj2littletiles does. For the tools and mod group.
-- **LittleTiles doors, chairs and ladders** that work, using the mod's structures.
 - **Reading a schematic back** into the planner, to reuse detail built in game.
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **The black hole as a monument.** The first try looked goofy, and the galaxy took its place.
@@ -824,6 +823,17 @@ From your question whether there was only one wall lantern, on 26 December 2026.
 - **Loading bars:** the number goes with the place, the same for mirror images.
 - **Stairs:** nothing that stands on the floor comes within 3 blocks of either end of a flight, or 2 of a ladder (`stairWays` in `standing.js`).
 - **Utopia:** the leafy concrete down the corridors is now polished porcelain.
+
+## 38. Doors, chairs, beds and ladders that work
+
+Drawn in `docs/js/works.js` and saved as LittleTiles' own structures (`workTags` in `detail.js`). All off to begin with; **Match the theme** has chairs and ladders on.
+
+- **Doors:** outside doorways, inside ones, or all. Ten designs by theme, one leaf or two. From 3 blocks wide and high there are two in one piece: a **garage door** (outside doors of Warehouse and Industrial), which tips up under the ceiling, and a **round vault door** (Deep bunker), which opens only to its front.
+- **What LittleTiles can do:** a quarter turn round one hinge, upright or level. Nothing slides, and the turn itself isn't drawn. Only where a door ends up must be empty.
+- **The hinge** is saved by LittleTiles as a place in the whole world, which a schematic can't know. The planner marks it, and the mod puts it right when a player comes near, however the base was built. Without the mod doors stay shut, and chairs, beds and ladders work.
+- **Found in the game:** a hinge in a block with no tile of the door in it is forgotten when the door opens, and the door is lost at the next click. A door blocked both ways also loses its tiles, so the mod stops that click and says why. A piece of more than 1,024 tiles has no item of its own, so designs stay under that.
+- **Breaking one** gives LittleTiles' own item, which puts it up again elsewhere.
+- **Tested** with `-PautotestWorks=...` in the mod: a player walks to each piece of a generated base and clicks it, from both sides.
 
 ## Sources
 

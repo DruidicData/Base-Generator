@@ -6,6 +6,7 @@ import { SIDES, depth, along, whole, dull } from './detail.js';
 import { inks, inBlock } from './standing.js';
 import { ball, limb } from './figures-parts.js';
 import { bench, benchFor, windowBox, planter, cascade } from './furniture.js';
+import { whole1 } from './works.js';
 
 const { abs, hypot, max, min, floor, sqrt, sin, cos, atan2, PI } = Math;
 // a number from 0 to 1 for a place, always the same one
@@ -249,7 +250,7 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
   const put = (grp, what, x, y, z, key, at, r, more) => {
     if (!inBlock(`plant|${key}`, at)) return;
     const accent = [roleBlock('accent', r), palette.accent].find(q => dull(q) && !is(q, mat)) || D.white;
-    add(x, y, z, grp, what, `plant|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink: D.ash, tints: [accent, accent], line: roleBlock('bar', r) || accent, ...more });
+    add(x, y, z, grp, what, `plant|${key}|${lit}`, m => { const k = inks(m, lit); return more?.sits ? whole1('chair', at)(k) : { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink: D.ash, tints: [accent, accent], line: roleBlock('bar', r) || accent, ...more });
   };
   const empty = (x, z, y0, y1) => { for (let y = y0; y <= y1; y++) if (!inside(x, y, z) || v(x, y, z) || has(x, y, z)) return false; return true; };
   // (ground that gives light stays uncovered)
@@ -422,7 +423,7 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
       for (const q of list.sort((a, b) => b.rank - a.rank || a.tie - b.tie)) {
         if (sat.some(([a, b]) => max(abs(a - q.x), abs(b - q.z)) < 10) || !q.cells.every(([a, b]) => empty(a, b, F + 1, F + 1))) continue;
         sat.push([q.x, q.z]);
-        row('benches', 'Bench', q.s, q.s === 'S' || q.s === 'W' ? q.cells : q.cells.slice().reverse(), F + 1, 1, `bench|${style}`, (u, y, d) => bench(u, y, d, style), null, outside);
+        row('benches', 'Bench', q.s, q.s === 'S' || q.s === 'W' ? q.cells : q.cells.slice().reverse(), F + 1, 1, `bench|${style}${cfg.chairs ? '|works' : ''}`, (u, y, d) => bench(u, y, d, style), null, { ...outside, sits: !!cfg.chairs });
       }
     }
     // ---- leaves on the ground under the trees

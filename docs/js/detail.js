@@ -157,7 +157,52 @@ export const boxAt = (p, x, y, z) => p.detail.find(({ box: q, foot }) => x >= q[
 
 // one clockwise quarter turn seen from above, as turn.js turns the build: (x, z) goes to (16 - z, x)
 const turnBox = ([x0, y0, z0, x1, y1, z1]) => [16 - z1, y0, x0, 16 - z0, y1, x1];
-export const turnDetail = (p, turnBlock) => ({ ...p, detail: p.detail.map(d => ({ box: turnBox(d.box), block: turnBlock(d.block), ...(d.foot && { foot: d.foot.map(([x, z]) => [16 - z, x]) }) })) });
+export const turnDetail = (p, turnBlock) => ({ ...p, detail: p.detail.map(d => ({ ...d, box: turnBox(d.box), block: turnBlock(d.block), ...(d.foot && { foot: d.foot.map(([x, z]) => [16 - z, x]) }) })),
+  ...(p.works && { works: p.works.map(turnWork), meta: p.works.some(w => w.id === 'bed') ? p.meta + 1 & 3 : p.meta }) });
+
+// ---------------------------------------------------------------- doors, chairs, beds and ladders that work (works.js)
+// LittleTiles makes a door of tiles in one or more blocks. One of them, the main one, keeps the list; the others say where it is.
+// In a palette entry: detail[i].part, the number of the piece the tile is part of, and works[part]: { id, tiles: every tile
+// of it as [x, y, z, box] (the block, counted from this one), the main one first; own: the main one is in this block; a door has
+// hinge [x, y, z], the sixteenth it turns about, counted from the main one's block, axis (0 x, 1 y, 2 z), and way [x, y, z]: from the hinge
+// to its edge, or, about a level line, through the wall }
+const spin = ([x, y, z]) => [0 - z, y, x], turnWork = w => ({ ...w, tiles: w.tiles.map(([x, y, z, q]) => [0 - z, y, x, turnBox(q)]), ...(w.hinge && { hinge: [15 - w.hinge[2], w.hinge[1], w.hinge[0]], way: spin(w.way), axis: w.axis === 1 ? 1 : 2 - w.axis }) });
+// parts: as works.js gives them: { id, at, blocks: [{ at, off }] or none, me, hinge, way, meta }. Gives the tiles in this block and what is known of each piece
+export function workParts(parts) {
+  const detail = [], works = [];
+  for (const { id, at, blocks, me, hinge, axis, way } of parts) {
+    const own = boxesOf(at); if (!own.length) continue;
+    const list = blocks.length ? blocks.map((b, i) => ({ off: b.off, boxes: i === me ? own : boxesOf(b.at) })) : [{ off: [0, 0, 0], boxes: own }], here = blocks.length ? blocks[me].off : [0, 0, 0];
+    const first = list.findIndex(b => b.boxes.length), [x0, y0, z0] = list[first].off;
+    detail.push(...own.map(d => ({ ...d, part: works.length })));
+    works.push({ id, own: first === me, tiles: [...list.slice(first), ...list.slice(0, first)].flatMap(({ off, boxes }) => boxes.map(d => [off[0] - here[0], off[1] - here[1], off[2] - here[2], d.box])),
+      ...(hinge && { hinge: [hinge[0] - 16 * x0, hinge[1] - 16 * y0, hinge[2] - 16 * z0], axis, way }) });
+  }
+  return { detail, works };
+}
+// LittleTiles saves a door's hinge by its place in the world, which a file can't know: it is saved from the main block, this far
+// down, where no door can turn, and the mod puts it right as the door is placed (WorkingTiles.java)
+export const HINGE_MARK = -1600000;
+// what breaking one gives, where the mod isn't there to give the piece itself
+const DROPS = { door: 324, chair: 53, ladder: 65, bed: 355 };
+function workTags(p, tags) {
+  p.works.forEach((w, n) => {
+    const at = q => ['posx', 'posy', 'posz'].map((k, j) => [k, ['int', q[3][j]]]), coord = (q, s = 1) => ['X', 'Y', 'Z'].map((k, j) => ['coord' + k, ['int', s * q[j] + 0]]);
+    p.detail.forEach((d, i) => {
+      if (d.part !== n) return;
+      const c = tags[i], main = w.own && d.box.every((v, j) => v === w.tiles[0][3][j]);
+      c.isStructure = ['byte', 1];
+      if (!main) { for (const [k, v] of [...coord(w.tiles[0]), ...at(w.tiles[0])]) c[k] = v; return; }
+      c.main = ['byte', 1]; c.id = ['string', w.id]; c.count = ['int', w.tiles.length];
+      c.stack = ['compound', { id: ['short', DROPS[w.id]], Count: ['byte', 1], Damage: ['short', 0] }];
+      w.tiles.forEach((q, j) => { for (const [k, v] of [...coord(q), ...at(q)]) c['i' + j + k] = v; });
+      if (w.hinge) {
+        ['avx', 'avy', 'avz'].forEach((k, j) => { c[k] = ['int', w.hinge[j] - d.box[j] + (j === 1 ? HINGE_MARK : 0)]; });
+        c.axis = ['int', w.axis]; /* (a level hinge: the way that opens it away from whoever clicks, tried in the game) */ c.ndirection = ['int', w.axis === 0 ? 2 : w.axis === 2 ? 5 : w.way[0] ? (w.way[0] > 0 ? 5 : 4) : w.way[1] ? (w.way[1] > 0 ? 1 : 0) : w.way[2] > 0 ? 3 : 2];
+      }
+    });
+  });
+}
 
 // ---------------------------------------------------------------- patterns
 export const SIDES = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
@@ -284,9 +329,9 @@ export function addLines(model, lines, o) {
   const may = v => v && !(o.noLights && (pal[v].light > 0 || pal[v].glow));      // may this full block be placed?
   const entry = (key, make) => {
     if (!made.has(key)) {
-      const { label, color, detail: cut, under } = make(), detail = o.noLights ? cut.map(d => d.block.light > 0 ? { ...d, block: one(d.block) } : d) : cut;
-      pal.push({ id: TILES_BLOCK, meta: 0, glow: false, label, color, light: Math.max(...detail.map(d => d.block.light)),
-        flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail, ...(under && { under }) });
+      const { label, color, detail: cut, under, works, meta } = make(), detail = o.noLights ? cut.map(d => d.block.light > 0 ? { ...d, block: one(d.block) } : d) : cut;
+      pal.push({ id: TILES_BLOCK, meta: meta | 0, glow: false, label, color, light: Math.max(...detail.map(d => d.block.light)),
+        flags: 1 | 4, tile: -1, top: -1, tier: 0, fixed: true, detail, ...(under && { under }), ...(works?.length && { works }) });
       made.set(key, pal.length - 1);
     }
     return made.get(key);
@@ -336,8 +381,9 @@ export function addLines(model, lines, o) {
       const from = q.mat || pal[q.body || v];
       vox[i] = entry(`${q.key}|${q.air && !q.mat ? '' : `${from.id}|${from.meta}`}|${line.id}|${line.meta}|${q.ink ? `${q.ink.id}|${q.ink.meta}` : ''}|${tints.map(r => `${r.id}|${r.meta}`)}`, () => {
         const body = q.air && !q.mat ? null : one(from), frame = o.frame && dull(o.frame) ? one(o.frame) : body || line;
-        const { at, more } = q.paint({ body, frame, line, tints, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
-        return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, detail: [...boxesOf(at), ...(more || [])],
+        const { at, more, parts } = q.paint({ body, frame, line, tints, block: k => one(blocks[k]), ink: q.ink ? one(q.ink) : frame, lamp: o.noLights || line.light >= 14 ? line : one(blocks.lamp) });
+        let made = null;
+        return { label: q.air ? q.what : `${body.label || body.id} with ${q.what}`, color: q.air || q.grp === 'ceil' ? line.color : body.color, ...(parts ? { works: (made = workParts(parts)).works, meta: q.meta } : null), detail: [...boxesOf(at), ...(more || []), ...(made ? made.detail : [])],
           under: q.ground || q.grp === 'borders' || q.grp === 'medals' || q.grp === 'ceilings' ? pal[v] : null };       // (what an extra floor light may bring back: fixDarkSpots)
       });
       n++;
@@ -384,6 +430,7 @@ export function detailTag(p) {
     if (block.dye != null) { c.tID = ['string', 'BlockTileColored']; c.color = ['int', block.dye]; }
     t['t' + i] = ['compound', c];
   });
+  if (p.works) workTags(p, p.detail.map((d, i) => t['t' + i][1]));
   return t;
 }
 

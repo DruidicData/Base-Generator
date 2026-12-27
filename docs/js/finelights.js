@@ -331,6 +331,9 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     const list = [...near];
     if (!(amount === 'rooms' ? front || list.some(s => s.kind !== 'corridor') : list.some(s => s.kind === 'hub' || FOCAL.test(s.name)))) q.skip = true;
   }
+  // (a door or a bed is left out whole)
+  const less = new Set(); for (const q of thin.values()) if (q.piece && q.skip) less.add(q.piece);
+  if (less.size) for (const q of thin.values()) if (less.has(q.piece)) q.skip = true;
 }
 
 // The limit: whole kinds of detail are left out, so none stops halfway. tiles: how many each kind has, by group; the most

@@ -12,6 +12,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Doors that open**, in the Tiles tab: click one and it swings open, click again and it shuts. Outside doorways, inside ones, or every doorway. Ten designs that follow the theme, and two large ones for doorways 3 blocks wide or more: a **garage door** that tips up under the ceiling, and a **round vault door**. They need the Base Planner mod in the game, which tells LittleTiles where each hinge is.
+- **Chairs you can sit on** at every desk (benches and sofas too), **beds you can sleep in** and **ladders** in the theme's own look. These need only LittleTiles.
 - The example pictures in the galleries are twice as sharp, so the large preview is no longer blurry.
 - **The Plan and Details tabs work with pictures too:** Plan shows the layout as a picture, with **Change** to pick from all 16, and lists only what that layout uses. In Details, click a part of a building to see its settings. Each setting opens a gallery with a picture of every choice. The castle options are now in the Plan list, not in a window of their own.
 - **The Tiles tab is easier to use:** click a part of a room in a picture (walls, floors, windows, outside and so on) and only that part's details are listed. Each detail opens a **gallery** with a picture of every choice, 380 in all. **Off**, **Match theme** and **By hand** are three buttons, and changing one detail of a theme's set keeps the rest of it. The setting finder looks through the choices too: try "gears".

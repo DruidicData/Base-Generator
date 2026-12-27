@@ -8,7 +8,7 @@ import { DEFAULT } from './themes.js';
 const PLAIN = {
   trimStyle: 'thin', barStyle: 'thin', ceilStyle: 'framed', lineTint: 'own', barTint: 'own', windowLines: false, fasciaLines: false, openLines: 'off', coveLights: false, floorLines: false, pillarLines: false, stairLines: true, lanterns: 'off',
   roomSigns: 'lit', floorBorder: 'off', windowFrames: 'off', stainedGlass: 'off', stainedFill: 'clear', corridorCeiling: 'off', ribs: 'off', pillarArches: 'off', pillarCarve: 'plain', wallPanels: 'off', bandPattern: 'off', ceilingPattern: 'off', outsidePattern: 'off', patternTint: 'own', wallAmount: 'few', doorCrest: false, techLit: true, skirtLines: false, thinRails: true, roofVents: false,
-  medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', nameplates: 'off', wayFinding: 'off', centerpiece: 'theme', centerpieceAt: 'hub', desks: 'off', banners: 'off', chains: false, furniture: 'some', wear: 'off',
+  medallions: 'off', screens: 'off', directory: 'off', buildingSign: 'off', nameplates: 'off', wayFinding: 'off', centerpiece: 'theme', centerpieceAt: 'hub', desks: 'off', chairs: true, fineLadders: true, banners: 'off', chains: false, furniture: 'some', wear: 'off',
   outsideTiles: false, castleTiles: false, insideTiles: false, potPlants: false, wallPlants: false, windowBoxes: false, giantFlowers: false, moss: false, benches: false, groundPlants: false, tunnels: 'theme',
   arches: false, columns: 'square', carvedBand: 'off',
 };

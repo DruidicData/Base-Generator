@@ -488,6 +488,9 @@ Run them with `npm test` (Node 20 or newer).
 - Off at first, and hidden for other layouts and room shapes. Random bases have no problem they did not have without. Where no crossing has space, the base says so and is built without.
 
 ### Furniture and plants
+<!-- test: working pieces: every theme has a design for each, and each drawing stays in its blocks -->
+<!-- test: doors: outside, inside, or both -->
+<!-- test: working pieces: off at first, and LittleTiles finds every tile of each, whichever way the base is turned -->
 <!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
 <!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->
 <!-- test: stairs: nothing stands in the 3 blocks before a flight or past its top, and from both ends you can walk to a doorway or about the room -->
@@ -924,6 +927,7 @@ Run them with `npm test` (Node 20 or newer).
 - Screens match on mirrored rooms, and those in the middle of a wall are the same from left and right.
 - Small buildings, as the tombs of a necropolis or the houses of a city, have no floor map each. Map signs stand outside instead, at crossroads and turns: on posts, off the roads and paths, clear of the doors and well apart.
 - Stained glass: every design is drawn for windows from 1 by 1 to 4 wide or 10 tall, the same on both halves, no more than half of it lead, with clear glass left unless it is in full colour. It fills just the windows that would have frames, a mirrored plan's windows match, no block has more than 120 tiles, and every colour is a block of the pack. The glass is only the kinds with no edge or streaks, and its colours are saved as LittleTiles' own dyed tiles.
+- **Pieces that work** (doors, chairs, beds, ladders): off at first, with a design for every theme. Read as LittleTiles reads them, every tile finds its piece and every piece its tiles, turned bases too. Each door has room to open one way at least, and its hinge is in a block that has some of the door in it, open or shut (LittleTiles loses the door otherwise). Seats are at the height of a seat, beds are two blocks long, and a ladder's front is where a climber touches it. Outside doors and inside doors together are every door.
 - Standing pieces: every statue stands on its foot and fits its place. A centrepiece is in the middle of its room with a clear way round it, desks stand against a wall and clear of the doors, and banners and chains hang from the ceiling, three blocks or more above the floor. Fewer than half of a plan's rooms have a desk, no two next to each other; only modern themes have displays on them; and every theme has at least three signs for its banners and three ends for its chains, all different and drawn alike on both sides.
 - No centrepiece takes more than 5,000 tiles at 3 blocks across, or 300 in one block. Every theme has at least four to choose from and every mix two, a room called "Server room" gets the racks, and a single room can have its own piece or none.
 - The small lights of centrepieces shine, in the colour nearest the room's, and are plain blocks when lights are off. The pieces have glass with no edge or streaks, a kind that gives no light when lights are off. The pond of the great lotus has none of the glass that shows lines either. Clear glass in window frames is the one with no edge; coloured glass stays as it is. The paints for large surfaces are all concrete, dyed where it has no such colour, as sandstone and copper show a line at every block.

@@ -446,7 +446,7 @@ export function bench(u, y, d, kind) {
   if (kind === 'stone') return y < 6 ? e > 3 && e < 9 && d > 3 && d < 12 && !(y > 1.4 && y < 4.6 && (e < 4 || e > 8)) ? 'body' : null : y < 8.6 ? d > 1 && d < 14 && !(y > 7.8 && (e < 1 || d < 2 || d > 13)) ? 'body' : null : null;
   if (kind === 'modern') return y < 2 ? e > 3 && d > 3 && d < 11 ? 'dark' : null : y < 3 ? e > 1.5 && d > 2 && d < 13 ? d > 11.8 ? 'line' : 'pale' : null : y < 6.5 ? d < 14 ? 'pale' : null : y < 7.5 ? e > 1.4 && d > 4 && d < 13 ? 'accent' : d < 14 ? 'pale' : null : y < 15 && d < 4 - (y - 7) * 0.2 ? 'pale' : null;
   if (y < 7) return e > 2 && e < 4 && (d > 2 && d < 4 || d > 11 && d < 13 || y > 5.6 && d > 2 && d < 13) ? 'dark' : null;
-  if (y < 8.2) return d > 2 && d < 14 && (d - 2) % 3 < 2.2 ? 'wood' : null;
+  if (y < 8.2) return d > 3 && d < 14 && d % 3 < 2.2 ? 'wood' : null;
   if (e > 2 && e < 4 && d < 2 && y < 16) return 'dark';
   if (e > 1 && e < 3 && y > 11 && y < 12.4 && d > 2 && d < 13 || e > 1 && e < 3 && y < 12 && d > 11 && d < 13) return 'dark';
   return d > 1.4 && d < 3 && (y > 9.4 && y < 11.4 || y > 12.6 && y < 15) ? 'wood' : null;
