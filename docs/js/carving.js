@@ -4,7 +4,7 @@
 // keeps it. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, COURT, GROUND } from './layout.js';
 import { SIDES, depth, whole, wholeOrLamp, dull, isClear, plainTint } from './detail.js';
-import { planStanding, planWear } from './standing.js';
+import { planStanding, planWear, stairWays } from './standing.js';
 import { planFeatures } from './features.js';
 import { planRailings } from './railings.js';
 import { planPlants } from './plants.js';
@@ -198,7 +198,8 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // c: what planLights works with: { model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
-export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx }) {
+export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx, steps = [] }) {
+  const stairWay = stairWays(model, steps, notes);
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -243,7 +244,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
       for (const [n, rows] of sizes) {
         for (const alongX of [true, false]) for (let b = -7; b <= 7; b++) for (let a = -7 - n; a <= 7; a++) {
           const list = Array.from({ length: n }, (_, i) => alongX ? [c[0] + a + i, c[1] + b] : [c[0] + b, c[1] + a + i]);
-          if (!list.every(([x, z]) => cost[on(x, z)] !== undefined && clear(x, z, rows + 1) && solid(x, Y, z) && !p(x, Y, z).glow && !(p(x, Y, z).light > 0) && !nearDoor(x, z))) continue;
+          if (!list.every(([x, z]) => cost[on(x, z)] !== undefined && clear(x, z, rows + 1) && solid(x, Y, z) && !p(x, Y, z).glow && !(p(x, Y, z).light > 0) && !nearDoor(x, z) && !stairWay(x, z, Y))) continue;
           // which of its sides can be read: two blocks of open ground in front
           const sides = (alongX ? ['S', 'N'] : ['E', 'W']).filter(s => { const [, dx, dz] = SIDES.find(q => q[0] === s); return list.every(([x, z]) => clear(x + dx, z + dz, 3) && clear(x + 2 * dx, z + 2 * dz, 2)); });
           if (!sides.length) continue;
@@ -918,13 +919,13 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     place();
 
     // ---- what stands and hangs in the rooms
-    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r), grpAt: (x, y, z) => { const q = thin.get(idx(x, y, z)); return q ? q.grp || 'light' : ''; } });
+    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r), grpAt: (x, y, z) => { const q = thin.get(idx(x, y, z)); return q ? q.grp || 'light' : ''; }, stairWay });
   });
 
   // ---- worn stone, on what is still plain
   planCeilings({ cfg, W, L, storeys, plans, T_FLOOR: FLOOR, v: (x, y, z) => inside(x, y, z) ? v(x, y, z) : -1, p, solid, add, has, thin, idx, onFloor, roleBlock, inkOn, lit });
   if (cfg.ribs && cfg.ribs !== 'off' || cfg.pillarArches && cfg.pillarArches !== 'off') planRibs({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, has, add, inside });
-  planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L });
+  planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L, stairWay });
   planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });
 
   // ---- roof units: a few on each large flat roof, at the same places on its mirror images

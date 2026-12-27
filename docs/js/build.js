@@ -4298,7 +4298,9 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (P.T(x, z) === FLOOR) for (let y = yL + 1; y < yU; y++) if (!(gi && dx === gi[0] && dz === gi[1] && y <= yL + 2)) { setAbs(x, y, z, rail); railed.push([x, y, z]); }
       if (Up.T(x, z) === FLOOR && !(dx === go[0] && dz === go[1])) setAbs(x, yU + 1, z, rail);
     }
-    note('stairs', cx, 0, cz, { top: yU, cells: railed, runs: edges });
+    // (ways: where you step in and out, [x, y of the floor, z, the way that leads off])
+    const way = (g, y) => { const [bx, bz] = beyondOf(g); return [cx + g[0], y, cz + g[1], bx - g[0], bz - g[1]]; };
+    note('stairs', cx, 0, cz, { top: yU, cells: railed, runs: edges, ways: [...(gi ? [way(gi, yL)] : []), way(go, yU)] });
     const [ax, az] = RING[(e + 1) % 8];                // past the landing: railed until a spiral above goes on up
     setAbs(cx + ax, yU + 1, cz + az, rail);
     setAbs(cx, yU + 1, cz, rail);

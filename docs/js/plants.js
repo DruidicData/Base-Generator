@@ -240,7 +240,7 @@ export function kitFor(theme, style) {
 }
 
 // ---------------------------------------------------------------- where they go
-export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L }) {
+export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L, stairWay }) {
   if (!cfg.potPlants && !cfg.wallPlants && !cfg.groundPlants && !cfg.windowBoxes && !cfg.benches && !cfg.moss && !cfg.giantFlowers && !notes.some(n => n.kind === 'sown')) return;
   const { storeys } = model, lit = !noLights, D = palette.detail, F = model.floorY | 0, kit = kitFor(cfg.preset, cfg.style), nth = (list, n) => list[n % list.length];
   // a number for a place, the same for its mirror images
@@ -264,7 +264,8 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
   storeys.forEach((st, k) => {
     onFloor(k);
     const P = plans[k], Y = st.y, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1;
-    const doorBy = (x, z, n) => { for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
+    // (by a doorway, or in the way on or off a flight of stairs)
+    const doorBy = (x, z, n) => { if (stairWay(x, z, Y)) return true; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
     const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
     // (a room's number, the same for rooms that mirror each other)
     const off = sp => [abs(sp.box.z0 + sp.box.z1 - L + 1), abs(sp.box.x0 + sp.box.x1 - W + 1)], places = [...new Set(rooms.map(({ sp }) => off(sp)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(String))], numberOf = sp => places.indexOf(String(off(sp))) + 2 * k;
@@ -274,7 +275,7 @@ export function planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, o
       // standing room: the plant's own blocks, on a whole floor, and a clear way round it wherever there is no wall or pillar
       const stands = (x, z, R, h) => {
         if (doorBy(x, z, R + 2)) return false;
-        for (let b = -R - 1; b <= R + 1; b++) for (let a = -R - 1; a <= R + 1; a++) { const edge = max(abs(a), abs(b)) > R, own = sid(x + a, z + b) === r; if (edge && (T(x + a, z + b) === WALL || own && dull(p(x + a, Y + 1, z + b)))) continue; if (!own || !(a || b ? v(x + a, Y, z + b) : ground(x, Y, z)) || !empty(x + a, z + b, Y + 1, edge ? Y + 2 : Y + h)) return false; }
+        for (let b = -R - 1; b <= R + 1; b++) for (let a = -R - 1; a <= R + 1; a++) { const edge = max(abs(a), abs(b)) > R, own = sid(x + a, z + b) === r; if (!edge && stairWay(x + a, z + b, Y)) return false; if (edge && (T(x + a, z + b) === WALL || own && dull(p(x + a, Y + 1, z + b)))) continue; if (!own || !(a || b ? v(x + a, Y, z + b) : ground(x, Y, z)) || !empty(x + a, z + b, Y + 1, edge ? Y + 2 : Y + h)) return false; }
         return true;
       };
       const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, sideX = abs(cx) * l >= abs(cz) * w;

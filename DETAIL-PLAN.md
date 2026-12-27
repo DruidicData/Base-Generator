@@ -822,6 +822,7 @@ From your question whether there was only one wall lantern, on 26 December 2026.
 - **Courtyards:** all four looks drawn anew, each around one thing you can name: a fountain garden, a pool, a statue in a colonnade, a greenhouse. One trunk to a tree. With fine detail, flowers and crops are tiles (`plants.js`, what `yards.js` calls sown). One with a monument in it has no roof.
 - **Roof vents:** about one for each 1500 blocks of roof, one or two on a roof, 16 apart, and only over rooms.
 - **Loading bars:** the number goes with the place, the same for mirror images.
+- **Stairs:** nothing that stands on the floor comes within 3 blocks of either end of a flight, or 2 of a ladder (`stairWays` in `standing.js`).
 - **Utopia:** the leafy concrete down the corridors is now polished porcelain.
 
 ## Sources

@@ -308,7 +308,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     add(x, y, z, 'stairs', 'lit edges', up, m => ({ at: step(up, m) }), { mat: palette.detail.step, any: true });
   }
 
-  planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf, notes, idx });
+  planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf, notes, idx, steps });
 
   // ---- slim bars in a colour of their own
   const tint = lineBlock(cfg.barTint);

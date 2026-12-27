@@ -52,7 +52,23 @@ export function shineFor(color) {
 const LIGHTS = { redlight: ['shineRed', 'red'], orangelight: ['shineOrange', 'orange'], amberlight: ['amber', 'yellow'], greenlight: ['shineGreen', 'lime'], bluelight: ['shineBlue', 'sky'], purplelight: ['shinePurple', 'purple'], whitelight: ['shineWhite', 'white'] };
 export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(shineFor(m.line.color)), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, glass: m.block(lit ? 'pane' : 'glass'), /* (a wide sheet of water: glass with no edge, or paint) */ still: m.block(lit ? 'pane' : 'sky'), dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
-export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt }) {
+// The floor to keep clear for stairs: 3 blocks before the lowest step of a flight and 3 past its highest, and 2 to each side of that, and 2 round a ladder.
+// steps: the stair blocks of the flights; notes: a spiral's ways in and out, which are at its side. Gives (x, z, y) => whether that spot of the floor at height y is one
+export function stairWays({ W, L, vox, pal }, steps, notes = []) {
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], keep = new Set(), key = (x, y, z) => x + W * (z + L * y);
+  const clear = (x, y, z, dx, dz) => { for (let n = 1; n <= 3; n++) for (let a = -2; a <= 2; a++) { const i = x + n * dx + a * dz, j = z + n * dz + a * dx; if (i >= 0 && j >= 0 && i < W && j < L) keep.add(key(i, y, j)); } };
+  for (const i of steps) {
+    const q = pal[vox[i]], x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0; if (!q) continue;
+    // (a step on the floor is a flight's foot; one level with it, its head. Steps in other blocks have no side they face)
+    for (const [dx, dz] of /stairs/i.test(q.id) ? [D4[q.meta & 3]] : D4) { clear(x, y - 1, z, -dx, -dz); clear(x, y, z, dx, dz); }
+  }
+  for (const n of notes) if (n.kind === 'stairs') for (const [x, y, z, dx, dz] of n.ways || []) { clear(x - dx, y, z - dz, dx, dz); clear(x, y, z, dx, dz); }
+  const rungs = new Set(pal.flatMap((q, n) => q?.id === 'minecraft:ladder' ? [n] : []));
+  if (rungs.size) vox.forEach((n, i) => { if (!rungs.has(n)) return; const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (x + a >= 0 && z + b >= 0 && x + a < W && z + b < L) { keep.add(key(x + a, y, z + b)); keep.add(key(x + a, y - 1, z + b)); } });
+  return (x, z, y) => keep.has(key(x, y, z));
+}
+
+export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt, stairWay }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
@@ -112,7 +128,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
       const a = n + (n + w) % 2, b = n + (n + l) % 2, k = min(n / 3, high / 4), X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, rows = Math.ceil(4 * k - 1e-9);
       if (k < 0.6) break;
       let ok = true;
-      for (let i = -1; i <= b && ok; i++) for (let c = -1; c <= a && ok; c++) { const edge = i < 0 || c < 0 || i === b || c === a; ok = free(r, X + c, Z + i, Y + 1, Y + (edge ? 2 : rows)) && (edge || ground(X + c, Z + i)); }
+      for (let i = -1; i <= b && ok; i++) for (let c = -1; c <= a && ok; c++) { const edge = i < 0 || c < 0 || i === b || c === a; ok = free(r, X + c, Z + i, Y + 1, Y + (edge ? 2 : rows)) && (edge || ground(X + c, Z + i) && !stairWay(X + c, Z + i, Y)); }
       if (!ok) continue;
       // (on a mirrored plan its mirror image stands in the mirrored room: hand)
       const s = looks(r, sp), hand = name === 'emblem' ? 1 : (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1), turn = LOOKS[name] ? n0 * (LOOKS[name] > 7 ? 7 : 1) % LOOKS[name] : 0;
@@ -130,7 +146,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const kind = deskFor(cfg.preset, cfg.style), modern = kind === 'office';
   const seat = ({ r, sp }) => {
     const under = modern && screens.get(r) || [], tries = [];
-    const fits = (s, cells, own) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + (own ? 3 : 2)) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2) && free(r, x + 3 * dx, z + 3 * dz, Y + 1, Y + 2)); };
+    const fits = (s, cells, own) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + (own ? 3 : 2)) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && !stairWay(x + dx, z + dz, Y) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2) && free(r, x + 3 * dx, z + 3 * dz, Y + 1, Y + 2)); };
     for (const { s, cells } of under) for (const n of [3, 2]) { const a = (cells.length - n) / 2; if (a >= 0 && a === floor(a) && fits(s, cells.slice(a, a + n), false)) { tries.push({ s, cells: cells.slice(a, a + n), own: false, rank: 100 }); break; } }
     if (!tries.length) for (const [s, dx, dz] of SIDES) {
       const { x0, z0, x1, z1 } = sp.box, line = dx ? Array.from({ length: z1 - z0 + 1 }, (_, i) => [dx > 0 ? x0 - 1 : x1 + 1, z0 + i]) : Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, dz > 0 ? z0 - 1 : z1 + 1]);
@@ -168,14 +184,14 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   }
 
   // ---- furniture along the walls (furniture.js): one or two pieces in most rooms, or as many as fit with a gap between. It stands on plain wall, between
-  // the light bars, clear of doors, signs, screens and windows, with two blocks free before it
+  // the light bars, clear of doors, stairs, signs, screens and windows, with two blocks free before it
   const most = { some: 1, many: 3 }[cfg.furniture];
   if (most) for (const { r, sp } of rooms) {
     const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, n0 = numberOf(sp), kit = furnitureFor(cfg.preset, cfg.style, sp.name);
     if (min(w, l) < 5 || most < 2 && !core(sp) && n0 % 4 === 3) continue;
     const plain = (x, y, z) => whole(p(x, y, z)) && ['', 'keys', 'skirt'].includes(grpAt(x, y, z));
     const fits = (s, dx, dz, cells, h) => cells.every(([x, z]) => {
-      if (T(x, z) !== WALL || !free(r, x + dx, z + dz, Y + 1, Y + h) || !ground(x + dx, z + dz) || doorBy(x + dx, z + dz, 2)) return false;
+      if (T(x, z) !== WALL || !free(r, x + dx, z + dz, Y + 1, Y + h) || !ground(x + dx, z + dz) || doorBy(x + dx, z + dz, 2) || stairWay(x + dx, z + dz, Y)) return false;
       for (let y = 1; y <= h; y++) if (!plain(x, Y + y, z)) return false;
       return [2, 3].every(i => free(r, x + i * dx, z + i * dz, Y + 1, Y + 2));
     });

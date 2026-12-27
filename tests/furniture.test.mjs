@@ -90,3 +90,23 @@ test('a look for each courtyard: named by where it lies, changed one at a time f
   assert.deepEqual(Buffer.from(go().model.vox.buffer), Buffer.from(a.model.vox.buffer));
   assert.deepEqual(roomsForm({ ...S, yards: 'off' }, cat, compute({ ...S, yards: 'off' }, cat).plan, []).yards.list, []);
 });
+
+test('stairs: nothing stands in the 3 blocks before a flight or past its top, and from both ends you can walk to a doorway or about the room', () => {
+  let ends = 0, stood = 0;
+  for (const o of [{ preset: 'Neo lab', style: 'city', width: 100, length: 90, rooms: 10, seed: 7 }, { preset: 'Jungle temple', style: 'pyramid', width: 80, length: 80, rooms: 16, floors: 4 }, { preset: 'Castle', style: 'grid', floors: 3, basement: true }, { preset: 'Steam era', style: 'tower', floors: 4, rooms: 5 }]) {
+    const { model: m, plan } = compute(base({ floors: 2, atrium: 0, roomH: 7, corrH: 6, hubH: 9, furniture: 'many', potPlants: true, desks: 'rooms', centerpiece: 'theme', centerpieceAt: 'rooms', stairLines: false, ...o }), cat), { W, L } = m;
+    const at = (x, y, z) => x < 0 || z < 0 || x >= W || z >= L ? null : m.pal[m.vox[x + W * (z + L * y)]], STANDS = /^(Furniture|Potted plant|Desk|Centrepiece|Planter|Seedling tank)$/;
+    stood += cells({ model: m }, STANDS).length;
+    for (const [x, y, z] of cells({ model: m }, /./).filter(q => /stairs/i.test(at(...q).id) && !(at(...q).meta & 4))) for (const k of m.storeys.keys()) for (const s of [-1, 1]) {
+      const Y = m.storeys[k].y; if (s < 0 ? y !== Y + 1 : y !== Y) continue;      // (its foot is on this floor, or its top is level with it)
+      const [dx, dz] = D4[at(x, y, z).meta & 3], l = plan.lays[k], T = (a, b) => a < 0 || b < 0 || a >= W || b >= L ? null : l.type[a + W * b];
+      const l0 = l.sid[x + W * z]; if (T(x, z) !== FLOOR) continue;
+      for (let n = 1; n <= 3; n++) for (const h of [1, 2]) assert.ok(!STANDS.test(at(x + s * n * dx, Y + h, z + s * n * dz)?.label || ''), `${o.style}: ${at(x + s * n * dx, Y + h, z + s * n * dz)?.label} by the stairs at ${x},${y},${z}`);
+      const go = (a, b) => (T(a, b) === FLOOR || T(a, b) === DOOR) && [1, 2].every(h => { const q = at(a, Y + h, b); return !q || q.flags & 1 && !STANDS.test(q.label || ''); }), seen = new Set(), todo = D4.map(([i, j]) => [x + i, z + j]); let out      // (off to the side at a spiral's foot) = false;
+      while (todo.length && !out) { const [a, b] = todo.pop(), key = a + W * b; if (seen.has(key) || !go(a, b)) continue; seen.add(key); if (T(a, b) === DOOR) out = true; for (const [i, j] of D4) todo.push([a + i, b + j]); }
+      // (a floor of one room, as in the city's buildings, has no doorway upstairs)
+      assert.ok(out || seen.size > l.spaces[l0].area / 2, `${o.style}, floor ${k}: a way on from the stairs at ${x},${y},${z}`); ends++;
+    }
+  }
+  assert.ok(ends > 40 && stood > 200, `${ends} ends, ${stood} blocks`);
+});
