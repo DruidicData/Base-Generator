@@ -339,8 +339,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
 - **Glazed tunnels in more places:** between buildings in city, town, suburb and village layouts, and across the courtyards of Ring and Cross bases.
-- **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
-- **The black hole as a monument.** The first try looked goofy, and the galaxy took its place.
+- **Place tiles paying from a backpack** (the mod). It pays from LittleTiles' own bag.
 
 ## 13. Phase 0 results
 
@@ -780,6 +779,7 @@ The fifth group from Saved for later, built on 26 December 2026 after pictures o
 - **Monuments** (`monument`, `monumentSize`, `monumentAt`; `docs/js/monuments.js`): one to a base, two past 150 blocks across. You found the first ones weak and their places on roofs silly, so each is now a showpiece on its own stepped base, and never stands on a roof.
 - **66 designs drawn anew**, in eight batches (`figures-grand*.js`), most a more dramatic version of a centrepiece, and shown in pictures as they were made. They share a kit of shapes (`grand-kit.js`). Most take 15,000 to 40,000 tiles at 23 blocks across.
 - **Places:** a courtyard or square, before the main entrance (the plot grows for it), or a grand hall: the core made as wide as the monument needs, open to the roof, under a dome.
+- **The black hole** (`docs/js/figures-grand-i.js`), drawn anew: a disc of fire tipped towards you, its far side bent up over the hole, two jets, a star being torn apart, and four claws round the well the lower jet falls into. About 24,000 tiles at the usual size.
 - **Glazed tunnels** (`tunnels`, `docs/js/tunnels.js`): three looks, with round bays in the longer ones. Their floors and roofs use ArchitectureCraft's round shapes (`rounds.js`) to save tiles.
 - **A catalogue of ArchitectureCraft's shapes** (`SHAPES.md`), which you asked for on the way.
 - **The GTNH emblem's monument** is in a file of its own under the logo's licence.

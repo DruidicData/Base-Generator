@@ -18,7 +18,7 @@ export function packPiece(name, size, inks, kinds, cells) {
   const p = { name: cleanName(name), size, inks, tiles, cells: Array.from(cells, two).join('') };
   return { id: hash(JSON.stringify([size, inks, tiles, p.cells])), ...p };
 }
-const cleanName = s => String(s || '').replace(/[^\p{L}\p{N} _.'()&+-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 32) || 'My piece';
+const cleanName = s => String(s || '').replace(/[^A-Za-z0-9 _.'()&+\-\u00a1-\ud7ff\uf900-\uffef]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 32) || 'My piece';
 function hash(s) {
   let a = 0x811c9dc5, b = 0x1b873593;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 0x5bd1e995) ^ b >>> 13; }

@@ -16,17 +16,18 @@ import { GRAND_E } from './figures-grand-e.js';
 import { GRAND_F } from './figures-grand-f.js';
 import { GRAND_G } from './figures-grand-g.js';
 import { GRAND_H } from './figures-grand-h.js';
+import { GRAND_I } from './figures-grand-i.js';
 import { emblemGrand } from './emblem-grand.js';
 import { inBlock, inks, painted } from './standing.js';
 import { ownPiece, ownSculpture, isOwn } from './ownpieces.js';
 
 const { abs, hypot, max, min, floor, ceil, round } = Math;
-const PLAIN = PIECE_OPTIONS.filter(([k]) => !/^mix-/.test(k) && k !== 'hole' && !GRAND[k]), SPACE = PLAIN.findIndex(([, l]) => l.startsWith('Space'));
+const PLAIN = PIECE_OPTIONS.filter(([k]) => !/^mix-/.test(k) && !GRAND[k]), SPACE = PLAIN.findIndex(([, l]) => l.startsWith('Space'));
 export const MONUMENT_OPTIONS = [...PLAIN.slice(0, SPACE), ...GRAND_OPTIONS, ...PLAIN.slice(SPACE)];
 const SUITS = [
   [/tomb/i, ['sphinx', 'pharaoh', 'obelisk', 'scarab', 'jackal']], [/temple/i, ['idol', 'serpent', 'tree', 'lotus', 'world']], [/castle|keep|timber/i, ['dragon', 'griffin', 'knight', 'lion', 'tree']],
-  [/nether/i, ['world', 'dragon', 'phoenix', 'forge', 'lava']], [/end city/i, ['gate', 'dragon', 'galaxy', 'world', 'crystals']], [/arcane|alchemist/i, ['gate', 'wizard', 'orrery', 'crystals', 'armillary']],
-  [/steam|brass/i, ['engine', 'gears', 'armillary', 'orrery', 'forge']], [/tidecaller/i, ['whale', 'anchor', 'shell', 'serpent', 'gate']], [/station/i, ['galaxy', 'forge', 'gate', 'world', 'rocket']],
+  [/nether/i, ['world', 'dragon', 'phoenix', 'forge', 'lava']], [/end city/i, ['gate', 'dragon', 'galaxy', 'world', 'hole']], [/arcane|alchemist/i, ['gate', 'wizard', 'orrery', 'crystals', 'armillary']],
+  [/steam|brass/i, ['engine', 'gears', 'armillary', 'orrery', 'forge']], [/tidecaller/i, ['whale', 'anchor', 'shell', 'serpent', 'gate']], [/station/i, ['galaxy', 'forge', 'hole', 'world', 'rocket']],
   [/industrial|warehouse|bunker/i, ['forge', 'world', 'gears', 'rocket', 'tesla']], [/cityscape/i, ['galaxy', 'emblem', 'gate', 'planet', 'knot']], [/./, ['galaxy', 'gate', 'forge', 'world', 'dish']],
 ];
 const suits = cfg => (/tomb|pyramid|necropolis/.test(cfg.style || '') ? SUITS[0] : cfg.style === 'castle' ? SUITS[2] : SUITS.find(([re]) => re.test(cfg.preset || 'lab')))[1];
@@ -149,7 +150,7 @@ function place(S, lays, rise, name, one) {
 const mid = e => { const a = e.cells.map(q => q[/[NS]/.test(e.side) ? 0 : 1]); return (min(...a) + max(...a) + 1) / 2; };
 
 // ---------------------------------------------------------------- the sculpture
-export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAND_E, ...GRAND_F, ...GRAND_G, ...GRAND_H, emblem: emblemGrand }, drawn = new Map(), NAMES = [null];
+export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAND_E, ...GRAND_F, ...GRAND_G, ...GRAND_H, ...GRAND_I, emblem: emblemGrand }, drawn = new Map(), NAMES = [null];
 // Paints a figure's parts into its grid, the first on top; what is 'none' stays empty. Gives the highest row with anything in it
 const CUT = 255;
 function paint(parts, { a, N, M, layer, unit, mid }) {

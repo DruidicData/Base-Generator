@@ -54,6 +54,8 @@ for (const [key, sel, hover] of [['btn', '.btn', '.btn:hover'], ['pri', '.btn.pr
 }
 for (const need of ['bg', 'ink', 'panel', 'band', 'glow', 'warn', 'ok', 'btn-face', 'btn-ink', 'pri-face', 'pri-ink']) if (!theme[need]) throw new Error(`theme: --${need} missing`);
 writeFileSync(here('out/theme.json'), JSON.stringify(theme, null, 2) + '\n');
+// (the game's V8 has no Unicode tables: a pattern with \p{...} stops the whole core from loading there)
+if (/\\p\{[A-Z]/i.test(readFileSync(here('out/planner-core.js'), 'utf8'))) throw new Error('the core uses \\p{...} in a pattern, which the game\'s engine cannot read');
 const sha = f => createHash('sha256').update(readFileSync(here(`out/${f}`))).digest('hex');
 const files = Object.fromEntries(['planner-core.js', 'blocks.json', 'theme.json'].map(f => [f, sha(f)]));
 writeFileSync(here('out/core.json'), JSON.stringify({ plannerVersion: version, commit, files }, null, 2) + '\n');

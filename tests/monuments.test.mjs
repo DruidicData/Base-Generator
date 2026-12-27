@@ -20,7 +20,7 @@ const found = (S, r) => problems(r.plan.lays, r.model, r.stats, [0, 64, 0], { sy
 test('monuments: every centrepiece has a large version of its own, and each theme picks one of them', () => {
   const names = MONUMENT_OPTIONS.map(q => q[0]);
   assert.equal(new Set(names).size, names.length);
-  for (const n of PIECES.filter(n => n !== 'hole')) assert.ok(names.includes(n), `${n} is on the menu`);
+  for (const n of PIECES) assert.ok(names.includes(n), `${n} is on the menu`);
   for (const n of names) {
     assert.ok(GRAND[n] || REDRAWN[n], `${n} is drawn anew`);
     if (!REDRAWN[n]) continue;
