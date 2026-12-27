@@ -51,10 +51,11 @@ test('Picture menus for the mod: a choice changes the plan as the page does', ()
 });
 
 test('Picture menus for the mod: the outlines of the parts keep their shape as corners', () => {
-  assert.deepEqual(corners('M9 45h2v3H9z'), [[9, 45], [11, 45], [11, 48], [9, 48]]);
+  assert.deepEqual(corners('M9 45h2v3H9z'), [[[9, 45], [11, 45], [11, 48], [9, 48]]]);
+  assert.deepEqual(corners('M0 0h2v2zM5 5h1v1z'), [[[0, 0], [2, 0], [2, 2]], [[5, 5], [6, 5], [6, 6]]], 'two shapes stay apart');
   for (const m of [menuForm(plans[0]).details, menuForm(plans[0]).tiles]) for (const z of m.zones) {
-    const xs = z.line.map(p => p[0]), ys = z.line.map(p => p[1]);
-    assert.ok(z.line.length > 3 && Math.min(...xs) >= 0 && Math.max(...xs) <= 320 && Math.min(...ys) >= 0 && Math.max(...ys) <= 206, z.id);
+    const line = z.shapes.flat(), xs = line.map(p => p[0]), ys = line.map(p => p[1]);
+    assert.ok(z.shapes.every(s => s.length > 3) && Math.min(...xs) >= 0 && Math.max(...xs) <= 320 && Math.min(...ys) >= 0 && Math.max(...ys) <= 206, z.id);
     assert.ok(m.parts.some(p => p.id === z.id), z.id);
   }
 });

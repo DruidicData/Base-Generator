@@ -10,13 +10,14 @@ import * as C from './choicemenu.js';
 const HINTS = [...PANELS.flatMap(p => p.groups.flatMap(g => g.items)), ...Object.values(WINDOWS).flatMap(w => w.items)].filter(i => i.type === 'hint');
 const HINT_OF = { oddRooms: 'oddHint', moat: 'moatHint', style: 'styleHint' };
 
-// an outline ("M9 45h202v25H9z") as its corners, curves as short lines
+// an outline ("M9 45h202v25H9z") as the corners of each of its shapes, curves as short lines
 export function corners(path) {
-  const out = []; let x = 0, y = 0, sx = 0, sy = 0;
+  const shapes = []; let out, x = 0, y = 0, sx = 0, sy = 0;
   for (const [, c, args] of path.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
     const n = (args.match(/-?[\d.]+/g) || []).map(Number), rel = c === c.toLowerCase(), size = { m: 2, l: 2, h: 1, v: 1, q: 4, z: 0 }[c.toLowerCase()];
     if (size == null) throw new Error(`outline: ${c}`);
     if (!size) { x = sx; y = sy; continue; }
+    if (c.toLowerCase() === 'm') shapes.push(out = []);
     for (let i = 0; i < n.length; i += size) {
       const ox = rel ? x : 0, oy = rel ? y : 0;
       if (size === 1) { if (c.toLowerCase() === 'h') x = n[i] + ox; else y = n[i] + oy; }
@@ -29,9 +30,9 @@ export function corners(path) {
       out.push([x, y]);
     }
   }
-  return out;
+  return shapes;
 }
-const zones = (art, over) => over.map(id => { const [, , x, y, line] = art.find(a => a[0] === id); return { id, x, y, line: corners(line) }; });
+const zones = (art, over) => over.map(id => { const [, , x, y, line] = art.find(a => a[0] === id); return { id, x, y, shapes: corners(line) }; });
 const ART = { details: zones(C.BUILDING, C.OVER), tiles: zones(D.ROOM, D.OVER) };
 // the two pictures themselves, for tools that draw them
 export const SCENES = { building: C.BUILDING, room: D.ROOM };
