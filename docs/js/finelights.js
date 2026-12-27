@@ -7,6 +7,7 @@ import { planCarving, CARVED_GROUPS } from './carving.js';
 import { inks, inBlock } from './standing.js';
 import { lanternsFor, wallLantern, hangingLantern } from './lanterns.js';
 import { glassOn, skyOver } from './vaults.js';
+import { isTunnel } from './tunnels.js';
 import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile, lineBlock } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
@@ -213,12 +214,12 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
       };
       cells((x, z, t) => {
         if (t === FLOOR) {
-          if (room(x, z).kind !== 'corridor') return;
+          if (room(x, z).kind !== 'corridor' || isTunnel(cfg, room(x, z))) return;              // (nor on the glass of a tunnel)
           for (const [s, dx, dz] of DIRS) if (T(x + dx, z + dz) === WALL && spaced(dx ? z : x, dx ? L : W)
             && ![-1, 1].some(a => T(x + dx + (dx ? 0 : a), z + dz + (dx ? a : 0)) === DOOR)) hang(x, z, s, dx, dz);
         } else if (t === DOOR) for (const [s, dx, dz] of DIRS) {
           // either side of a way in
-          if (T(x + dx, z + dz) !== OUT) continue;
+          if (T(x + dx, z + dz) !== OUT || T(x - dx, z - dz) === FLOOR && isTunnel(cfg, room(x - dx, z - dz))) continue;
           for (const a of [-1, 1]) {
             const ax = dx ? 0 : a, az = dx ? a : 0;
             if (T(x + ax, z + az) !== WALL) continue;

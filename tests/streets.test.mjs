@@ -51,7 +51,7 @@ test('tunnels run into each other: the floor of each is all its own, the crossin
     for (const s of l.spaces) if (s.street && s.area) { const [q] = s.rects; for (let z = q.z0; z <= q.z1; z++) for (let x = q.x0; x <= q.x1; x++) assert.equal(l.sid[x + l.W * z], s.id, `${style} ${seed}: ${JSON.stringify(q)}`); }
   }
   for (const tunnelStreets of ['tube', 'arcade', 'shell']) {
-    const S = base({ style: 'city', seed: 11, width: 124, length: 96, rooms: 13, corridor: 5, door: 4, floors: 1, tunnelStreets }), r = compute(S, cat), m = r.model, l = r.plan.lays[0], Y = m.storeys[0].y, at = (x, y, z) => m.pal[m.vox[x + m.W * (z + m.L * y)]];
+    const S = base({ lanterns: 'both', style: 'city', seed: 11, width: 124, length: 96, rooms: 13, corridor: 5, door: 4, floors: 1, tunnelStreets }), r = compute(S, cat), m = r.model, l = r.plan.lays[0], Y = m.storeys[0].y, at = (x, y, z) => m.pal[m.vox[x + m.W * (z + m.L * y)]];
     const street = i => l.type[i] === FLOOR && l.spaces[l.sid[i]]?.street; let met = 0, gates = 0, glass = 0;
     for (let z = 1; z < l.L - 1; z++) for (let x = 1; x < l.W - 1; x++) {
       const i = x + l.W * z; if (l.type[i] !== DOOR) continue;
@@ -61,6 +61,7 @@ test('tunnels run into each other: the floor of each is all its own, the crossin
       for (let y = 1; y < 9; y++) { const q = at(x, Y + y, z); assert.ok(!q || q.detail, `${tunnelStreets}: ${q?.label} over the way through`); if (q) glass++; }
     }
     for (const e of l.entrances) if (e.gate) { gates++; const [x, z] = e.cells[e.cells.length >> 1]; assert.ok(!at(x, Y + 1, z) && !at(x, Y + 2, z), 'the way in'); assert.ok([4, 5, 6, 7, 8].some(y => at(x, Y + y, z)?.label === 'Tunnel'), 'its fanlight'); }
+    for (let i = 0; i < l.type.length; i++) if (street(i)) for (let y = 1; y < 6; y++) assert.ok(at(i % l.W, Y + y, (i / l.W) | 0)?.label !== 'Wall lantern', 'no lantern on the glass');
     assert.ok(met > 5 && gates > 0 && glass > 20, tunnelStreets);
     assert.ok(new Set(m.pal.filter(q => q?.label === 'Tunnel').map(q => JSON.stringify(q.detail.map(d => [d.box, d.block.id, d.block.meta, d.block.dye])))).size === m.pal.filter(q => q?.label === 'Tunnel').length, 'what is alike is one entry');
   }
