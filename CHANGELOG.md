@@ -17,6 +17,7 @@ The version shows at the foot of the planner page.
 - Fixed: furniture, desks, centrepieces and plants could stand at the foot or the top of stairs. The 3 blocks there stay clear, 2 more to each side, and 2 round a ladder.
 - Fixed: no giant flowers grew in a courtyard that goes round a corner of the core.
 - Fixed: a courtyard with a monument in it has no glass roof for the monument to go through.
+- Fixed: with furniture on, a plan whose blocks were picked by hand, not from a theme, could not be built.
 - Fixed: upstairs, a spiral stair could open onto a corner cut at an angle, with no way past it.
 - Fewer lanterns, farther apart, and far fewer roof vents, over rooms only. Each loading bar shows its own number.
 - **Utopia** has smooth porcelain down its corridors in place of leafy blocks.

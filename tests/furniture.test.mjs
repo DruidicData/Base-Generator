@@ -18,6 +18,8 @@ const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 test('furniture: every theme has five or more pieces, and each stays in its blocks', () => {
   for (const t of Object.keys(themes)) { const kit = furnitureFor(t, 'ring', 'Room 1'); assert.ok(new Set(kit).size >= 5, `${t}: ${kit}`); for (const k of kit) assert.ok(FURNITURE[k], k); }
+  for (const t of [null, undefined, '']) for (const style of ['ring', 'city', 'castle', 'tomb']) assert.ok(furnitureFor(t, style, 'Room 1').length >= 5, `no theme, ${style}`); // (a plan whose blocks were picked by hand)
+  assert.ok(cells(compute({ ...base({ furniture: 'many' }), preset: null }, cat), /^Furniture/).length);
   assert.equal(furnitureFor('White lab', 'ring', 'Server Room')[0], 'rack'); assert.equal(furnitureFor('Castle', 'castle', 'Library')[0], 'books');
   for (const [name, [w, h, at]] of Object.entries(FURNITURE)) {
     const seen = new Set(); let n = 0;

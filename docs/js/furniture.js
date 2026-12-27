@@ -427,7 +427,7 @@ export const KITS = [                                                  // (5 or 
   [/industrial|warehouse|bunker/i, ['vats', 'tools', 'crates', 'gauges', 'lockers', 'rack']],
   [/station/i, ['suits', 'rack', 'vats', 'garden', 'lockers']],
   [/cityscape|utopia/i, ['sofa', 'kitchen', 'garden', 'vending', 'books', 'aquarium']],
-  [/./, ['vats', 'rack', 'garden', 'lockers', 'vending', 'sofa']],
+  [/(?:)/, ['vats', 'rack', 'garden', 'lockers', 'vending', 'sofa']],
 ];
 const OLD = /tomb|temple|nether|end city|arcane|alchemist|castle|keep|timber|tidecaller/i;
 // (new: only where there are machines; old: only where there are none)
