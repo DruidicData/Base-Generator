@@ -291,7 +291,7 @@ export const PANELS = [
       { type: "select", key: "monument", id: "monumentF", label: "Monument", options: [["off","Off"],["theme","To suit the theme"],...MONUMENT_OPTIONS], help: "One great sculpture on a stepped base, with pylons at its corners and paving round it: a far larger and finer version of a centrepiece. Most take 15,000 to 40,000 tiles at the usual size. A base more than 150 blocks across gets a second one, of another design." },
       { type: "range", key: "monumentSize", id: "monumentSizeF", label: "Size of the monument (blocks across)", slider: [12, 35], min: 12, max: 35, help: "How wide its base is. Smaller where there is less room. Twice the size is twice as high and takes about 4 times the tiles." },
       { type: "select", key: "monumentAt", id: "monumentAtF", label: "The monument stands", options: [["auto","Wherever it fits best"],["front","Before the main entrance"],["court","In a courtyard"],["hall","In a grand hall inside"]], help: "Best is a courtyard or square wide enough for it, or else before the main entrance, where the plot grows to make room. A grand hall makes the core as large as the monument needs and open to the roof; castles and wizard towers have none." },
-      { type: "select", key: "tunnels", id: "tunnelsF", label: "Glazed tunnels between pavilions", options: [["off","Off"],["theme","To suit the theme"],["shell","White beams and struts"],["arcade","Arches"],["tube","Round tube"]], help: "The glass hallways between pavilions as rounded tunnels of clear glass with ribs and lines of light, and a round bay in the middle of the longer ones. Needs the Pavilions layout, with its glass skybridges on." },
+      { type: "select", key: "tunnels", id: "tunnelsF", label: "Glazed tunnels", options: [["off","Off"],["theme","To suit the theme"],["shell","White beams and struts"],["arcade","Arches"],["tube","Round tube"]], help: "The glass hallways between pavilions, or the corridors that cross the courtyards of a Ring or a Cross, as rounded tunnels of clear glass with ribs and lines of light, and a round bay in the middle of the longer ones. Needs the Ring or Cross layout, or Pavilions with its glass skybridges on. Courtyards with one are open to the sky." },
     ] },
     { label: "Outdoors, castles and tombs", items: [
       { type: "check", key: "outsideTiles", id: "outsideTilesF", label: "Lamps, fountains, statues and streets", help: "What stands outside, redone in small tiles where it is: street lamps as lantern posts or blades of light, fountains with two bowls, tapered obelisks with signs, statues, footbridge railings, and kerbs, drains and dashed lines on the streets. They suit the theme." },
@@ -495,7 +495,7 @@ export function formState(S) {
   h.doorLookF = fineOff || (S.doors || 'off') === 'off';
   h.centerpieceAtF = fineOff || S.centerpiece === 'off';
   h.monumentF = fineOff; h.monumentSizeF = h.monumentAtF = fineOff || (S.monument || 'off') === 'off';
-  h.tunnelsF = fineOff || h.skybridgeF || !S.skybridge;
+  h.tunnelsF = fineOff || (h.skybridgeF || !S.skybridge) && ![S, ...ownPlans(S)].some(f => f.style === 'ring' || f.style === 'cross');
   h.stainedGlassF = noGlass; h.stainedFillF = noGlass || !S.stainedGlass || S.stainedGlass === 'off';
   h.signTextF = fineOff || S.buildingSign === 'off';
   h.wallAmountF = fineOff || ['off', 'plain'].includes(S.wallPanels) && ['off', 'key', 'own'].includes(S.bandPattern) && ['off', 'key', 'own'].includes(S.outsidePattern || 'off');

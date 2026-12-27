@@ -7,7 +7,7 @@ import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE }
 import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
-import { tunnelsOn, tunnelHigh, layBays } from './tunnels.js';
+import { tunnelsOn, isTunnel, tunnelHigh, layBays } from './tunnels.js';
 import { layCrossings, crossingsPossible } from './crossings.js';
 import { glassOn } from './vaults.js';
 import { layMonument, monumentTop } from './monuments.js';
@@ -193,7 +193,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const tomb = Array.isArray(layIn) && layIn.tomb || null;
   const keep = tomb ? new Set() : null;
   // (a stair tower is as tall as the space behind its doorway, so their roofs meet flush)
-  const topH = s => { if (s.bridge && tunnelsOn(cfg)) return tunnelHigh(Math.min(s.rects[0].x1 - s.rects[0].x0, s.rects[0].z1 - s.rects[0].z0) + 1, cfg.corrH); if (shell && KF === N - 1) return Math.max(3, cfg.storeyH | 0 || 6); if (capped) return lays[N - 1].spaces.some(q => q.temple && q.area) ? cfg.hubH : cfg.roomH; if (s.pylon) return Math.min(40, (cfg.hubH | 0) + 8); const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
+  const topH = s => { if (isTunnel(cfg, s)) return tunnelHigh(Math.min(s.rects[0].x1 - s.rects[0].x0, s.rects[0].z1 - s.rects[0].z0) + 1, cfg.corrH); if (shell && KF === N - 1) return Math.max(3, cfg.storeyH | 0 || 6); if (capped) return lays[N - 1].spaces.some(q => q.temple && q.area) ? cfg.hubH : cfg.roomH; if (s.pylon) return Math.min(40, (cfg.hubH | 0) + 8); const k = s.like || s.kind; return k === 'hub' ? cfg.hubH : k === 'corridor' ? cfg.corrH : cfg.roomH; };
   const maxTop = Math.max(...lays[N - 1].spaces.filter(s => s.area > 0).map(topH), 3);
   const lowH = Math.max(3, cfg.storeyH | 0 || 6);                     // clear height of every floor but the top one
   const BF = cfg.basement && !tomb ? Math.max(2, cfg.basementH | 0) + 1 : 0;  // the basement's layers below the ground floor
@@ -372,7 +372,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const emits = v => !!v && pal[v].shape == null && (pal[v].glow || pal[v].light > 0);
   const prio = { hub: 3, room: 2, corridor: 1 };
   const isB = t => t === FLOOR || t === WALL || t === DOOR;
-  const bridge = sp => !!(sp && sp.bridge) && cfg.skybridge !== false;   // pavilion hallways as glass skybridges
+  const bridge = sp => !!(sp && sp.bridge) && (cfg.skybridge !== false || !!sp.spoke);   // pavilion hallways as glass skybridges
   const D4 = [['E', 1, 0], ['W', -1, 0], ['S', 0, 1], ['N', 0, -1]];
   const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
   // the four upright diagonal cuts (outside corners of the building)
@@ -417,12 +417,12 @@ export function build(layIn, cfg, palette, roomAccent) {
   // courtyards: glass roof level with the surrounding wall tops, unless the floor above covers the
   // courtyard (its floor is the roof) or carries it on up (its own courtyard roof is higher)
   if (cfg.courtyard === 'glass') {
-    // (one with a monument in it is open to the sky, on every floor)
+    // (one with a monument in it, or a glazed tunnel over it, is open to the sky, on every floor)
     const tallIn = fine ? (lays.monuments || []).filter(m => m.kind !== 'hall').map(m => m.x + (m.n >> 1) + W * (m.z + (m.n >> 1))) : [];
     for (const st of storeys) {
       const up = plans[st.k + 1], wallTop = wallTops[st.k];
       for (const cells of st.lay.courts) {
-        if (tallIn.some(c => cells.includes(c))) continue;
+        if (tallIn.some(c => cells.includes(c)) || cells.some(c => [1, -1, W, -W].some(d => st.lay.sid[c + 2 * d] >= 0 && st.lay.spaces[st.lay.sid[c + 2 * d]]?.spoke))) continue;
         const open = cells.filter(c => !up || up.type[c] === OUT);
         if (!open.length) continue;
         let top = 0;
@@ -873,7 +873,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       // a parapet where this floor's roof is open: the top floor, or a terrace where the floor above is smaller
       const open = !(shell && st.k <= KF) && !(capped && st.top) && !buried && (st.top || !isB(up.type[at(x, z)]));
       const ownM = near.length ? owner(near) : null;
-      const roofEdge = (cfg.parapet || cren || (!castleStyle && machi(ownM))) && open && !near.some(s => domed.has(s));
+      const roofEdge = (cfg.parapet || cren || (!castleStyle && machi(ownM))) && open && !near.some(s => domed.has(s)) && !(near.length && near.every(s => isTunnel(cfg, spaces[s])));   // (nor along a glazed tunnel)
       // outside edges cut at 45°: the top block of an outside wall and the outside corners (battlements
       // stand on a square top edge instead)
       const even = evenJamb.has(at(x, z)), whole = AC && cfg.roofSlope !== false && !band ? outline(x, z) : null, cut = even && whole?.side ? { top: whole.top } : whole;

@@ -429,6 +429,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: monuments: a grand hall is a core open to the roof, and a base that can have none says so -->
 <!-- test: monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base -->
 <!-- test: glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open -->
+<!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, which are open to the sky, with every room still reached -->
 <!-- test: monuments: the slopes along a wall that its court cuts short end in a full block -->
 <!-- test: monuments and tunnels: off to begin with, their menus show only where they do something, and random bases bring no new problems -->
 <!-- check: A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor. -->

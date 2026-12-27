@@ -84,11 +84,31 @@ test('glazed tunnels: over the hallways between pavilions, in three looks, with 
   assert.equal(cells(compute(base({ ...o, tunnels: 'shell', skybridge: false }), cat), /^Tunnel$/).length, 0);
 });
 
+test('glazed tunnels: the corridors over the courtyards of a Ring or a Cross, which are open to the sky, with every room still reached', () => {
+  for (const [o, least, bays] of [[{ style: 'ring', width: 112, length: 112, rooms: 10 }, 4, 4], [{ style: 'ring', width: 72, length: 72, rooms: 8, floors: 2, yards: 'garden' }, 4, 0], [{ style: 'cross', width: 88, length: 88, rooms: 8 }, 4, 0]]) {
+    const off = compute(base({ ...o, courtyard: 'glass' }), cat), S = base({ ...o, courtyard: 'glass', tunnels: 'theme' }), r = compute(S, cat), m = r.model, lay = r.plan.lays[0], T = (x, z) => lay.type[x + z * m.W];
+    const now = lay.spaces.filter(s => s.spoke); assert.ok(now.length >= least, o.style); assert.ok(now.filter(s => s.rects.length > 1).length >= bays, 'bays');
+    assert.ok(!off.plan.lays.some(l => l.spaces.some(s => s.spoke)), 'only with tunnels on');
+    assert.deepEqual(found(S, r).filter(t => !found(base({ ...o, courtyard: 'glass' }), off).includes(t)), []); assert.deepEqual(lay.unreachable, []);
+    // each is closed in by its own two walls with courtyard beyond them, and joins what lies at its ends through a doorway
+    for (const { rects: [q], id } of now) {
+      const long = [q.x1 - q.x0, q.z1 - q.z0], ew = [q.x0 - 1, q.x1 + 1].every(x => T(x, q.z0) === 3 || T(x, q.z1) === 3);
+      assert.ok(ew || [q.z0 - 1, q.z1 + 1].every(z => T(q.x0, z) === 3 || T(q.x1, z) === 3), JSON.stringify(q)); assert.ok(long[ew ? 0 : 1] >= 3);
+      assert.equal(lay.sid[q.x0 + q.z0 * m.W], id);
+    }
+    // nothing over the courtyards beside them (a floor above has a plan of its own, and may cover some)
+    if (!o.floors) for (const c of lay.courts.flat()) if ([1, -1, m.W, -m.W].some(d => lay.spaces[lay.sid[c + 2 * d]]?.spoke)) for (let y = m.floorY + 12; y < m.H; y++) assert.equal(m.vox[c + m.W * m.L * y], 0, 'open to the sky');
+    assert.ok(cells(r, /^Tunnel$/).length > 100);
+  }
+  const twin = compute(base({ style: 'ring', width: 96, length: 96, rooms: 12, symmetric: true, tunnels: 'theme' }), cat); assert.ok(isSymmetric(twin.plan.lays[0]));
+});
+
 test('monuments and tunnels: off to begin with, their menus show only where they do something, and random bases bring no new problems', () => {
   const D = DEFAULT(); assert.deepEqual([D.monument, D.monumentSize, D.monumentAt, D.tunnels], ['off', 23, 'auto', 'off']);
   const gone = o => { const h = formState({ ...D, fineDetail: 'tiles', ...o }).hidden; return ['monumentF', 'monumentSizeF', 'monumentAtF', 'tunnelsF'].map(k => !!h[k]); };
   assert.deepEqual(gone({ fineDetail: 'off', monument: 'theme', style: 'pavilion' }), [true, true, true, true]);
-  assert.deepEqual(gone({}), [false, true, true, true]);
+  assert.deepEqual(gone({}), [false, true, true, false]);
+  assert.equal(gone({ style: 'grid' })[3], true);
   assert.deepEqual(gone({ monument: 'theme', style: 'pavilion' }), [false, false, false, false]);
   assert.equal(gone({ style: 'pavilion', skybridge: false })[3], true);
   let s = 70429, n = 0, stood = 0; const rand = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;

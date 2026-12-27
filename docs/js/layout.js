@@ -353,6 +353,55 @@ function bayRects(r, ew, size) {
   for (let i = 0; i < N; i++) { let e = 0; while (e < n / 2 && !floor(i, e)) e++; if (e < n / 2) out.push(ew ? R(t0 + i, a0 + e, t0 + i, a0 + n - 1 - e) : R(a0 + e, t0 + i, a0 + n - 1 - e, t0 + i)); }
   return out;
 }
+// The corridors that cross a courtyard of a Ring or a Cross, with open ground on both sides, as hallways of their own (bridge, spoke), so they are
+// built as the ones between pavilions are; with a bay where they are long and the courtyards wide enough. Where one runs on into the rest
+// of its corridor, that end becomes a doorway. Changes type, sid, spaces, doors and courts.
+function courtTunnels({ W, L, type, sid, spaces, doors, courts, bays }) {
+  const at = (x, z) => x + W * z, t = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : type[at(x, z)], air = (x, z) => t(x, z) === OUT || t(x, z) === COURT;
+  for (const s of spaces.slice()) {
+    if (s.kind !== 'corridor' || s.bridge || !s.area) continue;
+    const mine = (x, z) => t(x, z) === FLOOR && sid[at(x, z)] === s.id, runs = [];
+    for (const ew of [true, false]) {
+      const N = ew ? W : L, M = ew ? L : W, c = (u, w) => ew ? [u, w] : [w, u], open = new Map();
+      for (let u = 0; u <= N; u++) {
+        const now = new Set();
+        for (let w = 0; u < N && w < M; w++) {
+          if (!mine(...c(u, w)) || mine(...c(u, w - 1))) continue;
+          let e = w; while (mine(...c(u, e + 1))) e++;
+          if (t(...c(u, w - 1)) === WALL && t(...c(u, e + 1)) === WALL && air(...c(u, w - 2)) && air(...c(u, e + 2))) now.add(`${w}|${e}`);
+          w = e;
+        }
+        for (const [k, u0] of [...open]) if (!now.has(k)) { open.delete(k); const [a, b] = k.split('|').map(Number); runs.push({ ew, c, u0, u1: u - 1, a, b }); }
+        for (const k of now) if (!open.has(k)) open.set(k, u);
+      }
+    }
+    for (const { ew, c, u0, u1, a, b } of runs) {
+      const N = u1 - u0 + 1, w = b - a + 1; if (w < 2 || N < Math.max(4, w)) continue;
+      const line = u => Array.from({ length: w }, (_, i) => c(u, a + i)), ends = [u0 - 1, u1 + 1].map(u => ({ u, cells: line(u) }));
+      const kind = ({ u, cells }) => cells.some(q => t(...q) === DOOR) && cells.every(q => !mine(...q)) ? 'door' : cells.every(q => mine(...q)) && t(...c(u, a - 1)) === WALL && t(...c(u, b + 1)) === WALL ? 'open' : '';
+      if (!ends.every(kind)) continue;
+      const lo = c(u0, a), hi = c(u1, b), rect = R(lo[0], lo[1], hi[0], hi[1]), left = s.area - N * w - ends.filter(e => kind(e) === 'open').length * w;
+      const own = left > 0 ? { ...s, id: spaces.length, name: s.name, rects: [rect], area: 0 } : s;
+      if (own !== s) spaces.push(own);
+      Object.assign(own, { rects: [rect], bridge: true, spoke: true });
+      for (const e of ends) if (kind(e) === 'open') { for (const q of e.cells) { type[at(...q)] = DOOR; sid[at(...q)] = -1; } doors.push({ a: s.id, b: own.id, cells: e.cells }); }
+      for (let u = u0; u <= u1; u++) for (const q of line(u)) sid[at(...q)] = own.id;
+      for (const dr of doors) if (dr.a !== own.id && dr.b !== own.id && dr.cells.some(([x, z]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([g, h]) => t(x + g, z + h) === FLOOR && sid[at(x + g, z + h)] === own.id))) { if (dr.a === s.id) dr.a = own.id; else if (dr.b === s.id) dr.b = own.id; }
+      // the bay: only where the courtyards beside it leave 2 blocks to walk round it
+      const bay = bays ? bayRects(rect, ew, 1e9) : [], reach = 5;
+      let clear = bay.length > 0; const mid = bay.length && [Math.min(...bay.map(r => ew ? r.x0 : r.z0)) - 1, Math.max(...bay.map(r => ew ? r.x1 : r.z1)) + 1];
+      for (let u = clear ? mid[0] : 1; clear && u <= mid[1]; u++) for (let k = 2; k <= reach; k++) if (!air(...c(u, a - k)) || !air(...c(u, b + k))) clear = false;
+      if (clear) {
+        for (const r of bay) for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) { type[at(x, z)] = FLOOR; sid[at(x, z)] = own.id; }
+        for (const r of bay) for (let z = r.z0 - 1; z <= r.z1 + 1; z++) for (let x = r.x0 - 1; x <= r.x1 + 1; x++) if (air(x, z)) { type[at(x, z)] = WALL; sid[at(x, z)] = -1; }
+        own.rects = [rect, ...bay];
+      }
+      own.area = 0; for (let i = 0; i < type.length; i++) if (type[i] === FLOOR && sid[i] === own.id) own.area++;
+      if (own !== s) s.area = left;
+    }
+  }
+  for (let i = 0; i < courts.length; i++) courts[i] = courts[i].filter(c => type[c] === COURT);
+}
 function genPavilions(W, L, n, o, rand) {
   const p = new Plan(W, L);
   const h = clamp(o.hall | 0 || 6, 1, 40), gap = h + 2, MIN = 5;
@@ -1648,7 +1697,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
   if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
-  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
+  const o = { corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);
@@ -1842,7 +1891,7 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
   for (let t = 0; t < tries; t++) {
     const seed = (cfg.seed | 0) + t * 7919;
     const g = n ? padLay(generate({ ...cfg, width: w, length: l, seed, pyramidFloor: true }, cm, ca), n)
-      : generate({ ...cfg, width: W, length: L, seed }, mask, atrium);
+      : generate({ ...cfg, width: W, length: L, seed, tunnelBays: false }, mask, atrium);       // (its tunnels don't stand on the ones below, so they have no bays)
     const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
     g.seedUsed = seed;
     // (with odd room sizes, a variation whose rooms all come out odd is preferred)
@@ -2432,8 +2481,9 @@ function rasterize(plan, o, mask = null, atrium = null) {
       }
     }
   }
+  if (o.spokes) courtTunnels({ W, L, type, sid, spaces: plan.spaces, doors, courts, bays: o.spokes !== 'plain' });
   const outside = new Set(plan.doorEach ? entrances.map(e => e.space) : []);
-  const unreachable = plan.spaces.filter(s => !reach.has(s.id) && !outside.has(s.id) && s.area > 0).map(s => s.name);
+  const unreachable = plan.spaces.filter(s => !s.spoke && !reach.has(s.id) && !outside.has(s.id) && s.area > 0).map(s => s.name);
   // bounding boxes and display data
   for (const s of plan.spaces) {
     let x0 = W, z0 = L, x1 = -1, z1 = -1;

@@ -338,7 +338,7 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
-- **Glazed tunnels in more places:** between buildings in city, town, suburb and village layouts, and across the courtyards of Ring and Cross bases.
+- **Glazed tunnels in city, town, suburb and village layouts,** between the buildings. At ground level they would close the streets, so they would have to be bridges from an upper floor to another.
 - **Place tiles paying from a backpack** (the mod). It pays from LittleTiles' own bag.
 
 ## 13. Phase 0 results
@@ -653,7 +653,7 @@ The mod's server half places the base's LittleTiles blocks round the player and 
 
 Tested in a real game run (`runClient -PautotestTiles`): materials add up after placing, undoing, running out, a full inventory, a claim, an obstacle, a tile block changed by hand, and in creative. Also in a copy of the full GTNH pack: all 2,100 tile blocks of a two-storey castle placed in survival with the pack's own blocks, and undone, with every material accounted for (what did not fit dropped at the player's feet). **Two players at once** (25 December 2026, a second game joined to the first over a local network): both placed the same base of 1,090 tile blocks side by side. Each block was placed and paid for once, both saw the same base, each undo took back only that player's own blocks, and one leaving half way did not disturb the other. **A dedicated server** (the same day): two players, one an operator and one not, did the same there, also undoing at the same moment, and the mod's whole autotest passes on it.
 
-For later: paying from LittleTiles' bag or a backpack.
+It also pays from a LittleTiles bag you carry: partial tiles first, then the bag, then whole blocks. For later: a backpack.
 
 ### Other ways, not picked
 
@@ -780,6 +780,7 @@ The fifth group from Saved for later, built on 26 December 2026 after pictures o
 - **66 designs drawn anew**, in eight batches (`figures-grand*.js`), most a more dramatic version of a centrepiece, and shown in pictures as they were made. They share a kit of shapes (`grand-kit.js`). Most take 15,000 to 40,000 tiles at 23 blocks across.
 - **Places:** a courtyard or square, before the main entrance (the plot grows for it), or a grand hall: the core made as wide as the monument needs, open to the roof, under a dome.
 - **The black hole** (`docs/js/figures-grand-i.js`), drawn anew: a disc of fire tipped towards you, its far side bent up over the hole, two jets, a star being torn apart, and four claws round the well the lower jet falls into. About 24,000 tiles at the usual size.
+- **Glazed tunnels across courtyards.** In a Ring or a Cross, a corridor with open ground on both sides for 4 blocks or more becomes a tunnel too (`courtTunnels` in `docs/js/layout.js`). It is a hallway of its own (`spoke`), with a doorway where it ran on into the rest of its corridor, and a bay on the ground floor where it is long enough and the courtyards keep 2 blocks to walk round it. The courtyards beside it are open to the sky.
 - **Glazed tunnels** (`tunnels`, `docs/js/tunnels.js`): three looks, with round bays in the longer ones. Their floors and roofs use ArchitectureCraft's round shapes (`rounds.js`) to save tiles.
 - **A catalogue of ArchitectureCraft's shapes** (`SHAPES.md`), which you asked for on the way.
 - **The GTNH emblem's monument** is in a file of its own under the logo's licence.

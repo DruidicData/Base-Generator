@@ -13,6 +13,7 @@ The version shows at the foot of the planner page.
 
 ## Unreleased
 - **Pieces of your own** as centrepieces and monuments, in the Tiles tab under **Your own**. Build something in the game, save it with WorldEdit or Schematica, and add the file: LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them. Or add a **3D model** (.obj, .stl or .vox) and choose how large to make it.
+- **Glazed tunnels** also cross the courtyards of Ring and Cross bases, which are then open to the sky.
 - **A black hole** among the monuments: a disc of fire with its light bent over the hole, two jets, and a star being torn apart.
 - Slopes along a wall no longer stop short in the air where a monument's court cuts them.
 - Dirt paths stay paths when WorldEdit pastes a base into a hillside, with the mod in the game.

@@ -13,7 +13,7 @@ const RODS = m => (x, y, z, ew, c, n) => { const d = ew ? x : z, u = 16 * c + (e
 // c: { P (the floor's plan), Y, W, L, high(space): the air over its floor, v, p, has, add, standing, lit, mat, ink }
 export function waySigns({ P, Y, W, L, high, low, v, p, has, add, standing, lit, mat, ink }) {
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L, T = P.T, room = (x, z) => inb(x, z) && T(x, z) === FLOOR ? P.spaces[P.SID(x, z)] : null;
-  const hall = (x, z) => { const s = room(x, z); return !!s && s.kind === 'corridor' && !s.bridge; };
+  const hall = (x, z) => { const s = room(x, z); return !!s && s.kind === 'corridor' && (!s.bridge || !!s.spoke); };
   const wallish = (x, z) => !inb(x, z) || T(x, z) === WALL || T(x, z) === DOOR;
   const key = (x, z) => x + W * z;
   // is this cell empty, or was a slope there that a glass ceiling took away?
