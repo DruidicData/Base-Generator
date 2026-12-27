@@ -339,8 +339,6 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
 - **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
 - **Glazed tunnels in more places:** between buildings in city, town, suburb and village layouts, and across the courtyards of Ring and Cross bases.
-- **Importing 3D models** as statues, as obj2littletiles does. For the tools and mod group.
-- **Reading a schematic back** into the planner, to reuse detail built in game.
 - **Place tiles paying from LittleTiles' bag** or a backpack (the mod).
 - **The black hole as a monument.** The first try looked goofy, and the galaxy took its place.
 
@@ -834,6 +832,19 @@ Drawn in `docs/js/works.js` and saved as LittleTiles' own structures (`workTags`
 - **Found in the game:** a hinge in a block with no tile of the door in it is forgotten when the door opens, and the door is lost at the next click. A door blocked both ways also loses its tiles, so the mod stops that click and says why. A piece of more than 1,024 tiles has no item of its own, so designs stay under that.
 - **Breaking one** gives LittleTiles' own item, which puts it up again elsewhere.
 - **Tested** with `-PautotestWorks=...` in the mod: a player walks to each piece of a generated base and clicks it, from both sides.
+
+## 39. Pieces of your own
+Something built in the game, or a 3D model, stands in a base as a centrepiece or a monument. Any room can have its own too.
+
+- **Adding one:** in the Centrepiece or Monument gallery, under **Your own**, on the page and in the mod. The page takes a file; the mod lists the files in the game's `schematics` folder and WorldEdit's.
+- **Schematics,** from WorldEdit or Schematica. LittleTiles are read box by box, slopes and posts included, and ArchitectureCraft shapes, slabs, stairs, fences, walls, panes and full blocks as they look. What has no shape of its own, such as a machine, is left out and named.
+- **3D models:** `.obj` with its `.mtl`, `.stl` and `.vox`. You choose how many blocks long. They are cut from dyed concrete in sixteenths of a block, or in larger steps where that would take over 16,000 tiles.
+- **Where they stand:** a centrepiece at the size it was built, with room to walk round it, or not at all, with a note. A monument as many whole times larger as fits.
+- **Kept in the plan,** so share links and project files have them. At most 8, up to 29 blocks wide and 48 high.
+- **Files:** `readschematic.js`, `readmodel.js` and `ownpieces.js`.
+
+## 40. Dirt paths in a hillside
+A dirt path turns to dirt when a block beside it changes while something solid is over it. WorldEdit clears a hill from over a path after it has laid the path, so paths in a hillside turned. **With the mod in, they are laid again at the end of the edit,** in any WorldEdit edit, and undo works as before. Build now never had the problem. Without the mod, type `//fast` before `//paste`.
 
 ## Sources
 

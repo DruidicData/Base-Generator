@@ -1317,3 +1317,24 @@ The page's gradient maker, palette generator, Rooms section and the notes and li
 - **Several rooms at once:** a change reaches every room picked and no other; a size typed for one side leaves each room's other side. **Copy look** gives the colours, floor and centrepiece, not the size or name. **Reset this room** clears that room only. **Reassign colours** keeps sizes, floors and centrepieces.
 - **The map:** on random bases of every kind of plan, each room is on its floor's map at its full size, nothing overlaps, and its number stands inside it. In the mod the map is turned the way the base is placed, as its main map is.
 - A base asked for more rooms than fit says so; a base at the first stage is told which blocks it can't make yet; the light levels have a bar for every height, marked low under 90%.
+
+### Pieces of your own
+Schematics and 3D models as centrepieces and monuments (`docs/js/readschematic.js`, `readmodel.js` and `ownpieces.js`).
+<!-- test: own pieces: a schematic of tiles and blocks reads back sixteenth for sixteenth, its blocks and dyes kept -->
+<!-- test: own pieces: slabs, stairs, fences, panes, snow and ArchitectureCraft shapes read as their shapes; what has none is left out and named -->
+<!-- test: own pieces: block numbers over 255 are read as WorldEdit and as Schematica write them -->
+<!-- test: own pieces: LittleTiles' slopes, posts and pulled boxes are read as they look -->
+<!-- test: own pieces: a file that is no schematic, has no names, is empty or too large says so -->
+<!-- test: own pieces: kept in the plan, offered as a choice everywhere a centrepiece or a monument is, and gone everywhere when taken out -->
+<!-- test: own pieces: a centrepiece stands in the core at its own size, in its own blocks, with room to walk round it; mirrored rooms have it mirrored -->
+<!-- test: own pieces: one that fits nowhere is left out, with a note -->
+<!-- test: own pieces: as a monument it stands on its base as large as fits, its whole blocks as blocks, its base wide enough -->
+<!-- test: own pieces: with no light sources one that shines goes dark, and its picture shows it -->
+<!-- test: own pieces: a 3D model becomes tiles at the size asked, its inside filled, in its colours, its front to the front -->
+<!-- test: own pieces: .stl and .vox models stand on z and face -y; what is no model, or empty, says so -->
+<!-- test: own pieces: a model with too much detail is cut in larger steps, and never takes more tiles than a piece may -->
+- **Read back exactly:** tiles and blocks written to a schematic and read again fill the same sixteenths with the same blocks and dyes. Slabs, stairs, fences, panes, snow, ArchitectureCraft shapes and LittleTiles' slopes, posts and pulled boxes look as they do in the game, and what has no shape is named. WorldEdit's and Schematica's block numbers over 255 are both read.
+- **Clear refusals:** a file that is no schematic or model, is empty, or is too large says so.
+- **In the plan:** a piece is offered wherever a centrepiece or a monument is chosen, and taking it out clears it everywhere.
+- **In the base:** a centrepiece stands at its own size with room to walk round it, and is mirrored in mirrored rooms. One that fits nowhere is left out, with a note. A monument is as many whole times larger as fits, on a base wide enough. With no light sources, one that shines goes dark.
+- **3D models:** filled inside, in their own colours, at the size asked, with their front to the front. Fine detail is cut in larger steps, never over the most tiles a piece may have.

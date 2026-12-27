@@ -10,6 +10,7 @@ import { STYLES, oddSize } from './layout.js';
 import { INKS, DRAWN, DRAWINGS, drawingGrid, drawingKey, fromGrid, inkLetter } from './drawing.js';
 import { floorPlan } from './plans.js';
 import { MONUMENT_OPTIONS } from './monuments.js';
+import { ownOptions, OWN_CHOICES } from './ownpieces.js';
 import { crossingsPossible } from './crossings.js';
 import { SET_KEYS, themeDetails, ownDetails, matching } from './themesets.js';
 import { STAIR_TOWER_STYLES, stairTowersOn } from './stairtowers.js';
@@ -532,7 +533,7 @@ export function form(S, tiers = []) {
     if (i.type === 'hint' && i.id in st.texts) o.text = st.texts[i.id];
     if (i.type === 'select') {
       const no = st.hideOptions[i.key] || [];
-      o.options = (i.options || choices[i.key] || []).filter(([v]) => !no.includes(v));
+      o.options = [...(i.options || choices[i.key] || []), ...(OWN_CHOICES.includes(i.key) ? ownOptions(S) : [])].filter(([v]) => !no.includes(v));
       o.value = S[i.key] == null ? '' : String(S[i.key]);
     }
     if (i.type === 'range') {
@@ -603,5 +604,6 @@ const lockState = (keys, locks) => { const n = keys.filter(k => locks.includes(k
 export const ELSEWHERE = {
   floorPlans: 'the Per-floor plans window', preset: 'Blocks: the theme', palette: 'Blocks: the parts and the block picker',
   gradients: 'Blocks: Add gradient', roomOverrides: 'Rooms, and the rooms in the plan view', roomNames: 'Rooms', allRoomSize: 'Rooms: Settings for all rooms',
+  ownPieces: 'Tiles: Your own, in the Centrepiece and Monument galleries',
   locks: 'the padlocks', origin: 'Placement and export', facing: 'Placement and export',
 };

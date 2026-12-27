@@ -53,7 +53,7 @@ function menu(S, tab) {
   const add = k => {
     if (items[k]) return;
     const i = items[k] = { label: tiles ? M.ITEMS[k].label : C.label(k), full: M.ITEMS[k].label, help: help(k), check: check(k), value: value(k), on: on(k), locked: (S.locks || []).includes(k) };
-    i.choices = M.choicesOf(k).filter(([v]) => !no(k).includes(v)).map(([v, l]) => [v, ...split(l), pic(k, v), group(k, v, l)]);
+    i.choices = M.choicesOf(k, S).filter(([v]) => !no(k).includes(v)).map(([v, l]) => [v, ...split(l), pic(k, v), group(k, v, l)]);
     if (tiles && DRAWN.includes(k) && V[k] === 'own') i.drawing = drawingKey(k);
     i.subs = (M.SUBS[k] || []).filter(s => usable(s) && (!tiles || on(k) || s === 'signText'));
     for (const s of i.subs) if (!isNative(s)) add(s);

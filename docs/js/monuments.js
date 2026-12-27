@@ -17,7 +17,8 @@ import { GRAND_F } from './figures-grand-f.js';
 import { GRAND_G } from './figures-grand-g.js';
 import { GRAND_H } from './figures-grand-h.js';
 import { emblemGrand } from './emblem-grand.js';
-import { inBlock, inks } from './standing.js';
+import { inBlock, inks, painted } from './standing.js';
+import { ownPiece, ownSculpture, isOwn } from './ownpieces.js';
 
 const { abs, hypot, max, min, floor, ceil, round } = Math;
 const PLAIN = PIECE_OPTIONS.filter(([k]) => !/^mix-/.test(k) && k !== 'hole' && !GRAND[k]), SPACE = PLAIN.findIndex(([, l]) => l.startsWith('Space'));
@@ -31,11 +32,14 @@ const SUITS = [
 const suits = cfg => (/tomb|pyramid|necropolis/.test(cfg.style || '') ? SUITS[0] : cfg.style === 'castle' ? SUITS[2] : SUITS.find(([re]) => re.test(cfg.preset || 'lab')))[1];
 export function monumentName(cfg) {
   if (cfg.fineDetail !== 'tiles' || !cfg.monument || cfg.monument === 'off') return null;
+  if (isOwn(cfg.monument)) return ownPiece(cfg, cfg.monument) ? cfg.monument : null;
   if (cfg.monument !== 'theme') return GRAND[cfg.monument] || PIECES.includes(cfg.monument) ? cfg.monument : null;
   const list = suits(cfg);
   return list[(cfg.seed | 0) % list.length] || list[0];
 }
-export const monumentSize = cfg => max(12, min(35, +cfg.monumentSize || 23));      // (one less where the plot's middle asks for it)
+// (one of your own is never made smaller than it was built: its base is wide enough for it)
+const holds = q => { let n = LEAST; for (let i = LEAST; i <= 35; i++) if (figureWide(i) < max(q.w, q.l)) n = i + 1; return n; };
+export const monumentSize = cfg => { const n = max(12, min(35, +cfg.monumentSize || 23)), q = ownPiece(cfg, cfg.monument); return q ? max(n, holds(q)) : n; };      // (one less where the plot's middle asks for it)
 const LEAST = 11, GAP = 5;
 
 // ---------------------------------------------------------------- where it stands
@@ -46,7 +50,8 @@ const TWO = 150;
 export function withMonument(S, lays, rise) {
   const name = monumentName(S);
   if (!name) return { lays, rise };
-  const wide = max(lays[0].W, lays[0].L) > TWO, one = place(S, lays, rise, name, null);
+  const wide = max(lays[0].W, lays[0].L) > TWO, one = place(S, lays, rise, name, null), mine = ownPiece(S, name);
+  if (mine && one.m) one.m.own = mine;
   if (!one.m) { one.lays.noMonument = true; return one; }
   one.lays.monuments = [one.m]; if (S.monumentAt === 'hall' && one.m.kind !== 'hall') one.lays.noHall = true;
   if (!wide) return one;
@@ -59,7 +64,7 @@ export function withMonument(S, lays, rise) {
 }
 // one: the first of two, which this is to stand clear of
 function place(S, lays, rise, name, one) {
-  const style = STYLES[S.style] || {}, g = lays[0], { W, L } = g, want = monumentSize(S), sym = symAxes(S, W, L) || [];
+  const style = STYLES[S.style] || {}, g = lays[0], { W, L } = g, mine = ownPiece(S, name), least = mine ? holds(mine) : LEAST, want = monumentSize(S), sym = symAxes(S, W, L) || [];
   const clear = (x, z) => !one || x < one.x - one.court - 1 || z < one.z - one.court - 1 || x > one.x + one.n + one.court || z > one.z + one.n + one.court;
   const open = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lays.every(l => { const t = l.type[x + z * W]; return t === OUT || t === COURT; });
   const keep = out => Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
@@ -69,9 +74,9 @@ function place(S, lays, rise, name, one) {
     const free = (x, z) => open(x, z) && clear(x, z) && (g.type[x + z * W] === COURT || !!g.ground && okay.includes(g.ground[x + z * W]));
     for (let z = L - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) if (free(x, z)) size[x + z * W] = 1 + (x + 1 < W && z + 1 < L ? min(size[x + 1 + z * W], size[x + (z + 1) * W], size[x + 1 + (z + 1) * W]) : 0);
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const s = size[x + z * W]; if (s < LEAST + 2) continue;
+      const s = size[x + z * W]; if (s < least + 2) continue;
       for (const n of [min(want, s - 2), min(want, s - 2) - 1]) {
-        if (n < LEAST) continue;
+        if (n < least) continue;
         const X = sym.includes('x') ? (W - n) / 2 : x + (s - n >> 1), Z = sym.includes('z') ? (L - n) / 2 : z + (s - n >> 1);
         if (X % 1 || Z % 1 || X < x + 1 || Z < z + 1 || X + n > x + s - 1 || Z + n > z + s - 1) continue;
         if (one && hypot(X + n / 2 - one.x - one.n / 2, Z + n / 2 - one.z - one.n / 2) < 60) continue;       // (two are far apart)
@@ -90,7 +95,7 @@ function place(S, lays, rise, name, one) {
     if (!door) return null;
     const ns = /[NS]/.test(door.side), far = /[SE]/.test(door.side), wide = ns ? W : L, long = ns ? L : W, c = mid(door);
     let n = min(want, wide - 2); if ((c * 2 + n) % 2) n--;
-    if (n < LEAST) return null;
+    if (n < least) return null;
     const a0 = max(1, min(wide - 1 - n, c - n / 2));
     // (as far out as the building comes on that side, along the whole width of the court)
     let edge = far ? 0 : long - 1;
@@ -115,11 +120,11 @@ function place(S, lays, rise, name, one) {
   // the widest clear square on the ground floor of a room, open to the sky or to the well of an atrium over all of it
   const hall = () => {
     if (one || style.tomb || style.pyramid || style.castle || S.style === 'tower') return null;
-    let best = null; const square = squareFoot(name);
+    let best = null; const square = squareFoot(name, mine);
     for (const sp of g.spaces) {
       if (!sp?.box || !sp.area || sp.round && S.roundRoof === 'spire' || sp.kind === 'corridor' || sp.bridge) continue;
       const b = sp.box, own = (x, z) => x >= b.x0 && z >= b.z0 && x <= b.x1 && z <= b.z1 && g.type[x + z * W] === FLOOR && g.sid[x + z * W] === sp.id, w = b.x1 - b.x0 + 1, l = b.z1 - b.z0 + 1;
-      for (let n = min(want, min(w, l) - 4); n >= LEAST; n--) {
+      for (let n = min(want, min(w, l) - 4); n >= least; n--) {
         if (best && n * 10 + (sp.kind === 'hub' ? 60 : 0) <= best.rank) break;
         if ((w - n) % 2 || (l - n) % 2) continue;
         const X = b.x0 + (w - n) / 2, Z = b.z0 + (l - n) / 2, cx = X + n / 2, cz = Z + n / 2; let ok = true;
@@ -170,7 +175,8 @@ const painter = name => {
 };
 // whether a figure's foot fills the corners of its square: it stands on square steps then, not on round ones
 const feet = new Map();
-export function squareFoot(name) {
+export function squareFoot(name, own) {
+  if (own) return !roundFoot(own);
   if (!feet.has(name)) {
     const draw = painter(name); let some = 0, all = 0;
     for (const y of [9.5, 10.5]) for (let x = 15.5; x < 24; x++) for (let z = 15.5; z < 24; z++) { const q = hypot(x, z); if (q > 25.4 && q < 28) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { all++; if (draw(a * x, y, b * z)) some++; } }
@@ -178,9 +184,12 @@ export function squareFoot(name) {
   }
   return feet.get(name);
 }
-function sculpture(name, n) {
+// (one of your own: round steps where its foot is round)
+const roundFoot = q => { const g = ownSculpture(q, max(q.w, q.l)), N = 16 * g.n, r = N / 2 + 1; for (let y = 0; y < 8; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (hypot(x + 0.5 - N / 2, z + 0.5 - N / 2) > r && g.at(x, y, z)) return false; return true; };
+function sculpture(name, n, own) {
   const key = `${name}|${n}`;
   if (drawn.has(key)) return drawn.get(key);
+  if (own) { const s = ownSculpture(own, n); if (drawn.size > 3) drawn.clear(); drawn.set(key, s); return s; }
   const cut = 2, C = 8, N = n * C, k = n / 3, big = REDRAWN[name], M = ceil(((big && big.high || 65) - 9) / 48 * n) * C, layer = N * N, a = new Uint8Array(layer * M), draw = big ? null : painter(name); let top = 0;
   if (big) top = paint(big.parts(), { a, N, M, layer, unit: cut / k, mid: 8 * n / k });
   else for (let y = 0; y < M; y++) { const Y = 9 + (y + 0.5) * cut / k; for (let z = 0; z < N; z++) { const Z = ((z + 0.5) * cut - 8 * n) / k; for (let x = 0; x < N; x++) {
@@ -214,7 +223,7 @@ const tiersOf = n => n >= 15 ? 3 : 2;
 const inset = t => t ? t + 1 : 0, figureWide = n => n - 2 * inset(tiersOf(n) - 1);
 // The plan of step t (0: the lowest): round, or square with room for the pylons at the lowest one's corners
 const stepPlan = (s, t) => {
-  const h = s.n / 2 - inset(t); if (!squareFoot(s.name)) return roundPlan(h);
+  const h = s.n / 2 - inset(t); if (!squareFoot(s.name, s.own)) return roundPlan(h);
   const w = t ? 0 : pylonWide(s.n); return { A: h, B: h, square: true, out: (x, z) => { x = abs(x); z = abs(z); return max(x - h, z - h, min(x, z) - h + w); } };
 };
 const stepCut = (plan, x, z) => plan.square ? plan.out(x, z) < 0 ? 'full' : null : roundCut(plan, x, z);
@@ -225,7 +234,7 @@ const blocksOf = palette => {
 };
 // how high it stands, in blocks over the ground
 const pylons = s => s.kind !== 'hall';
-export const monumentHigh = s => tiersOf(s.n) + max(sculpture(s.name, figureWide(s.n)).rows, pylons(s) ? pylonHigh(s.n) + 1 : 0);
+export const monumentHigh = s => tiersOf(s.n) + max(sculpture(s.name, figureWide(s.n), s.own).rows, pylons(s) ? pylonHigh(s.n) + 1 : 0);
 // a hall: a round tower of windows over it and a dome of glass on that. How high the dome rises, where its foot is, and what the model is to be tall enough for
 const domeHigh = s => round((s.n / 2 + 2) * 0.62), drumTop = (s, roof) => max(roof + 4, s.y + monumentHigh(s) + 1);
 export const monumentTop = (s, roof) => s.kind === 'hall' ? drumTop(s, roof) + domeHigh(s) + 3 : s.y + 1 + monumentHigh(s);
@@ -237,7 +246,7 @@ const corners = s => { const w = pylonWide(s.n), f = s.n - w; return [[s.x, s.z,
 // Whole blocks and shapes, laid before the tiles go in. put(x, y, z, block | undefined to clear it, shape)
 export function layMonument({ model, s, cfg, palette, lights, put }) {
   const { W, L, H, vox, pal } = model, { pale, dark, accent } = blocksOf(palette), n = s.n, cx = s.x + n / 2, cz = s.z + n / 2, F = s.y, cuts = cfg.shapes !== false, T = tiersOf(n);
-  const v = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L ? 0 : vox[x + W * (z + L * y)], paving = roundPlan(n / 2 + s.court), square = squareFoot(s.name), lamp = lights && palette.light;
+  const v = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L ? 0 : vox[x + W * (z + L * y)], paving = roundPlan(n / 2 + s.court), square = squareFoot(s.name, s.own), lamp = lights && palette.light;
   const facing = (shape, dx, dz) => { for (let turn = 0; turn < 4; turn++) { const m = matrix(0, turn); if (m[0][2] === dx && m[2][2] === dz) return { shape, side: 0, turn, cut: 'round' }; } };
   // the paved court: rings of paving, with lamps let into it, and the walk to the door
   for (const [x, z] of s.walk) if (!v(x, F + 1, z)) put(x, F, z, pale);
@@ -259,6 +268,11 @@ export function layMonument({ model, s, cfg, palette, lights, put }) {
       else if (onX && abs(a) < plan.A + 1) put(x, Y, z, accent, cuts ? facing(SHAPE.stairs, -Math.sign(a), 0) : null);
       else if (onZ && abs(b) < plan.B + 1) put(x, Y, z, accent, cuts ? facing(SHAPE.stairs, 0, -Math.sign(b)) : null);
     }
+  }
+  // (whole blocks of one of your own are blocks here too)
+  if (s.own) {
+    const w = figureWide(n), g = sculpture(s.name, w, s.own), x0 = s.x + (n - w) / 2, z0 = s.z + (n - w) / 2;
+    for (let y = 0; y < g.rows; y++) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) { const q = g.kind(x, y, z) === 1 && g.whole(x, y, z), b = q && palette.detail[q]; if (b && b.dye == null && (lights || !b.light)) put(x0 + x, F + 1 + T + y, z0 + z, b); }
   }
   if (s.kind === 'hall') layHall({ s, model, palette, lamp, put, v, pale, dark, accent, cuts });
   // the pylons: columns in an old building's court
@@ -308,9 +322,9 @@ const pylon = (x, y, z, w, h, old) => {
 };
 
 export function planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add, inside }) {
-  const w = figureWide(s.n), T = tiersOf(s.n), g = sculpture(s.name, w), lit = !noLights, { pale, dark, accent } = blocksOf(palette), bar = roleBlock('bar') || palette.bar || accent, { C, cut } = g;
+  const w = figureWide(s.n), T = tiersOf(s.n), g = sculpture(s.name, w, s.own), lit = !noLights, { pale, dark, accent } = blocksOf(palette), bar = roleBlock('bar') || palette.bar || accent, { C, cut } = g;
   const more = { air: true, mat: pale, ink: dark, tints: [accent, bar], line: bar, outside: true, entry: true }, put = (x, y, z, key, at, what) => {
-    if (inside(x, y, z) && !v(x, y, z) && !has(x, y, z)) add(x, y, z, 'monument', what, `${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, more);
+    if (inside(x, y, z) && !v(x, y, z) && !has(x, y, z)) add(x, y, z, 'monument', what, `${key}|${lit}`, m => painted(m, lit, at), more);
   };
   const x0 = s.x + (s.n - w) / 2, z0 = s.z + (s.n - w) / 2, Y0 = s.y + 1 + T;
   for (let y = 0; y < g.rows; y++) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) if (g.kind(x, y, z) === 1)

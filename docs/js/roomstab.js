@@ -1,8 +1,7 @@
 // The Rooms section: a small map of one floor (or a short list of its rooms), and one editor for the room or rooms
 // picked there. The rows and the changes are rooms.js's, which the in-game mod uses too; app.js gives this what it
 // needs of the page (initRooms) and calls renderRooms() after every build.
-import { roomRows, floorMap, MAP, changeRooms, allRoomsNote, ROOM_FLOORS, FIT_MACHINES, fitMachine, fitLabel } from './rooms.js';
-import { ROOM_PIECES } from './pieces.js';
+import { roomRows, roomPieces, floorMap, MAP, changeRooms, allRoomsNote, ROOM_FLOORS, FIT_MACHINES, fitMachine, fitLabel } from './rooms.js';
 import { YARD_LOOKS, yardRows } from './yards.js';
 import { MAX_PLOT, roomsSizable } from './layout.js';
 
@@ -233,7 +232,7 @@ function editor() {
   return el('div', { className: 'red' },
     many ? el('b', { textContent: `${rs.length} rooms` }) : el('input', { className: 'rname', value: r.name, maxLength: 60, 'aria-label': 'Room name', 'data-k': 'name', title: 'Click to rename; empty goes back to its first name', onchange: e => op({ do: 'rename', f: r.f, name: r.name, orig: r.orig, value: e.target.value }) }),
     block('accent', 'Accent'), block('bar', 'Light bars'), select('floor', 'Floor', ROOM_FLOORS),
-    r.piece !== undefined ? select('piece', 'Centrepiece', ROOM_PIECES) : null, ...out,
+    r.piece !== undefined ? select('piece', 'Centrepiece', roomPieces(P.S)) : null, ...out,
     el('div', { className: 'presets' },
       el('button', { type: 'button', className: 'chip', textContent: many ? 'Reset these rooms' : 'Reset this room', disabled: !rs.some(q => q.changed), 'data-k': 'clear', title: 'Back to the building\'s settings and the first name', onclick: () => op({ do: 'clear', rooms: to }) }),
       many ? null : tab('Copy look to…', false, 'copy', () => { copy = { from: r, to: new Set() }; draw(); P.drawView(); }, 'Give other rooms its colours, floor and centrepiece')));

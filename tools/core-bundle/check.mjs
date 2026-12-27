@@ -56,6 +56,8 @@ const fm = JSON.parse(Core.form(Core.lock(Core.adopt('{}'), '["width"]')));
 say(fm.panels[0].groups[0].items.find(i => i.key === 'width').locked === true && fm.panels[0].locks === 'some', 'form shows a padlock locked');
 const pm = JSON.parse(Core.pickMenu(Core.adopt('{}'), '{"key":"windows","value":"tall"}'));
 say(pm.windows === 'tall' && Core.menus(JSON.stringify(pm)) === JSON.stringify(menuForm(pm)) && Core.pickMenu('{}', '{"key":"nope"}') === null, 'the picture menus: a choice made, and the same data as the page\'s code');
+const own = JSON.parse(Core.addOwn(Core.adopt('{"fineDetail":"tiles"}'), 'centerpiece', 'wedge.obj', Buffer.from('v 0 0 0\nv 2 0 0\nv 2 0 2\nv 0 0 2\nv 0 2 0\nv 2 2 0\nf 1 2 3 4\nf 1 2 6 5\nf 5 6 3 4\nf 1 4 5\nf 2 3 6\n').toString('base64'), 2, '')), ownS = JSON.parse(own.settings), ownM = JSON.parse(Core.menus(own.settings)).own;
+say(ownS.centerpiece === 'own-' + ownS.ownPieces[0].id && ownM[0].name === 'wedge' && ownM[0].dots.length === ownM[0].w * ownM[0].h && ownM[0].dots.trim() && JSON.parse(Core.addOwn('{}', 'centerpiece', 'a.schematic', 'AAAA', 0, '')).settings === null && !JSON.parse(Core.dropOwn(own.settings, ownM[0].id)).ownPieces.length, 'a piece of your own: read, pictured and taken out; a broken file is refused');
 const th = Core.themes()[1], used = JSON.parse(Core.useTheme(Core.adopt('{}'), JSON.stringify(th).slice(1, -1)));
 const bf = JSON.parse(Core.blocks(JSON.stringify(used)));
 say(bf.preset === th && bf.themes.some(t => t.chosen && t.name === th) && bf.groups[0].parts[0].block && Core.useTheme('{}', 'no such theme') === null, 'useTheme and blocks give the theme chosen');

@@ -6,6 +6,7 @@ import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { SIDES, depth, whole, wholeOrLamp, dull } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
+import { ownPiece, standing, across } from './ownpieces.js';
 import { desk, deskFor, deskWork } from './desks.js';
 import { banner, chain, signsFor } from './hangings.js';
 import { FURNITURE, furnitureFor } from './furniture.js';
@@ -53,6 +54,9 @@ export function shineFor(color) {
 const LIGHTS = { redlight: ['shineRed', 'red'], orangelight: ['shineOrange', 'orange'], amberlight: ['amber', 'yellow'], greenlight: ['shineGreen', 'lime'], bluelight: ['shineBlue', 'sky'], purplelight: ['shinePurple', 'purple'], whitelight: ['shineWhite', 'white'] };
 export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(shineFor(m.line.color)), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, glass: m.block(lit ? 'pane' : 'glass'), /* (a wide sheet of water: glass with no edge, or paint) */ still: m.block(lit ? 'pane' : 'sky'), dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
+// what a piece is painted with: its inks (a piece of your own brings its own blocks: '@...')
+export const painted = (m, lit, at) => { const k = inks(m, lit); return { at: (a, b, c) => { const q = at(a, b, c); return q ? k[q] ||= q[0] === '@' ? m.block(q) : null : null; } }; };
+
 // The floor to keep clear for stairs: 3 blocks before the lowest step of a flight and 3 past its highest, and 2 to each side of that, and 2 round a ladder.
 // steps: the stair blocks of the flights; notes: a spiral's ways in and out, which are at its side. Gives (x, z, y) => whether that spot of the floor at height y is one
 export function stairWays({ W, L, vox, pal }, steps, notes = []) {
@@ -71,7 +75,7 @@ export function stairWays({ W, L, vox, pal }, steps, notes = []) {
 
 // rooms people sleep in, by their names
 export const SLEEPS = name => /bed|sleep|dorm|barrack|quarters|cabin|crew|bunk|guest/i.test(name || '') && !/headquarter|bedrock/i.test(name);
-export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt, stairWay, sleeps }) {
+export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, lit, v, p, is, add, has, inside, rim, screens, hasCore, pieceOf, grpAt, stairWay, sleeps, fits }) {
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
@@ -85,7 +89,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     if (!inBlock(key, at)) return;
     const mat = [palette.pillar, palette.frame, palette.base].find(dull) || palette.detail.black, ink = [rim(r), palette.frame, palette.pillar, palette.detail.white].find(q => dull(q) && !is(q, mat)) || palette.detail.white;
     const accent = [roleBlock('accent', r), palette.accent].find(dull) || palette.detail.white, bar = roleBlock('bar', r) || accent;
-    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => { const k = inks(m, lit); return work ? work(k) : { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
+    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => work ? work(inks(m, lit)) : painted(m, lit, at), { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
   };
 
   // Steps on foot from the ways in (upstairs, from the core or the corridors) to every spot of the floor
@@ -126,8 +130,19 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     const own = pieceOf(r) || '', choice = own || (cfg.centerpieceAt === 'rooms' || core(sp) ? cfg.centerpiece : 'off');
     if (own === 'none' || !choice || choice === 'off') continue;
     const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, high = heightOf(sp) - 1;
-    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, n0 = numberOf(sp), name = pieceFor(choice, { theme: cfg.preset || '', style: cfg.style, name: sp.name, n: n0 });
+    const cx = x0 + x1 - W + 1, cz = z0 + z1 - L + 1, n0 = numberOf(sp), name = pieceFor(choice, { theme: cfg.preset || '', style: cfg.style, name: sp.name, n: n0, own: cfg.ownPieces }), mine = ownPiece(cfg, name);
     if (!name) continue;
+    // one of your own stands as large as it was built, where there is room
+    if (mine) {
+      const s = looks(r, sp), hand = (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1), [e, f] = across(mine, s), a = e + (e + w) % 2, b = f + (f + l) % 2, X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, rows = mine.h;
+      let ok = min(w - a, l - b) >= 2 && rows <= high;
+      for (let i = -1; i <= b && ok; i++) for (let c = -1; c <= a && ok; c++) { const edge = i < 0 || c < 0 || i === b || c === a; ok = free(r, X + c, Z + i, Y + 1, Y + (edge ? 2 : rows)) && (edge || ground(X + c, Z + i) && !stairWay(X + c, Z + i, Y)); }
+      fits?.(mine, ok);
+      if (!ok) continue;
+      const at = standing(mine, a, b, s, hand);
+      for (let i = 0; i < b; i++) for (let c = 0; c < a; c++) { taken.add(col(X + c, Z + i)); for (let y = 0; y < rows; y++) put('pieces', 'Centrepiece', X + c, Y + 1 + y, Z + i, `piece|${name}|${a}|${b}|${c}|${i}|${y}|${s}|${hand}`, (e, f, g) => at(16 * c + e, 16 * y + f, 16 * i + g), r); }
+      continue;
+    }
     for (let n = min(5, floor((min(w, l) - 3) / 2)); n > 1; n--) {
       const a = n + (n + w) % 2, b = n + (n + l) % 2, k = min(n / 3, high / 4), X = x0 + (w - a) / 2, Z = z0 + (l - b) / 2, rows = Math.ceil(4 * k - 1e-9);
       if (k < 0.6) break;

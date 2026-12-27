@@ -12,6 +12,8 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Pieces of your own** as centrepieces and monuments, in the Tiles tab under **Your own**. Build something in the game, save it with WorldEdit or Schematica, and add the file: LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them. Or add a **3D model** (.obj, .stl or .vox) and choose how large to make it.
+- Dirt paths stay paths when WorldEdit pastes a base into a hillside, with the mod in the game.
 - **Doors that open**, in the Tiles tab: click one and it swings open, click again and it shuts. Outside doorways, inside ones, or every doorway. Ten designs that follow the theme, and two large ones for doorways 3 blocks wide or more: a **garage door** that tips up under the ceiling, and a **round vault door**. They need the Base Planner mod in the game, which tells LittleTiles where each hinge is.
 - **Chairs you can sit on** at every desk (benches and sofas too), **beds you can sleep in** and **ladders** in the theme's own look. These need only LittleTiles.
 - The example pictures in the galleries are twice as sharp, so the large preview is no longer blurry.

@@ -13,6 +13,8 @@
 //     (null: not a value it takes); PlannerCore.lock(settingsJson, keysJson) -> JSON   padlocks toggled
 //   PlannerCore.menus(settingsJson)       -> JSON        the picture menus of Plan, Details and Tiles (docs/js/menuform.js);
 //     PlannerCore.pickMenu(settingsJson, opJson) -> JSON | null   a choice made in one: {key, value} or {mode}
+//   PlannerCore.addOwn(settingsJson, key, file, base64, blocks, mtl) -> JSON { settings: JSON | null, note }   a schematic (its bytes,
+//     unzipped) or 3D model read as a piece of the plan's own, and chosen for that setting; PlannerCore.dropOwn(settingsJson, id) -> JSON
 //   PlannerCore.blocks(settingsJson)      -> JSON        the Blocks section for this plan, ready to draw: the theme and
 //     its strip, every theme with the stage it needs, the shown parts in groups with their blocks (docs/js/parts.js)
 //   PlannerCore.useTheme(settingsJson, name) -> JSON | null   a theme chosen; PlannerCore.setPart(settingsJson, key,
@@ -39,6 +41,9 @@ import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
 import { menuForm, menuPick } from '../../docs/js/menuform.js';
+import { readOwn, readNote } from '../../docs/js/readschematic.js';
+import { addPiece, dropPiece, ownKeyOf, piecePicture } from '../../docs/js/ownpieces.js';
+import { ownInk } from '../../docs/js/pipeline.js';
 import { roomsForm, changeRooms } from '../../docs/js/rooms.js';
 import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
@@ -76,7 +81,36 @@ export function lock(settingsJson, keysJson) {
 }
 export const form = settingsJson => JSON.stringify(formOf(adoptSettings(parse(settingsJson), cat()), cat().tiers));
 
-export const menus = settingsJson => JSON.stringify(menuForm(adoptSettings(parse(settingsJson), cat())));
+// (with the plan's own pieces, when it has any: { id, key, name, w, h, colours: ['rrggbb'], dots: a character for each point of its picture, its
+// colour's number from '0', a space where there is nothing })
+const OWN_W = 96, OWN_H = 64, ownPictures = new Map();
+function ownPicture(p) {
+  if (!ownPictures.has(p.id)) {
+    const colours = [], dots = piecePicture(p, q => ownInk(cat(), q.slice(1)).color, OWN_W, OWN_H).map(c => { if (!c) return ' '; let i = colours.indexOf(c); if (i < 0) i = colours.push(c) - 1; return String.fromCharCode(48 + i); }).join('');
+    if (ownPictures.size > 40) ownPictures.clear();
+    ownPictures.set(p.id, { w: OWN_W, h: OWN_H, colours, dots });
+  }
+  return ownPictures.get(p.id);
+}
+export function menus(settingsJson) {
+  const S = adoptSettings(parse(settingsJson), cat()), m = menuForm(S);
+  if (S.ownPieces.length) m.own = S.ownPieces.map(p => ({ id: p.id, key: ownKeyOf(p), name: p.name, ...ownPicture(p) }));
+  return JSON.stringify(m);
+}
+function bytesOf(base64) {
+  const n = base64.replace(/=+$/, '').length, out = new Uint8Array(Math.floor(n * 3 / 4)), of = c => c > 96 ? c - 71 : c > 64 ? c - 65 : c > 47 ? c + 4 : c === 43 ? 62 : 63;
+  for (let i = 0, o = 0, held = 0, bits = 0; i < n; i++) { held = held << 6 | of(base64.charCodeAt(i)); bits += 6; if (bits >= 8) { bits -= 8; out[o++] = held >> bits; held &= (1 << bits) - 1; } }
+  return out;
+}
+export function addOwn(settingsJson, key, file, base64, blocks, mtl) {
+  const S = adoptSettings(parse(settingsJson), cat());
+  try {
+    const r = readOwn(bytesOf(base64), file, cat(), blocks, mtl || undefined), wrong = addPiece(S, r.piece);
+    if (wrong) return JSON.stringify({ settings: null, note: wrong });
+    return JSON.stringify({ settings: menuPick(S, { key, value: ownKeyOf(r.piece) }) ? JSON.stringify(S) : null, note: readNote(r) + (/\.obj$/i.test(file) && !mtl ? ' For its colours, put its .mtl file beside it.' : '') });
+  } catch (e) { return JSON.stringify({ settings: null, note: String(e.message) }); }
+}
+export function dropOwn(settingsJson, id) { const S = adoptSettings(parse(settingsJson), cat()); dropPiece(S, id); return JSON.stringify(S); }
 export function pickMenu(settingsJson, opJson) {
   const S = adoptSettings(parse(settingsJson), cat());
   return menuPick(S, parse(opJson)) ? JSON.stringify(S) : null;

@@ -4,6 +4,7 @@
 import { PANELS, formState } from './settings.js';
 import { DRAWN, INKS, drawingKey, drawingPixels, isDrawing } from './drawing.js';
 import { matching, withDetails } from './themesets.js';
+import { ownOptions, OWN_CHOICES, ownKeyOf, OWN_MOST, isOwn } from './ownpieces.js';
 import { esc, fill as set, lockButton, GALLERY_HEAD, keepInside, zoneKeys } from './menukit.js';
 
 const GROUPS = PANELS.find(p => p.key === 'tiles').groups;
@@ -31,16 +32,17 @@ export const SUBS = {
 // a detail's plain choice, where that isn't "off"; and the settings that only colour or place another detail, so never count as one
 export const PLAIN = { pillarCarve: 'plain', columns: 'square', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full' };
 export const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
-export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art'];
+export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art', 'Your own'];
 export const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
 // (the settings no theme's set decides: they follow the plan itself)
 export const OWN = ['doors', 'doorLook', 'beds', 'monument', 'monumentAt', 'monumentSize', 'signText', 'detailAmount', 'detailLimit'];
 const NATIVE = ['range', 'text'];             // (shown as their own controls, not as pictures)
 
-export const choicesOf = k => ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : ITEMS[k].options;
+// (S: the plan, whose own pieces are choices too)
+export const choicesOf = (k, S) => ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : OWN_CHOICES.includes(k) ? [...ITEMS[k].options, ...ownOptions(S)] : ITEMS[k].options;
 // the picture of a choice, a file in docs/img/details; null for the pattern you draw yourself
 const SAME = { 'screens-hub': 'screens-rooms', 'desks-hub': 'desks-rooms', 'monumentAt-auto': 'monumentAt-court' };
-export const pictureOf = (k, v) => { const n = `${k}-${v}`; return DRAWN.includes(k) && v === 'own' ? null : `${SAME[n] || n}.webp`; };
+export const pictureOf = (k, v) => { const n = `${k}-${v}`; return DRAWN.includes(k) && v === 'own' || isOwn(v) ? null : `${SAME[n] || n}.webp`; };
 export const mainOf = k => PLACES.some(p => p.keys.includes(k)) ? k : Object.keys(SUBS).find(m => SUBS[m].includes(k)) || DRAWN.find(d => drawingKey(d) === k) || null;
 
 // the picture: one room cut open, and the ground outside. Each part: its shapes, where its number goes, and its outline.
@@ -61,8 +63,9 @@ export const OVER = ['outside', 'walls', 'ceilings', 'floors', 'plants', 'openin
 const $ = id => document.getElementById(id);
 
 // plan(): the plan's settings; pick(key, value): set a detail; mode('off' | 'theme' | 'own'); lock(keys): their padlocks;
+// own: pieces read from schematics { add(key), drop(id), blocks(key), resize(key, blocks): how long a 3D model is made, picture(piece): a picture's address, note(): what to say about the last one };
 // padlock(open): the padlock's picture; openWin(id): open a window (ui.js)
-export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
+export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin, own }) {
   const panel = document.querySelector('.pnl[data-pnl="tiles"]');
   let at = 'walls', shownKey = null, fam = '', D = null, hidden = {}, hiddenOwn = {};
   // the plain controls, out of sight: each setting's field, by its key
@@ -90,7 +93,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
   const value = k => ITEMS[k].type === 'check' ? String(!!D[k]) : String(D[k] ?? '');
   const on = k => !SIDE.has(k) && value(k) !== plain(k);
   const name = l => l.replace(FAMILY, '');
-  const word = k => name((choicesOf(k).find(([v]) => v === value(k)) || ['', ''])[1]);
+  const word = k => name((choicesOf(k, plan()).find(([v]) => v === value(k)) || ['', ''])[1]);
   const mains = p => p.keys.filter(usable), place = id => PLACES.find(p => p.id === id);
   const counts = p => { const ks = mains(p).filter(k => !SIDE.has(k)); return [ks.filter(on).length, ks.length]; };
 
@@ -108,7 +111,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
     }
     return drawn.get(code);
   };
-  const picture = (k, v) => { const f = pictureOf(k, v); return f ? `img/details/${f}` : ownPicture(k); };
+  const picture = (k, v) => { const mine = isOwn(v) && (plan().ownPieces || []).find(p => ownKeyOf(p) === v); if (mine) return own.picture(mine); const f = pictureOf(k, v); return f ? `img/details/${f}` : ownPicture(k); };
   const img = (k, v) => { const u = picture(k, v); return u ? `<img class="ex" src="${u}" alt="" loading="lazy" decoding="async">` : ''; };
   const lk = lockButton(plan, padlock);
 
@@ -135,21 +138,22 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
 
   // ---- the gallery
   const shots = (k, box, keep = () => true) => {
-    set(box, choicesOf(k).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}</span></button>`).join(''));
+    set(box, choicesOf(k, plan()).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}</span></button>`).join(''));
     for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === value(k)));
   };
+  const ownBox = Object.assign(document.createElement('div'), { className: 'sub2' });
   const subBox = {};
   function sub(k) {
     if (NATIVE.includes(ITEMS[k].type)) return field[k];
     const b = subBox[k] ||= Object.assign(document.createElement('div'), { className: 'sub2', innerHTML: '<h4></h4><div></div>' }), [h, c] = b.children;
     set(h, `<span>${esc(ITEMS[k].label)}</span>${lk([k], ITEMS[k].label)}`);
-    if (k === 'centerpieceAt') { c.className = 'presets'; set(c, choicesOf(k).map(([v, l]) => `<button type="button" class="chip" data-pick="${k}" data-v="${v}" data-f="${k}-${v}" aria-pressed="${v === value(k)}">${esc(l)}</button>`).join('')); }
+    if (k === 'centerpieceAt') { c.className = 'presets'; set(c, choicesOf(k, plan()).map(([v, l]) => `<button type="button" class="chip" data-pick="${k}" data-v="${v}" data-f="${k}-${v}" aria-pressed="${v === value(k)}">${esc(l)}</button>`).join('')); }
     else { c.className = 'shots'; shots(k, c); }
     return b;
   }
   const look = (k, v) => {                      // the large picture: the choice pointed at, or else the one chosen
     const u = picture(k, v) || picture(k, plain(k)); if (hero.getAttribute('src') !== u) hero.src = u;
-    heroName.textContent = name((choicesOf(k).find(c => c[0] === v) || ['', ''])[1]);
+    heroName.textContent = name((choicesOf(k, plan()).find(c => c[0] === v) || ['', ''])[1]);
   };
   function paintGallery() {
     const k = shownKey, p = place(at), i = ITEMS[k], many = ['centerpiece', 'monument'].includes(k), w = search.value.trim().toLowerCase();
@@ -161,8 +165,11 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
     look(k, value(k));
     shots(k, shotBox, many ? ([, l]) => l.startsWith(fam) && l.toLowerCase().includes(w) : undefined);
     q('.wb>.hint').hidden = !!shotBox.children.length;
+    // your own pieces, read from schematics
+    ownBox.hidden = !many;
+    if (many) { const list = plan().ownPieces || []; set(ownBox, `<h4><span>Your own</span></h4><p class="hint">Build something in the game, LittleTiles or whole blocks, save it with WorldEdit or Schematica, and add the file here: it stands as large as you built it, in its own blocks, its south side to the front. Or add a 3D model (.obj with its .mtl, .stl or .vox), which is cut from dyed concrete.</p><div class="presets"><button type="button" class="btn" data-own="add" data-f="own-add"${list.length < OWN_MOST ? '' : ' disabled'}>Add a file…</button><label class="own3d">3D models: <input type="number" min="1" max="24" value="${own.blocks(k)}" data-ownsize data-f="own-size" aria-label="Size of a 3D model, in blocks along its longest side"> blocks long</label>${list.map(p => `<button type="button" class="chip" data-own="${p.id}" data-f="own-${p.id}" title="Take ${esc(p.name)} out of this plan">${esc(p.name)} ×</button>`).join('')}</div>${own.note() ? `<p class="hint" role="status">${esc(own.note())}</p>` : ''}`); }
     // what goes with it: the grid of a pattern you draw, and its other settings
-    const want = DRAWN.includes(k) && D[k] === 'own' ? [field[drawingKey(k)], document.querySelector(`.pad[data-drawing="${drawingKey(k)}"]`)] : [];
+    const want = many ? [ownBox] : DRAWN.includes(k) && D[k] === 'own' ? [field[drawingKey(k)], document.querySelector(`.pad[data-drawing="${drawingKey(k)}"]`)] : [];
     for (const s of SUBS[k] || []) if (usable(s) && (on(k) || s === 'signText')) want.push(sub(s));
     if (want.length !== slot.children.length || want.some((e, n) => e !== slot.children[n])) {
       for (const e of [...slot.children]) if (!want.includes(e) && !e.classList.contains('sub2')) store.append(e);    // (a plain control goes back)
@@ -194,10 +201,11 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
 
   document.addEventListener('click', e => {
     if (!menu.contains(e.target) && !win.contains(e.target)) return;
-    const t = e.target.closest('[data-mode],[data-zone],[data-gal],[data-tog],[data-pick],[data-fam],[data-step],.info,.lk'); if (!t || t.closest('.fld')) return;
+    const t = e.target.closest('[data-mode],[data-zone],[data-gal],[data-tog],[data-pick],[data-fam],[data-step],[data-own],.info,.lk'); if (!t || t.closest('.fld')) return;
     const d = t.dataset;
     if (t.matches('.lk')) lock(d.lock ? [d.lock] : d.keys.split(' '));
     else if (t.matches('.info')) tip.classList.toggle('open');
+    else if (d.own) d.own === 'add' ? own.add(shownKey) : own.drop(d.own);
     else if (d.mode) mode(d.mode);
     else if (d.zone) zone(d.zone);
     else if (d.gal) open(d.gal);
@@ -211,6 +219,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
     paint();
   });
   zoneKeys(menu, z => zone(z.dataset.zone));
+  ownBox.addEventListener('change', e => { if ('ownsize' in e.target.dataset) own.resize(shownKey, e.target.value); });
   search.addEventListener('input', paint);
   win.addEventListener('mouseover', e => { const t = e.target.closest('.shot'); t ? look(t.dataset.pick, t.dataset.v) : look(shownKey, value(shownKey)); });
   win.addEventListener('mouseleave', () => look(shownKey, value(shownKey)));

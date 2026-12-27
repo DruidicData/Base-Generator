@@ -9,6 +9,7 @@ import { GROWN } from './figures-grown.js';
 import { NATURE } from './figures-nature.js';
 import { THEMED } from './figures-themes.js';
 import { emblem } from './emblem.js';
+import { isOwn, ownPiece } from './ownpieces.js';
 
 export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, ...GROWN, ...ART, ...THEMED, emblem };
 // [name, family, label]
@@ -60,7 +61,9 @@ const NAMED = [
   [/\b(observatory|astronomy)\b/i, 'armillary'], [/\bplanetarium\b/i, 'orrery'], [/\b(moon|lunar)\b/i, 'moon'], [/\b(portal|dimension\w*|teleport\w*)\b/i, 'hole'], [/\b(radio|communications?|comms)\b/i, 'dish'], [/\b(electric\w*|power|generators?)\b/i, 'tesla'], [/\b(courtyard|bath|plaza|atrium)\b/i, 'fountain'], [/\b(control|command|map|war)\b/i, 'globe'],
 ];
 // The piece for room number n: `choice` is a piece, a family's mix or 'theme'. A name in a mix or an old plan that is not known gives none.
-export function pieceFor(choice, { theme, style, name, n }) {
+// own: the plan's own pieces (ownpieces.js)
+export function pieceFor(choice, { theme, style, name, n, own }) {
+  if (isOwn(choice)) return ownPiece({ ownPieces: own }, choice) ? choice : null;
   if (choice === 'theme') return (name && NAMED.find(([re]) => re.test(name))?.[1]) || suited(theme, style, n);
   if (/^mix-/.test(choice || '')) { const list = LIST.filter(q => q[1] === choice.slice(4)); return list.length ? list[n % list.length][0] : null; }
   return PIECES.includes(choice) ? choice : null;

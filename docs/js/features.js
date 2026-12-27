@@ -4,7 +4,8 @@
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
-import { inks, inBlock } from './standing.js';
+import { inks, inBlock, painted } from './standing.js';
+import { ownPiece, standing } from './ownpieces.js';
 import { ball, limb, both } from './figures-parts.js';
 import { MOTIFS, signsFor } from './hangings.js';
 import { deskFor } from './desks.js';
@@ -143,7 +144,7 @@ const merlon = (open, loop, m) => (x, y, z) => {
 
 // ---------------------------------------------------------------- where they go
 // c: what planCarving works with, and notes: what the build has put where: { kind, x, y, z, id (of its first block), ... }
-export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights }) {
+export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights, fits }) {
   const { W, L } = model, lit = !noLights, D = palette.detail, kind = deskFor(cfg.preset, cfg.style), old = kind !== 'office', modern = kind === 'office';
   const signs = signsFor(cfg.preset, cfg.style).banners;
   const pick = (...list) => list.find(dull);
@@ -155,7 +156,7 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
   // at(x, y, z) in sixteenths of the block says what is there: a name of inks (standing.js), or null
   const put = (grp, what, x, y, z, key, at, mat, ink, r, more) => {
     if (!inBlock(`f|${key}`, at)) { if (v(x, y, z)) add(x, y, z, grp, what, 'none', () => ({ at: () => null }), { clear: true, outside: true }); return; }
-    add(x, y, z, grp, what, `f|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accentOf(r), accentOf(r)], line: lineOf(r), outside: true, ...more });
+    add(x, y, z, grp, what, `f|${key}|${lit}`, m => painted(m, lit, at), { air: true, mat, ink, tints: [accentOf(r), accentOf(r)], line: lineOf(r), outside: true, ...more });
   };
   // a figure in the round on the block (x, y, z): r blocks to each side of it, h high
   // (two: 1 where its middle is not this block's but the edge between it and the next, across and along)
@@ -183,10 +184,15 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     // the middle of a courtyard (yards.js): one of the centrepieces, the same in every courtyard: the plan's own choice, else a statue or a machine
     for (const n of of('piece')) if (still(n)) {
       const own = cfg.centerpiece && cfg.centerpiece !== 'off' ? cfg.centerpiece : n.what === 'tech' ? 'mix-tech' : old ? 'theme' : 'mix-statues';
-      const name = pieceFor(own, { theme: cfg.preset || '', style: cfg.style, name: '', n: abs(cfg.seed | 0) }), k = min(min(n.a, n.b) / 3, (n.high - 1) / 4), rows = Math.ceil(4 * k - 1e-9);
+      const name = pieceFor(own, { theme: cfg.preset || '', style: cfg.style, name: '', n: abs(cfg.seed | 0), own: cfg.ownPieces }), mine = ownPiece(cfg, name), k = min(min(n.a, n.b) / 3, (n.high - 1) / 4), rows = Math.ceil(4 * k - 1e-9);
       if (!name || k < 0.6) continue;
       // (it looks at the middle of the plot; mirrored courtyards have mirrored pieces)
       const cx = 2 * n.x + n.a - W, cz = 2 * n.z + n.b - L, s = cz > 0 ? 'N' : 'S', hand = name === 'emblem' ? 1 : (cx > 2 ? -1 : 1) * (cz > 2 ? -1 : 1);
+      if (mine) {
+        const ok = mine.w <= n.a && mine.l <= n.b && mine.h <= n.high - 1, at = standing(mine, n.a, n.b, s, hand); fits?.(mine, ok);
+        if (ok) for (let i = 0; i < n.b; i++) for (let c = 0; c < n.a; c++) for (let y = 0; y < max(mine.h, min(9, n.high)); y++) put('outside', 'Courtyard piece', n.x + c, n.y + y, n.z + i, `yard|${name}|${n.a}|${n.b}|${c}|${i}|${y}|${s}|${hand}`, (e, f, g) => at(16 * c + e, 16 * y + f, 16 * i + g), post, other(post, palette.frame, palette.pillar, D.white), null, { tints: [accentOf(), lineOf()] });
+        continue;
+      }
       for (let i = 0; i < n.b; i++) for (let c = 0; c < n.a; c++) for (let y = 0; y < max(rows, min(9, n.high)); y++) put('outside', 'Courtyard piece', n.x + c, n.y + y, n.z + i, `yard|${name}|${n.a}|${n.b}|${k.toFixed(3)}|${c}|${i}|${y}|${s}|${hand}`,
         (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * n.a) / k, z = (16 * i + g + 0.5 - 8 * n.b) / k; return y < rows ? figureAt(name, hand * (s === 'S' ? x : -x), (16 * y + f + 0.5) / k, s === 'S' ? z : -z, 0) : null; }, post, other(post, palette.frame, palette.pillar, D.white), null, { tints: [accentOf(), lineOf()] });
     }

@@ -216,7 +216,9 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, add, inside, heightOf });
   planCrossings({ model, onFloor, v, has, add });
   const vaults = planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, has, add, inside });
-  planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights });
+  // (where a piece of your own had room, and where not)
+  const stood = new Map(), fits = (q, ok) => { const e = stood.get(q.id) || { name: q.name, in: 0, out: 0 }; e[ok ? 'in' : 'out']++; stood.set(q.id, e); };
+  planFeatures({ model, thin, cfg: { ...cfg, glassDesign }, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights, fits });
   if (cfg.thinRails && palette.rail) planRailings({ cfg, palette, plans, storeys, roleBlock, noLights, v, p, is, isHung, add, has, inside, notes, W, L, WALL });
   // Map signs outside, where roads or paths cross or turn, and between the buildings of an open yard: a board on two posts
   // with the map or the list on both sides, or one on each. Returns how many there are.
@@ -920,7 +922,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     place();
 
     // ---- what stands and hangs in the rooms
-    planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r), grpAt: (x, y, z) => { const q = thin.get(idx(x, y, z)); return q ? q.grp || 'light' : ''; }, stairWay, sleeps: plans.some(q => q.spaces.some(sp => sp && SLEEPS(sp.name))) });
+    planStanding({ fits, model, cfg, palette, P, Y, roleBlock, heightOf: sp => heightOf(k, sp), lit, v, p, is, add, has, inside, rim, screens: screenAt, hasCore: plans.some(q => q.spaces.some(sp => sp && sp.kind === 'hub')), pieceOf: r => pieceOf(k, r), grpAt: (x, y, z) => { const q = thin.get(idx(x, y, z)); return q ? q.grp || 'light' : ''; }, stairWay, sleeps: plans.some(q => q.spaces.some(sp => sp && SLEEPS(sp.name))) });
   });
 
   // ---- worn stone, on what is still plain
@@ -990,6 +992,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     for (const [x, z, w, d] of units) for (let r = 0; r < d; r++) for (let c = 0; c < w; c++)
       add(x + c, roof[x + W * z] + 1, z + r, 'vents', 'Roof vent', `${w}|${d}|${c}|${r}`, m => ({ at: vent(w, d, c, r, m) }), { outside: true, air: true, mat: palette.base, ink });
   }
+  for (const q of stood.values()) if (q.out) model.warnings.push(`${q.name} ${q.in ? `has no room in ${q.out} of the ${q.in + q.out} places for it` : 'has no room anywhere it was to stand'}, so it was left out there. It needs its own size and a block to walk on all round it, clear of stairs, and that height.`);
   // ---- doors and ladders, last: what else there is keeps clear of plain ones
   planWorks({ model, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, add, has });
   function is2(q, r) { return !!q && q.id === r.id && (q.meta | 0) === (r.meta | 0) && q.shape == null && !q.detail; }

@@ -4,6 +4,7 @@
 import { roomKey as rk, ACCENT_SEQ, blockInfo } from './pipeline.js';
 import { FLOOR_DESIGNS } from './floors.js';
 import { ROOM_PIECES } from './pieces.js';
+import { ownOptions } from './ownpieces.js';
 import { YARD_LOOKS, yardKey, yardRows } from './yards.js';
 import { MAX_PLOT, roomsSizable, OUT, WALL, DOOR, COURT } from './layout.js';
 import { turnPoint, turnedSize } from './turn.js';
@@ -191,10 +192,11 @@ export function setRoomFloor(S, f, name, design) {
   if (design) ov.floor = design; else delete ov.floor;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
+export const roomPieces = S => [...ROOM_PIECES, ...ownOptions(S)];
 // a room's own centrepiece (LittleTiles only): a piece, a family's mix, 'none', or '' for the building's
 export function setRoomPiece(S, f, name, piece) {
   const ov = { ...(S.roomOverrides[rk(f, name)] || {}) };
-  if (ROOM_PIECES.some(([v]) => v && v === piece)) ov.piece = piece; else delete ov.piece;
+  if (roomPieces(S).some(([v]) => v && v === piece)) ov.piece = piece; else delete ov.piece;
   if (Object.keys(ov).length) S.roomOverrides[rk(f, name)] = ov; else delete S.roomOverrides[rk(f, name)];
 }
 // a courtyard's own look ('' for the building's)
@@ -258,7 +260,7 @@ export function turnedName(name, q) {
 // [label, inside size], and the largest size. Each floor has its map (floorMap)
 export function roomsForm(S, cat, plan, storeys) {
   const show = r => { const i = blockInfo(cat, r); return i && { id: i.id, meta: i.meta | 0, glow: !!i.glow, label: i.label, color: i.color }; };
-  return { floors: ROOM_FLOORS, pieces: ROOM_PIECES, yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]).map(y => ({ ...y, label: turnedName(y.name, S.facing & 3) })) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
+  return { floors: ROOM_FLOORS, pieces: roomPieces(S), yards: { looks: YARD_LOOKS, list: yardRows(S, plan.lays[0]).map(y => ({ ...y, label: turnedName(y.name, S.facing & 3) })) }, perRoom: !!S.perRoom, maxSize: MAX_PLOT,
     fits: FIT_MACHINES.map(m => [fitLabel(m), fitMachine(m[0])]),
     all: roomsSizable(S) ? { want: S.allRoomSize || null, note: allRoomsNote(S, plan.lays) } : null,
     groups: roomRows(S, plan).map(g => ({ label: g.label, y: storeys?.[g.f]?.y | 0, map: floorMap(plan.lays[g.f], g.rooms, S.facing & 3), rooms: g.rooms.map(r => ({ ...r, accent: show(r.accent), bar: show(r.bar) })) })) };

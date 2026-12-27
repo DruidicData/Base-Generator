@@ -224,6 +224,7 @@ export function slopeSeams(model) {
   return out;
 }
 
+export const hasTest = shape => !!LOCAL[shape];
 // solid test in world coordinates for a placed shape (used by the 3D view)
 export function solidAt(p, x, y, z) {
   const solid = LOCAL[p.shape];

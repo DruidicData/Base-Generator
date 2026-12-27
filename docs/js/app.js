@@ -11,7 +11,7 @@ import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
 import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
-import { catalogFrom, blockInfo, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
+import { catalogFrom, blockInfo, ownInk, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, openWin, setBadge, showPanel, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
 import { recolorRooms, resetRooms } from './rooms.js';
@@ -19,6 +19,9 @@ import { initRooms, renderRooms, roomFocus, pickRoom, roomNames } from './roomst
 import { gradientLine, openGradient as openGradientOf, resolveGradient as resolveGradientOf, setGradientStop, removeGradientStop, addGradientMiddle, pinGradientStep, setGradientSteps, applyGradient, removeGradient, gradientPreview, FAMILY, openPalette as openPaletteOf, setPaletteHex, resolvePalette as resolvePaletteOf, paletteRows, palettePreview, paletteFromBlock, pinPalettePart, togglePalettePart, togglePaletteGradient, setPaletteScheme, setPaletteContrast, shufflePalette, applyPalette, paletteApplyLabel } from './gradients.js';
 import { resultNotes, lightLevels, roomsOf } from './results.js';
 import { initDetailMenu } from './detailmenu.js';
+import { addPiece, dropPiece, ownKeyOf, ownOptions, OWN_CHOICES, isOwn, piecePicture } from './ownpieces.js';
+import { MODEL_FILES, MODEL_LONGEST } from './readmodel.js';
+import { readOwn, readNote } from './readschematic.js';
 import { initChoiceMenu } from './choicemenu.js';
 import { SET_KEYS, matching, themeDetails, ownDetails } from './themesets.js';
 import { INKS, DRAWN, drawingKey, drawingPixels, drawingText, isDrawing } from './drawing.js';
@@ -208,6 +211,38 @@ function bindPads() {
 }
 
 // ---- the Fine detail panel (detailmenu.js): its picture, lists and gallery set the plain controls' settings
+// pieces of your own, read from schematics (ownpieces.js, readschematic.js)
+let ownNote = '', ownFor = '', ownLast = null, ownBlocks = { centerpiece: 3, monument: 12 };
+const ownPics = new Map();
+const OWN = {
+  note: () => ownNote,
+  // a 3D model can be made any size: how large, for this setting, and the one read last made anew
+  blocks: k => ownBlocks[k],
+  resize(k, n) { ownBlocks[k] = Math.max(1, Math.min(MODEL_LONGEST, Math.round(+n) || ownBlocks[k])); ownFor = k; if (ownLast && isOwn(S[k]) && ownLast.id === S[k]) OWN.read(ownLast.files); else MENU.paint(); },
+  add(k) { ownFor = k; $('ownIn').click(); },
+  drop(id) { keepUndo(); dropPiece(S, id); ownNote = ''; syncControls(); changed(); },
+  picture(p) {
+    if (!ownPics.has(p.id)) {
+      const w = 192, h = 128, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+      piecePicture(p, q => ownInk(CAT, q.slice(1)).color, w, h).forEach((q, i) => { if (q) { g.fillStyle = '#' + q; g.fillRect(i % w, i / w | 0, 1, 1); } });
+      ownPics.set(p.id, c.toDataURL());
+    }
+    return ownPics.get(p.id);
+  },
+  async read(files) {
+    try {
+      const file = files.find(f => !/\.mtl$/i.test(f.name)); if (!file) throw new Error('Pick the .obj along with its .mtl.');
+      const mtl = files.find(f => /\.mtl$/i.test(f.name)); ownLast = null;
+      let u8 = new Uint8Array(await file.arrayBuffer());
+      if (u8[0] === 0x1f && u8[1] === 0x8b) u8 = new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const r = readOwn(u8, file.name, CAT, ownBlocks[ownFor], mtl && await mtl.text()), was = JSON.parse(JSON.stringify(S)), wrong = addPiece(S, r.piece);
+      ownNote = wrong || readNote(r) + (/\.obj$/i.test(file.name) && !mtl ? ' For its colours, pick its .mtl file with it.' : ''); if (!wrong && MODEL_FILES.test(file.name)) ownLast = { id: ownKeyOf(r.piece), files };
+      if (!wrong) { if (!matching(S)) keepUndo(was); pickDetail(ownFor, ownKeyOf(r.piece)); return; }
+    } catch (e) { ownNote = e.message; }
+    MENU.paint();
+  },
+};
+function keepUndo(was = JSON.parse(JSON.stringify(S))) { undoStack.push(was); if (undoStack.length > 20) undoStack.shift(); $('bUndo').disabled = false; }
 let MENU = null, CHOICES = null;                  // the picture menus: Tiles, and Details and Plan
 function pickDetail(k, v) {
   // changing one detail of a theme's set: the rest of the set stays, now chosen by hand
@@ -229,6 +264,7 @@ function syncControls() {
   const st = $('style');
   if (!st.options.length) for (const [k, v] of Object.entries(STYLES)) st.add(new Option(v.label, k));
   for (const k of NUMS) { $(k).value = S[k]; if ($(k + 'R')) $(k + 'R').value = S[k]; }
+  for (const k of OWN_CHOICES) { [...$(k).options].forEach(o => { if (isOwn(o.value)) o.remove(); }); for (const [v, l] of ownOptions(S)) $(k).add(new Option(l, v)); }
   for (const k of SELS) $(k).value = S[k];
   for (const k of TEXTS) $(k).value = S[k] || '';
   for (const k of CHKS) $(k).checked = !!S[k];
@@ -395,7 +431,7 @@ function bindControls() {
   });
   for (const k of TEXTS) $(k).addEventListener('change', () => { setSetting(S, k, $(k).value); $(k).value = S[k]; drawPads(); changed(); });
   bindPads();
-  MENU = initDetailMenu({ plan: () => S, pick: pickDetail, mode: detailMode, lock: toggleLocks, padlock: PADLOCK, openWin });
+  MENU = initDetailMenu({ plan: () => S, pick: pickDetail, mode: detailMode, lock: toggleLocks, padlock: PADLOCK, openWin, own: OWN });
   CHOICES = initChoiceMenu({ plan: () => S, pick: (k, v) => { setSetting(S, k, v); syncControls(); changed(); }, lock: toggleLocks, padlock: PADLOCK, openWin, tiles: part => { showPanel('tiles'); MENU.zone(part); } });
   for (const k of CHKS) $(k).addEventListener('change', () => {
     setSetting(S, k, $(k).checked);
@@ -1410,6 +1446,7 @@ function bindExport() {
     try { adopt(JSON.parse(await f.text())); syncControls(); changed(); } catch (e) { alert('That file is not a planner project.'); }
     $('fileIn').value = '';
   });
+  $('ownIn').addEventListener('change', () => { const f = [...$('ownIn').files]; $('ownIn').value = ''; if (f.length) OWN.read(f); });
   $('bShare').addEventListener('click', async () => {
     const h = await shareCode(S);
     const url = `${location.origin}${location.pathname}#p=${h}`;
