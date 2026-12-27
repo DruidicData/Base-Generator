@@ -1271,6 +1271,17 @@ Their pictures, lists and gallery are in `docs/js/choicemenu.js`; the pictures a
 - For every layout with 1 and 3 floors, and for 60 random bases: each setting the plan can use can be reached, and none is listed twice.
 - Every choice has a picture in the gallery, except "Picked from the seed", and no picture is there without a choice for it.
 
+### The picture menus for the mod
+The in-game mod draws the Plan, Details and Tiles menus from `docs/js/menuform.js`, which gives the page's own parts, lists, choices and pictures as data.
+<!-- test: Picture menus for the mod: every setting the plan can use is in them, with the values and choices the plain controls have -->
+<!-- test: Picture menus for the mod: every picture they name is there -->
+<!-- test: Picture menus for the mod: a choice changes the plan as the page does -->
+<!-- test: Picture menus for the mod: the outlines of the parts keep their shape as corners -->
+- For the default plan and many random bases: every setting the plan can use is in the menus, with the value and the choices the plain controls have, and only its own explanation.
+- Every picture a choice names is in `docs/img`.
+- A choice made there changes the plan as in the page: one detail of a theme's set keeps the rest of the set, now chosen by hand.
+- The outlines used to pick a part of the building or the room are the page's, as corners.
+
 ### Blocks as data
 The page's Blocks section (which parts show, their groups, the themes, Adapt to my tier and the materials list) is in `docs/js/parts.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
 <!-- test: every part is in one group of the Blocks list, or under Other -->

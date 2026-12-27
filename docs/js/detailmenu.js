@@ -29,10 +29,12 @@ export const SUBS = {
   centerpiece: ['centerpieceAt'], monument: ['monumentAt', 'monumentSize'], buildingSign: ['signText'], barStyle: ['barTint'],
 };
 // a detail's plain choice, where that isn't "off"; and the settings that only colour or place another detail, so never count as one
-const PLAIN = { pillarCarve: 'plain', columns: 'square', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full' };
-const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
-const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art'];
-const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
+export const PLAIN = { pillarCarve: 'plain', columns: 'square', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full' };
+export const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
+export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art'];
+export const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
+// (the settings no theme's set decides: they follow the plan itself)
+export const OWN = ['monument', 'monumentAt', 'monumentSize', 'signText', 'detailAmount', 'detailLimit'];
 const NATIVE = ['range', 'text'];             // (shown as their own controls, not as pictures)
 
 export const choicesOf = k => ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : ITEMS[k].options;
@@ -42,7 +44,7 @@ export const pictureOf = (k, v) => { const n = `${k}-${v}`; return DRAWN.include
 export const mainOf = k => PLACES.some(p => p.keys.includes(k)) ? k : Object.keys(SUBS).find(m => SUBS[m].includes(k)) || DRAWN.find(d => drawingKey(d) === k) || null;
 
 // the picture: one room cut open, and the ground outside. Each part: its shapes, where its number goes, and its outline.
-const ROOM = [
+export const ROOM = [
   ['outside', '<path d="M8 34h204v10H8z" fill="#767b86"/><path d="M8 26h12v8H8zM32 26h12v8H32zM56 26h12v8H56zM80 26h12v8H80zM104 26h12v8h-12zM128 26h12v8h-12zM152 26h12v8h-12zM176 26h12v8h-12zM200 26h12v8h-12z" fill="#676c77"/><path d="M8 40h204v2H8z" fill="#5fe3ff"/><path d="M212 44h12v150h-12z" fill="#5f646f"/><path d="M240 194v-10h40v10zM246 184v-8h28v8z" fill="#8d8f94"/><path d="M257 176l-7-10 10-32 10 32-7 10z" fill="#5fe3ff"/><path d="M260 134l10 32-7 10h-3z" fill="#2fa8c8"/>', 303, 34, 'M8 26h216v18H8zM212 44h12v150h-12zM238 130h44v64h-44z'],
   ['walls', '<path d="M20 60h192v122H20z" fill="#474c57"/><path d="M20 108h192v12H20z" fill="#2f7fd0"/><path d="M24 114h16l4-3h30l4 3h50l4-3h30l4 3h42" stroke="#9fe9ff" fill="none"/><path d="M20 172h192v10H20z" fill="#363a44"/>', 56, 150, 'M21 72h190v109H21z'],
   ['ceilings', '<path d="M8 44h204v16H8z" fill="#8a8f9a"/><path d="M20 60h192l-8 7H28z" fill="#a4a9b4"/><path d="M28 67h176v2H28z" fill="#5fe3ff"/><path d="M50 57h28v5H50zM102 57h28v5h-28zM154 57h28v5h-28z" fill="#fff3c4"/>', 90, 51, 'M9 45h202v25H9z'],
@@ -54,7 +56,7 @@ const ROOM = [
   ['inside', '<path d="M98 182v-6h28v6zM102 176v-5h20v5z" fill="#d6d9de"/><circle cx="112" cy="154" r="13" fill="#e0905a"/><path d="M100 149h24M99 156h26" stroke="#b0603a" stroke-width="3"/><ellipse cx="112" cy="154" rx="22" ry="5" fill="none" stroke="#e8cf9a" stroke-width="2"/>', 112, 133, 'M89 124h46v57H89z'],
   ['plants', '<path d="M224 194h96v30h-96z" fill="#5d4128"/><path d="M224 194h96v5h-96z" fill="#4c9a3a"/><path d="M296 194v-44h6v44z" fill="#7a5530"/><path d="M282 116h34v36h-34zM288 106h22v10h-22z" fill="#4c9a3a"/><path d="M286 188h4v6h-4zM230 187h3v7h-3z" fill="#ee5f8a"/>', 299, 170, 'M280 104h38v90h-38z'],
 ];
-const OVER = ['outside', 'walls', 'ceilings', 'floors', 'plants', 'openings', 'signs', 'pillars', 'lights', 'inside'];     // (what is clicked first where two overlap: the last)
+export const OVER = ['outside', 'walls', 'ceilings', 'floors', 'plants', 'openings', 'signs', 'pillars', 'lights', 'inside'];     // (what is clicked first where two overlap: the last)
 
 const $ = id => document.getElementById(id);
 
@@ -83,8 +85,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin }) {
 
   // what the plan has: with its theme's set the details that come from it are the set's
   const read = () => { const S = plan(); D = withDetails(S); hidden = formState(D).hidden; hiddenOwn = D === S ? hidden : formState(S).hidden; };
-  // (the settings no set decides follow the plan itself)
-  const usable = k => { const h = matching(plan()) && ['monument', 'monumentAt', 'monumentSize', 'signText', 'detailAmount', 'detailLimit'].includes(k) ? hiddenOwn : hidden; return !h[ITEMS[k].id]; };
+  const usable = k => { const h = matching(plan()) && OWN.includes(k) ? hiddenOwn : hidden; return !h[ITEMS[k].id]; };
   const plain = k => ITEMS[k].type === 'check' ? 'false' : PLAIN[k] || 'off';
   const value = k => ITEMS[k].type === 'check' ? String(!!D[k]) : String(D[k] ?? '');
   const on = k => !SIDE.has(k) && value(k) !== plain(k);

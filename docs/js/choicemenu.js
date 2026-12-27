@@ -44,7 +44,7 @@ export const LAYOUTS = [['One building', 'cross ring spine grid pavilion tower']
 // where a new layout's own settings are
 const FIRST = { castle: 'castle', pyramid: 'pyrOut', tomb: 'tomb', necropolis: 'necro', pavilion: 'pav' };
 // choices that add nothing: they don't count as on
-const NONE = { crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
+export const NONE = { crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
 
 export const isNative = k => !['check', 'select'].includes(ITEMS[k].type);        // (shown as its own control, not as pictures)
 export const choicesOf = k => k === 'style' ? Object.entries(STYLES).map(([v, s]) => [v, s.label]) : ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : ITEMS[k].options;
@@ -57,11 +57,11 @@ export function partsOf(S, tab, hidden = formState(S).hidden) {
   return PARTS[tab].filter(p => (!p.on || p.on.includes(S.style)) && (tab === 'details' || p.keys.some(k => usable(S, k, hidden))));
 }
 // "Name (what it is)" as its two halves
-const halves = l => { const m = /^(.*?) \((.*)\)$/.exec(l) || /^(.*?): (.*)$/.exec(l); return m ? [m[1], m[2]] : [l, '']; };
-const label = k => k === 'style' ? 'Layout' : halves(ITEMS[k].label)[0];
+export const halves = l => { const m = /^(.*?) \((.*)\)$/.exec(l) || /^(.*?): (.*)$/.exec(l); return m ? [m[1], m[2]] : [l, '']; };
+export const label = k => k === 'style' ? 'Layout' : halves(ITEMS[k].label)[0];
 
 // the picture: a building with one room cut open, a courtyard, and the ground round it. Each part: its shapes, where its number goes, and its outline.
-const BUILDING = [
+export const BUILDING = [
   ['grounds', '<path d="M0 182h70v24H0zM250 182h70v24h-70z" fill="#4c7a3a"/><path d="M262 184h32v7h-32z" fill="#2f7fd0"/><path d="M260 182h36v3h-36z" fill="#b4b8c1"/><path d="M302 146h16v36h-16z" fill="#676c77"/><path d="M301 140h5v6h-5zM308 140h5v6h-5zM315 140h5v6h-5z" fill="#8a8f9a"/><path d="M270 182v-6h12v6zM272 176l2-40 2-6 2 6 2 40z" fill="#c9b27c"/><path d="M274 136l2-7 2 7z" fill="#ffe27a"/>', 290, 122, 'M252 114h67v82h-67z'],
   ['yards', '<path d="M190 78h54v104h-54z" fill="#1d3a46"/><path d="M190 182h54v14h-54z" fill="#4c7a3a"/><path d="M188 72h58v6h-58z" fill="#9fd4ea"/><path d="M205 72v6M222 72v6" stroke="#5a7f91"/><path d="M214 182v-30h5v30z" fill="#7a5530"/><path d="M202 124h30v30h-30zM208 115h18v9h-18z" fill="#4c9a3a"/><path d="M196 182v-7h10v7zM230 182v-7h10v7z" fill="#5fae48"/><path d="M244 72h8v124h-8z" fill="#5f646f"/>', 217, 98, 'M191 71h52v124h-52z'],
   ['outer', '<path d="M20 86h56v96H20z" fill="#7b808b"/><path d="M12 182l8-10h56v10z" fill="#5f646f"/><path d="M38 182v-34h20v34z" fill="#15171c"/><path d="M28 182v-48h9v48zM59 182v-48h9v48z" fill="#b4b8c1"/><path d="M28 134h40v6H28z" fill="#d6d9de"/><path d="M31 144h3v5h-3zM62 144h3v5h-3z" fill="#ffe27a"/>', 48, 160, 'M12 128h63v54H12z'],
@@ -71,7 +71,7 @@ const BUILDING = [
   ['floors', '<path d="M76 182h112v14H76z" fill="#9095a0"/><path d="M76 173h112v9H76z" fill="#c9ccd2"/><path d="M84 173h12v9H84zM108 173h12v9h-12zM132 173h12v9h-12zM156 173h12v9h-12z" fill="#b83a3a"/>', 132, 188, 'M77 172h110v23H77z'],
   ['roof', '<path d="M12 78h64v8H12z" fill="#676c77"/><path d="M12 70h9v8h-9zM28 70h9v8h-9zM44 70h9v8h-9zM60 70h9v8h-9z" fill="#8a8f9a"/><path d="M76 58h112v8H76z" fill="#676c77"/><path d="M94 58l38-40 38 40z" fill="#b06a3c"/><path d="M132 18l38 40h-38z" fill="#8f5430"/><path d="M129 12h6v7h-6z" fill="#ffe27a"/>', 132, 42, 'M10 66V56h66l56-46 56 46v10H77v20H10z'],
 ];
-const OVER = ['roof', 'grounds', 'yards', 'outer', 'windows', 'walls', 'ceilings', 'floors'];
+export const OVER = ['roof', 'grounds', 'yards', 'outer', 'windows', 'walls', 'ceilings', 'floors'];
 const $ = id => document.getElementById(id);
 
 // plan(): the plan's settings; pick(key, value): set one; lock(keys): their padlocks; padlock(open): the padlock's picture;

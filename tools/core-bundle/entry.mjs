@@ -11,6 +11,8 @@
 //     ranges, choices, help, which show, and their values (docs/js/settings.js form())
 //   PlannerCore.set(settingsJson, key, valueJson) -> JSON | null   one control changed, as the page changes it
 //     (null: not a value it takes); PlannerCore.lock(settingsJson, keysJson) -> JSON   padlocks toggled
+//   PlannerCore.menus(settingsJson)       -> JSON        the picture menus of Plan, Details and Tiles (docs/js/menuform.js);
+//     PlannerCore.pickMenu(settingsJson, opJson) -> JSON | null   a choice made in one: {key, value} or {mode}
 //   PlannerCore.blocks(settingsJson)      -> JSON        the Blocks section for this plan, ready to draw: the theme and
 //     its strip, every theme with the stage it needs, the shown parts in groups with their blocks (docs/js/parts.js)
 //   PlannerCore.useTheme(settingsJson, name) -> JSON | null   a theme chosen; PlannerCore.setPart(settingsJson, key,
@@ -36,6 +38,7 @@ import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
 import { form as formOf, setSetting, toggleLocks } from '../../docs/js/settings.js';
 import { blocksForm, useTheme as themeOn, setPart as partOn, adaptTheme, materialRows, pickForm } from '../../docs/js/parts.js';
+import { menuForm, menuPick } from '../../docs/js/menuform.js';
 import { roomsForm, changeRooms } from '../../docs/js/rooms.js';
 import { resultNotes, lightLevels } from '../../docs/js/results.js';
 import * as G from '../../docs/js/gradients.js';
@@ -72,6 +75,12 @@ export function lock(settingsJson, keysJson) {
   return JSON.stringify(S);
 }
 export const form = settingsJson => JSON.stringify(formOf(adoptSettings(parse(settingsJson), cat()), cat().tiers));
+
+export const menus = settingsJson => JSON.stringify(menuForm(adoptSettings(parse(settingsJson), cat())));
+export function pickMenu(settingsJson, opJson) {
+  const S = adoptSettings(parse(settingsJson), cat());
+  return menuPick(S, parse(opJson)) ? JSON.stringify(S) : null;
+}
 
 // how busy a block's texture is (the page reads it from its texture atlas; the same numbers, from build.mjs)
 const busy = r => (r && r.tile >= 0 ? TILE_CONTRAST[r.tile] || 0 : 0);

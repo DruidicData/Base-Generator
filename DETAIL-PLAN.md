@@ -843,4 +843,4 @@ The tab had grown to 69 settings in one long list. You picked the mix of two moc
 
 ## Details and Plan the same way (27 December 2026)
 
-The Details and Plan tabs got the same treatment (`docs/js/choicemenu.js`; what it shares with the Tiles tab is in `docs/js/menukit.js`). Details has a building to pick a part from, with a link to the matching part of the Tiles tab. Plan has the layout as a picture and one list for each part of it, castle options included. The in-game mod still shows the lists and the castle window.
+The Details and Plan tabs got the same treatment (`docs/js/choicemenu.js`; what it shares with the Tiles tab is in `docs/js/menukit.js`). Details has a building to pick a part from, with a link to the matching part of the Tiles tab. Plan has the layout as a picture and one list for each part of it, castle options included. The in-game mod has the same menus, from `docs/js/menuform.js`: on the full screen the gallery takes the map's place, in the panel over the world it takes the list's.
