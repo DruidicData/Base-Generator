@@ -176,6 +176,12 @@ test('a grand hall: in a cross or between pavilions the plot grows and nothing e
     const rooms = q => q.spaces.filter(s => s.kind === 'room' && s.area).map(s => s.area).sort((a, b) => a - b);
     if (style === 'cross') assert.ok(rooms(l)[0] >= rooms(was)[0] * 0.8, 'no room shrinks');
   }
+  // upstairs too, where the blocks stand on the ones below; a block even one way and odd the other; and a corridor that met the wall between two rooms
+  for (const o of [{ style: 'pavilion', seed: 11, width: 124, length: 96, rooms: 13, corridor: 5, door: 4, floors: 2, monumentSize: 31 }, { style: 'pavilion', seed: 2, width: 124, length: 96, rooms: 13, corridor: 5, door: 4, floors: 2, monumentSize: 17 },
+    { style: 'cross', seed: 90210, width: 170, length: 170, rooms: 22, corridor: 3, door: 3, floors: 2, monumentSize: 31 }, { style: 'cross', seed: 2, width: 110, length: 130, rooms: 16, corridor: 3, door: 3, floors: 2, monumentSize: 17 }]) {
+    const lays = floorLays(base({ ...o, monument: 'hole', monumentAt: 'hall' })).lays; assert.equal(lays.monuments[0].kind, 'hall', o.style);
+    for (const l of new Set(lays)) for (const d of l.doors) assert.ok(d.cells.length >= 3, `${o.style} ${o.seed}, floor ${l.floor}: ${JSON.stringify(d.cells)}`);
+  }
 });
 
 test('glazed tunnels: a round bay is closed all over, its dome run into the tunnel, with nothing of the plain wall left', () => {

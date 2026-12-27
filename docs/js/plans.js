@@ -281,9 +281,11 @@ function stack(S, bump, pad, lines) {
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
+    // (a grand hall above the ground: a cross keeps the ground floor's core, pavilions widen the same block)
+    const hallCore = !fp || S.style !== fp.style ? null : S.style === 'cross' ? S.hallCore : S.style === 'pavilion' && fp.rooms === S.rooms && lays[0]?.hallAdd ? { add: lays[0].hallAdd } : null;
     let l;
     if (!k) l = padLay(generate({ ...S, noHalls: float, roomSizes: roomSizes(S, 0), buildingSizes: buildingSizes(S), ...grow }), pad);
-    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, hallCore: S.style === 'cross' && fp.style === 'cross' ? S.hallCore : null, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
+    else if (!opt.keep) l = generateUpper({ ...S, style: fp.style, hallCore, rooms: fp.rooms, roomShape: fp.roomShape, seed: fp.seed + 104729 * (bump[k] || 0), roomSizes: roomSizes(S, k) }, below, 12, opt);
     else l = massFloor(S, fp, k, below, opt, rise, pad, bump, lays[0]);
     if (!k && S.floors > 1 && (S.atrium | 0) > 1) well = atriumVoid(l, S.hallWell) || false;
     if (!k) rise = massRise(l, S);

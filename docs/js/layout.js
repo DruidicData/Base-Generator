@@ -127,6 +127,13 @@ function genCross(W, L, n, o, rand) {
     }
     arms[d] = { r: a.r, pieces };
   }
+  // where a corridor w wide between a and b starts: in the middle, or the nearest place its whole end opens into one room of
+  // the arm, not onto the wall between two
+  const clearOf = (rooms, a, b, w) => {
+    const mid = Math.floor((a + b - w + 1) / 2), ok = t => t >= a && t + w - 1 <= b && rooms.some(([p, q]) => p <= t && q >= t + w - 1);
+    for (let k = 0; k <= b - a; k++) for (const t of [mid - k, mid + k]) if (ok(t)) return t;
+    return mid;
+  };
   const cornerName = { NW: 'North-West Lab', NE: 'North-East Lab', SW: 'South-West Lab', SE: 'South-East Lab' };
   for (const c of cornerOrder) {
     const ns = c[0], ew = c[1];
@@ -145,7 +152,7 @@ function genCross(W, L, n, o, rand) {
     const ov = (a0, a1, b0, b1) => [Math.max(a0, b0), Math.min(a1, b1)];
     const [oz0, oz1] = ov(r.z0, r.z1, A.r.z0, A.r.z1);
     if (oz1 - oz0 + 1 >= 2) {
-      const w = Math.min(cw, oz1 - oz0 + 1), zc = Math.floor((oz0 + oz1 - w + 1) / 2);
+      const w = Math.min(cw, oz1 - oz0 + 1), zc = clearOf(A.pieces.map(s => [s.rects[0].z0, s.rects[0].z1]), oz0, oz1, w);
       const cx0 = ew === 'W' ? r.x1 + 2 : A.r.x1 + 2, cx1 = ew === 'W' ? A.r.x0 - 2 : r.x0 - 2;
       const con = p.add('corridor', `${cornerName[c]} link`, [R(cx0, zc, cx1, zc + w - 1)]);
       const seg = A.pieces.find(s => s.rects[0].z0 <= zc && s.rects[0].z1 >= zc + w - 1) || A.pieces[0];
@@ -153,7 +160,7 @@ function genCross(W, L, n, o, rand) {
     }
     const [ox0, ox1] = ov(r.x0, r.x1, B.r.x0, B.r.x1);
     if (ox1 - ox0 + 1 >= 2) {
-      const w = Math.min(cw, ox1 - ox0 + 1), xc = Math.floor((ox0 + ox1 - w + 1) / 2);
+      const w = Math.min(cw, ox1 - ox0 + 1), xc = clearOf(B.pieces.map(s => [s.rects[0].x0, s.rects[0].x1]), ox0, ox1, w);
       const cz0 = ns === 'N' ? r.z1 + 2 : B.r.z1 + 2, cz1 = ns === 'N' ? B.r.z0 - 2 : r.z0 - 2;
       const con = p.add('corridor', `${cornerName[c]} link`, [R(xc, cz0, xc + w - 1, cz1)]);
       const seg = B.pieces.find(s => s.rects[0].x0 <= xc && s.rects[0].x1 >= xc + w - 1) || B.pieces[0];
@@ -429,9 +436,11 @@ function genPavilions(W, L, n, o, rand) {
   cells.sort((a, b) => a.d - b.d);
   const used = cells.slice(0, m);
   // (a grand hall in the middle block: its column and row are as wide as it needs, on a plot larger by as much)
+  // (a floor above adds what the ground floor did, so its blocks stand on the ones below: plans.js)
   if (o.hallCore) {
-    const w = o.hallCore.hs, { i, j } = used[0];
-    p.W += Math.max(0, w - cols[i]); p.L += Math.max(0, w - rows[j]); cols[i] = Math.max(w, cols[i]); rows[j] = Math.max(w, rows[j]);
+    const w = o.hallCore.hs, { i, j } = used[0], more = n => Math.max(0, w - n) || (n - w) % 2;      // (odd or even as the hall is, so the monument stands in its middle)
+    const [a, b] = p.hallAdd = o.hallCore.add || [more(cols[i]), more(rows[j])];
+    p.W += a; p.L += b; cols[i] += a; rows[j] += b;
   }
   const xs = [], zs = [];
   for (let i = 0, x = 1; i < c; i++) { xs.push([x, x + cols[i] - 1]); x += cols[i] + gap; }
@@ -1887,6 +1896,11 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
   if (opt.atrium) {
     const ring = Math.max(2, opt.ring | 0 || 3);
     const dist = distTo(opt.atrium, W, L, ring + 2);
+    // (between pavilions the gallery takes the hall's whole block, so no corner of it is left over as a room)
+    if (cfg.hallCore?.add) {
+      const g = opt.ground, at = opt.atrium.findIndex(v => v), hub = distTo(g.sid.map((s, i) => s === g.sid[at] && g.type[i] === FLOOR ? 1 : 0), W, L, 1);
+      for (let i = 0; i < dist.length; i++) if (hub[i] <= 1) dist[i] = Math.min(dist[i], ring + hub[i]);
+    }
     mask = base.map((v, i) => v && dist[i] > ring + 1 ? 1 : 0);
     atrium = { void: opt.atrium, dist, ring, base };
   }
@@ -1904,13 +1918,14 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
   for (let t = 0; t < tries; t++) {
     const seed = (cfg.seed | 0) + t * 7919;
     const g = n ? padLay(generate({ ...cfg, width: w, length: l, seed, pyramidFloor: true }, cm, ca), n)
-      : generate({ ...cfg, width: W, length: L, seed, tunnelBays: false }, mask, atrium);       // (its tunnels don't stand on the ones below, so they have no bays)
+      : generate({ ...cfg, width: W - (cfg.hallCore?.add?.[0] || 0), length: L - (cfg.hallCore?.add?.[1] || 0), seed, tunnelBays: false }, mask, atrium);       // (its tunnels don't stand on the ones below, so they have no bays)
     const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
     g.seedUsed = seed;
     // (with odd room sizes, a variation whose rooms all come out odd is preferred)
-    const score = g.unreachable.length * 1000 + (g.oddLeft || 0) * 50 - rooms;
+    // (and one with no doorway squeezed narrow by the walls below)
+    const tight = n ? 0 : g.tight || 0, score = g.unreachable.length * 1000 + (g.oddLeft || 0) * 50 + tight * 20 - rooms;
     if (!best || score < best.score) best = { g, score };
-    if (!g.unreachable.length && rooms > 0 && !g.oddLeft) break;
+    if (!g.unreachable.length && rooms > 0 && !g.oddLeft && !tight) break;
   }
   return best.g;
 }
@@ -2332,6 +2347,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (ringAt) for (const i of ringAt) type[i] = WALL;
   // doors between linked spaces: wall cells with A on one side and B on the opposite side
   const doors = [];
+  let tight = 0;      // doorways that clipping left narrower than they should be, under 3 wide (generateUpper)
   for (const lk of plan.links) {
     const cand = { x: [], z: [] };
     for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) {
@@ -2361,6 +2377,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     if (!best.length && mask) continue;   // clipped apart; reconnect() joins the pieces up again
     if (!best.length) { warnings.push(`No shared wall between ${plan.spaces[lk.a].name} and ${plan.spaces[lk.b].name}`); continue; }
     const w = fitW(Math.min(lk.width, best.length), best.length);
+    if (w < Math.min(lk.width, 3)) tight++;
     const st = Math.floor((best.length - w) / 2);
     for (let j = st; j < st + w; j++) { const [x, z] = best[j]; type[at(x, z)] = DOOR; }
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
@@ -2511,7 +2528,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
-  return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
+  return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, ...(plan.hallAdd ? { hallAdd: plan.hallAdd } : {}), doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(mask && tight ? { tight } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}) };
 
 
@@ -2706,6 +2723,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
         return;
       }
       const [ax, line] = best.key.split('|');
+      if (best.len < Math.min(o.door, o.corridor, 3)) tight++;
       const w = fitW(Math.min(o.door, best.len), best.len), t0 = best.from + Math.floor((best.len - w) / 2);
       for (let t = t0; t < t0 + w; t++) type[ax === 'x' ? at(+line, t) : at(t, +line)] = DOOR;
     }
