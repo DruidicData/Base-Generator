@@ -5,38 +5,41 @@ Everything the planner can do, section by section. For a quick overview, see the
 **Contents**
 - [The page](#the-page)
 - [Randomize, Mirror and Locks](#randomize-mirror-and-locks)
-- [1 Layout](#1-layout)
-- [2 Floors](#2-floors)
+- [Layout](#layout)
+- [Floors](#floors)
 - [Overhangs and pillars](#overhangs-and-pillars)
 - [Service basement](#service-basement)
 - [Service floors](#service-floors)
-- [3 Heights and floor designs](#3-heights-and-floor-designs)
-- [4 Blocks and themes](#4-blocks-and-themes)
-- [5 Angles (ArchitectureCraft)](#5-angles-architecturecraft)
-- [7 Lighting](#7-lighting)
+- [Heights, floor designs and details](#heights-floor-designs-and-details)
+- [Blocks and themes](#blocks-and-themes)
+- [Angles (ArchitectureCraft)](#angles-architecturecraft)
+- [Lighting](#lighting)
+- [Tiles: small detail](#tiles-small-detail)
 - [Views](#views)
-- [9 Placement and export](#9-placement-and-export)
+- [Placement and export](#placement-and-export)
 
 ---
 
 ## The page
 
-- **Settings panel:** the sections run in the order you'd decide things:
-  1. Layout
-  2. Floors (including the service basement and service floors)
-  3. Ceiling heights
-  4. Blocks
-  5. Angles
-  6. Details
-  7. Lighting
-  8. Rooms
-  9. Placement and export
-- Each section header shows a short summary, so you can read the settings with the section closed.
+- **Sections**, down the left (along the bottom on a phone), in the order you'd decide things:
+
+  | Section | What's in it |
+  |---|---|
+  | **Plan** | Layout style, footprint, rooms, doors and the seed |
+  | **Floors** | Storeys, basement, service floors, ceiling heights |
+  | **Blocks** | My progress, themes, the block of every part, gradients and palettes |
+  | **Details** | Floor designs, windows, roofs, defences and slopes |
+  | **Light** | Light sources, their spacing, light levels |
+  | **Tiles** | Small detail made with LittleTiles, monuments and tunnels |
+  | **Rooms** | Name, size, colours, floor and centrepiece of each room |
+  | **Materials** | The blocks to gather |
+
+- **Pictures:** Plan, Details and Tiles show a picture. Click a part of it to see that part's settings, then a setting to see a picture of every choice.
+- **Find a setting** looks through every section, choices included.
 - Options that don't apply are hidden. For example, the hallway settings only appear for Pavilions.
 - **On a phone** (or any screen under 980 px wide):
   - the view stays pinned at the top while the settings scroll under it, so you see each change as you make it;
-  - a strip of chips under the view jumps straight to any section, to Randomize, or to Results (⚠ marks warnings);
-  - only one section is open at a time;
   - **View S / M / L** sets how much of the screen the view takes, and is remembered.
 - **Light and dark mode:** the Auto / Light / Dark switch at the top. Auto follows your device. It's kept in this browser only, not in plans or share links.
 
@@ -87,7 +90,7 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 
 ---
 
-## 1 Layout
+## Layout
 
 ### Single-building styles
 | Style | What you get |
@@ -160,7 +163,7 @@ Several buildings with streets and open ground between them. Each building has i
 - **Satellite pyramids** (0 to 3): one-room squares under a pyramid roof, in a row east of the pyramid (west too if the east has no room). Mirrored side to side, each has a twin on the west.
 - **Enclosure wall**: none, single or double. A panelled wall 5 high a block in from the edge, a buttress every 4 blocks and a false door every 16 on its outside face; the valley temple stands in it as the gate.
 - **Main pyramid**: north of the plot's middle, or **at the back of the plot** with a longer causeway before it and the lake beside that. **Mostly decoration**: only the main pyramid has rooms; the satellites, mastabas and temples are solid, and the way in runs straight through the two temples.
-- **Avenue**: statues or obelisks every 4 blocks along both sides of the causeway, or **obelisks in threes** with the middle one taller. **Sacred lake**: a pool 2 deep behind the pyramid (beside the causeway when there is no room behind). **Mastaba rows**: one-room huts in rows wherever there is room, nearest the pyramid first, 40 at most.
+- **Avenue**: statues about every 10 blocks, or obelisks every 4, along both sides of the causeway, or **obelisks in threes** with the middle one taller. **Sacred lake**: a pool 2 deep behind the pyramid (beside the causeway when there is no room behind). **Mastaba rows**: one-room huts in rows wherever there is room, nearest the pyramid first, 40 at most.
 - When something doesn't fit, it is left out with a note saying so: make the plot longer or wider. **Mirror one axis** mirrors it side to side; **Mirror both axes** mirrors the pyramid both ways and the rest side to side.
 
 ### Castle
@@ -224,7 +227,7 @@ For **Ring** and **Grid** layouts with rectangular rooms. Where three or four co
 - Randomize turns it on for about one base in five. Lock it to keep it on or off.
 
 ### Room sizes
-In the Rooms list, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
+In the **Rooms** section, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
 - **Each room:** pick a room on the map, or in the list, where it opens in place. **Find a room** looks for a name, and **Only changed** leaves the rooms you set apart. Floor, Centrepiece and Machine open a gallery of pictures. Corridors and tunnels have one line at the end of the list, with an accent and light bars for all of them.
 - **All rooms** (top of the Rooms list): one size for every room at once. Every room is at least that size, on every floor; larger rooms keep theirs, and a room's own size wins. Rooms that can't reach it grow as far as they can, and the row and the notes under the figures say how many and which. Its padlock keeps the size when you Randomize; unlocked, Randomize clears it.
 - Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
@@ -251,7 +254,7 @@ In the Rooms list, each room has two boxes for its size inside the walls, **widt
 
 ---
 
-## 2 Floors
+## Floors
 
 - 1 to 8 floors. Each upper floor can have its own plan (style, room count, variation) or repeat the floor below.
 - Outside doors are on the ground floor only.
@@ -327,7 +330,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 
 ---
 
-## 3 Heights and floor designs
+## Heights, floor designs and details
 
 - Ceiling heights for rooms, the hub and corridors, plus doorway height.
 - **24 floor designs**, after common Minecraft floor patterns: checkerboards, borders, stripes, chevrons, a compass star, a rosette, basket weave and more. "Mixed" gives each room its own, and each room can pick its own in the Rooms list.
@@ -335,7 +338,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Each design is centred on its room.
 - Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
 - **Details:** windows (outside, onto courtyards, and with **Windows inside** between rooms and corridors, between rooms, or both), pillars, accent bands, roof parapet and courtyard roof lights.
-- **Inside the courtyards** (off until chosen): small doorways, 1 or 2 blocks wide, into every courtyard 7 or more blocks across, from the corridors where there are any (else from the rooms beside it). Ring and Cross plans have courtyards this size. Inside is a walk along the walls and one of four designs: a **garden** (lawns, hedges, trees), a **water court** (a pool with a fountain), a **monument court** (paving round an obelisk, with statues in a large one) or a **tech yard** (machines and lines of light). A large courtyard repeats its design with walks between. Every courtyard has the same design unless you give one its own under **Courtyards** at the foot of the Rooms section. The Courtyards setting still says whether there is a glass roof. With **Fine detail** on, **Lamps, fountains, statues and streets** and the plant settings (Tiles) redo and plant them, and the middle piece is the plan's centrepiece.
+- **Inside the courtyards** (off until chosen): small doorways, 1 or 2 blocks wide, into every courtyard 7 or more blocks across, from the corridors where there are any (else from the rooms beside it). Ring and Cross plans have courtyards this size. Inside is a walk along the walls and one of four designs: a **garden** (lawns, hedges, trees), a **water court** (a pool with a fountain), a **monument court** (paving round an obelisk, with statues in a large one) or a **greenhouse** (rows of crops under lamps). A large courtyard repeats its design with walks between. Every courtyard has the same design unless you give one its own under **Courtyards** at the foot of the Rooms section. The Courtyards setting still says whether there is a glass roof. With **Fine detail** on, **Lamps, fountains, statues and streets** and the plant settings (Tiles) redo and plant them, and the middle piece is the plan's centrepiece.
 - **Corbelled corridor ceilings** (off until ticked; any style): along the walls of every corridor 4 or more blocks high, the top of the corridor steps in twice, first a row of upside-down stairs, then a row of base blocks with upside-down stairs beside them. Corners are filled solid. Over stairs the headroom stays clear. Pyramids and tombs also get them with Tomb details.
 - **Battlements**: merlons (raised blocks) along the parapet with gaps (crenels) between them: 1 and 1, 2 and 1, or 3 and 2. Every third merlon holds a lamp, which lights the roof behind it. Battlements stand on a square roof edge, in place of the 45° cut. **On castles only** (the default) gives castles 1 and 1 and leaves every other building with its plain parapet.
 - **Machicolations**, **Bartizans** and **Talus** (each off until ticked): on a castle they work as under Castle above. On any other building (Randomize gives other buildings machicolations and a talus now and then, but bartizans only on castles; tick them by hand to have them anywhere):
@@ -366,7 +369,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 
 ---
 
-## 4 Blocks and themes
+## Blocks and themes
 
 *For a short illustrated walk-through of the colour finder, palette generator and gradients, see [COLOURS.md](COLOURS.md).*
 
@@ -440,12 +443,15 @@ Gradients only change each part's own plain blocks. Stripes, light bars, trim, c
 | Warehouse | Sheet metal, concrete floors |
 | Utopia | Porcelain, quartz, green light |
 | Deep bunker | Deepslate, blackstone, soul lanterns |
+| Desert tomb | Sandstone, gold trim |
+| Tomb world | Black metal and obsidian, green light |
+| Jungle temple | Limestone, mossy stone brick, jungle wood, gold |
 
 With **Each room gets its own accent colour** on, each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
 
 ---
 
-## 5 Angles (ArchitectureCraft)
+## Angles (ArchitectureCraft)
 
 Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be switched off, or you can turn shapes off altogether.
 
@@ -462,7 +468,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 ---
 
-## 7 Lighting
+## Lighting
 
 - **No light sources at all** builds the base with nothing that gives light, whatever the theme picks:
   - no light blocks, no light poles, no auto-lighting, and nothing glowbrushed or glowing;
@@ -482,9 +488,15 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 - **Lit niches in corridor walls** (off by default; any style): a lamp set into the walls of each corridor 5 or more blocks high, at the third block up with a frame block over it, every 4 blocks along a straight wall (counted from the middle, so a mirrored plan gets mirrored niches). Never beside a doorway, nor in a window, a light bar or an accent band. Tomb passages always have niches, and pyramids get them with Tomb details.
 - A chart shows how well lit the air is at each height.
 
+---
+
+## Tiles: small detail
+
+Everything here is in the **Tiles** section, and is off until you turn it on. To see it all at once, turn **Fine detail** on and set **Details** to **Match the theme**.
+
 ### Carved shapes
 
-In the **Tiles** tab, but made of ArchitectureCraft shapes, so they work without LittleTiles. They need **Use ArchitectureCraft slopes** (Details). All are off at first.
+Made of ArchitectureCraft shapes, so they work without LittleTiles. They need **Use ArchitectureCraft slopes** (Details). All are off at first.
 
 - **Arched doorways:** an arch in the top of each doorway 3 or more high, in the **Door frames** block. It fits doorways 1, 2, 3 or 4 wide; a wider one gets rounded top corners. A doorway 3 high gets the smaller arch, so you can always walk through. The castle's stepped gate arches stay as they are.
 - **Free-standing pillars:** square, or round with a **Doric**, **Ionic** or **Corinthian** capital. They take the place of the pillars' square foot and head, their lamp band and the lit lines down them.
@@ -492,7 +504,7 @@ In the **Tiles** tab, but made of ArchitectureCraft shapes, so they work without
 
 ### Fine detail
 
-In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
+Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
 - **Details: Match the theme** picks a set of details made to go together for each theme, and changes them when you change the theme. The settings it decides are hidden. The monument, the name on the sign, and rooms with a centrepiece of their own stay yours. After you change a block by hand, or adapt the theme to your progress, the details stay those of the theme you began with.
 - **Details: Chosen by hand** shows every setting. The first time you switch to it from **Match the theme**, they start as that theme's set. Later, your own choices come back.
@@ -512,6 +524,13 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Names on the buildings:** in a base of several buildings, each one's name over its own outside doors, after its hall or its largest room.
   - **Direction signs:** where corridors meet, a thin board hung across each, with arrows to the nearest rooms each way. The corridor needs to be 3 blocks wide and 4 high, or 5 high for four names.
   - **Building sign:** the name you type, in large letters over the ways in, on the outside wall where there is room.
+- **Doors and seats that work** (each off at first):
+  - **Doors that open:** outside doorways, inside ones, or all of them. Click one and it swings open; click again and it shuts. Ten designs that follow the theme. Doorways 3 or more blocks wide and high can have a **garage door**, which tips up under the ceiling, or a **round vault door**. They need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner), which tells LittleTiles where each hinge is.
+  - **Chairs you can sit on**, **beds you can sleep in** and **detailed ladders** need only LittleTiles.
+- **Standing pieces** (each off at first; for looks only):
+  - **Centrepiece:** a sculpture in the middle of the core, or of every room big enough. There are over 60 in five families: technology, space, statues, nature and water, gems and art. Pick one, a mix from a family, or **To suit the theme**, which also goes by the room's name. A room can have its own in **Rooms**.
+  - **Your own:** add something you built in the game (a `.schematic` saved with WorldEdit or Schematica) or a 3D model (`.obj`, `.stl` or `.vox`), as a centrepiece or as the monument. It is kept in the plan and its share link.
+  - **Desks** in rooms where people would work, **banners** with signs of the theme, **hanging chains**, and **worn stone**: chips and cracks in the walls.
 - **Big structures** (each off at first; for looks only):
   - **Monument:** one great sculpture on a stepped base, with pylons at its corners and paving round it. Choose a design or let the theme pick. Every centrepiece has a larger, finer version here. Most take 15,000 to 40,000 tiles at the usual size, 23 blocks across.
   - **Size of the monument:** 12 to 35 blocks across. Twice the size takes about 4 times the tiles.
@@ -525,10 +544,13 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Giant flowers:** 4 and 5 blocks high, in lawns and planted courtyards, well apart.
   - **Moss and fallen leaves:** moss in the chips of **Worn stone**, so set that too, and leaves under trees.
   - **Benches outside:** in courtyards and lawns, beside paths and against walls. Wood, stone, or white with a line of light, by the theme.
+- **Plant life** (each off at first): **potted plants and little trees** in the corners of rooms and beside the ways in, **climbing and hanging plants**, and **flower beds, grass and pool plants** outside. What grows suits the theme.
+- **Outdoors, castles and tombs** (each off at first): **lamps, fountains, statues and streets** (lantern posts, wider fountains, footbridge railings, kerbs and drains), **battlements, portcullis and drawbridge**, and **niches, sarcophagus and glass roofs**. Each makes a finer version of what the plan already has.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
   - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.
   - **Window frames:** plain, with glazing bars, with pointed tops, as round arches, or with stone tracery, on every window: outside, onto courtyards and inside.
+  - **Stained glass:** one picture over each whole outside window. 13 designs, picked by the theme or by you, mostly clear or in full colour.
   - **Corridor ceilings:** **Vaulted** curves the ceiling up from both walls, with ribs, lines of light along the walls and the top, and a round light where corridors cross. **Glass under open sky** puts a curved glass roof on top of the building over the corridors with nothing above them, and vaults the others. The look follows the theme. Corridors need to be 2 to 11 blocks wide and 4 or more high, with room above their doorways; any other stays flat. The vault hides the ceiling lights and has its own.
   - **Ribs across corridors:** round or pointed arches or tech frames under the ceiling, about every 5 blocks, clear of lights and doorways.
   - **Arches between pillars:** the same three styles, in pillared halls and under floors that stand on pillars.
@@ -544,13 +566,13 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
   - **Light up the tech patterns** (on at first): their thin lines glow in the room's light bar colour.
   - **Line along the skirting.**
   - With everything on, a large base can have several hundred thousand tiles. Past 500,000 a note warns that it may slow the game down.
-  - **Thin railings** in place of the floors' railing blocks, and **Roof vents**: units 3 to 6 blocks wide and a block high, with slatted sides and one or two fans on top. A roof of 60 blocks or more gets 1 to 4 of them, by its size. Tombs and necropolises have none.
+  - **Detailed railings** in place of railing blocks, on floors, stairs and spirals: turned balusters, glass with a line of light, pipes or a stone parapet, by the theme. And **Roof vents**: units 3 to 6 blocks wide and a block high, with slatted sides and one or two fans on top. A roof of 60 blocks or more gets 1 to 4 of them, by its size. Tombs and necropolises have none.
 - **Amount:** **Focal points** (the core, throne and burial rooms, and the ways in), **Rooms and fronts** (every room and the outside), or **Everywhere**. Elsewhere the full blocks stay.
 - **Most tiles** (500,000 at first): in a test with shaders on, a base ran at about 140 frames a second with 250,000 tiles, 90 with 900,000 and 65 with 1,200,000, against 205 without. Past the limit, whole kinds of detail are left out, so none stops halfway, and a note says which.
 - Thin lights give as much light as full blocks do.
 - The darkest neonite colours look unlit as a thin line, so they become the nearest bright blue or purple.
 - A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.
-- **Placing it:** WorldEdit's `//paste` keeps the tiles. Schematica's survival printer can't place LittleTiles.
+- **Placing it:** WorldEdit's `//paste` keeps the tiles, and so does the in-game mod's **Build now**. Schematica's hologram shows them from version 1.12.9-GTNH, which comes with GTNH 2.9.3. Its survival printer can't place them; the mod's **Place tiles** can, from your inventory.
 - **Materials** counts the blocks the tiles are cut from, by volume.
 - Randomize never turns Fine detail on or off. With **Match the theme**, each random base has its new theme's details, about one in seven has a monument, and half of the Ring and Grid bases with rectangular rooms have round crossings. With **Chosen by hand** it leaves your choices alone.
 
@@ -569,7 +591,7 @@ In its own **Tiles** tab. Off by default. It makes the **neon trim** and the **w
 
 ---
 
-## 9 Placement and export
+## Placement and export
 
 - **Placement:** the world coordinates of the main floor's north-west corner. With a basement, the planner also tells you the schematic's bottom Y.
 - **Facing:** as planned, or turned 90° clockwise, 180° or 90° anticlockwise. The export comes out already turned, slopes, stairs and ladders included. The views stay north-up, but coordinates and chunk borders follow the facing.

@@ -115,4 +115,4 @@ Each block's stage comes from the pack's own recipes: the cheapest way to make i
 - **Randomize** picks a new theme and clears the gradients. Lock the theme (the padlock beside *Preset and blocks*) to keep both your blocks and your gradients.
 - The generator remembers your last colour, scheme and choices the next time you open it.
 - **My progress** is saved in projects and share links, so someone opening your link sees the stage you planned for.
-- More detail: [GUIDE.md, section 4 Blocks and themes](GUIDE.md#4-blocks-and-themes).
+- More detail: [GUIDE.md, Blocks and themes](GUIDE.md#blocks-and-themes).
