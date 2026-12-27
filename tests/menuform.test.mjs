@@ -32,7 +32,9 @@ test('Picture menus for the mod: every setting the plan can use is in them, with
 });
 
 test('Picture menus for the mod: every picture they name is there', () => {
-  const seen = new Set(plans.flatMap(S => Object.values(menuForm(S)).flatMap(m => Object.values(m.items).flatMap(i => i.choices.map(c => c[3])))).filter(Boolean));
+  const large = { ...DEFAULT(), width: 160, length: 160, fineDetail: 'tiles', detailSet: 'own', centerpiece: 'theme', monument: 'theme' };
+  assert.deepEqual(menuForm(large).tiles.items.centerpieceAt.choices.map(c => c[3]).filter(Boolean), [], 'plain buttons');
+  const seen = new Set([...plans, large].flatMap(S => Object.values(menuForm(S)).flatMap(m => Object.values(m.items).flatMap(i => i.choices.map(c => c[3])))).filter(Boolean));
   for (const f of seen) assert.ok(existsSync(new URL(`../docs/img/${f}.webp`, import.meta.url)), f);
   assert.ok(seen.size > 500);
   assert.equal(menuForm(plans[0]).details.items.floorStyle.help, '', 'only its own explanations');

@@ -43,7 +43,8 @@ function menu(S, tab) {
   const check = k => M.ITEMS[k].type === 'check', value = k => check(k) ? String(!!V[k]) : String(V[k] ?? '');
   const on = k => tiles ? !D.SIDE.has(k) && value(k) !== (check(k) ? 'false' : D.PLAIN[k] || 'off') : check(k) ? !!S[k] : !(C.NONE[k] || ['off', 'random']).includes(value(k));
   const split = l => tiles ? [l.replace(D.FAMILY, ''), ''] : C.halves(l);
-  const pic = (k, v) => { const f = M.pictureOf(k, v); return f ? `${tiles ? 'details' : 'choices'}/${f.replace(/\.webp$/, '')}` : ''; };
+  const pic = (k, v) => { const f = k !== 'centerpieceAt' && M.pictureOf(k, v);   // (where a centrepiece stands: plain buttons)
+    return f ? `${tiles ? 'details' : 'choices'}/${f.replace(/\.webp$/, '')}` : ''; };
   const group = (k, v, l) => k === 'style' ? C.LAYOUTS.find(g => g[1].includes(v))[0] : tiles && ['centerpiece', 'monument'].includes(k) ? D.FAMILIES.find(f => l.startsWith(f + ':')) || '' : '';
   const no = k => st.hideOptions[k] || [];
   const help = k => [M.ITEMS[k].help, ...HINTS.filter(h => (h.for === k || h.id && h.id === HINT_OF[k]) && !st.hidden[h.id]).map(h => st.texts[h.id] ?? h.text)].filter(Boolean).join('\n\n');
