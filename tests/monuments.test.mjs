@@ -84,7 +84,7 @@ test('glazed tunnels: over the hallways between pavilions, in three looks, with 
   assert.equal(cells(compute(base({ ...o, tunnels: 'shell', skybridge: false }), cat), /^Tunnel$/).length, 0);
 });
 
-test('glazed tunnels: the corridors over the courtyards of a Ring or a Cross, which are open to the sky, with every room still reached', () => {
+test('glazed tunnels: the corridors over the courtyards of a Ring or a Cross, whose glass roofs stay, with every room still reached', () => {
   for (const [o, least, bays] of [[{ style: 'ring', width: 112, length: 112, rooms: 10 }, 4, 4], [{ style: 'ring', width: 72, length: 72, rooms: 8, floors: 2, yards: 'garden' }, 4, 0], [{ style: 'cross', width: 88, length: 88, rooms: 8 }, 4, 0]]) {
     const off = compute(base({ ...o, courtyard: 'glass' }), cat), S = base({ ...o, courtyard: 'glass', tunnels: 'theme' }), r = compute(S, cat), m = r.model, lay = r.plan.lays[0], T = (x, z) => lay.type[x + z * m.W];
     const now = lay.spaces.filter(s => s.spoke); assert.ok(now.length >= least, o.style); assert.ok(now.filter(s => s.rects.length > 1).length >= bays, 'bays');
@@ -96,10 +96,15 @@ test('glazed tunnels: the corridors over the courtyards of a Ring or a Cross, wh
       assert.ok(ew || [q.z0 - 1, q.z1 + 1].every(z => T(q.x0, z) === 3 || T(q.x1, z) === 3), JSON.stringify(q)); assert.ok(long[ew ? 0 : 1] >= 3);
       assert.equal(lay.sid[q.x0 + q.z0 * m.W], id);
     }
-    // nothing over the courtyards beside them (a floor above has a plan of its own, and may cover some)
-    if (!o.floors) for (const c of lay.courts.flat()) if ([1, -1, m.W, -m.W].some(d => lay.spaces[lay.sid[c + 2 * d]]?.spoke)) for (let y = m.floorY + 12; y < m.H; y++) assert.equal(m.vox[c + m.W * m.L * y], 0, 'open to the sky');
+    // a glass roof over the courtyards beside them where that is set, and none where they are open
+    const roofed = m => lay.courts.flat().filter(c => { for (let y = m.floorY + 4; y < m.H; y++) if (m.vox[c + m.W * m.L * y]) return true; return false; }).length;
+    assert.equal(roofed(m), lay.courts.flat().length, 'no rain gets in');
+    if (!o.floors) assert.ok(roofed(compute({ ...S, courtyard: 'open' }, cat).model) < lay.courts.flat().length / 4, 'open to the sky');
     assert.ok(cells(r, /^Tunnel$/).length > 100);
   }
+  // over a tunnel well below them the glass roofs run on
+  const low = compute(base({ style: 'ring', width: 112, length: 112, rooms: 10, courtyard: 'glass', tunnels: 'theme', roomH: 8, corrH: 5, storeyH: 8 }), cat), M = low.model, l0 = low.plan.lays[0], glass = i => { let n = 0; for (let y = M.floorY + 8; y < M.H; y++) if (M.pal[M.vox[i + M.W * M.L * y]]?.id === M.pal[M.vox[l0.courts[0][0] + M.W * M.L * y]]?.id && M.vox[i + M.W * M.L * y]) n++; return n; };
+  l0.sid.forEach((s, i) => { if (s >= 0 && l0.spaces[s].spoke) assert.ok(glass(i), 'glass over the tunnel'); });
   const twin = compute(base({ style: 'ring', width: 96, length: 96, rooms: 12, symmetric: true, tunnels: 'theme' }), cat); assert.ok(isSymmetric(twin.plan.lays[0]));
 });
 

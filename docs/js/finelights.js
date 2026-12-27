@@ -6,6 +6,7 @@ import { FLOOR, WALL, DOOR, OUT } from './layout.js';
 import { planCarving, CARVED_GROUPS } from './carving.js';
 import { inks, inBlock } from './standing.js';
 import { lanternsFor, wallLantern, hangingLantern } from './lanterns.js';
+import { glassOn, skyOver } from './vaults.js';
 import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile, lineBlock } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
@@ -227,9 +228,15 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
         }
       });
     }
+    // (none where the corridor has a glass ceiling)
+    const glazed = new Map(), underGlass = sp => {
+      if (!glassOn(cfg) || heightOf(k, sp) < 4) return false;
+      if (!glazed.has(sp)) { const list = []; cells((x, z) => { if (room(x, z) === sp) list.push([x, z]); }); glazed.set(sp, skyOver({ model, inside, v, p }, list, Y + heightOf(k, sp))); }
+      return glazed.get(sp);
+    };
     if (lanterns === 'hanging' || lanterns === 'both') cells((x, z) => {
       const sp = room(x, z);
-      if (!sp || sp.kind !== 'corridor' || bridge(sp)) return;
+      if (!sp || sp.kind !== 'corridor' || bridge(sp) || underGlass(sp)) return;
       const y = Y + heightOf(k, sp), run = (dx, dz) => { let n = 0; while (n < 12 && room(x + dx * (n + 1), z + dz * (n + 1)) === sp) n++; return n; };
       const [e, w, s, n] = [run(1, 0), run(-1, 0), run(0, 1), run(0, -1)], ew = e + w < s + n;
       const [a, b] = ew ? [w, e] : [n, s];                  // to the walls either side

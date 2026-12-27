@@ -39,6 +39,13 @@ test('glass corridors: a roof of glass where there is only sky above, and a vaul
   assert.deepEqual(found(S, r), []);
 });
 
+test('glass corridors: no lanterns hang where the ceiling is glass, and they still do under a vault', () => {
+  const glass = o => cells(compute(base({ corridorCeiling: 'glass', corrH: 6, ...o }), cat), /^Glass ceiling$/).length, hung = o => cells(compute(base({ corridorCeiling: 'vault', corrH: 6, ...o }), cat), /^Hanging lantern$/).length;
+  assert.equal(glass({ lanterns: 'hanging' }), glass({}));
+  assert.equal(cells(compute(base({ corridorCeiling: 'glass', corrH: 6, lanterns: 'hanging' }), cat), /^Hanging lantern$/).length, 0);
+  assert.ok(hung({ lanterns: 'hanging' }) > 0);
+});
+
 test('corridor ceilings: direction signs and room signs stay, and mirrored plans stay mirrored', () => {
   // (the blocks of the boards, without the rods they hang on)
   const n = (o, re) => cells(compute(base({ wayFinding: 'lit', roomSigns: 'lit', ...o }), cat), re).filter(q => q[3].detail.length > 2).length;

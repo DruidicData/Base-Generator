@@ -13,7 +13,9 @@ The version shows at the foot of the planner page.
 
 ## Unreleased
 - **Pieces of your own** as centrepieces and monuments, in the Tiles tab under **Your own**. Build something in the game, save it with WorldEdit or Schematica, and add the file: LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them. Or add a **3D model** (.obj, .stl or .vox) and choose how large to make it.
-- **Glazed tunnels** also cross the courtyards of Ring and Cross bases, which are then open to the sky.
+- **Glazed tunnels** also cross the courtyards of Ring and Cross bases. A glass courtyard roof stays where it was set, so rain stays out.
+- **Tunnels in place of streets**, for the Cityscape, Village, Town square, Suburb, Warehouse and Industrial layouts, in the Tiles tab under Outside (off at first). A glazed tunnel runs down the main street, or round the square, and others lead to the front doors, so you can walk between the buildings under cover. The roads become lawn.
+- No lanterns hang where a corridor has a glass ceiling. Before, the lanterns stayed and that corridor lost its glass.
 - **A black hole** among the monuments: a disc of fire with its light bent over the hole, two jets, and a star being torn apart.
 - Slopes along a wall no longer stop short in the air where a monument's court cuts them.
 - Dirt paths stay paths when WorldEdit pastes a base into a hillside, with the mod in the game.

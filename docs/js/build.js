@@ -417,12 +417,12 @@ export function build(layIn, cfg, palette, roomAccent) {
   // courtyards: glass roof level with the surrounding wall tops, unless the floor above covers the
   // courtyard (its floor is the roof) or carries it on up (its own courtyard roof is higher)
   if (cfg.courtyard === 'glass') {
-    // (one with a monument in it, or a glazed tunnel over it, is open to the sky, on every floor)
+    // (one with a monument in it is open to the sky, on every floor)
     const tallIn = fine ? (lays.monuments || []).filter(m => m.kind !== 'hall').map(m => m.x + (m.n >> 1) + W * (m.z + (m.n >> 1))) : [];
     for (const st of storeys) {
       const up = plans[st.k + 1], wallTop = wallTops[st.k];
       for (const cells of st.lay.courts) {
-        if (tallIn.some(c => cells.includes(c)) || cells.some(c => [1, -1, W, -W].some(d => st.lay.sid[c + 2 * d] >= 0 && st.lay.spaces[st.lay.sid[c + 2 * d]]?.spoke))) continue;
+        if (tallIn.some(c => cells.includes(c))) continue;
         const open = cells.filter(c => !up || up.type[c] === OUT);
         if (!open.length) continue;
         let top = 0;
@@ -434,6 +434,17 @@ export function build(layIn, cfg, palette, roomAccent) {
         for (const c of open) {
           const x = c % W, z = (c / W) | 0;
           setAbs(x, top, z, cfg.courtLights && onGrid(x, z) ? ref(palette.light) : ref(palette.glass)); glazed(x, top, z);
+        }
+        // (on over a glazed tunnel that passes well below it)
+        const { type: ty, sid: si, spaces: all } = st.lay, spoke = i => ty[i] === FLOOR && all[si[i]]?.spoke;
+        for (const r of new Set(cells.flatMap(c => [1, -1, W, -W].map(d => c + 2 * d)).filter(spoke).map(i => si[i]))) {
+          const { x0, z0, x1, z1 } = all[r].box;
+          if (top < Math.min(...[at(x0 - 1, (z0 + z1) >> 1), at((x0 + x1) >> 1, z0 - 1)].map(i => wallTop[i] || Infinity)) + 2) continue;
+          for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+            const i = at(x, z), near = [-W - 1, -W, -W + 1, -1, 0, 1, W - 1, W, W + 1].map(d => i + d).filter(j => ty[j] === FLOOR);
+            if (!near.length || near.some(j => si[j] !== r) || vox[idx(x, top, z)] || up && up.type[i] !== OUT) continue;
+            setAbs(x, top, z, ref(palette.glass)); glazed(x, top, z);
+          }
         }
       }
     }
@@ -528,7 +539,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
-  const joined = cfg.districtCauseway && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
+  const joined = cfg.districtCauseway && !spaces.some(s => s.street) && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }

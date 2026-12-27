@@ -60,3 +60,5 @@ export function bayPlan(N, w) {
   const B = w / 2 + 3, A = (N / 2 - B) % 1 ? B - 0.5 : B;
   return N >= 2 * A + 2 ? roundPlan(A, B) : null;
 }
+// the same at any place along it: its middle m blocks from its start (a whole or a half number)
+export const bayAt = (m, w) => { const B = w / 2 + 3; return roundPlan((m - B) % 1 ? B - 0.5 : B, B); };

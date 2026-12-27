@@ -6,6 +6,7 @@ import { withMonument, monumentName, monumentSize } from './monuments.js';
 import { generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
+import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -273,7 +274,7 @@ function stack(S, bump, pad, lines) {
     if (k && S.style === 'tower' && S.hangTurrets !== false && k === hangFrom(S)) { const l = padLay(generate({ ...S, hang: 1, roomSizes: roomSizes(S, k) }), pad); l.floor = k; lays.push(l); continue; }
     // a castle: each upper floor is the ground plan less the spaces that do not rise to it
     if (k && STYLES[S.style]?.castle) { const l = castleFloor(lays[0], k); l.floor = k; lays.push(l); continue; }
-    if (k && !fp.own) { lays.push(lays[k - 1]); continue; }
+    if (k && !fp.own) { lays.push(k === 1 && lays[0].spaces.some(s => s.street) ? { ...withoutTunnels(lays[0]), floor: 1 } : lays[k - 1]); continue; }
     const opt = { ground: lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];

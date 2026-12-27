@@ -429,7 +429,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: monuments: a grand hall is a core open to the roof, and a base that can have none says so -->
 <!-- test: monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base -->
 <!-- test: glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open -->
-<!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, which are open to the sky, with every room still reached -->
+<!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, whose glass roofs stay, with every room still reached -->
+<!-- test: tunnels in place of streets: from one front door to every other under glass, the roads gone, floors above without them -->
+<!-- test: tunnels in place of streets: mirrored plans stay mirrored, every base keeps a way in, and random towns bring no new problems -->
 <!-- test: monuments: the slopes along a wall that its court cuts short end in a full block -->
 <!-- test: monuments and tunnels: off to begin with, their menus show only where they do something, and random bases bring no new problems -->
 <!-- check: A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor. -->
@@ -445,6 +447,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Corridor ceilings
 <!-- test: vaulted corridors: over corridors alone, 3 blocks to walk under, no lower than the doorways, and lit along the top -->
 <!-- test: glass corridors: a roof of glass where there is only sky above, and a vault on the floors below -->
+<!-- test: glass corridors: no lanterns hang where the ceiling is glass, and they still do under a vault -->
 <!-- test: corridor ceilings: direction signs and room signs stay, and mirrored plans stay mirrored -->
 <!-- test: corridor ceilings: flat to begin with, a menu with Fine detail only, a look by theme, and no new problems on random bases -->
 *A gridded base in three themes, with corridors 3 to 5 wide and 1 or 2 floors, mirrored ring bases, and 10 random bases.*

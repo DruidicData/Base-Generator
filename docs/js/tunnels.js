@@ -4,15 +4,18 @@
 import { FLOOR, WALL, OUT, DOOR, COURT } from './layout.js';
 import { dull } from './detail.js';
 import { inBlock, inks } from './standing.js';
-import { bayPlan, roundPlan, roundCut } from './rounds.js';
+import { bayPlan, bayAt, roundPlan, roundCut } from './rounds.js';
+import { STREET_STYLES } from './streets.js';
 
 const { abs, hypot, max, min, round, sqrt, ceil, floor, atan2, PI } = Math;
 export const TUNNELS = ['shell', 'arcade', 'tube'];
-export const tunnelsOn = cfg => cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off';
+// (a district has a choice of its own: tunnels in place of its streets)
+const chosen = cfg => (STREET_STYLES.includes(cfg.style) ? cfg.tunnelStreets : cfg.tunnels) || 'off';
+export const tunnelsOn = cfg => cfg.fineDetail === 'tiles' && chosen(cfg) !== 'off';
 // is this hallway one? (between pavilions, only with the glass skybridges on)
 export const isTunnel = (cfg, sp) => !!sp?.bridge && tunnelsOn(cfg) && (cfg.skybridge !== false || !!sp.spoke);
 const outdoors = t => t === OUT || t === COURT;
-export const tunnelLook = (cfg, theme = cfg.preset || '') => TUNNELS.includes(cfg.tunnels) ? cfg.tunnels
+export const tunnelLook = (cfg, theme = cfg.preset || '') => TUNNELS.includes(chosen(cfg)) ? chosen(cfg)
   : /castle|keep|timber|arcane|alchem|steam|brass|temple/i.test(theme) ? 'arcade' : /tidecaller|nether|end city|industrial|warehouse|bunker|tomb/i.test(theme) ? 'tube' : 'shell';
 // how high a tunnel w blocks wide is inside: no higher than the hallway would be
 export const tunnelHigh = (w, h) => min(h, max(4, min(7, ceil(w / 2) + 3)));
@@ -80,12 +83,12 @@ const skin = {
 
 // The whole of a tunnel as one picture: (t, a, b): along from its start, across from its middle line, and up from its floor. A bay
 // (plan: rounds.js) is drawn on a grid half as fine, on straight sides: its kerb and its roof's edge are ArchitectureCraft shapes
-function drawing(look, { N, w, h, flat, plan }) {
+function drawing(look, { N, w, h, flat, plan, mid }) {
   const { pitch, at, inside } = LOOKS[look], T = 16 * h, half = 8 * w, long = 16 * N, m = max(1, round(long / pitch)), o = { half, T, flat, pitch: long / m, bay: 0 };
   if (!plan) return (t, a, b) => at(abs(a) - half, b, (t % o.pitch) - o.pitch / 2, o);
   const Rb = 8 * (plan.A + plan.B) - 16.6, n = 4 * max(1, round(2 * PI * Rb / pitch / 4)), B = { half: Rb, T, flat, bay: 1, pitch: 2 * PI * Rb / n }, hole = holeOf(plan);
   return (t, a, b) => {
-    const d = abs(a) - half, x = 2 * floor((t - long / 2) / 2) + 1, z = 2 * floor(a / 2) + 1, y = 2 * floor(b / 2) + 1, out = 16 * plan.out((t - long / 2) / 16, a / 16);
+    const d = abs(a) - half, x = 2 * floor((t - 16 * mid) / 2) + 1, z = 2 * floor(a / 2) + 1, y = 2 * floor(b / 2) + 1, out = 16 * plan.out((t - 16 * mid) / 16, a / 16);
     if (out >= 0) return at(d, b, (t % o.pitch) - o.pitch / 2, o);
     if (inside(d, b, o)) return null;
     if (b < 16) return null;
@@ -107,10 +110,10 @@ function tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf }) {
     const q = sp.rects[0], bx = sp.box, wide = [q.x1 - q.x0 + 1, q.z1 - q.z0 + 1], own = (x, z) => inb(x, z) && T(x, z) === FLOOR && P.SID(x, z) === r;
     // (it runs from the wall of one pavilion to the next's: along the sides that are doorways at its ends)
     const ends = [0, 1].some(e => { for (let i = 0; i < wide[1]; i++) if (T(e ? q.x1 + 1 : q.x0 - 1, q.z0 + i) === DOOR) return true; return false; });
-    const ew = ends, [N, w] = ew ? wide : [wide[1], wide[0]], h = heightOf(k, sp);
+    const ew = sp.ew ?? ends, [N, w] = ew ? wide : [wide[1], wide[0]], h = heightOf(k, sp);
     for (let z = q.z0; z <= q.z1; z++) for (let x = q.x0; x <= q.x1; x++) if (!own(x, z)) return;
     let flat = !!up && !st.top; if (flat) { flat = false; for (let z = bx.z0; z <= bx.z1; z++) for (let x = bx.x0; x <= bx.x1; x++) if (!outdoors(up.T(x, z))) flat = true; }
-    out.push({ sp, r, q, ew, N, w, h, flat, own, plan: sp.rects.length > 1 ? bayPlan(N, w) : null });
+    out.push({ sp, r, q, ew, N, w, h, flat, own, mid: sp.mid ?? N / 2, plan: sp.mid ? bayAt(sp.mid, w) : sp.rects.length > 1 ? bayPlan(N, w) : null });
   });
   return out;
 }
@@ -127,10 +130,10 @@ export function layBays({ model, cfg, palette, plans, heightOf, put }) {
   if (!tunnelsOn(cfg)) return;
   const { W, L, H, vox, pal, storeys } = model, look = tunnelLook(cfg), { mat, ink } = blocksOf(look, palette), v = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= L ? 0 : vox[x + W * (z + L * y)], cuts = cfg.shapes !== false;
   storeys.forEach((st, k) => { for (const t of tunnelsOf({ cfg, P: plans[k], k, plans, st, W, L, heightOf })) {
-    const { q, ew, N, w, h, flat, plan, own } = t; if (!plan) continue;
+    const { q, ew, N, w, h, flat, plan, own, mid } = t; if (!plan) continue;
     const T = plans[k].T, along = (p, a, b, out) => ew ? roundCut(p, a, b, out) : roundCut(roundPlan(p.B, p.A), b, a, out), hole = holeOf(plan), reach = ceil(plan.B - w / 2);
     for (let i = 0; i < N; i++) for (let j = -reach; j < w + reach; j++) {
-      const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, a = i + 0.5 - N / 2, b = j + 0.5 - w / 2, floor = own(x, z);
+      const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, a = i + 0.5 - mid, b = j + 0.5 - w / 2, floor = own(x, z);
       if (!floor && T(x, z) !== WALL) continue;
       const c = along(plan, a, b), beside = j === -1 || j === w; if (!c) continue;
       const piece = c !== 'full' && cuts && !beside ? c : null, lay = (y, r, s) => put(x, y, z, r, s);
@@ -153,18 +156,21 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
   storeys.forEach((st, k) => {
     onFloor(k);
     const P = plans[k], T = P.T, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
-    for (const { r, q, ew, N, w, h, flat, plan, own } of tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf })) {
-      const at = drawing(look, { N, w, h, flat, plan }), reach = plan ? ceil(plan.B - w / 2) : 1, lo = -reach, hi = w + reach - 1;
+    for (const { sp, r, q, ew, N, w, h, flat, plan, own, mid } of tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf })) {
+      const at = drawing(look, { N, w, h, flat, plan, mid }), reach = plan ? ceil(plan.B - w / 2) : 1, lo = -reach, hi = w + reach - 1;
       const accent = [roleBlock('accent', r), palette.accent].find(dull) || D.white, line = roleBlock('bar', r) || palette.bar || accent;
-      for (let i = 0; i < N; i++) for (let j = lo; j <= hi; j++) {
-        const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i;
-        if (!inb(x, z)) continue;
-        const floor = own(x, z), wall = T(x, z) === WALL; if (!floor && !wall && !outdoors(T(x, z))) continue;
+      // (in a district it runs on through the doorway where it ends on another one, in place of the wall over that)
+      const joins = i => { const e = i < 0 ? -2 : N + 1; for (let j = 0; j < w; j++) { const c = (n, m) => ew ? [q.x0 + n, q.z0 + m] : [q.x0 + m, q.z0 + n]; if (T(...c(i, j)) !== DOOR || T(...c(e, j)) !== FLOOR || !P.spaces[P.SID(...c(e, j))]?.street) return false; } return true; };
+      const from = sp.street && joins(-1) ? -1 : 0, to = sp.street && joins(N) ? N : N - 1;
+      for (let i = from; i <= to; i++) for (let j = lo; j <= hi; j++) {
+        const x = ew ? q.x0 + i : q.x0 + j, z = ew ? q.z0 + j : q.z0 + i, over = i < 0 || i === N;
+        if (!inb(x, z) || over && (j < 0 || j >= w)) continue;
+        const floor = own(x, z), wall = over || T(x, z) === WALL; if (!floor && !wall && !outdoors(T(x, z))) continue;
         for (let y = 1; y <= h + (flat ? 0 : 2); y++) {
           const Y = st.y + y, was = v(x, Y, z);
           if (model.bays.has(x + W * (z + L * Y))) continue;             // (a kerb or a roof laid already)
           if (!inside(x, Y, z) || was && (floor && y <= h || !floor && !wall || y > h + 1)) continue;
-          const key = `tunnel|${look}|${N}|${w}|${h}|${flat}|${!!plan}|${ew}|${i}|${j}|${y}`, f = (a, b, c) => at(16 * i + (ew ? a : c) + 0.5, 16 * j + (ew ? c : a) + 0.5 - 8 * w, 16 * (y - 1) + b + 0.5);
+          const key = `tunnel|${look}|${N}|${w}|${h}|${flat}|${plan ? mid : ''}|${ew}|${i}|${j}|${y}`, f = (a, b, c) => at(16 * i + (ew ? a : c) + 0.5, 16 * j + (ew ? c : a) + 0.5 - 8 * w, 16 * (y - 1) + b + 0.5);
           if (!inBlock(key, f)) { if (was) add(x, Y, z, 'tunnels', 'Tunnel', 'none', () => ({ at: () => null }), { clear: true, outside: true }); continue; }
           add(x, Y, z, 'tunnels', 'Tunnel', `${key}|${lit}`, m => { const c = inks(m, lit); return { at: (a, b, e) => c[f(a, b, e)] || null }; }, { air: true, mat, ink, tints: [accent, line], line, outside: true });
         }

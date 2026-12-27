@@ -334,12 +334,9 @@ Nothing here is dropped. Options not picked for a phase are added to this list, 
 **The release waits for most of this list** (your choice, 25 December 2026). Until then the work stays on the branch. A trial release worked that day: the planner as 1.37.0, and the mod as 1.2.0 with the new core and test data, built and passed its engine tests on Java 8, 17, 21 and 25.
 
 - **Forge microblocks,** if survival printing becomes important. The working version is in this branch's history (commit `383e853`).
-- **Balustrades and banisters** in ArchitectureCraft shapes. The railings in tiles already cover most of this. They join their neighbours, so they need the sideways shift and `Disconnected`.
-
 - **Other shapes for the Rooms tab** (section 27): a short list whose lines open in place, with search and **Only changed**, or a window of its own with a large plan.
-- **Smooth LittleTiles slopes on standing pieces.** The statues are round in steps of a sixteenth of a block, which reads as a curve; slanted tiles would need a new kind of tile in every view and exporter.
-- **Glazed tunnels in city, town, suburb and village layouts,** between the buildings. At ground level they would close the streets, so they would have to be bridges from an upper floor to another.
-- **Place tiles paying from a backpack** (the mod). It pays from LittleTiles' own bag.
+
+**Dropped by your choice, 27 December 2026:** balustrades in ArchitectureCraft shapes (the tile railings are better), slanted tiles on the statues (a new kind of tile in every view and exporter, for a curve that already reads as one), and Place tiles paying from a backpack (LittleTiles' own bag is enough).
 
 ## 13. Phase 0 results
 
@@ -780,7 +777,7 @@ The fifth group from Saved for later, built on 26 December 2026 after pictures o
 - **66 designs drawn anew**, in eight batches (`figures-grand*.js`), most a more dramatic version of a centrepiece, and shown in pictures as they were made. They share a kit of shapes (`grand-kit.js`). Most take 15,000 to 40,000 tiles at 23 blocks across.
 - **Places:** a courtyard or square, before the main entrance (the plot grows for it), or a grand hall: the core made as wide as the monument needs, open to the roof, under a dome.
 - **The black hole** (`docs/js/figures-grand-i.js`), drawn anew: a disc of fire tipped towards you, its far side bent up over the hole, two jets, a star being torn apart, and four claws round the well the lower jet falls into. About 24,000 tiles at the usual size.
-- **Glazed tunnels across courtyards.** In a Ring or a Cross, a corridor with open ground on both sides for 4 blocks or more becomes a tunnel too (`courtTunnels` in `docs/js/layout.js`). It is a hallway of its own (`spoke`), with a doorway where it ran on into the rest of its corridor, and a bay on the ground floor where it is long enough and the courtyards keep 2 blocks to walk round it. The courtyards beside it are open to the sky.
+- **Glazed tunnels across courtyards.** In a Ring or a Cross, a corridor with open ground on both sides for 4 blocks or more becomes a tunnel too (`courtTunnels` in `docs/js/layout.js`). It is a hallway of its own (`spoke`), with a doorway where it ran on into the rest of its corridor, and a bay on the ground floor where it is long enough and the courtyards keep 2 blocks to walk round it. Glass courtyard roofs stay, as machines can explode in the rain, and run on over a tunnel that passes well below them.
 - **Glazed tunnels** (`tunnels`, `docs/js/tunnels.js`): three looks, with round bays in the longer ones. Their floors and roofs use ArchitectureCraft's round shapes (`rounds.js`) to save tiles.
 - **A catalogue of ArchitectureCraft's shapes** (`SHAPES.md`), which you asked for on the way.
 - **The GTNH emblem's monument** is in a file of its own under the logo's licence.
@@ -846,6 +843,16 @@ Something built in the game, or a 3D model, stands in a base as a centrepiece or
 
 ## 40. Dirt paths in a hillside
 A dirt path turns to dirt when a block beside it changes while something solid is over it. WorldEdit clears a hill from over a path after it has laid the path, so paths in a hillside turned. **With the mod in, they are laid again at the end of the edit,** in any WorldEdit edit, and undo works as before. Build now never had the problem. Without the mod, type `//fast` before `//paste`.
+
+## 41. Tunnels in place of streets
+Your idea, 27 December 2026: tunnels that connect everything, instead of roads. **Tunnels in place of streets** (`tunnelStreets`, off at first) has the same three looks as Glazed tunnels, for the six layouts with streets.
+
+- **The main one** runs down the longest clear way through the middle, past the most front doors, and has a way in from outside at each end. Round a town's square, or in a mirrored plan with no way through, four make a ring instead.
+- **From every front door** another leads to the nearest tunnel by the cheapest way: along the old roads where it can, with few turns. **It joins a tunnel close by rather than run beside it** (your note the same day): in 420 random plans, long stretches side by side fell to about a third. A door none can reach moves along its wall or to another side. In random plans 94% of the buildings are joined, and a note says how many are not. Mirrored plans stay mirrored.
+- **Where two meet,** the glass runs on through the doorway. Round bays stand where a tunnel has 2 blocks clear beside it, the longest tunnels first, and 22 blocks or more apart.
+- **A town leaves more room** between its houses with this on, or tunnels could not reach over a third of them.
+- **The roads become lawn.** Floors above have no tunnels.
+- **Files:** `streets.js` plans them on the finished ground floor; `tunnels.js` draws them.
 
 ## Sources
 

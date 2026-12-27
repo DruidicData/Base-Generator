@@ -114,6 +114,9 @@ function glassAt(c) {
 
 // c: { model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, has, add, inside }. Returns, for each floor, the
 // lowest cell taken over each column of a corridor (for what hangs there later); gone: where glass took the slope below the ceiling away
+// whether a corridor (its cells, its ceiling at y) lies under the sky with whole blocks over it, so that ceiling can be glass
+export const skyOver = ({ model, inside, v, p }, cells, y) => cells.every(([x, z]) => { if (!inside(x, y + 3, z)) return false; for (let h = y + 2; h < model.H; h++) if (v(x, h, z)) return false; return wholeOrLamp(p(x, y + 1, z)); });
+
 export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, has, add, inside }) {
   const { W, L, storeys } = model, look = vaultLook(cfg), lit = !noLights, D = palette.detail, low = storeys.map(() => Object.assign(new Map(), { gone: new Set() }));
   if (!vaultsOn(cfg)) return low;
@@ -152,7 +155,7 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       const clear = (x, z, to) => { for (let h = to; h <= y; h++) if (has(x, h, z) || v(x, h, z) && !slope(x, h, z)) return false; return true; };
       const sound = (x, z) => { const q = over(x, z); return wholeOrLamp(q); };
       // ---- under the sky: glass, if all of it can have it
-      const sky = glassOn(cfg) && cells.every(([x, z]) => { if (!inside(x, y + 3, z)) return false; for (let h = y + 2; h < model.H; h++) if (v(x, h, z)) return false; return sound(x, z) && clear(x, z, y); });
+      const sky = glassOn(cfg) && skyOver({ model, inside, v, p }, cells, y) && cells.every(([x, z]) => clear(x, z, y));
       const good = new Set(cells.filter(([x, z]) => sound(x, z) && clear(x, z, sky ? y : y - rows + 1)).map(q => at(...q)));
       if (good.size < cells.length * 0.5) return;
       const A = 8 * min(w, 8), B = sky ? min(A, 28) : 16 * rows, R = ceil(A / 16) + 1;

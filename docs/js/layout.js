@@ -5,6 +5,7 @@ import { oddRooms } from './oddrooms.js';
 import { sizeRooms, stretchRooms } from './roomsize.js';
 import { roundCrossings, crossingsPossible } from './crossings.js';
 import { bayPlan, roundIn } from './rounds.js';
+import { streetsOn, layTunnels } from './streets.js';
 
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
@@ -834,7 +835,8 @@ function genVillage(W, L, n, o, rand) {
 // side, and rows of buildings facing the square and the streets, with gardens behind.
 function genTown(W, L, n, o, rand) {
   const p = district(W, L);
-  const RD = roadW(o) + 2;
+  // (tunnels in place of the streets need room between the houses: tw wide, and walls)
+  const tw = clamp(o.corridor, 3, 5), RD = o.streets ? Math.max(roadW(o) + 2, tw + 3) : roadW(o) + 2, away = o.streets ? tw + 7 : 2;
   paint(p, R(0, 0, W - 1, L - 1), G.GREEN);         // gardens wherever nothing else goes
   const sw = Math.max(11, Math.round(W * (W < 70 ? 0.28 : 0.34))), sl = Math.max(11, Math.round(L * (L < 70 ? 0.28 : 0.34)));
   const px0 = (W - sw) >> 1, pz0 = (L - sl) >> 1, px1 = px0 + sw - 1, pz1 = pz0 + sl - 1;
@@ -843,6 +845,7 @@ function genTown(W, L, n, o, rand) {
   road(p, R(0, nz0, px0 - 1, nz0 + RD - 1), 'x'); road(p, R(px1 + 1, nz0, W - 1, nz0 + RD - 1), 'x');
   paveRoads(p);
   if (sw >= 25 && sl >= 25) building(p, R(px0 + 8, pz0 + 8, px1 - 8, pz1 - 8), rand() < 0.5 ? 'N' : 'S', rand, o, { parts: 1, names: ['Market Hall'] });
+  p.square = true;                                  // (tunnels go round it: streets.js)
   paint(p, R(px0, pz0, px1, pz1), G.PLAZA);        // (after the hall, which may not stand on paving)
   const D = Math.max(clamp(Math.round(Math.min(W, L) * 0.09), 6, 10), o.deep);
   const names = () => ({ parts: 2, names: [pick(['Town Hall', 'Shop', 'Tavern', 'Bank', 'Guildhall', 'Townhouse', 'Library'], rand), 'Back Room', 'Store'] });
@@ -851,8 +854,8 @@ function genTown(W, L, n, o, rand) {
   // facing the square, either side of each street (the north and south rows wrap round its corners)
   row(px0 - 1 - D, nx0 - 2, pz0 - 1 - D, pz0 - 2, 'S', 'x'); row(nx0 + RD + 1, px1 + 1 + D, pz0 - 1 - D, pz0 - 2, 'S', 'x');
   row(px0 - 1 - D, nx0 - 2, pz1 + 2, pz1 + 1 + D, 'N', 'x'); row(nx0 + RD + 1, px1 + 1 + D, pz1 + 2, pz1 + 1 + D, 'N', 'x');
-  row(pz0 + 2, nz0 - 2, px0 - 1 - D, px0 - 2, 'E', 'z'); row(nz0 + RD + 1, pz1 - 2, px0 - 1 - D, px0 - 2, 'E', 'z');
-  row(pz0 + 2, nz0 - 2, px1 + 2, px1 + 1 + D, 'W', 'z'); row(nz0 + RD + 1, pz1 - 2, px1 + 2, px1 + 1 + D, 'W', 'z');
+  row(pz0 + away, nz0 - 2, px0 - 1 - D, px0 - 2, 'E', 'z'); row(nz0 + RD + 1, pz1 - away, px0 - 1 - D, px0 - 2, 'E', 'z');
+  row(pz0 + away, nz0 - 2, px1 + 2, px1 + 1 + D, 'W', 'z'); row(nz0 + RD + 1, pz1 - away, px1 + 2, px1 + 1 + D, 'W', 'z');
   // along the streets, out to the edges
   row(1, pz0 - D - 4, nx0 - 1 - D, nx0 - 2, 'E', 'z'); row(1, pz0 - D - 4, nx0 + RD + 1, nx0 + RD + D, 'W', 'z');
   row(pz1 + D + 4, L - 2, nx0 - 1 - D, nx0 - 2, 'E', 'z'); row(pz1 + D + 4, L - 2, nx0 + RD + 1, nx0 + RD + D, 'W', 'z');
@@ -1702,6 +1705,7 @@ export function generate(cfg, mask = null, atrium = null) {
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
+  o.streets = streetsOn(cfg);
   o.odd = !!cfg.oddRooms && cfg.style !== 'tomb';
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.temple = !!cfg.templeRoom;       // a temple's top floor (pyramid phase 4)
@@ -2482,6 +2486,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
   }
   if (o.spokes) courtTunnels({ W, L, type, sid, spaces: plan.spaces, doors, courts, bays: o.spokes !== 'plain' });
+  if (o.streets && !mask && entrances.length > 1) { const t = layTunnels({ W, L, type, sid, spaces: plan.spaces, doors, entrances, ground: plan.ground }, o.corridor, o.sym, !!plan.square); if (!t.made || t.left) warnings.push(t.made ? `${t.left} building${t.left > 1 ? 's have' : ' has'} no room for a tunnel to the front door.` : 'There is no room for tunnels in place of the streets.'); }
   const outside = new Set(plan.doorEach ? entrances.map(e => e.space) : []);
   const unreachable = plan.spaces.filter(s => !s.spoke && !reach.has(s.id) && !outside.has(s.id) && s.area > 0).map(s => s.name);
   // bounding boxes and display data
