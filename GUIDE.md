@@ -73,7 +73,7 @@ Short walk-throughs of the things people ask about most. The in-game mod has the
 
 The plot grows if it needs the room. If a monument can't stand where you asked, a note under the figures says so.
 
-<img src="docs/img/howto/gallery.webp" width="640" alt="The gallery of monuments, with a picture of each"> <img src="docs/img/howto/game-monument-dragon.jpg" height="440" alt="The dragon monument in the game">
+<img src="docs/img/howto/gallery.webp" width="640" alt="The gallery of monuments, with a picture of each"> <img src="docs/img/howto/monument-dragon.jpg" height="440" alt="The dragon monument">
 
 ### Doors, seats and beds that work
 
@@ -84,7 +84,7 @@ The plot grows if it needs the room. If a monument can't stand where you asked, 
 
 Doors need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner) (on a server, there too): it tells LittleTiles where the hinges are when you come near. Chairs, beds and ladders work without it.
 
-<img src="docs/img/howto/game-vault-door.jpg" width="520" alt="A round vault door in the game">
+<img src="docs/img/howto/vault-door.jpg" width="520" alt="A round vault door">
 
 ### Connect buildings with tunnels
 
@@ -94,7 +94,7 @@ Doors need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner) (
 
 For ceilings inside a building, see **Corridor ceilings** (Tiles, Ceilings): vaulted, or glass under the open sky. **Round crossings** (Plan) opens the places where corridors meet on Ring and Grid.
 
-<img src="docs/img/howto/game-glazed-tunnels.jpg" width="520" alt="A glazed tunnel with a round bay in the game">
+<img src="docs/img/howto/glazed-tunnels.jpg" width="520" alt="A glazed tunnel with a round bay">
 
 ### Draw your own pattern
 
@@ -117,7 +117,7 @@ For ceilings inside a building, see **Corridor ceilings** (Tiles, Ceilings): vau
 
 A piece can be up to 29 blocks wide and 48 high, and a plan holds up to 8. The file is read on your own computer. The piece is kept in the plan, so a share link has it too and gets longer. In the mod, put the file in the game's `schematics` folder and it is listed under **Your own**.
 
-<img src="docs/img/howto/own-piece.webp" width="500" alt="The Your own part of the monument gallery"> <img src="docs/img/howto/game-own-3d-model.jpg" width="500" alt="A 3D model of a rubber duck as a monument in the game">
+<img src="docs/img/howto/own-piece.webp" width="500" alt="The Your own part of the monument gallery"> <img src="docs/img/howto/own-3d-model.jpg" width="500" alt="A 3D model of a rubber duck as a monument">
 
 ### Change rooms on the map
 
