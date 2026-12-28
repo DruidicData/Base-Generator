@@ -1345,13 +1345,15 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 <!-- test: odd things: a tomb has no domes or spires, over its buried rooms or its building on the surface -->
 <!-- test: odd things: no doorway upstairs in a castle opens onto a drop -->
 <!-- test: odd things: the way into a castle's keep is in the middle of the path to it -->
+<!-- test: odd things: a forecourt monument stands at the end of a street or before a doorway, with nothing in the way -->
+<!-- test: odd things: a tomb's pillared halls have one row of pillars round an open middle, and none before a doorway -->
 <!-- test: odd things: a way into a round tower leaves straight wall on both sides of it for its frame -->
 <!-- test: odd things: a room with a grand hall in it has the hall's tower for a roof, with no hole beside it -->
 - No glass pane stands in a doorway a tunnel meets, and a stair up the front of a pyramid leaves the doorway under it open.
 - Rooms and corridors are closed to the outside where an atrium's skylight, a glass roof or a tunnel meets them.
 - Upstairs, every corridor leads somewhere, none runs alongside the atrium's gallery with only a wall between them, and no wing is cut off.
 - No gap 1 block wide is left between two buildings.
-- A castle's doorway upstairs leads onto a roof one floor down, or is walled up. The way into its keep is in the middle of the path from the gate, and as wide. A way into a round tower leaves straight wall on both sides of it, for its frame.
+- A castle's doorway upstairs leads onto a roof one floor down, or is walled up. The way into its keep is in the middle of the path from the gate, and as wide. A way into a round tower leaves straight wall on both sides of it, for its frame. A tomb's pillared hall has one row of pillars round it, a passage in from its walls, with its middle open and its doorways clear. A monument outside stands at the end of a street, in line with it, or before a doorway with nothing between them.
 - A tomb's round rooms have flat roofs: no dome or spire comes up through the ground, or stands on its building on the surface.
 - A room with a grand hall in it has a flat roof round the hall's tower, never a second dome that the tower cuts open.
 - No outside window has stairs, a railing or a pillar right behind it: that stretch is plain wall.

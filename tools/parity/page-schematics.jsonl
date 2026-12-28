@@ -3,7 +3,7 @@
 {"i":2,"style":"ring","seed":46812,"theme":"Castle","facing":2,"progress":"MV","nbtBytes":638002,"sha256":"eb38f63dcfd2ac9275757b452bfe8ff546055a3ce08dadf7ddb73ecf2aa31c04","errors":[]}
 {"i":3,"style":"necropolis","seed":65527,"theme":"Space station","facing":3,"progress":null,"nbtBytes":2012672,"sha256":"0e6fe8a94f31a11a6c7bd462872e0f6bf10324e2926da39cce865409574e58ee","errors":[]}
 {"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":2149038,"sha256":"cf358e15a0f64343629fcae30ae73e5c70755274e721eaa6875fe098440cf8aa","errors":[]}
-{"i":5,"style":"tomb","seed":53142,"theme":"Brass observatory","facing":1,"progress":"UHV+","nbtBytes":2508619,"sha256":"c694701d0ff33c2c5fd198f865a386983607fb5784572b8b3c97ecb77d514c56","errors":[]}
+{"i":5,"style":"tomb","seed":53142,"theme":"Brass observatory","facing":1,"progress":"UHV+","nbtBytes":2508805,"sha256":"4714791bd91414e1e3b8c3b82fce80e801c3a08a66fd3f58fd4fef3b073fc65f","errors":[]}
 {"i":6,"style":"city","seed":50237,"theme":"End city","facing":2,"progress":null,"nbtBytes":1479199,"sha256":"7e39eb4f322deb4950d4589689639700d6459247d585dbdca5d97ebeeefe6ebd","errors":[]}
 {"i":7,"style":"warehouse","seed":80221,"theme":"Space station","facing":3,"progress":"LuV","nbtBytes":308547,"sha256":"5888f677be275239e7a7a5b440274b7f4bfb873118885a0df09ebb5996b8714a","errors":[]}
 {"i":8,"style":"city","seed":86715,"theme":"Castle","facing":0,"progress":"MV","nbtBytes":804378,"sha256":"b23a966c15cccd735d424996512482d13923c875fca86b4dbf2171454b9d2c79","errors":[]}
@@ -13,7 +13,7 @@
 {"i":12,"style":"necropolis","seed":18432,"theme":"Arcane sanctum","facing":0,"progress":null,"nbtBytes":1983565,"sha256":"b7a5404ab34f0673095147d75cf5bc11edd5e8c5da6294f9484bfead9246b2d9","errors":[]}
 {"i":13,"style":"castle","seed":78099,"theme":"Arcane sanctum","facing":1,"progress":"Stone Age","nbtBytes":2343371,"sha256":"9bf7502516de9bd503067b1f40e57edce5c2c9cc221d890e8e530c42cb055239","errors":[]}
 {"i":14,"style":"castle","seed":86195,"theme":"Space station","facing":2,"progress":"MV","nbtBytes":2271187,"sha256":"19f98be2d774ffe36f91ea116785c6dc1ef2553d63ec4efb111266a6bdbcc715","errors":[]}
-{"i":15,"style":"tomb","seed":83682,"theme":"Warehouse","facing":3,"progress":null,"nbtBytes":842203,"sha256":"6a86b8ab538616a85173cf45807eb8a9a923a6c0b7b6d386495038f8112917b6","errors":[]}
+{"i":15,"style":"tomb","seed":83682,"theme":"Warehouse","facing":3,"progress":null,"nbtBytes":842306,"sha256":"81a39365a970e91bd5854a2af0551255caad2845e25a0ecc68720d3cdd1dea58","errors":[]}
 {"i":16,"style":"industrial","seed":89572,"theme":"Castle","facing":0,"progress":"MV","nbtBytes":826356,"sha256":"ad6bbcec651568404b889acb5ea291bc24b421c6bb01de4c634c4fe868510f7a","errors":[]}
 {"i":17,"style":"pyramid","seed":10269,"theme":"Research lab","facing":1,"progress":"UHV+","nbtBytes":5260534,"sha256":"5912d8ea017b3d17a1feb927ef7ed77e0510a3a5e5fa27aa8ceea3daad5b129b","errors":[]}
 {"i":18,"style":"warehouse","seed":74862,"theme":"Neo lab","facing":2,"progress":null,"nbtBytes":963369,"sha256":"22d5b68b25260182f0974f3aca63b0efd5ea011e256a821f37fede7cf14406fa","errors":[]}

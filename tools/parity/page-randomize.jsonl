@@ -6,7 +6,7 @@
 {"k":5,"start":{"progress":"LV"},"seed":5005,"found":true,"tried":2,"sha256":"9bd175c6856099878fd6f5ad3e92857846fe108d0010b19b90f58c2312ce20d7","errors":[]}
 {"k":6,"start":{},"seed":5006,"found":true,"tried":1,"sha256":"d43ee4a457a1b6ae5d4a0ba22db3baeed82c5bc18adff27b554cef788fd3fffd","errors":[]}
 {"k":7,"start":{"progress":"EV"},"seed":5007,"found":true,"tried":1,"sha256":"7a20d2ef1c3bf0f775bb95d1ed0530522820ba3cb48310ec3ce92112bfc4634c","errors":[]}
-{"k":8,"start":{"progress":"Steam"},"seed":5008,"found":true,"tried":5,"sha256":"051f9ea4ec8832d948548d56d6af3e499e31b0a8973f750b11930e52de3682b2","errors":[]}
+{"k":8,"start":{"progress":"Steam"},"seed":5008,"found":true,"tried":5,"sha256":"081c74c3a28cc925df0f1fae2805ac375adaa06afcf34c4e900d7e17a14caf4e","errors":[]}
 {"k":9,"start":{},"seed":5009,"found":true,"tried":1,"sha256":"54aed6a11fe43da06d6a592e347d8a99c3d236c7ad9d927ca7b0acafdb49fc85","errors":[]}
 {"k":10,"start":{"progress":"HV"},"seed":5010,"found":true,"tried":2,"sha256":"88ef2617dc9eb25d93cb18f33d6250631bc42be981b7d295370d16b091279d2d","errors":[]}
 {"k":11,"start":{"progress":"Stone Age"},"seed":5011,"found":true,"tried":1,"sha256":"5455dc6dd225f9cc7c9ce41f5561b5e48bd072c7173b7d944fbdc1be9284d31f","errors":[]}

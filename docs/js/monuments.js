@@ -90,9 +90,36 @@ function place(S, lays, rise, name, one) {
     }
     return best;
   };
+  // what the walk to a forecourt can start from. A doorway with nothing standing before it, as wide as the walk is
+  const from = (side, a, b) => side === 'S' ? [a, L - 1 - b] : side === 'N' ? [a, b] : side === 'E' ? [W - 1 - b, a] : [b, a];       // (b in from that side)
+  const wayOut = e => {
+    const ns = /[NS]/.test(e.side), along = e.cells.map(q => q[ns ? 0 : 1]), deep = e.cells[0][ns ? 1 : 0], n = /[SE]/.test(e.side) ? (ns ? L : W) - 1 - deep : deep;
+    for (let a = min(...along) - 1; a <= max(...along) + 1; a++) for (let b = 0; b < n; b++) if (!open(...from(e.side, a, b))) return false;
+    return true;
+  };
+  // or, with streets, the end of one: what is paved up to the last buildings, at most 16 wide, or the middle of what is wider
+  const streets = side => {
+    if (!g.ground) return [];
+    const wide = /[NS]/.test(side) ? W : L, long = /[NS]/.test(side) ? L : W, out = [], ends = Array.from({ length: wide }, (_, a) => {
+      for (let b = 0; b < long; b++) { const [x, z] = from(side, a, b), i = x + W * z; if (g.type[i] !== OUT) return -1; if (PAVED.has(g.ground[i])) return b; }
+      return -1;
+    });
+    for (let a = 0; a < wide; a++) {
+      if (ends[a] < 0) continue;
+      let e = a; while (e + 1 < wide && ends[e + 1] === ends[a]) e++;
+      let lo = a, hi = e; a = e;
+      if (hi - lo < 1) continue;
+      if (hi - lo > 15) { const m = max(lo + 2, min(hi - 2, (wide - 1) / 2)); lo = ceil(m) - 2; hi = floor(m) + 2; }
+      out.push({ side, street: true, cells: Array.from({ length: hi - lo + 1 }, (_, i) => from(side, lo + i, ends[a])) });
+    }
+    return out;
+  };
+  // how far out of the middle it is, and how far in (a street before a doorway beside it)
+  const far2 = e => { const ns = /[NS]/.test(e.side), q = e.cells[0][ns ? 1 : 0]; return abs(mid(e) - (ns ? W : L) / 2) + (/[SE]/.test(e.side) ? (ns ? L : W) - 1 - q : q) / 4 - (e.street ? 6 : 0); };
   const forecourt = () => {
     if (style.tomb || style.necropolis || S.perimeterWall || g.ground?.includes(GROUND.MOAT)) return null;
-    const door = (one?.side ? [{ S: 'N', N: 'S', E: 'W', W: 'E' }[one.side], ...['S', 'N', 'E', 'W'].filter(s => s !== one.side)] : ['S', 'N', 'E', 'W']).map(s => g.entrances.filter(e => e.side === s && e.cells.length)).find(q => q.length)?.reduce((a, e, _, all) => abs(mid(e) - (/[NS]/.test(e.side) ? W : L) / 2) < abs(mid(a) - (/[NS]/.test(a.side) ? W : L) / 2) ? e : a);
+    const door = (one?.side ? [{ S: 'N', N: 'S', E: 'W', W: 'E' }[one.side], ...['S', 'N', 'E', 'W'].filter(s => s !== one.side)] : ['S', 'N', 'E', 'W']).map(s => [...streets(s), ...g.entrances.filter(e => e.side === s && e.cells.length && wayOut(e))]).find(q => q.length)
+      ?.reduce((a, e) => far2(e) < far2(a) ? e : a);
     if (!door) return null;
     const ns = /[NS]/.test(door.side), far = /[SE]/.test(door.side), wide = ns ? W : L, long = ns ? L : W, c = mid(door);
     let n = min(want, wide - 2); if ((c * 2 + n) % 2) n--;
@@ -115,7 +142,9 @@ function place(S, lays, rise, name, one) {
     let up = rise; if (rise) { up = new Uint8Array(W2 * L2); for (let i = 0; i < rise.length; i++) up[(i % W + ox) + ((i / W | 0) + oz) * W2] = rise[i]; }
     // the walk from the door to the foot of the stairs, one wider than the door on each side
     const walk = [], along = door.cells.map(q => q[ns ? 0 : 1]), d0 = door.cells[0][ns ? 1 : 0] + before, step = far ? 1 : -1, end = far ? b0 : b0 + n - 1;
-    for (let a = min(...along) - 1; a <= max(...along) + 1; a++) for (let b = d0 + step; far ? b < end : b > end; b += step) walk.push(ns ? [a, b] : [b, a]);
+    // (a street goes on as it is)
+    if (door.street) for (const l of new Set(out)) { if (l.ground) for (const [x, z] of door.cells) { const code = g.ground[x + W * z]; for (let b = d0 + step; far ? b < end : b > end; b += step) l.ground[ns ? x + ox + W2 * b : b + W2 * (z + oz)] = code === GROUND.LINE ? GROUND.ROAD : code; } }
+    else for (let a = min(...along) - 1; a <= max(...along) + 1; a++) for (let b = d0 + step; far ? b < end : b > end; b += step) walk.push(ns ? [a, b] : [b, a]);
     return { lays: out, rise: up, ox, oz, m: { x: ns ? a0 : b0, z: ns ? b0 : a0, n, court: 3, name, kind: 'front', side: door.side, walk } };
   };
   // the widest clear square on the ground floor of a room, open to the sky or to the well of an atrium over all of it
@@ -148,6 +177,8 @@ function place(S, lays, rise, name, one) {
   return { lays, rise, m: other };
 }
 const mid = e => { const a = e.cells.map(q => q[/[NS]/.test(e.side) ? 0 : 1]); return (min(...a) + max(...a) + 1) / 2; };
+
+const PAVED = new Set([GROUND.ROAD, GROUND.LINE, GROUND.WALK, GROUND.PATH, GROUND.PLAZA]);
 
 // ---------------------------------------------------------------- the sculpture
 export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAND_E, ...GRAND_F, ...GRAND_G, ...GRAND_H, ...GRAND_I, emblem: emblemGrand }, drawn = new Map(), NAMES = [null];

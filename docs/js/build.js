@@ -2269,18 +2269,41 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // Pillared halls: free-standing pillars on a grid 4 apart, centred on the hall, 2 or more in from its walls,
   // never by a doorway, on a stair or machine pad, or under a light; the floor of the hall as before round them
+  // Pillared halls: one row of pillars all round, a passage in from the walls and never before a doorway; the middle is left
+  // open for whatever the room is used for
   function tombPillars(st) {
     const P = plans[st.k];
     for (const sp of P.spaces) {
       if (!sp.pillared || !sp.area) continue;
-      const b = sp.box, ceil = st.y + clearH(st, sp) + 1;
-      const line = (a0, a1) => { const span = a1 - a0 - 4; if (span < 4) return []; const n = Math.floor(span / 4) + 1, s0 = a0 + 2 + ((span - (n - 1) * 4) >> 1); return Array.from({ length: n }, (_, i) => s0 + 4 * i); };
-      for (const z of line(b.z0, b.z1)) for (const x of line(b.x0, b.x1)) {
-        let ok = P.T(x, z) === FLOOR && P.SID(x, z) === sp.id && !onPad(st, x, z) && !coffin.has(at(x, z) + W * L * st.k);
-        for (let dz = -2; dz <= 2 && ok; dz++) for (let dx = -2; dx <= 2; dx++) { const t = P.T(x + dx, z + dz); if (t === DOOR || (Math.abs(dx) < 2 && Math.abs(dz) < 2 && t !== FLOOR)) ok = false; }
-        for (let y = st.y + 1; y < ceil && ok; y++) if (vox[idx(x, y, z)]) ok = false;
-        if (!ok || !vox[idx(x, ceil, z)] || emits(vox[idx(x, ceil, z)])) continue;
-        for (let y = st.y + 1; y < ceil; y++) setAbs(x, y, z, role(y === st.y + 1 || y === ceil - 1 ? 'base' : 'pillar', sp.id));
+      const ceil = st.y + clearH(st, sp) + 1, arms = sp.rects?.length > 1 ? sp.rects : [sp.box];
+      const fits = (x, z) => {
+        if (P.T(x, z) !== FLOOR || P.SID(x, z) !== sp.id || onPad(st, x, z) || coffin.has(at(x, z) + W * L * st.k)) return false;
+        for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const t = P.T(x + dx, z + dz); if (t === DOOR || (Math.abs(dx) < 2 && Math.abs(dz) < 2 && t !== FLOOR)) return false; }
+        for (let y = st.y + 1; y < ceil; y++) if (vox[idx(x, y, z)]) return false;
+        const over = vox[idx(x, ceil, z)];
+        return !!over && !emits(over);
+      };
+      for (const b of arms) {
+        const small = Math.min(b.x1 - b.x0, b.z1 - b.z0) + 1, step = small >= 20 ? 7 : 6, off0 = small >= 40 ? 4 : small >= 20 ? 3 : 2;
+        // (the same from both ends, the last ones at the corners of the row)
+        const line = (a0, a1, off) => { const span = a1 - a0 - 2 * off, n = Math.max(1, Math.round(span / step)); return span < 4 ? [] : Array.from({ length: n + 1 }, (_, i) => a0 + off + (2 * i <= n ? Math.floor(i * span / n) : span - Math.floor((n - i) * span / n))); };
+        // how far in from the walls: where the most of them fit, as none stands under a ceiling light
+        let best = [], share = 0;
+        for (const off of [off0, off0 + 1, off0 - 1]) {
+          const xs = line(b.x0, b.x1, off), zs = line(b.z0, b.z1, off), end = (list, i) => i === 0 || i === list.length - 1, got = [];
+          if (off < 2 || !xs.length || !zs.length) continue;
+          let want = 0;
+          for (const [j, z] of zs.entries()) for (const [i, x] of xs.entries()) {
+            if (!end(xs, i) && !end(zs, j) || arms.some(q => q !== b && x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1)) continue;       // (nor where the arms of a cross meet)
+            // (a way in is kept clear as far as the row)
+            let door = false;
+            for (let e = -off - 1; e <= off + 1 && !door; e++) for (let w = -1; w <= 1; w++) if (P.T(x + e, z + w) === DOOR || P.T(x + w, z + e) === DOOR) door = true;
+            if (door) continue;
+            want++; if (fits(x, z)) got.push([x, z]);
+          }
+          if (want && got.length / want > share) { best = got; share = got.length / want; }
+        }
+        for (const [x, z] of best) for (let y = st.y + 1; y < ceil; y++) setAbs(x, y, z, role(y === st.y + 1 || y === ceil - 1 ? 'base' : 'pillar', sp.id));
       }
     }
   }

@@ -6,6 +6,7 @@ import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { mixOf, pressOf } from '../tools/oddities/mix.mjs';
 import { look } from '../tools/oddities/look.mjs';
 import { generate, GROUND } from '../docs/js/layout.js';
+import { floorLays } from '../docs/js/plans.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const clean = (S, name, ...kinds) => {
@@ -99,4 +100,40 @@ test('odd things: a way into a round tower leaves straight wall on both sides of
     }
   }
   assert.ok(seen > 60);
+});
+
+test('odd things: a tomb\'s pillared halls have one row of pillars round an open middle, and none before a doorway', () => {
+  let halls = 0, wide = 0;
+  for (const [i, tombAxis] of ['straight', 'bent', 'cross', 'bent'].entries()) for (const size of [48, 80, 120]) {
+    const r = compute({ ...pressOf(25, cat), style: 'tomb', tombAxis, fineDetail: 'off', monument: 'off', sarcophagus: false, wallBars: false, seed: 31 * i + size, width: size, length: size, rooms: 5 + 2 * i, tombLevels: 1 + i % 3, tombDetails: false, noLights: true, roomShape: 'rect' }, cat, false), { W, L, vox, storeys } = r.model;
+    r.plan.lays.forEach((g, k) => g.spaces.filter(s => s.pillared && s.area).forEach(s => {
+      const T = (x, z) => g.type[x + W * z], arms = s.rects.length > 1 ? s.rects : [s.box], y = storeys[k].y + 3; let n = 0;
+      for (let z = s.box.z0; z <= s.box.z1; z++) for (let x = s.box.x0; x <= s.box.x1; x++) {
+        if (T(x, z) !== 1 || g.sid[x + W * z] !== s.id || !vox[x + W * (z + L * y)] || !vox[x + W * (z + L * (y + 1))]) continue;
+        const wall = Math.min(...arms.filter(b => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1).map(b => Math.min(x - b.x0, b.x1 - x, z - b.z0, b.z1 - z)));
+        n++; assert.ok(wall <= 5, `${tombAxis} ${size}: a pillar ${wall} in from the wall of ${s.name}, at ${x} ${z}`);
+        for (let e = 1; e <= wall + 1; e++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (wall > 1) assert.notEqual(T(x + e * dx, z + e * dz), 3, `${tombAxis} ${size}: before a doorway of ${s.name}`);
+      }
+      halls++; if (Math.min(s.box.x1 - s.box.x0, s.box.z1 - s.box.z0) > 18) { wide++; assert.ok(n >= 6, `${s.name}: ${n} pillars`); }
+    }));
+  }
+  assert.ok(halls > 12 && wide > 5, `${halls} halls, ${wide} wide`);
+});
+
+test('odd things: a forecourt monument stands at the end of a street or before a doorway, with nothing in the way', () => {
+  let streets = 0, doors = 0;
+  for (const style of ['town', 'city', 'village', 'suburb', 'industrial', 'warehouse', 'cross', 'ring']) for (let i = 0; i < 10; i++) {
+    const S = { ...pressOf(25, cat), style, monument: 'galaxy', monumentAt: 'auto', monumentSize: 23, seed: 77 * i + 3, width: 48 + i % 5 * 16, length: 48 + i % 4 * 18, rooms: 4 + i % 9, corridor: 2 + i % 6, mirror: i % 2 === 0, symmetric: false, perimeterWall: false, tunnels: 'off', tunnelStreets: 'off' };
+    const { lays } = floorLays(S), g = lays[0], at = (x, z) => x + g.W * z;
+    for (const m of lays.monuments || []) {
+      if (m.kind !== 'front') continue;
+      const ns = /[NS]/.test(m.side), far = /[SE]/.test(m.side), mid = m[ns ? 'x' : 'z'] + m.n / 2, row = far ? m[ns ? 'z' : 'x'] - 1 : m[ns ? 'z' : 'x'] + m.n;
+      for (const [x, z] of m.walk) assert.ok(lays.every(l => l.type[at(x, z)] === 0), `${style} ${i}: the walk meets a building at ${x} ${z}`);
+      if (m.walk.length) { doors++; continue; }
+      // the street: paved in line with the monument, from its steps back to the buildings
+      streets++;
+      for (let b = row, n = 0; n < 3; n++, b += far ? -1 : 1) { const a = Math.floor(mid), code = g.ground[ns ? at(a, b) : at(b, a)]; assert.ok(code && code !== GROUND.GREEN && code !== GROUND.YARD, `${style} ${i}: no street at ${a} ${b}`); }
+    }
+  }
+  assert.ok(streets > 20 && doors > 10, `${streets} streets, ${doors} doorways`);
 });
