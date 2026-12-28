@@ -348,14 +348,26 @@ export function shapeFaces(p, rot) {
 // The cells of the isometric view that can't be seen. The block one across, one towards the viewer and one up is
 // drawn over exactly the same outline on screen, so a full, solid block there, or further along that line, hides
 // all of this one. get(x, z, y): the block in a cell as turned for the view; solid[v]: block v is full and
-// opaque. Returns 1 for each hidden cell, by x + W * (z + L * y).
-export function hiddenCells(get, solid, W, L, H) {
-  const hid = new Uint8Array(W * L * H), next = 1 + W + W * L;
+// opaque. Returns the layer of the nearest block that hides each cell, by x + W * (z + L * y), or 65535 for none: cut
+// at a layer, a cell is hidden when that block is still there.
+export function hiddenBy(get, solid, W, L, H) {
+  const by = new Uint16Array(W * L * H).fill(65535), next = 1 + W + W * L;
   for (let y = H - 2; y >= 0; y--) for (let z = L - 2; z >= 0; z--) for (let x = W - 2; x >= 0; x--) {
     const i = x + W * (z + L * y);
-    if (hid[i + next] || solid[get(x + 1, z + 1, y + 1)]) hid[i] = 1;
+    by[i] = solid[get(x + 1, z + 1, y + 1)] ? y + 1 : by[i + next];
   }
-  return hid;
+  return by;
+}
+// 1 for each hidden cell of a whole build
+export const hiddenCells = (get, solid, W, L, H) => Uint8Array.from(hiddenBy(get, solid, W, L, H), y => y < H ? 1 : 0);
+
+// what a drawing of a model can keep for the next one at the same turn, size and textures (the cut slider draws many in
+// a row): the blocks as turned for the view, their colours and faces, and their pictures
+const KITS = new WeakMap();
+function kitFor(model, key, make) {
+  let k = KITS.get(model);
+  if (!k || k.key !== key || k.vox !== model.vox || k.pal !== model.pal || k.n !== model.pal.length) KITS.set(model, k = { key, vox: model.vox, pal: model.pal, n: model.pal.length, ...make() });
+  return k;
 }
 
 export function drawIso(cv, model, opt = {}) {
@@ -374,11 +386,12 @@ export function drawIso(cv, model, opt = {}) {
       default: return [W - 1 - z, x];
     }
   };
-  const get = (x, z, y) => {
-    if (x < 0 || z < 0 || x >= Wr || z >= Lr || y < 0 || y >= cut) return 0;
-    const [ox, oz] = src(x, z);
-    return vox[ox + W * (oz + L * y)];
-  };
+  const kit = kitFor(model, `${rot} ${a} ${ATLAS.on && !!ATLAS.img}`, () => {
+    const turned = new vox.constructor(W * L * H);
+    for (let z = 0; z < Lr; z++) for (let x = 0; x < Wr; x++) { const [ox, oz] = src(x, z); for (let y = 0; y < H; y++) turned[x + Wr * (z + Lr * y)] = vox[ox + W * (oz + L * y)]; }
+    return { turned, sprites: new Map() };
+  }), turned = kit.turned;
+  const get = (x, z, y) => x < 0 || z < 0 || x >= Wr || z >= Lr || y < 0 || y >= cut ? 0 : turned[x + Wr * (z + Lr * y)];
   const cw = (Wr + Lr) * a + 4, ch = (Wr + Lr) * a / 2 + cut * b + 4;
   cv.width = cw; cv.height = ch;
   const ctx = cv.getContext('2d');
@@ -392,7 +405,7 @@ export function drawIso(cv, model, opt = {}) {
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];
   const open = v => !v || transp[v] || shapedV[v];
   // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
-  const facesOf = pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? isClear(f.block) || f.block.id === 'Botania:manaGlass' ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
+  const facesOf = kit.faces ||= pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? isClear(f.block) || f.block.id === 'Botania:manaGlass' ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1], carvedV = pal.map(p => !!p && WOUND(p.shape));
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
   // (a detailed block's texture is any of its blocks': each face brings its own)
@@ -401,7 +414,7 @@ export function drawIso(cv, model, opt = {}) {
   // so each sprite comes in two versions (fy 0 or 0.5) and is always drawn at a whole pixel
   let fy = 0;
   const R = (x, z, y) => [(x - z) * a, (x + z) * a / 2 - y * b + fy];
-  const sprites = new Map();
+  const sprites = kit.sprites;
   const cubeSprite = (v, mask) => {
     const k = (v * 8 + mask) * 2 + (fy ? 1 : 0);
     if (!sprites.has(k)) {
@@ -444,54 +457,56 @@ export function drawIso(cv, model, opt = {}) {
     const p0 = P(0, 0, g), p1 = P(Wr, 0, g), p2 = P(Wr, Lr, g), p3 = P(0, Lr, g);
     ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
   }
-  const hid = hiddenCells(get, pal.map((p, v) => !open(v)), Wr, Lr, cut);
-  for (let s = 0; s < Wr + Lr - 1; s++) {
-    for (let y = 0; y < cut; y++) {
-      const x0 = Math.max(0, s - Lr + 1), x1 = Math.min(Wr - 1, s);
-      for (let x = x0; x <= x1; x++) {
-        const z = s - x;
-        const v = get(x, z, y);
-        if (!v || hid[x + Wr * (z + Lr * y)]) continue;
-        if (facesOf[v] && (tex[v] >= 0 || carvedV[v])) {
-          blit(() => shapeSprite(v), x, z, y);
-          continue;
-        }
-        if (facesOf[v]) {
-          ctx.globalAlpha = 1;
-          for (const f of facesOf[v]) {
-            const c = f.rgb || rgb[v], br = f.br ?? bright[v];
-            if (dot3(f.n, EYE) <= 0.01) continue;
-            const k = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
-            ctx.fillStyle = shade(c, k); ctx.globalAlpha = f.a ? 0.4 : 1;
-            ctx.beginPath();
-            f.pts.forEach((q, j) => { const pt = P(x + q[0], z + q[2], y + q[1]); if (j) ctx.lineTo(...pt); else ctx.moveTo(...pt); });
-            ctx.closePath(); ctx.fill();
-          }
-          continue;
-        }
-        const top = y === cut - 1 || open(get(x, z, y + 1)) && get(x, z, y + 1) !== v;
-        const right = open(get(x + 1, z, y)) && get(x + 1, z, y) !== v;
-        const left = open(get(x, z + 1, y)) && get(x, z + 1, y) !== v;
-        if (!top && !right && !left) continue;
-        if (tex[v] >= 0) { blit(() => cubeSprite(v, (top ? 1 : 0) | (right ? 2 : 0) | (left ? 4 : 0)), x, z, y); continue; }
-        const c = rgb[v], tr = transp[v], br = bright[v];
-        ctx.globalAlpha = tr ? 0.38 : 1;
-        if (top) {
-          ctx.fillStyle = shade(c, br ? 1.1 : 1);
-          const p0 = P(x, z, y + 1), p1 = P(x + 1, z, y + 1), p2 = P(x + 1, z + 1, y + 1), p3 = P(x, z + 1, y + 1);
-          ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
-        }
-        if (right) {
-          ctx.fillStyle = shade(c, br ? 1 : 0.78);
-          const p0 = P(x + 1, z, y + 1), p1 = P(x + 1, z + 1, y + 1), p2 = P(x + 1, z + 1, y), p3 = P(x + 1, z, y);
-          ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
-        }
-        if (left) {
-          ctx.fillStyle = shade(c, br ? 0.95 : 0.62);
-          const p0 = P(x, z + 1, y + 1), p1 = P(x + 1, z + 1, y + 1), p2 = P(x + 1, z + 1, y), p3 = P(x, z + 1, y);
-          ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
-        }
+  const hid = kit.hid ||= hiddenBy((x, z, y) => turned[x + Wr * (z + Lr * y)], pal.map((p, v) => !open(v)), Wr, Lr, H);
+  // the blocks from back to front: by how near the viewer their column is, then from the bottom up
+  const cells = kit.cells ||= (() => {
+    let n = 0; for (let i = 0; i < turned.length; i++) if (turned[i]) n++;
+    const out = new Int32Array(n); n = 0;
+    for (let s = 0; s < Wr + Lr - 1; s++) for (let y = 0; y < H; y++) for (let x = Math.max(0, s - Lr + 1), x1 = Math.min(Wr - 1, s); x <= x1; x++) { const i = x + Wr * (s - x + Lr * y); if (turned[i]) out[n++] = i; }
+    return out;
+  })();
+  for (const i of cells) {
+    const y = Math.floor(i / (Wr * Lr));
+    if (y >= cut || hid[i] < cut) continue;
+    const v = turned[i], x = i % Wr, z = Math.floor(i / Wr) % Lr;
+    if (facesOf[v] && (tex[v] >= 0 || carvedV[v])) {
+      blit(() => shapeSprite(v), x, z, y);
+      continue;
+    }
+    if (facesOf[v]) {
+      ctx.globalAlpha = 1;
+      for (const f of facesOf[v]) {
+        const c = f.rgb || rgb[v], br = f.br ?? bright[v];
+        if (dot3(f.n, EYE) <= 0.01) continue;
+        const k = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
+        ctx.fillStyle = shade(c, k); ctx.globalAlpha = f.a ? 0.4 : 1;
+        ctx.beginPath();
+        f.pts.forEach((q, j) => { const pt = P(x + q[0], z + q[2], y + q[1]); if (j) ctx.lineTo(...pt); else ctx.moveTo(...pt); });
+        ctx.closePath(); ctx.fill();
       }
+      continue;
+    }
+    const top = y === cut - 1 || open(get(x, z, y + 1)) && get(x, z, y + 1) !== v;
+    const right = open(get(x + 1, z, y)) && get(x + 1, z, y) !== v;
+    const left = open(get(x, z + 1, y)) && get(x, z + 1, y) !== v;
+    if (!top && !right && !left) continue;
+    if (tex[v] >= 0) { blit(() => cubeSprite(v, (top ? 1 : 0) | (right ? 2 : 0) | (left ? 4 : 0)), x, z, y); continue; }
+    const c = rgb[v], tr = transp[v], br = bright[v];
+    ctx.globalAlpha = tr ? 0.38 : 1;
+    if (top) {
+      ctx.fillStyle = shade(c, br ? 1.1 : 1);
+      const p0 = P(x, z, y + 1), p1 = P(x + 1, z, y + 1), p2 = P(x + 1, z + 1, y + 1), p3 = P(x, z + 1, y + 1);
+      ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
+    }
+    if (right) {
+      ctx.fillStyle = shade(c, br ? 1 : 0.78);
+      const p0 = P(x + 1, z, y + 1), p1 = P(x + 1, z + 1, y + 1), p2 = P(x + 1, z + 1, y), p3 = P(x + 1, z, y);
+      ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
+    }
+    if (left) {
+      ctx.fillStyle = shade(c, br ? 0.95 : 0.62);
+      const p0 = P(x, z + 1, y + 1), p1 = P(x + 1, z + 1, y + 1), p2 = P(x + 1, z + 1, y), p3 = P(x, z + 1, y);
+      ctx.beginPath(); ctx.moveTo(...p0); ctx.lineTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;

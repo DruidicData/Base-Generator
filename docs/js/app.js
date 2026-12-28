@@ -1187,7 +1187,7 @@ function worldXZ(x, z) {
 }
 
 // the free view: made on first use; its mesh is rebuilt only when the model, cut or textures change
-let FREE = null, freeKey = null, sliding = 0;        // sliding: the timer that runs while the cut slider moves
+let FREE = null, freeKey = null, freeAll = null, sliding = 0;        // sliding: the timer that runs while the cut slider moves
 // the model as shown: with the machine outlines on the pads when they are turned on (never exported)
 let SHOWN = null;
 function shown() {
@@ -1212,7 +1212,10 @@ function drawFree() {
   const cut = sliding ? MODEL.H : view.cut;
   if (sliding && freeKey && freeKey.m === M && freeKey.cut >= view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.setClip(view.cut); return; }
   freeKey = { m: M, cut, tex, light: view.freeLight };
-  const mesh = buildMesh(M, { cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
+  // (the mesh of all of it is kept: every slide starts from it)
+  const same = q => q && q.m === M && q.tex === tex && q.light === view.freeLight, whole = cut >= MODEL.H;
+  const mesh = whole && same(freeAll) ? freeAll.mesh : buildMesh(M, { cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
+  if (whole) freeAll = { m: M, tex, light: view.freeLight, mesh }; else if (!same(freeAll)) freeAll = null;
   FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
   if (sliding) FREE.setClip(view.cut);
 }

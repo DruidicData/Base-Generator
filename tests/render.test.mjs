@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hiddenCells } from '../docs/js/render.js';
+import { hiddenBy, hiddenCells } from '../docs/js/render.js';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { adoptSettings, presets } from '../docs/js/themes.js';
@@ -41,6 +41,9 @@ test('3D view: a block is left out only where nothing of it could be seen, so th
       const w = rot % 2 ? L : W, l = rot % 2 ? W : L, cut = rot === 3 ? H >> 1 : H;
       const src = (x, z) => rot === 0 ? [x, z] : rot === 1 ? [z, L - 1 - x] : rot === 2 ? [W - 1 - x, L - 1 - z] : [W - 1 - z, x];
       const get = (x, z, y) => { const [a, b] = src(x, z); return vox[a + W * (b + L * y)]; };
+      // (the view works out once, for the whole build, what hides each cell: right for every cut)
+      const by = hiddenBy(get, solid, w, l, H), at = hiddenCells(get, solid, w, l, cut);
+      for (let i = 0; i < w * l * cut; i++) if ((by[i] < cut) !== !!at[i]) assert.fail(`seed ${seed}, side ${rot}: cell ${i} cut at ${cut}`);
       const full = picture(get, solid, w, l, cut), less = picture(get, solid, w, l, cut, hiddenCells(get, solid, w, l, cut));
       assert.equal(less.out.size, full.out.size, `seed ${seed}, side ${rot}: as much of the screen is drawn`);
       for (const [k, a] of full.out) if (less.out.get(k) !== a) assert.fail(`seed ${seed}, side ${rot}: ${a} became ${less.out.get(k)}`);
