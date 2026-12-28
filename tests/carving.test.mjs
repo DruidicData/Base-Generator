@@ -195,7 +195,7 @@ test('tech patterns: on a base mirrored both ways they are mirrored too', () => 
     n++;
     if (c[0] !== a?.[1] || c[0] !== b?.[2]) off++;
   }
-  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.04, `${off} of ${n}`);     // (the stairs stand on one side, where the room's screen hangs elsewhere, and the middle row has no mirror of its own)
+  assert.ok(n > 300, String(n)); assert.ok(off <= n * 0.05, `${off} of ${n}`);     // (the stairs stand on one side, where the room's screen hangs elsewhere, or where a window was left out, and the middle row has no mirror of its own)
   }
 });
 

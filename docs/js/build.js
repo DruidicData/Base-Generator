@@ -235,6 +235,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const coffin = new Set();                     // the cells of sarcophagi and those round them, by floor
   const faceCells = new Set();                  // the blocks of a pyramid's faces, for decay()
   const pyrLaid = [];                           // the slopes of pyramid roofs, with their full block (fixPyramids)
+  const panesOut = [];                             // the blocks of the windows in outside walls (closeWindows)
   const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
   const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
@@ -559,6 +560,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     curAcc = accs[0];
     tombWayBack();
   }
+  // (before the corbels and slopes that only reach the top of a window)
+  closeWindows();
   // corbelled corridor ceilings on any style (after the pyramid's and tomb's own stairs, so their headroom is kept)
   if (cfg.corbelCeilings) { for (const st of storeys) { curAcc = accs[st.k]; corbels(st); } curAcc = accs[0]; }
   // lit niches in corridor walls on any style (a tomb's passages and a pyramid's with Tomb details have their own)
@@ -989,6 +992,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (headLines && lookOut && winCol && r !== role('window', own) && y > 3 && vox[idx(x, Y + y - 1, z)] === role('window', own) && !thin.has(idx(x, Y + y, z)))
           thinAt(x, Y + y, z, 'line', 'trim', null, r, { up: -5, sides: outs, what: 'window head line' });
         set(x, y, z, r);
+        if (y > 1 && (lookOut && r === role('window', own) || court && !exterior && !glassWall && r === role('glass', own))) panesOut.push({ x, y: Y + y, z, k: st.k, glass: r, wall: role('wall', own), own, part: wallPart(near.some(q => spaces[q].round), exterior) });
         if (r === role('wall', own)) mark(x, Y + y, z, wallPart(near.some(q => spaces[q].round), exterior), own);
         else if (exterior && (r === role('skirting', own) || r === role('pillar', own))) outMark(x, Y + y, z, own);
       }
@@ -2189,6 +2193,26 @@ export function build(layIn, cfg, palette, roomAccent) {
       unjoined.push(k); warnings.push(`Level ${N - 1 - k} of the tomb has no way up to the level above.`);
     }
     curAcc = accs[0];
+  }
+
+  // Windows with the side of a stair, its railing, a pillar or anything else right behind them become plain wall again: the whole
+  // window, and the one across a mirror line, so both sides still match.
+  function closeWindows() {
+    const cols = new Map(), key = (k, x, z) => k * W * L + at(x, z);
+    for (const p of panesOut) { if (vox[idx(p.x, p.y, p.z)] !== p.glass) continue; const q = key(p.k, p.x, p.z); if (!cols.has(q)) cols.set(q, []); cols.get(q).push(p); }
+    const solid = v => { const b = v && pal[v]; return !!b && b.shape == null && ![palette.glass, palette.window].some(r => r && r.id === b.id && (r.meta | 0) === (b.meta | 0)); };
+    const work = [...cols].filter(([, c]) => c.some(p => D4.some(([, dx, dz]) => plans[p.k].T(p.x + dx, p.z + dz) === FLOOR && solid(vox[idx(p.x + dx, p.y, p.z + dz)])))).map(([q]) => q), gone = new Set();
+    while (work.length) {
+      const q = work.pop(), c = cols.get(q);
+      if (!c || gone.has(q)) continue;
+      gone.add(q);
+      const { k, x, z } = c[0];
+      for (const p of c) { setAbs(p.x, p.y, p.z, p.wall); mark(p.x, p.y, p.z, p.part, p.own); const i = idx(p.x, p.y + 1, p.z); if (thin.get(i)?.what === 'window head line') thin.delete(i); }
+      // (the rest of a window more than one column wide, and its twins)
+      for (const [, dx, dz] of D4) work.push(key(k, x + dx, z + dz));
+      if (folds.includes('x')) work.push(key(k, W - 1 - x, z));
+      if (folds.includes('z')) work.push(key(k, x, L - 1 - z));
+    }
   }
 
   // Windows inside: in the walls between two rooms, between a room and a corridor, or both. They go between

@@ -172,7 +172,7 @@ export function look(S, r) {
   // windows with a wall right behind them
   for (const { l, k, y: Y } of levels) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) if (l.type[x + W * z] === WALL) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     if (l.type[x + dx + W * (z + dz)] !== FLOOR || l.type[x - dx + W * (z - dz)] !== OUT) continue;
-    for (let y = Y + 1; y < Y + Math.min(6, m.storeys[k].h || 6); y++) { const p = at(x, y, z), q = at(x + dx, y, z + dz); if (p && /glass|window/i.test(p.label || '') && q && !clear(q) && !q.detail && q.shape == null && !/glass/i.test(q.label || '')) flag('Window with a block behind it', /stair|slab|lit edges|bars|fence/i.test(q.label) ? 'stairs' : 'a solid block', [x, y, z], k); }
+    for (let y = Y + 1; y < Y + Math.min(6, m.storeys[k].h || 6); y++) { const p = at(x, y, z), q = at(x + dx, y, z + dz); if (p && /glass|window(?! (head )?line)/i.test(p.label || '') && q && !clear(q) && !q.detail && q.shape == null && !/glass/i.test(q.label || '')) flag('Window with a block behind it', /stair|slab|lit edges|bars|fence/i.test(q.label) ? 'stairs' : 'a solid block', [x, y, z], k); }
   }
   return out;
 }

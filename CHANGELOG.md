@@ -102,6 +102,7 @@ The version shows at the foot of the planner page.
 - **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
 - **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
 - Fixed: with symmetry on, battlements, parapet lamps, ledges on corbels and arched ribs were not quite the same on both sides.
+- Outside windows with stairs, a railing or a pillar right behind them are left out.
 
 ## 1.36.1 — 2026-12-21
 - Free view: no more shimmer and moiré when zoomed out. Far blocks show the average of their texture, and a block's edge no longer picks up the colours of another block's texture. Up close it looks as before.

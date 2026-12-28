@@ -40,3 +40,7 @@ test('odd things: upper floors keep the wings that narrow corridors and floating
 test('odd things: with either symmetry option on, what is built on one side stands on the other', () => {
   for (const [mirror, list] of [['one', [2, 22]], ['both', [9, 15, 18, 25]]]) for (const n of list) clean(pressOf(n, cat, { mirror }), `Randomize ${n}, ${mirror}`, 'Not mirrored');
 });
+
+test('odd things: no outside window has stairs, a railing or a pillar right behind it', () => {
+  for (const n of [1, 2, 24, 26, 113]) clean(mixOf(n, cat), `mix ${n}`, 'Window with a block behind it');
+});
