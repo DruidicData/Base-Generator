@@ -221,6 +221,46 @@ test('fine detail: materials count the blocks tiles are cut from by their volume
   assert.ok(rows.some(([p]) => p.id === 'ExtraUtilities:color_lightgem'));
 });
 
+// boxesOf as it was first written: voxel by voxel, twelve ways, the first with the fewest boxes. The quick one must give the same boxes in the same order
+function plainBoxes(v) {
+  let best = null;
+  for (const back of [false, true]) for (const axes of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+    const left = back ? v.slice().reverse() : v.slice(), out = [], at = (x, y, z) => x + 16 * z + 256 * y;
+    for (let i = 0; i < 4096; i++) {
+      const k = left[i], lo = [i & 15, i >> 8, i >> 4 & 15], hi = lo.map(q => q + 1);
+      if (!k) continue;
+      const each = (a, b, f) => { for (let y = a[1]; y < b[1]; y++) for (let z = a[2]; z < b[2]; z++) for (let x = a[0]; x < b[0]; x++) if (f(at(x, y, z)) === false) return false; return true; };
+      for (const ax of axes) while (hi[ax] < 16) {
+        const a = lo.slice(), b = hi.slice(); a[ax] = hi[ax]; b[ax]++;
+        if (!each(a, b, j => left[j] === k)) break;
+        hi[ax]++;
+      }
+      each(lo, hi, j => { left[j] = null; });
+      out.push({ box: back ? [...hi.map(q => 16 - q), ...lo.map(q => 16 - q)] : [...lo, ...hi], block: k });
+    }
+    if (!best || out.length < best.length) best = out;
+  }
+  return best;
+}
+test('fine detail: the boxes of a painted block are the ones the plain way of finding them gives', () => {
+  const inks = Array.from({ length: 6 }, (_, i) => ({ id: 'ink' + i })), rnd = seeded(11), n = q => Math.floor(rnd() * q);
+  for (let k = 0; k < 160; k++) {
+    const v = new Array(4096).fill(null), step = k % 4 === 3 ? 2 : 1;
+    if (k % 5 === 4) for (let i = 0; i < 4096; i++) v[i] = n(3) ? inks[n(1 + k % 3)] : null;       // (scattered)
+    else for (let j = 0; j < 1 + n(12); j++) {
+      const w = n(5) ? inks[n(6)] : null, lo = [n(16), n(16), n(16)], hi = lo.map(q => q + 1 + n(16 - q)), round = k % 3 === 0;
+      for (let y = lo[1]; y < hi[1]; y++) for (let z = lo[2]; z < hi[2]; z++) for (let x = lo[0]; x < hi[0]; x++) if (!round || (x - 8) ** 2 + (y - 8) ** 2 + (z - 8) ** 2 < 60) v[x + 16 * z + 256 * y] = w;
+    }
+    // (one drawn in steps of two sixteenths is looked at every other one)
+    const at = (x, y, z) => { const q = r => r - r % step; return v[q(x) + 16 * q(z) + 256 * q(y)]; }, all = Array.from({ length: 4096 }, (_, i) => at(i & 15, i >> 8, i >> 4 & 15));
+    if (step === 2) at.half = true;
+    const want = plainBoxes(all);
+    // (twice: found, then remembered; and with other blocks in the same places)
+    assert.deepEqual(boxesOf(at), want); assert.deepEqual(boxesOf(at), want);
+    const other = new Map(inks.map(q => [q, { id: q.id + '!' }])), swap = (x, y, z) => other.get(at(x, y, z)) || null; if (step === 2) swap.half = true;
+    assert.deepEqual(boxesOf(swap), want.map(d => ({ box: d.box, block: other.get(d.block) })));
+  }
+});
 test('fine detail: a painted block comes out as few boxes with the same shape, and the views draw only the faces that can be seen', () => {
   const a = { id: 'a' }, b = { id: 'b' }, rnd = seeded(5);
   for (let k = 0; k < 20; k++) {

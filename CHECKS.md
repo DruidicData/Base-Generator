@@ -962,6 +962,8 @@ Run them with `npm test` (Node 20 or newer).
 
 ### Fine detail
 *Five random bases with neon trim and wall light bars; one ring mirrored both ways.*
+- The quick way of cutting a painted block into boxes gives the same boxes, in the same order, as the plain way it replaced.
+<!-- test: fine detail: the boxes of a painted block are the ones the plain way of finding them gives -->
 - With **No light sources at all** on and every detail on, nothing gives light in any theme, also where the theme's light bars are lanterns, magma or froglights (a small random base of each theme).
 <!-- test: fine detail: off by default, and while it is off its styles change nothing (random bases) -->
 <!-- test: fine detail: LittleTiles lines are cut into the walls: boxes that never overlap, a solid core, and nothing outside the block -->

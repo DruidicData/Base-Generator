@@ -68,7 +68,9 @@ export const paintedPlain = (m, lit, at, deep) => {
     const d = max(abs(x - 8), abs(y - 8), abs(z - 8)) + (deep(x, y, z) ? 0 : 100);
     if (d < far) { far = d; best = [x >> 1, y >> 1, z >> 1]; }
   }
-  return { at: (x, y, z) => { const q = at(x, y, z); return !q ? null : best && x >> 1 === best[0] && y >> 1 === best[1] && z >> 1 === best[2] ? own.at(x, y, z) : plain(q) || own.at(x, y, z); } };
+  const all = (x, y, z) => { const q = at(x, y, z); return !q ? null : best && x >> 1 === best[0] && y >> 1 === best[1] && z >> 1 === best[2] ? own.at(x, y, z) : plain(q) || own.at(x, y, z); };
+  if (at.half) all.half = true;
+  return { at: all };
 };
 
 // The floor to keep clear for stairs: 3 blocks before the lowest step of a flight and 3 past its highest, and 2 to each side of that, and 2 round a ladder.

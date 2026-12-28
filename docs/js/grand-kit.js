@@ -30,7 +30,7 @@ export const blade = (a, b, n, w, ink, { thick = 0.5, c = 0, point = 0.6 } = {})
   const len = hypot(...sub(b, a)), d = unit(sub(b, a)), e = unit(cross(n, d)), f = cross(d, e);
   return { ...boxOf([a, b], w + abs(c) + thick), at: (x, y, z) => {
     const p = [x - a[0], y - a[1], z - a[2]], s = dot(p, d) / len; if (s < 0 || s > 1) return null;
-    const v = dot(p, e), W = w * min(1, 0.4 + s * 5) * sqrt(max(0, 1 - max(0, (s - point) / (1 - point)) ** 2)); if (abs(v) > W || abs(dot(p, f) - c * s * s) > thick) return null;
+    const v = dot(p, e); if (abs(v) > w * 1.001) return null; const W = w * min(1, 0.4 + s * 5) * sqrt(max(0, 1 - max(0, (s - point) / (1 - point)) ** 2)); if (abs(v) > W || abs(dot(p, f) - c * s * s) > thick) return null;
     return typeof ink === 'function' ? ink(s, W ? v / W : 0, len) : ink;
   } };
 };
@@ -116,8 +116,8 @@ export const mesh = ([c, t1, p1], th, t2, k) => { const D = (t1 + t2) * k, f = w
 export const petal = (a, g, t, len, w, ink, { cup = 2, c = 0, thick = 0.62 } = {}) => {
   const e = [cos(g), 0, sin(g)], d = [e[0] * cos(t), sin(t), e[2] * cos(t)], n = [-e[0] * sin(t), cos(t), -e[2] * sin(t)], v = cross(n, d), b = add(a, d, len);
   return { ...boxOf([a, b], w + abs(c) + cup + thick), at: (x, y, z) => {
-    const p = [x - a[0], y - a[1], z - a[2]], s = dot(p, d) / len; if (s < 0 || s > 1) return null;
-    const W = w * (s < 0.55 ? 0.34 + 0.66 * sin(s / 0.55 * PI / 2) : max(0, 1 - ((s - 0.55) / 0.45) ** 1.8)), q = dot(p, v); if (abs(q) > W || !W) return null; const m = q / W;
+    const p = [x - a[0], y - a[1], z - a[2]], s = dot(p, d) / len; if (s < 0 || s > 1) return null; const q = dot(p, v); if (abs(q) > w * 1.001) return null;
+    const W = w * (s < 0.55 ? 0.34 + 0.66 * sin(s / 0.55 * PI / 2) : max(0, 1 - ((s - 0.55) / 0.45) ** 1.8)); if (abs(q) > W || !W) return null; const m = q / W;
     return abs(dot(p, n) - c * s * s - cup * m * m * min(1, s * 2)) > thick ? null : typeof ink === 'function' ? ink(s, m, len) : ink;
   } };
 };

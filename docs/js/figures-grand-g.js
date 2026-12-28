@@ -109,7 +109,7 @@ const moon = { high: 93, parts: () => {
     const p = sub([x, y, z], O), r = hypot(...p); if (r > R + 1.4 || r < 9) return r < 9 ? 'gray' : null; const h = dot(p, U), w = sqrt(max(0, r * r - h * h));
     if (h > D && w < 15.2) return null; if (h > D - 1.2 && w < 14.6) return abs(w - 12.6) < 0.5 || abs(dot(p, X) - 3.6) < 0.5 && w < 12.6 ? 'glow' : 'ash'; if (h > D && r < R + 1.4 && w < 17) return 'pale';
     const u = p.map(q => q / r), m = hypot(...sub(u, M)); if (m < 0.2) return r > R - 4 ? null : r > R - 5.4 ? wrap(p[1] / 2.6) < 0.5 ? 'amberlight' : 'orangelight' : 'gray'; if (m < 0.25) return r < R + 0.8 ? 'gold' : null;
-    for (const [a, b, c, s] of pits) { const d = hypot(u[0] - a, u[1] - b, u[2] - c); if (d < s) return r < R - 1.6 * (1 - (d / s) ** 2) - 0.3 ? 'gray' : null; if (d < s + 0.045) return r < R + 0.6 ? 'pale' : null; }
+    for (const [a, b, c, s] of pits) { const far = s + 0.046; if (abs(u[0] - a) > far || abs(u[1] - b) > far || abs(u[2] - c) > far) continue; const d = hypot(u[0] - a, u[1] - b, u[2] - c); if (d < s) return r < R - 1.6 * (1 - (d / s) ** 2) - 0.3 ? 'gray' : null; if (d < s + 0.045) return r < R + 0.6 ? 'pale' : null; }
     return r > R ? null : noise(u[0] * 2.6, u[1] * 2.6, u[2] * 2.6, 3) > 0.42 ? 'gray' : 'ash';
   } });
   // home, far off, on its thread; a lander coming down

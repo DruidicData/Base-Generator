@@ -8,16 +8,16 @@ const { abs, hypot, max, min } = Math;
 const made = (ink, x, y, z, t) => typeof ink === 'function' ? ink(x, y, z, t) : ink;
 export const ball = (cx, cy, cz, rx, ry, rz, ink) => ({ lo: [cx - rx, cy - ry, cz - rz], hi: [cx + rx, cy + ry, cz + rz], at: (x, y, z) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2 < 1 ? made(ink, x, y, z, 0) : null });
 // a limb through points [x, y, z, thickness]
-export const limb = (p, ink) => ({
+export const limb = (p, ink) => { const segs = p.slice(1).map((b, i) => { const a = p[i], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return { a, b, d, dd: d[0] * d[0] + d[1] * d[1] + d[2] * d[2], near: (max(a[3], b[3]) * 1.001) ** 2 }; }); return {
   lo: [0, 1, 2].map(i => min(...p.map(q => q[i] - q[3]))), hi: [0, 1, 2].map(i => max(...p.map(q => q[i] + q[3]))),
   at: (x, y, z) => {
     for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1], b = p[i], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = max(0, min(1, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2])));
-      if (hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) < a[3] + (b[3] - a[3]) * t) return made(ink, x, y, z, (i - 1 + t) / (p.length - 1));
+      const { a, b, d, dd, near } = segs[i - 1], t = max(0, min(1, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / dd)), X = x - a[0] - d[0] * t, Y = y - a[1] - d[1] * t, Z = z - a[2] - d[2] * t;
+      if (X * X + Y * Y + Z * Z <= near && hypot(X, Y, Z) < a[3] + (b[3] - a[3]) * t) return made(ink, x, y, z, (i - 1 + t) / (p.length - 1));
     }
     return null;
   },
-});
+}; };
 export const block = (x0, x1, y0, y1, z0, z1, ink) => ({ lo: [x0, y0, z0], hi: [x1, y1, z1], at: (x, y, z) => made(ink, x, y, z, 0) });
 // a thin sheet: an outline of [across, up], at the depth z that deep(across, up) gives
 export const sheet = (p, deep, thick, ink) => ({

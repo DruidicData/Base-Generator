@@ -189,9 +189,9 @@ const earth = { high: 88, parts: () => {
   const out = [], O = [0, 62, -2], R = 17, N = unit([0.22, 1, -0.22]), F = unit(sub([1, 0, 1], N.map(q => q * dot([1, 0, 1], N)))), S = cross(N, F), rad = PI / 180, SUN = unit([0.35, 0.45, 0.8]);
   // clouds, then the world: seas and shores, forest, desert, mountains, ice; towns alight on its night side
   out.push({ lo: sub(O, [R + 4, R + 4, R + 4]), hi: add(O, [R + 4, R + 4, R + 4]), at: (x, y, z) => {
-    const p = sub([x, y, z], O), r = hypot(...p); if (r > R + 2.6) return null; const sy = dot(p, N) / r, lat = asin(max(-1, min(1, sy))) / rad, lon = atan2(dot(p, S), dot(p, F)) / rad - 28;
+    const p = sub([x, y, z], O), r = hypot(...p); if (r > R + 2.6) return null; if (r < R - 2.4) return 'blue'; const sy = dot(p, N) / r, lat = asin(max(-1, min(1, sy))) / rad, lon = atan2(dot(p, S), dot(p, F)) / rad - 28;
     if (r > R + 0.9 && r < R + 1.9) { const l = lon * rad, b = lat * rad, c = sin(2 * l + 5 * b + 2) + 0.7 * sin(5 * l - 7 * b) + 0.35 * sin(9 * l + 4 * b); if (abs(lat) < 64 && c > 1.12 && noise(l * 9, b * 22, 1, 8) > -0.35) return 'pale'; }
-    const m = landAt(lon, lat), night = dot(p, SUN) / r < -0.3; if (r < R - 2.4) return 'blue';
+    const m = landAt(lon, lat), night = dot(p, SUN) / r < -0.3;
     if (lat > 77 || lat < -70) return r < R + 0.5 ? 'pale' : null; if (m <= 0) return r > R - 0.3 ? null : m < 0.01 && noise(p[0] * 0.7, p[1] * 0.7, p[2] * 0.7, 2) > 0.7 ? 'sky' : 'blue';
     const n = noise(p[0] * 0.55, p[1] * 0.55, p[2] * 0.55, 6), peak = m > 0.32 && n > 0.45, h = R + (peak ? min(2, 0.6 + (n - 0.45) * 3) : m > 0.12 ? 0.6 : 0.1); if (r > h) return null;
     if (night && m > 0.12 && !peak && chance(floor(x / 1.6), floor(y / 1.6), floor(z / 1.6)) > 0.86) return 'amberlight';

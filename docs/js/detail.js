@@ -115,36 +115,74 @@ const AXES = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 // a block painted voxel by voxel (at(x, y, z), each 0 to 15, gives a block or null) as few boxes
 export function boxesOf(at) {
   const blocks = [null], v = new Uint8Array(4096);
-  for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
-    const q = at(x, y, z);
+  let was = null, k = 0;
+  for (let i = 0; i < 4096; i++) {
+    // (one drawn in steps of two sixteenths: the odd ones are as the ones before them)
+    if (at.half) { if (i & 256) { v.copyWithin(i, i - 256, i); i += 255; continue; } if (i & 16) { v.copyWithin(i, i - 16, i); i += 15; continue; } if (i & 1) { v[i] = v[i - 1]; continue; } }
+    const q = at(i & 15, i >> 8, i >> 4 & 15);
     if (!q) continue;
-    let k = blocks.indexOf(q);
-    if (k < 0) k = blocks.push(q) - 1;
-    v[x + 16 * z + 256 * y] = k;
+    if (q !== was) { was = q; k = blocks.indexOf(q); if (k < 0) k = blocks.push(q) - 1; }
+    v[i] = k;
   }
-  const step = [1, 256, 16];                       // along x, y and z
-  let best = null;
+  const { back, list } = fewest(v, blocks.length), out = [];
+  for (let j = 0; j < list.length; j += 2) {
+    const i = list[j], s = list[j + 1], x = i & 15, y = i >> 8, z = i >> 4 & 15, X = x + (s & 15) + 1, Y = y + (s >> 4 & 15) + 1, Z = z + (s >> 8) + 1;
+    out.push({ box: back ? [16 - X, 16 - Y, 16 - Z, 16 - x, 16 - y, 16 - z] : [x, y, z, X, Y, Z], block: blocks[v[back ? 4095 - i : i]] });
+  }
+  return out;
+}
+// The same few patterns come back in every base, and again each time a setting changes: their boxes are kept, by two
+// hashes of the pattern (64 bits between them). { back: counted from the highest corner, list: of each box its first voxel, then its size }
+const KEPT = new Map();
+function fewest(v, kinds) {
+  const w = new Int32Array(v.buffer);
+  let h = 1, g = 2;
+  for (let i = 0; i < 1024; i++) { h = Math.imul(h ^ w[i], 0x5bd1e995); h ^= h >>> 15; g = Math.imul(g ^ w[i], 0x1b873593); g ^= g >>> 13; }
+  const key = (h >>> 0) * 0x200000 + (g & 0x1fffff), low = g >>> 21, had = KEPT.get(key);
+  if (had && had.low === low) return had;
+  if (KEPT.size >= 20000) KEPT.clear();
+  const got = merge(v, kinds); got.low = low;
+  KEPT.set(key, got);
+  return got;
+}
+const ctz = n => 31 - Math.clz32(n & -n);
+// Each kind of block as 256 rows of 16 voxels along x, a bit for each, by z + 16 * y
+function merge(v, kinds) {
+  let best = null, most = Infinity;
+  const rows = new Uint16Array(256 * kinds), left = new Uint16Array(256 * kinds), found = new Uint16Array(4096), size = new Uint16Array(4096);
   // (from the lowest corner up and from the highest down: which takes fewer depends on where the cuts are)
-  for (const back of [false, true]) for (const [a, c, d] of AXES) {
-    const left = back ? v.slice().reverse() : v.slice(), out = [];
-    for (let i = 0; i < 4096; i++) {
-      const k = left[i];
-      if (!k) continue;
-      const p = [i & 15, i >> 8, (i >> 4) & 15], n = [1, 1, 1];
-      // grown along one axis, then the next, as far as the block goes on
-      for (const ax of [a, c, d]) {
-        grow: while (p[ax] + n[ax] < 16) {
-          const m = n.slice(); m[ax] = 1;
-          const o = i + n[ax] * step[ax];
-          for (let e = 0; e < m[0]; e++) for (let f = 0; f < m[1]; f++) for (let g = 0; g < m[2]; g++) if (left[o + e + 256 * f + 16 * g] !== k) break grow;
-          n[ax]++;
+  for (const back of [false, true]) {
+    if (back) v = v.slice().reverse();
+    // (rows of kind 0: every voxel that is filled)
+    rows.fill(0);
+    for (let i = 0; i < 4096; i++) if (v[i]) { rows[256 * v[i] + (i >> 4)] |= 1 << (i & 15); rows[i >> 4] |= 1 << (i & 15); }
+    for (const order of AXES) {
+      left.set(rows);
+      let n = 0;
+      for (let r = 0; r < 256 && n < most; r++) while (left[r]) {
+        if (n >= most) break;                      // (no fewer than the best so far)
+        const x = ctz(left[r]), z = r & 15, y = r >> 4, K = 256 * v[16 * r + x];
+        let nx = 1, ny = 1, nz = 1, M = 1 << x;
+        // grown along one axis, then the next, as far as the block goes on
+        for (const ax of order) {
+          if (ax === 0) {
+            let all = 65535;
+            for (let f = 0; f < ny; f++) for (let g = 0; g < nz; g++) all &= left[K + r + 16 * f + g];
+            nx = ctz(~(all >> x)); M = (1 << nx) - 1 << x;
+          } else if (ax === 1) {
+            grow: for (; y + ny < 16; ny++) for (let g = 0; g < nz; g++) if ((left[K + r + 16 * ny + g] & M) !== M) break grow;
+          } else {
+            grow: for (; z + nz < 16; nz++) for (let f = 0; f < ny; f++) if ((left[K + r + 16 * f + nz] & M) !== M) break grow;
+          }
         }
+        for (let f = 0; f < ny; f++) for (let g = 0; g < nz; g++) { const q = r + 16 * f + g; left[q] &= ~M; left[K + q] &= ~M; }
+        found[n] = 16 * r + x; size[n++] = nx - 1 | ny - 1 << 4 | nz - 1 << 8;
       }
-      for (let e = 0; e < n[0]; e++) for (let f = 0; f < n[1]; f++) for (let g = 0; g < n[2]; g++) left[i + e + 256 * f + 16 * g] = 0;
-      const q = [...p, p[0] + n[0], p[1] + n[1], p[2] + n[2]];
-      out.push({ box: back ? [16 - q[3], 16 - q[4], 16 - q[5], 16 - q[0], 16 - q[1], 16 - q[2]] : q, block: blocks[k] });
+      if (n >= most) continue;
+      most = n; best = { back, list: new Uint16Array(2 * n) };
+      for (let j = 0; j < n; j++) { best.list[2 * j] = found[j]; best.list[2 * j + 1] = size[j]; }
+      if (n < kinds) return best;                  // (one box for each kind: no way takes fewer)
     }
-    if (!best || out.length < best.length) best = out;
   }
   return best;
 }
@@ -328,7 +366,8 @@ export function addLines(model, lines, o) {
   // (a block that has been cut to a shape is meant whole again: tiles are cut from the full block)
   const plain = ({ id, meta, label, color, light, tile, top, tier, flags, shape, dye, bare }) => ({ id, meta: meta | 0, label: (label || id).replace(/^Glowing /, '').replace(shape != null ? / \([^()]*\)$/ : /^$/, ''), color, light: light | 0, tile: tile ?? -1, top: top ?? -1, tier: tier ?? 0, flags: shape != null ? flags & ~5 : flags | 0, ...(dye != null && { dye }), ...(bare && { bare }) });
   const alike = new Map(), seen = new Map();       // (alike: what is cut alike is one entry). One object per block, so painted blocks compare by identity
-  const one = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(o.noLights && r.light > 0 ? unlit(r, blocks) : r)); return seen.get(k); };
+  const ones = new Map(), one = r => { let q = ones.get(r); if (!q) ones.set(r, q = first(r)); return q; };
+  const first = r => { const k = `${r.id}|${r.meta | 0}|${r.dye ?? ''}`; if (!seen.has(k)) seen.set(k, plain(o.noLights && r.light > 0 ? unlit(r, blocks) : r)); return seen.get(k); };
   const may = v => v && !(o.noLights && (pal[v].light > 0 || pal[v].glow));      // may this full block be placed?
   const entry = (key, make) => {
     if (!made.has(key)) {

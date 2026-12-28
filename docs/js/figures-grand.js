@@ -126,8 +126,10 @@ const world = (x, y, z) => {
   if (r < WR + 6.4) for (const { s, d } of SHARDS) {
     const a = x - s[0] * d, b = Y - s[1] * d, c = z - s[2] * d, q = hypot(a, b, c);
     if (q > WR + 0.8 || q < 7.2) continue;
-    const own = a * s[0] + b * s[1] + c * s[2] + 0.35 * fine(a, b, c, 5); if (own < q * 0.55) continue;
-    let mine = true; for (const o of SHARDS) if (o.s !== s && a * o.s[0] + b * o.s[1] + c * o.s[2] > own - 0.25) { mine = false; break; }
+    const lean = a * s[0] + b * s[1] + c * s[2]; if (lean + 0.64 < q * 0.55) continue;       // (fine is never over 1.8)
+    let mine = true; for (const o of SHARDS) if (o.s !== s && a * o.s[0] + b * o.s[1] + c * o.s[2] > lean + 0.4) { mine = false; break; }
+    if (!mine) continue; const own = lean + 0.35 * fine(a, b, c, 5); if (own < q * 0.55) continue;
+    for (const o of SHARDS) if (o.s !== s && a * o.s[0] + b * o.s[1] + c * o.s[2] > own - 0.25) { mine = false; break; }
     if (!mine) continue;
     // sea, shore, land and mountains on it, and the layers of rock down through it
     const n = lump(a, b, c, 0.6) + 0.45 * fine(a * 0.7, b * 0.7, c * 0.7, 4), pole = abs(b) / q > 0.86 + 0.05 * n, top = WR - 0.5 + (n > 0.15 ? min(1, (n - 0.15) * 0.9) : 0);

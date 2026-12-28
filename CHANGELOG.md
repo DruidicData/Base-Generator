@@ -12,6 +12,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 The version shows at the foot of the planner page.
 
 ## Unreleased
+- **Bases with fine detail build in about half the time**, in the planner and the mod: how each block is cut into tiles is worked out faster and remembered, and the large monuments are drawn faster. Every base comes out the same.
 - **Tunnels run into each other** like arched ceilings: where two meet, both vaults join in one open crossing with ribs along the line between them, and at a corner the tunnel bends. A way in from outside is a round portal with a fanlight. Before, one tunnel stopped at the wall of the next, and some short ones had no glass at all. The domes of the round bays had holes where the tunnel ran into them. In the white look, the beams and the skylight now open out round the bay, in place of a flat disc on top. No wall lanterns hang on the glass.
 - Fixed: a grid showed on monuments and centrepieces, at the edge of every block of gold, iron or a glowing colour. They are cut from plain colours now, lit from inside.
 - Fixed: with a monument in a grand hall, the rooms of a Cross or Pavilions base were squeezed to make room, which left doorways 1 or 2 blocks wide. The plot grows instead, and every room keeps its size, upstairs too. Doorways into courtyards are 2 or 3 wide.

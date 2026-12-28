@@ -154,7 +154,7 @@ export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAN
 // Paints a figure's parts into its grid, the first on top; what is 'none' stays empty. Gives the highest row with anything in it
 const CUT = 255;
 function paint(parts, { a, N, M, layer, unit, mid }) {
-  let top = 0;
+  let top = 0, was = null, k = 0;
   for (const p of parts) {
     const [x0, y0, z0] = [p.lo[0] + mid, p.lo[1] - 9, p.lo[2] + mid].map(q => max(0, floor(q / unit))), x1 = min(N - 1, floor((p.hi[0] + mid) / unit)), y1 = min(M - 1, floor((p.hi[1] - 9) / unit)), z1 = min(N - 1, floor((p.hi[2] + mid) / unit));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0, i = x0 + N * z + layer * y; x <= x1; x++, i++) {
@@ -162,7 +162,7 @@ function paint(parts, { a, N, M, layer, unit, mid }) {
       const q = p.at((x + 0.5) * unit - mid, 9 + (y + 0.5) * unit, (z + 0.5) * unit - mid);
       if (!q) continue;
       if (q === 'none') { a[i] = CUT; continue; }
-      let k = NAMES.indexOf(q); if (k < 0) k = NAMES.push(q) - 1;
+      if (q !== was) { was = q; k = NAMES.indexOf(q); if (k < 0) k = NAMES.push(q) - 1; }
       a[i] = k; if (y > top) top = y;
     }
   }
@@ -207,7 +207,7 @@ function sculpture(name, n, own) {
   for (let y = 0; y < rows; y++) for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
     let any = 0; tally.fill(0); hid.length = 0;
     for (let j = 0; j < C; j++) for (let l = 0; l < C; l++) for (let i = 0; i < C; i++) { const X = x * C + i, Z = z * C + l, Y = y * C + j, q = X + N * Z + layer * Y; if (!a[q]) continue; if (seen(q, X, Y, Z)) { tally[a[q]]++; any = 1; } else hid.push(q); }
-    let best = 0; for (let i = 1; i < NAMES.length; i++) if (tally[i] > tally[best] || tally[i] && tally[i] === tally[best] && NAMES[i] < NAMES[best]) best = i;
+    let best = 0; if (any && hid.length) for (let i = 1; i < NAMES.length; i++) if (tally[i] > tally[best] || tally[i] && tally[i] === tally[best] && NAMES[i] < NAMES[best]) best = i;
     if (any) for (const q of hid) a[q] = best;
     kind[x + n * (z + n * y)] = any ? 1 : hid.length ? 2 : 0;
   }
@@ -322,6 +322,8 @@ const pylon = (x, y, z, w, h, old) => {
   return min(a, b) < 1.2 && o > q - 1.6 ? 'glow' : min(a, b) < 2.6 && o > q - 1.6 ? null : 'ink';
 };
 
+// (cut in steps of two sixteenths: boxesOf need only look at every other one. One of your own is in single ones)
+const halves = (cut, at) => Object.assign(at, { half: cut === 2 });
 export function planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add, inside }) {
   const w = figureWide(s.n), T = tiersOf(s.n), g = sculpture(s.name, w, s.own), lit = !noLights, { pale, dark, accent } = blocksOf(palette), bar = roleBlock('bar') || palette.bar || accent, { C, cut } = g;
   const more = { air: true, mat: pale, ink: dark, tints: [accent, bar], line: bar, outside: true, entry: true }, put = (x, y, z, key, at, what, deep = () => false) => {
@@ -329,7 +331,7 @@ export function planMonument({ s, cfg, palette, roleBlock, noLights, v, has, add
   };
   const x0 = s.x + (s.n - w) / 2, z0 = s.z + (s.n - w) / 2, Y0 = s.y + 1 + T;
   for (let y = 0; y < g.rows; y++) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) if (g.kind(x, y, z) === 1)
-    put(x0 + x, Y0 + y, z0 + z, `${s.name}|${w}|${x}|${y}|${z}`, (a, b, c) => g.at(x * C + floor(a / cut), y * C + floor(b / cut), z * C + floor(c / cut)), 'Monument',
+    put(x0 + x, Y0 + y, z0 + z, `${s.name}|${w}|${x}|${y}|${z}`, halves(cut, (a, b, c) => g.at(x * C + floor(a / cut), y * C + floor(b / cut), z * C + floor(c / cut))), 'Monument',
       (a, b, c) => { const i = x * C + floor(a / cut), j = y * C + floor(b / cut), k = z * C + floor(c / cut), end = w * C - 1; return i > 0 && k > 0 && i < end && k < end && !!(g.at(i - 1, j, k) && g.at(i + 1, j, k) && g.at(i, j, k - 1) && g.at(i, j, k + 1) && g.at(i, j + 1, k) && (!j || g.at(i, j - 1, k))); });
   // a line of light along the edge of the bottom step, between the stairs
   const cx = s.x + s.n / 2, cz = s.z + s.n / 2;
