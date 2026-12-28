@@ -177,8 +177,9 @@ export function atlasMips(px, w, h, levels = 4) {
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aUv; in vec4 aCol;
 uniform mat4 uMvp; uniform vec2 uSize;
-out highp vec2 vPx; flat out highp vec2 vTile; out vec4 vCol;
+out highp vec2 vPx; flat out highp vec2 vTile; out vec4 vCol; out highp float vY;
 void main() {
+  vY = aPos.y;
   vPx = aUv * uSize;                                     // in texels
   vTile = aUv.x < 0.0 ? vec2(-1.0) : floor(vPx / 16.0) * 16.0;   // the tile's corner (every corner of a face is in its tile)
   vCol = aCol; gl_Position = uMvp * vec4(aPos, 1.0);
@@ -188,7 +189,8 @@ void main() {
 // at a face's edge the pixel's middle can lie outside the face, where the next tile of the atlas would show.
 const FS = `#version 300 es
 precision highp float;
-in vec2 vPx; flat in vec2 vTile; in vec4 vCol;
+in vec2 vPx; flat in vec2 vTile; in vec4 vCol; in float vY;
+uniform float uClip;                                     // nothing above this height is drawn
 uniform sampler2D uTex; uniform float uCutout; uniform vec2 uSize;
 out vec4 o;
 vec4 tap(vec2 p, float lod) {
@@ -197,6 +199,7 @@ vec4 tap(vec2 p, float lod) {
 }
 void main() {
   vec2 dx = dFdx(vPx), dy = dFdy(vPx);
+  if (vY > uClip) discard;
   if (vTile.x < 0.0) { o = vCol; return; }
   float a = length(dx), b = length(dy), hi = max(max(a, b), 1e-4), lo = max(min(a, b), hi / 4.0);
   float lod = clamp(log2(lo), 0.0, 4.0), n = lod >= 4.0 || hi <= 1.0 ? 1.0 : ceil(hi / max(lo, 1.0));
@@ -222,7 +225,8 @@ export function createFreeView(canvas) {
   gl.bindAttribLocation(prog, 0, 'aPos'); gl.bindAttribLocation(prog, 1, 'aUv'); gl.bindAttribLocation(prog, 2, 'aCol');
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uTex = gl.getUniformLocation(prog, 'uTex'), uCut = gl.getUniformLocation(prog, 'uCutout'), uSize = gl.getUniformLocation(prog, 'uSize');
+  const uMvp = gl.getUniformLocation(prog, 'uMvp'), uTex = gl.getUniformLocation(prog, 'uTex'), uCut = gl.getUniformLocation(prog, 'uCutout'), uSize = gl.getUniformLocation(prog, 'uSize'), uClip = gl.getUniformLocation(prog, 'uClip');
+  let clip = 1e6;
   const tex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
@@ -263,7 +267,7 @@ export function createFreeView(canvas) {
     const span = Math.hypot(...size);
     const mvp = mul(persp(0.75, w / h, Math.max(0.05, cam.dist * 0.01), cam.dist + span * 2), look(eye, cam.tgt, [0, 1, 0]));
     gl.useProgram(prog);
-    gl.uniformMatrix4fv(uMvp, false, mvp);
+    gl.uniformMatrix4fv(uMvp, false, mvp); gl.uniform1f(uClip, clip + 0.001);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(uTex, 0); gl.uniform2f(uSize, ...atlasSize);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     if (parts.ground) {
@@ -322,6 +326,7 @@ export function createFreeView(canvas) {
   return {
     // a new mesh (from buildMesh) for a model W x H x L; the camera resets only when the size changes
     setMesh(mesh, W, H, L) {
+      clip = 1e6;
       parts.solid = upload(parts.solid, mesh.solid);
       parts.glass = upload(parts.glass, mesh.glass);
       let gm = null;
@@ -335,6 +340,8 @@ export function createFreeView(canvas) {
       }
       draw();
     },
+    // hides everything above layer y until the next mesh (while the cut slider moves: a mesh takes too long for that)
+    setClip(y) { clip = y; draw(); },
     // the texture atlas canvas (once loaded)
     setAtlas(img) {
       if (!img || img === atlasImg) return;

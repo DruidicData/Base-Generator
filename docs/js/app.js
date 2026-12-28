@@ -1187,7 +1187,7 @@ function worldXZ(x, z) {
 }
 
 // the free view: made on first use; its mesh is rebuilt only when the model, cut or textures change
-let FREE = null, freeKey = null;
+let FREE = null, freeKey = null, sliding = 0;        // sliding: the timer that runs while the cut slider moves
 // the model as shown: with the machine outlines on the pads when they are turned on (never exported)
 let SHOWN = null;
 function shown() {
@@ -1208,9 +1208,13 @@ function drawFree() {
   const tex = view.tex && !!at.img;
   const M = shown();
   if (freeKey && freeKey.m === M && freeKey.cut === view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.draw(); return; }
-  freeKey = { m: M, cut: view.cut, tex, light: view.freeLight };
-  const mesh = buildMesh(M, { cut: view.cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
+  // while the cut slider moves the build is only clipped, from a mesh of all of it; it is built with its cut faces once the slider rests
+  const cut = sliding ? MODEL.H : view.cut;
+  if (sliding && freeKey && freeKey.m === M && freeKey.cut >= view.cut && freeKey.tex === tex && freeKey.light === view.freeLight) { FREE.setClip(view.cut); return; }
+  freeKey = { m: M, cut, tex, light: view.freeLight };
+  const mesh = buildMesh(M, { cut, tex, cols: at.cols, light: view.freeLight, size: at.img ? [at.img.width, at.img.height] : null });
   FREE.setMesh(mesh, MODEL.W, MODEL.H, MODEL.L);
+  if (sliding) FREE.setClip(view.cut);
 }
 
 // for the sliders: draw once on the next frame, however many steps the slider takes before it. Drawing at once
@@ -1343,7 +1347,8 @@ function bindView() {
   $('zIn').addEventListener('click', () => zoomTo(Math.min(16, view.scale ? view.scale + 1 : Math.floor(view.fit) + 1)));
   $('zOut').addEventListener('click', () => { if (view.scale ? view.scale > 1 : view.fit > 1) zoomTo(Math.max(1, view.scale ? view.scale - 1 : Math.ceil(view.fit) - 1)); });
   $('zFit').addEventListener('click', () => { view.scale = 0; drawView(); });
-  for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut; drawSoon(); });
+  for (const id of ['cut', 'cut2']) $(id).addEventListener('input', () => { view.cut = +$(id).value; $('cut').value = $('cut2').value = view.cut;
+    clearTimeout(sliding); sliding = setTimeout(() => { sliding = 0; drawSoon(); }, 200); drawSoon(); });
   const setLv = v => { view.level = Math.max(0, Math.min(MODEL.H - 1, v)); $('lv').value = view.level; drawSoon(); };
   $('lv').addEventListener('input', () => setLv(+$('lv').value));
   $('lvUp').addEventListener('click', () => setLv(view.level + 1));
