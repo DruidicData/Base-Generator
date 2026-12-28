@@ -2,7 +2,7 @@
 // (tunnels.js). A vault rises from every wall to the ceiling by how far a point is from the nearest one, so it turns corners and meets
 // itself at crossings without a break. With nothing over it, a corridor can have a glass roof of the same shape instead, standing on the
 // roof, with a beam wherever the ceiling had lights. Plain JavaScript, no browser APIs: the in-game mod runs it too.
-import { FLOOR, DOOR, WALL } from './layout.js';
+import { FLOOR, DOOR, WALL, VOID } from './layout.js';
 import { whole, wholeOrLamp, dull } from './detail.js';
 import { inBlock, inks } from './standing.js';
 import { tunnelLook } from './tunnels.js';
@@ -130,7 +130,9 @@ export function planVaults({ model, cfg, palette, plans, roleBlock, onFloor, noL
       if (high < 4) return;
       const domes = (k ? [] : P.lay.rounds || []).filter(q => own(floor(q.x), floor(q.z))).map(q => ({ q, all: crossingCells(q), plan: roundPlan(q.A, q.B) })), inDome = new Map(domes.flatMap(d => d.all.map(([x, z]) => [at(x, z), d])));
       const cells = []; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (own(x, z)) cells.push([x, z]);
-      const wallish = (x, z) => !inb(x, z) || T(x, z) === WALL || T(x, z) === DOOR;
+      // (an atrium's well has its own skylight level with the ceiling: a glass roof round it comes down to that all round)
+      const well = glassOn(cfg) && skyOver({ model, inside, v, p }, cells, y);
+      const wallish = (x, z) => !inb(x, z) || T(x, z) === WALL || T(x, z) === DOOR || well && T(x, z) === VOID;
       // ---- how wide it is, most of the way: the lines across it from wall to wall, and the stretches they make
       const runs = [], tally = new Map(), inRun = new Set();
       for (const ew of [true, false]) {

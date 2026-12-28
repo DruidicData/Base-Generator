@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
 import { DEFAULT, adoptSettings, presets } from '../docs/js/themes.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { roomsSizable } from '../docs/js/layout.js';
+import { STYLES, roomsSizable } from '../docs/js/layout.js';
 import { roomRows } from '../docs/js/rooms.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
@@ -44,13 +44,15 @@ test('Randomize: pyramid and tomb options vary on their own styles, keep the def
 });
 
 test('Randomize: the pyramid features for any layout come up now and then, only where they can stand', () => {
-  const rand = seeded(17), n = {}, KEYS = ['corbelCeilings', 'wallNiches', 'taludTablero', 'roofCombs', 'ridgeLines', 'panelledWall', 'districtCauseway'];
+  const rand = seeded(17), n = {}, KEYS = ['corbelCeilings', 'wallNiches', 'taludTablero', 'ridgeLines', 'panelledWall', 'districtCauseway'];
   for (let i = 0; i < 4000; i++) {
     const r = randomSettings(rand, ['White lab']);
     for (const k of KEYS) if (r[k]) n[k] = (n[k] || 0) + 1;
     if (r.obelisks !== 'off') n.obelisks = (n.obelisks || 0) + 1;
     if (r.cryptLevels) n.cryptLevels = (n.cryptLevels || 0) + 1;
     assert.ok(!r.panelledWall || r.perimeterWall);
+    assert.equal(r.roofCombs, false, 'roof combs only on temples, which have their own');
+    assert.ok(!r.roofComb || STYLES[r.style].pyramid);
     assert.ok(!r.cryptLevels || (r.style !== 'tomb' && !r.hiddenChamber));
     assert.ok(!r.taludTablero || (!r.talus && r.style !== 'castle'));
   }

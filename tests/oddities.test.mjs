@@ -1,0 +1,42 @@
+// Bases the odd-things test (tools/oddities) found faults in, once fixed: none of them comes back.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalogFrom, compute } from '../docs/js/pipeline.js';
+import { mixOf, pressOf } from '../tools/oddities/mix.mjs';
+import { look } from '../tools/oddities/look.mjs';
+
+const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
+const clean = (S, name, ...kinds) => {
+  const r = compute(S, cat), bad = look(S, r).filter(f => kinds.includes(f.kind));
+  assert.deepEqual(bad.map(f => `${name}: ${f.kind}, ${f.what} at ${f.at}`), []);
+  return r;
+};
+
+test('odd things: no doorway is blocked by a tunnel\'s glass or a pyramid\'s stair', () => {
+  for (const n of [283, 272, 200, 302]) clean(mixOf(n, cat), `mix ${n}`, 'Blocked doorway');
+  for (const n of [1003, 1050]) clean(pressOf(n, cat), `Randomize ${n}`, 'Blocked doorway');
+});
+
+test('odd things: atrium skylights, glass roofs and tunnels leave no hole to the outside', () => {
+  for (const n of [58, 136, 237, 273, 307]) clean(mixOf(n, cat), `mix ${n}`, 'Room open to the outside', 'Floating in the air');
+});
+
+test('odd things: upstairs corridors lead somewhere, and none runs beside the atrium\'s gallery', () => {
+  for (const n of [81, 93, 98, 366]) clean(mixOf(n, cat), `mix ${n}`, 'Corridor that leads nowhere', 'Two corridors side by side');
+  for (const n of [28, 176]) clean(pressOf(n, cat), `Randomize ${n}`, 'Corridor that leads nowhere', 'Two corridors side by side');
+});
+
+test('odd things: buildings stand against each other or 2 blocks apart, never 1', () => {
+  for (const n of [69, 5, 10, 2, 66]) clean(mixOf(n, cat), `mix ${n}`, 'Gap 1 wide between two walls');
+});
+
+test('odd things: upper floors keep the wings that narrow corridors and floating bridges lead to', () => {
+  const area = (l, n) => l.spaces.reduce((a, s) => a + s.area, 0) / n;
+  // (before the fix less than half of each of these floors was left)
+  for (const n of [4, 206, 65]) { const l = compute(mixOf(n, cat), cat, false).plan.lays; assert.ok(area(l[1], 1) > 0.5 * area(l[0], 1), `mix ${n}: ${area(l[1], 1)} of ${area(l[0], 1)}`); }
+});
+
+test('odd things: with either symmetry option on, what is built on one side stands on the other', () => {
+  for (const [mirror, list] of [['one', [2, 22]], ['both', [9, 15, 18, 25]]]) for (const n of list) clean(pressOf(n, cat, { mirror }), `Randomize ${n}, ${mirror}`, 'Not mirrored');
+});

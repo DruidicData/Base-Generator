@@ -88,10 +88,12 @@ export function planRibs({ model, cfg, palette, plans, roleBlock, onFloor, noLig
         // every 5 or so, the same from both ends
         let m = max(1, Math.round(n / 5)); if (m % 2 && !(n % 2)) m += m > 1 ? -1 : 1;
         const gap = n / m, taken = new Set();
+        // (past a mirror line, counted from the far end, so both sides choose the same places)
+        const turned = (model.sym || []).includes(ew ? 'x' : 'z') && 2 * u + n > N;
         for (let i = 0; i < m; i++) {
           const j = min(i, m - 1 - i), back = i !== j, near = m % 2 && i === m >> 1 ? (n - 1) / 2 : Math.floor(gap / 2 + j * gap);
           for (const s of [0, 1, -1]) {
-            const q = back ? n - 1 - near - s : near + s;
+            const from = back ? n - 1 - near - s : near + s, q = turned ? n - 1 - from : from;
             if (q < 0 || q >= n || [-2, -1, 0, 1, 2].some(e => taken.has(q + e))) continue;
             const ramps = fits(u + q);
             if (!ramps) continue;

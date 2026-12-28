@@ -3,7 +3,7 @@
 // app and the tests, so both build bases the same way.
 import { openYards } from './yards.js';
 import { withMonument, monumentName, monumentSize } from './monuments.js';
-import { generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, crossHall, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
+import { closeSlots, generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, crossHall, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { withoutTunnels } from './streets.js';
@@ -74,7 +74,7 @@ function layFloors(S, bump) {
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
-    return { lays: withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays, noWell: well === false, rise: null, atriumCut: false };
+    return { lays: closeSlots(withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays), noWell: well === false, rise: null, atriumCut: false };
   }
   // overhangs need room around the ground floor: it moves in from the edges of a larger grid
   // (not with stair towers, which stand where an overhang would reach)
@@ -94,7 +94,7 @@ function layFloors(S, bump) {
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
   const st = detailMargin(S, addStairTowers(S, lays, rise));
   { const m = withMonument(S, st.lays, st.rise); st.lays = m.lays; st.rise = m.rise; }
-  openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
+  closeSlots(st.lays); openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
 }
 
@@ -278,7 +278,8 @@ function stack(S, bump, pad, lines) {
     // a castle: each upper floor is the ground plan less the spaces that do not rise to it
     if (k && STYLES[S.style]?.castle) { const l = castleFloor(lays[0], k); l.floor = k; lays.push(l); continue; }
     if (k && !fp.own) { lays.push(k === 1 && lays[0].spaces.some(s => s.street) ? { ...withoutTunnels(lays[0]), floor: 1 } : lays[k - 1]); continue; }
-    const opt = { ground: lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
+    // (over floating bridges the floors above may stand where those are)
+    const opt = { ground: withHalls || lays[0], overhang: pad, atrium: well && k < atrium ? well.void : null, keep: rise ? massMask(rise, lays[0].W, lays[0].L, k, pad) : null };
     // floating bridges: the ground floor has no hallways, and floor 2 is fitted over the plan with them
     const below = k === 1 && float ? withHalls : lays[k - 1];
     // (a grand hall above the ground: a cross keeps the ground floor's core, pavilions widen the same block)

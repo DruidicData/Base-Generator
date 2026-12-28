@@ -1,29 +1,30 @@
 // The odd-things test: builds many random mixes of settings and lists whatever looks wrong, for a person to go through.
-//   node tools/oddities/run.mjs [how many = 80] [first = 1] [--jobs 8] [--style cross] [--notes] [--out file]
+//   node tools/oddities/run.mjs [how many = 80] [first = 1] [--jobs 8] [--randomize [--mirror one|both]] [--style cross] [--notes] [--out file]
 // Each fault is listed once, with how many bases had it, the settings that go with it most, and mixes to open.
+// With --randomize each is a press of the Randomize button with the fine detail switch on, instead of any settings mixed.
 // It changes nothing. Not part of the tests: a flag is something to look at, not always something to fix.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cpus } from 'node:os';
 import { catalogFrom, compute } from '../../docs/js/pipeline.js';
-import { mixOf, ITEMS } from './mix.mjs';
+import { mixOf, pressOf, ITEMS } from './mix.mjs';
 import { look } from './look.mjs';
 
 const load = () => catalogFrom(JSON.parse(readFileSync(new URL('../../docs/blocks.json', import.meta.url), 'utf8')));
 if (!isMainThread) {
   const cat = load();
   parentPort.on('message', n => {
-    const S = mixOf(n, cat, workerData.only), t = Date.now(); let flags;
-    try { flags = look(S, compute(S, cat)); } catch (e) { flags = [{ kind: 'It crashed', what: String(e.message || e).slice(0, 140), at: null, n: 1, stack: String(e.stack).split('\n').slice(1, 4).map(q => q.trim().replace(/file:.*\/docs/, 'docs')).join(' < ') }]; }
+    const t = Date.now(); let flags, S = {};
+    try { S = (workerData.press ? pressOf : mixOf)(n, cat, workerData.only); flags = S.failed ? [{ kind: 'Randomize found nothing', what: String(S.failed[0]).slice(0, 140), at: null, n: 1 }] : look(S, compute(S, cat)); } catch (e) { flags = [{ kind: 'It crashed', what: String(e.message || e).slice(0, 140), at: null, n: 1, stack: String(e.stack).split('\n').slice(1, 4).map(q => q.trim().replace(/file:.*\/docs/, 'docs')).join(' < ') }]; }
     const { palette, ...rest } = S; parentPort.postMessage({ n, ms: Date.now() - t, S: rest, flags });
   });
 } else {
   const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
-  const jobs = +(opt('--jobs') || Math.max(1, Math.min(8, cpus().length >> 1))), style = opt('--style'), file = opt('--out') || 'odd-things.json';
-  const count = +(args[0] || 80), first = +(args[1] || 1), list = Array.from({ length: count }, (_, i) => first + i), done = [], start = Date.now();
+  const jobs = +(opt('--jobs') || Math.max(1, Math.min(8, cpus().length >> 1))), style = opt('--style'), mirror = opt('--mirror'), file = opt('--out') || 'odd-things.json';
+  const nums = args.filter(a => /^\d+$/.test(a)), count = +(nums[0] || 80), first = +(nums[1] || 1), list = Array.from({ length: count }, (_, i) => first + i), done = [], start = Date.now();
   await Promise.all(Array.from({ length: Math.min(jobs, count) }, () => new Promise(end => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { only: style ? { style } : {} }, resourceLimits: { maxOldGenerationSizeMb: 3000 } });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { press: args.includes('--randomize'), only: { ...(style && { style }), ...(mirror && { mirror }) } }, resourceLimits: { maxOldGenerationSizeMb: 3000 } });
     const next = () => { if (list.length) w.postMessage(w.n = list.shift()); else w.terminate().then(end); };
     w.on('message', q => { done.push(q); next(); }); w.on('error', e => { done.push({ n: w.n, ms: 0, S: null, flags: [{ kind: 'It crashed', what: String(e.message), n: 1 }] }); end(); }); next();
   })));

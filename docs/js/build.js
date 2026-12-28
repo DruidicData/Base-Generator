@@ -291,6 +291,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (v && pal[v] && pal[v].shape == null && !pal[v].light && !pal[v].glow && !(pal[v].flags & 1)) mark(x, y, z, 'wall', obj);
   };
   const at = (x, z) => x + z * W;
+  // how far along: what repeats every few blocks is counted from both sides of a mirror line, so it mirrors too
+  const folds = symAxes(cfg, W, L) || [], alongX = x => folds.includes('x') ? Math.min(x, W - 1 - x) : x, alongZ = z => folds.includes('z') ? Math.min(z, L - 1 - z) : z, stepAt = (x, z) => alongX(x) + alongZ(z);
   const matKey = p => `${p.id}|${p.meta | 0}`;          // a block, whatever its shape
   const inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
   // r: a palette block; sh (optional): an ArchitectureCraft shape {shape, side, turn} cut from it
@@ -820,12 +822,15 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (Tk(ex, ez) === WALL && kind(x - dx, z - dz) !== kind(ex, ez)) evenJamb.add(at(x - dx, z - dz)).add(at(ex, ez));
       }
     }
+    let wellH = null;
+    const heightRound = () => { let h = 0; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (Tk(x, z) === VOID) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Tk(x + dx, z + dz) === FLOOR) h = Math.max(h, spaceH(spaces[SID(x + dx, z + dz)])); return h || spaceH({ kind: 'corridor' }); };
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const t = Tk(x, z);
       if (t === OUT || t === COURT) continue;
       if (t === VOID) {
         // the atrium well: open below; a skylight where nothing covers it from above
-        const h = st.top ? topH({ kind: 'corridor' }) : lowH;
+        // (as high as the ceiling round it)
+        const h = wellH ??= heightRound();
         if (!up || !isB(up.type[at(x, z)]) && up.type[at(x, z)] !== VOID) { set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light') : ref(palette.glass)); glazed(x, Y + h + 1, z); }
         continue;
       }
@@ -1020,7 +1025,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     // so the top of the tower juts out all round. The wall's own top is the walk behind it.
     function machicolate() {
       const ring = new Map();
-      for (const w of machiWalls) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      // (the higher of two walls first, so a step between them is the same on either side of a mirror line)
+      for (const w of machiWalls.sort((a, b) => b.h - a.h)) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const x = w.x + dx, z = w.z + dz;
         if (!inb(x, z) || Tk(x, z) !== OUT || ring.has(at(x, z))) continue;
         let clear = true;
@@ -1028,7 +1034,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (clear) ring.set(at(x, z), { x, z, h: w.h, own: w.own });
       }
       for (const { x, z, h, own } of ring.values()) {
-        if (((x + z) & 1) === 0) { set(x, h, z, role('base', own)); outMark(x, Y + h, z, own); }
+        if ((stepAt(x, z) & 1) === 0) { set(x, h, z, role('base', own)); outMark(x, Y + h, z, own); }
         set(x, h + 1, z, role('base', own)); outMark(x, Y + h + 1, z, own);
         parapet(x, z, h, own, true);
       }
@@ -1095,9 +1101,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     // in the merlon that many blocks along, or the nearest multiple of the pattern), so the roof and its
     // terraces are lit from the edge.
     function parapet(x, z, h, own, ext) {
-      const P = cren ? cren[0] + cren[1] : 0, t = ((x + z) % (P || 1) + (P || 1)) % (P || 1);
+      const P = cren ? cren[0] + cren[1] : 0, t = (stepAt(x, z) % (P || 1) + (P || 1)) % (P || 1);
       const merlon = cren && t < cren[0];
-      const every = cfg.parapetLamps ? (cren ? P * Math.max(1, Math.round(S / P)) : S) : 3 * P, md = n => ((x + z) % n + n) % n;
+      const every = cfg.parapetLamps ? (cren ? P * Math.max(1, Math.round(S / P)) : S) : 3 * P, md = n => (stepAt(x, z) % n + n) % n;
       const lamp = !noLights && (cren ? merlon && md(every) === 0 : cfg.parapetLamps && md(every) === 0);
       set(x, h + 2, z, lamp ? role('light') : role('base', own));
       crest[at(x, z)] = 1;
@@ -1211,6 +1217,8 @@ export function build(layIn, cfg, palette, roomAccent) {
           else if (smooth && below && below.shape != null) sh = corner ? cornerCap(OPP[outs[0]], OPP[outs[1]]) : null;
           else if (smooth && outs.length === 1) sh = wedgeUp(OPP[outs[0]]);
           else if (smooth && corner) sh = cornerOutUp(OPP[outs[0]], OPP[outs[1]]);
+          // (beside a cell that is hollow at this height a slope would leave a crack)
+          if (sh && outs.length < 3 && D4.some(([d, dx, dz]) => !outs.includes(d) && (corner || d !== OPP[outs[0]]) && inner.has(at(x + dx, z + dz)))) sh = null;
           if (sh) { setAbs(x, B + k, z, ref(roofB, { ...sh, cut: 'spire' })); pyrLaid.push([x, B + k, z, roof, s]); }
           else { setAbs(x, B + k, z, roof); mark(x, B + k, z, 'spire', s); }
         }
@@ -1568,7 +1576,6 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
     function tunnel(e, a, b) {
       if (triple) return false;
-      if (pyramidStairSides(cfg, pyrBody.plan).length < 2) return false;
       const [cx, cz] = e.cells[0];
       let dh = 0;
       while (dh < lowH && airAt(cx, y0 + 1 + dh, cz)) dh++;
@@ -1594,7 +1601,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!e || !(h.get(d) > surf(d))) continue;
       const [a, b] = span(e), wide = triple && !k ? rise : 1;
       if (b < x0 - wide || a > x1 + wide) continue;
-      // a ground floor doorway with stairs up more than one side: kept open by a passage under the stair along
+      // a ground floor doorway: kept open by a passage under the stair along
       // the wall, out through both its sides, under at least a block of the stair
       if (!k && tunnel(e, a, b)) continue;
       for (const [x, z] of e.cells) for (let y = storeys[k].y + 1; y <= storeys[k].y + lowH; y++) if (airAt(x, y, z)) setAbs(x, y, z, role('wall'));
@@ -3090,13 +3097,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   function perimeterWall() {
     const gate = new Set(lay.wall.gate), lamp = noLights ? role('base') : role('light'), panels = !!cfg.panelledWall, doors = [];
     const edge = (x, z) => !x || !z || x === W - 1 || z === L - 1;
-    const t = (x, z) => (!z || z === L - 1) ? x : z;
+    const t = (x, z) => (!z || z === L - 1) ? alongX(x) : alongZ(z);
     const corner = (x, z) => (!x || x === W - 1) && (!z || z === L - 1);
     const byGate = (x, z) => D4.some(([, dx, dz]) => inb(x + dx, z + dz) && gate.has(at(x + dx, z + dz)));
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (!edge(x, z) || gate.has(at(x, z)) || plans[0].T(x, z) !== OUT) continue;
       // (panelled: how far along the side from its middle, so the panels mirror)
-      const gp = byGate(x, z), n = (!z || z === L - 1 ? W : L) - 1, d = Math.floor(Math.abs(t(x, z) - n / 2));
+      const gp = byGate(x, z), n = (!z || z === L - 1 ? W : L) - 1, d = Math.floor(Math.abs((!z || z === L - 1 ? x : z) - n / 2));
       const post = gp || corner(x, z) || (panels ? d % 4 === 0 : t(x, z) % 8 === 0);
       const top = F + (gp ? 7 : post ? 6 : 5);
       for (let y = F + 1; y < top; y++) setAbs(x, y, z, y === F + 1 ? role('skirting') : role(post ? 'pillar' : 'wall'));
@@ -3540,7 +3547,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (ditch(i)) {
         // lights down the middle of the bed, every 8 blocks, so nothing spawns in the ditch while it is dry
         const mid = Math.min(x, z, W - 1 - x, L - 1 - z) === 1 + (lay.moat.width >> 1);
-        setAbs(x, yb, z, mid && !noLights && (x + z) % 8 === 0 ? role('light') : role('yard')); bed[i] = 1; for (let y = 0; y < yb; y++) if (!vox[idx(x, y, z)]) { setAbs(x, y, z, dirt); earth++; }
+        setAbs(x, yb, z, mid && !noLights && stepAt(x, z) % 8 === 0 ? role('light') : role('yard')); bed[i] = 1; for (let y = 0; y < yb; y++) if (!vox[idx(x, y, z)]) { setAbs(x, y, z, dirt); earth++; }
         continue;
       }
       const bank = D4.some(([, dx, dz]) => inb(x + dx, z + dz) && ditch(at(x + dx, z + dz)));

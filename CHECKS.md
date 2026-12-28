@@ -1331,6 +1331,20 @@ The page's gradient maker, palette generator, Rooms section and the notes and li
 - **The map:** on random bases of every kind of plan, each room is on its floor's map at its full size, nothing overlaps, and its number stands inside it. In the mod the map is turned the way the base is placed, as its main map is.
 - A base asked for more rooms than fit says so; a base at the first stage is told which blocks it can't make yet; the light levels have a bar for every height, marked low under 90%.
 
+### Odd things
+The odd-things test (`tools/oddities`) builds many random bases, as Randomize makes them or with any settings mixed, and lists what looks wrong. Bases it found a fault in are kept here once it is fixed.
+<!-- test: odd things: no doorway is blocked by a tunnel's glass or a pyramid's stair -->
+<!-- test: odd things: atrium skylights, glass roofs and tunnels leave no hole to the outside -->
+<!-- test: odd things: upstairs corridors lead somewhere, and none runs beside the atrium's gallery -->
+<!-- test: odd things: buildings stand against each other or 2 blocks apart, never 1 -->
+<!-- test: odd things: upper floors keep the wings that narrow corridors and floating bridges lead to -->
+<!-- test: odd things: with either symmetry option on, what is built on one side stands on the other -->
+- No glass pane stands in a doorway a tunnel meets, and a stair up the front of a pyramid leaves the doorway under it open.
+- Rooms and corridors are closed to the outside where an atrium's skylight, a glass roof or a tunnel meets them.
+- Upstairs, every corridor leads somewhere, none runs alongside the atrium's gallery with only a wall between them, and no wing is cut off.
+- No gap 1 block wide is left between two buildings.
+- With either symmetry option on, battlements, parapet lamps, ledges on corbels and arched ribs match on both sides. Stairs, sculptures, furniture, plants and colours may differ.
+
 ### Pieces of your own
 Schematics and 3D models as centrepieces and monuments (`docs/js/readschematic.js`, `readmodel.js` and `ownpieces.js`).
 <!-- test: own pieces: a schematic of tiles and blocks reads back sixteenth for sixteenth, its blocks and dyes kept -->

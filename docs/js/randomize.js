@@ -226,7 +226,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const open = !necro && !tomb && (dist || out.perimeterWall);
   out.obelisks = has('obelisks') ? fixed.obelisks : !steps && roll('obelisks', 100) < (own ? 25 : 7) ? (open ? ['single', 'pairs', 'threes'][roll('obelisk kind', 3)] : 'pairs') : 'off';   // (one alone or threes only where there is open ground for them)
   some('taludTablero', !own && !castle && !out.talus, 6);
-  some('roofCombs', !own && !tower && out.pyramidRoof === 'off' && !/round|oct/.test(out.roomShape), 8);
+  // (roof combs suit only the temples they come from, which have their own: roofComb, above)
+  out.roofCombs = has('roofCombs') ? fixed.roofCombs : false;
   some('ridgeLines', !own, 7);
   some('panelledWall', out.perimeterWall, 40);
   some('districtCauseway', dist && !castle && !necro, 12);

@@ -2,13 +2,14 @@
 // kind is the sort of fault, what tells them apart within it (a label, not a place), at a place to look.
 import { problems } from '../../docs/js/check.js';
 import { solidAt } from '../../docs/js/shapes.js';
-import { STYLES, usable } from '../../docs/js/layout.js';
+import { STYLES, usable, symAxes } from '../../docs/js/layout.js';
 
 const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4;
 const LOOSE = /sapling|tall grass|\bvines?\b|\bflower\b|lily pad|\bcrops?\b|wheat|carpet|torch/i;
 const NOTE = /room for|had no space|left out|needs floor|needs open ground|^With |too (small|short) for|does not fit|no stair tower fits|No building had|rooms? (is|are) still an even/i;    // the planner saying that something asked for has no place
 const FREE = /monument|centrepiece|water|flower|vine|plant|window box|seedling|crop|chain|leaves/i;           // cut on purpose with parts in the air
 const FITTED = /furniture|desk|chair|bench|bed|sofa|rack|centrepiece|monument|plant|flower|seedling|tank|lantern|banner|chain|sign|directory|bonsai|crop|tree|leaves|log|wood|statue|pot|screen|emblem|altar|tunnel|sarcoph|serdab|stair|ladder|spiral|step/i;
+const PLACED = /stair|ladder|rail|lit edges|spiral|step|street lamp|light pole|name|niche|vent|hatch/i;      // what stands in one place on a mirrored base too: stairs up, signs
 const name = p => (p.label || p.id || '?').replace(/^.*?( with an? )/, 'block$1').replace(/\s*[—-]+ (variant|meta).*$/, '').replace(/Glowing /, '');
 
 export function look(S, r) {
@@ -73,10 +74,11 @@ export function look(S, r) {
       if (s.kind === 'corridor' && !s.spoke && (doors.get(s.id) || 0) === 1 && s.area > 24 && !/gallery|yard|ward|court|passage|dead/i.test(s.name)) { let joins = 0; for (let i = 0; i < W * L; i++) if (l.sid[i] === s.id && l.type[i] === FLOOR) for (const j of [i + 1, i - 1, i + W, i - W]) if (l.type[j] === FLOOR && l.sid[j] !== s.id) joins++; if (!joins) flag('Corridor that leads nowhere', s.name.replace(/\d+/g, '#'), [s.box.x0, Y, s.box.z0], k); }
       if (s.kind !== 'corridor' && usable(l, s) && Math.max(w, d) > 7 * Math.min(w, d)) flag('Very long, thin room', s.name.replace(/\d+/g, '#'), [s.box.x0, Y, s.box.z0], k);
     }
-    // two corridors side by side with one wall between them
-    { const pairs = new Map(); for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) if (T(x, z) === WALL) for (const [dx, dz] of [[1, 0], [0, 1]]) { const a = space(x - dx, z - dz), b = space(x + dx, z + dz); if (a && b && a !== b && a.kind === 'corridor' && b.kind === 'corridor' && !a.street && !b.street) { const q = [a.id, b.id].sort().join(); const e = pairs.get(q) || { n: 0, at: [x, Y, z], names: a.name + b.name }; e.n++; pairs.set(q, e); } } for (const e of pairs.values()) if (e.n >= 10) flag('Two corridors side by side', /gallery/i.test(e.names) ? `the gallery of an atrium, on ${S.style}` : `on ${S.style}`, e.at, k); }
+    // two corridors side by side with one wall between them (the gallery round an atrium's well may pass one)
+    const well2 = (x, z, dx, dz, a, b) => { for (const [s, d] of [[a, -1], [b, 1]]) if (/gallery/i.test(s.name)) for (let t = 1; t < 14; t++) { const v = T(x + d * t * dx, z + d * t * dz); if (v === 5) return true; if (v !== FLOOR) break; } return false; };
+    { const pairs = new Map(); for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) if (T(x, z) === WALL) for (const [dx, dz] of [[1, 0], [0, 1]]) { const a = space(x - dx, z - dz), b = space(x + dx, z + dz); if (a && b && a !== b && a.kind === 'corridor' && b.kind === 'corridor' && !a.street && !b.street && !well2(x, z, dx, dz, a, b)) { const q = [a.id, b.id].sort().join(); const e = pairs.get(q) || { n: 0, at: [x, Y, z], names: a.name + b.name }; e.n++; pairs.set(q, e); } } for (const e of pairs.values()) if (e.n >= 10) flag('Two corridors side by side', `on ${S.style}`, e.at, k); }
     // a slot of open ground 1 wide between two walls
-    if (!k) { let best = 0, where = null; for (const [dx, dz] of [[1, 0], [0, 1]]) for (let c = 1; c < (dx ? L : W) - 1; c++) { let n = 0; for (let u = 1; u < (dx ? W : L); u++) { const x = dx ? u : c, z = dx ? c : u; if ((T(x, z) === OUT || T(x, z) === COURT) && T(x + dz, z + dx) === WALL && T(x - dz, z - dx) === WALL) { n++; if (n > best) { best = n; where = [x, Y, z]; } } else n = 0; } } if (best >= 5) flag('Gap 1 wide between two walls', `on ${S.style}`, where, k); }
+    if (!k && !STYLES[S.style]?.tomb) { let best = 0, where = null; for (const [dx, dz] of [[1, 0], [0, 1]]) for (let c = 1; c < (dx ? L : W) - 1; c++) { let n = 0; for (let u = 1; u < (dx ? W : L); u++) { const x = dx ? u : c, z = dx ? c : u; if ((T(x, z) === OUT || T(x, z) === COURT) && T(x + dz, z + dx) === WALL && T(x - dz, z - dx) === WALL) { n++; if (n > best) { best = n; where = [x, Y, z]; } } else n = 0; } } if (best >= 5) flag('Gap 1 wide between two walls', `on ${S.style}`, where, k); }
 
     // ---- the floor of each room: is it there, is it clear, can it all be walked
     const free = new Uint8Array(W * L);
@@ -102,7 +104,10 @@ export function look(S, r) {
   if (!STYLES[S.style]?.castle && !STYLES[S.style]?.tomb) {
     const N = W * L, w = W * 4, l4 = L * 4, h4 = H * 4, n = w * l4, seen4 = new Uint8Array(n * h4), step = [0, 1, -1, w, -w, n, -n], plug = new Uint8Array(N * H), fine = new Map();
     for (const { l, y, h } of levels) for (let i = 0; i < N; i++) if (l.type[i] === DOOR) for (let q = y + 1; q < Math.min(H, y + (h || 6)); q++) plug[i + N * q] = 1;
-    const cells = v => { let q = fine.get(v); if (!q) { const { g, loose } = info(pal[v]); q = new Uint8Array(64); if (!loose) for (let i = 0; i < 512; i++) if (g[i]) q[((i % 8) >> 1) + 4 * (((i >> 3) % 8 >> 1) + 4 * (i >> 7))] = 1; fine.set(v, q); } return q; };
+    // (the mouth of a tunnel is wider than its doorway)
+    for (const { l, y, h } of levels) for (let i = W + 1; i < N - W - 1; i++) if (l.type[i] === WALL && [1, -1, W, -W].some(d => l.type[i + d] === DOOR)) for (let q = y + 1; q < Math.min(H, y + (h || 6)); q++) if (pal[vox[i + N * q]]?.label === 'Tunnel') plug[i + N * q] = 1;
+    const cells = v => { let q = fine.get(v); if (!q) { const { g, loose } = info(pal[v]); q = new Uint8Array(64); const p = pal[v]; if (!loose && p.shape != null) { const e = [-0.499, -0.25, 0, 0.25, 0.499]; for (let i = 0; i < 64; i++) q[i] = e.some(a => e.some(b => e.some(c => solidAt(p, ((i & 3) + 0.5 + a) / 4 - 0.5, ((i >> 4) + 0.5 + b) / 4 - 0.5, (((i >> 2) & 3) + 0.5 + c) / 4 - 0.5)))) ? 1 : 0; }      // (whatever a slope touches: its thin end closes the way too)
+      else if (!loose) for (let i = 0; i < 512; i++) if (g[i]) q[((i % 8) >> 1) + 4 * (((i >> 3) % 8 >> 1) + 4 * (i >> 7))] = 1; fine.set(v, q); } return q; };
     // (8 marks what is filled; 1 to 6 the way the air came; 7 where it started)
     for (let y = 0; y < H; y++) for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       const i = x + W * z + N * y, v = vox[i], shutIn = plug[i] || y <= (m.floorY || 0) && !v; if (!v && !shutIn) continue; const q = shutIn ? null : cells(v), o = 4 * x + w * 4 * z + n * 4 * y;
@@ -116,9 +121,10 @@ export function look(S, r) {
     for (const { l, k, y: Y } of levels) for (const s of l.spaces) {
       if (!s.box || !s.area || s.street || s.outside || s.kind === 'yard') continue; let hit = -1;
       for (let z = s.box.z0; z <= s.box.z1 && hit < 0; z++) for (let x = s.box.x0; x <= s.box.x1 && hit < 0; x++) { const i = x + W * z; if (l.sid[i] !== s.id || l.type[i] !== FLOOR) continue; const j = 4 * x + 1 + w * (4 * z + 1) + n * (4 * Y + 6); if (seen4[j] && seen4[j] < 8) hit = j; }
-      if (hit < 0) continue;
+      if (hit < 0 || S.pyramidGallery) continue;      // (a Grand Gallery has an opening of its own in the south wall)
       // back along the way in, to where it is out of the building
       let j = hit, out4 = false, i = 0, y = 0; for (let g = 0; g < 4e7 && !out4; g++) { const d = seen4[j]; y = (j / n) >> 2; i = ((j % w) >> 2) + W * ((((j / w) | 0) % l4) >> 2); out4 = y > high[i] || l.type[i] === OUT || l.type[i] === COURT || d === 7; if (!out4) j -= step[d]; }
+      if (/ladder/i.test([0, 1, 2].map(q => pal[vox[i + N * Math.max(0, y - q)]]?.label).join())) continue;      // (a hatch to the roof)
       const up = levels[k + 1]; if (up && y > up.y && up.l.type[i] === FLOOR) continue;      // (by way of the floor above, which is listed itself)
       flag('Room open to the outside', `${s.kind === 'corridor' ? s.bridge ? 'hallway' : 'corridor' : s.kind}${k ? ' upstairs' : ''}, ${l.type[i] === OUT || l.type[i] === COURT ? y - Y <= 3 ? 'low in the wall' : 'high in the wall' : 'through the roof'}`, [i % W, y, (i / W) | 0], k);
     }
@@ -139,6 +145,29 @@ export function look(S, r) {
     const l = p.detail; let hit = false;
     for (let i = 0; i < l.length && !hit; i++) for (let j = i + 1; j < l.length && !hit; j++) { const a = l[i].box, b = l[j].box; hit = a[0] < b[3] && b[0] < a[3] && a[1] < b[4] && b[1] < a[4] && a[2] < b[5] && b[2] < a[5]; }
     if (hit) flag('Two pieces in the same space', name(p), null, null);
+  }
+  // a base set to mirror: what is built on one side stands on the other too. Not counted: colours, furniture, sculptures and
+  // their courts, stairs with everything round them (they stand in one place), a tomb front to back, and lone slopes under a ceiling
+  if (S.symmetric || S.mirror) {
+    const up = [], N = W * L, free = p => p && [FREE, FITTED, PLACED, LOOSE, /roots|hedge|basket/i].some(q => q.test(p.label || ''));
+    for (let j = 0; j < vox.length; j++) if (/\bstairs?\b|ladder|spiral|lit edges|railing|bars|monument/i.test(pal[vox[j]]?.label || '')) up.push(j);
+    const byWay = new Uint8Array(W * L * H); for (const j of up) { const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W; for (let b = Math.max(0, y - 1); b <= Math.min(H - 1, y + 1); b++) for (let c = Math.max(0, z - 2); c <= Math.min(L - 1, z + 2); c++) for (let e = Math.max(0, x - 2); e <= Math.min(W - 1, x + 2); e++) byWay[e + W * c + N * b] = 1; }
+    for (const ax of symAxes(S) || []) {
+      const side = ax === 'x' ? 'left to right' : 'front to back', twin = j => { const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W; return (ax === 'x' ? W - 1 - x + W * z : x + W * (L - 1 - z)) + N * y; };
+      if (ax === 'z' && (STYLES[S.style]?.tomb || S.style === 'necropolis')) continue;
+      const wall = lays[0].wall, edge = j => { const z = ((j % N) / W) | 0, x = j % W; return wall && (x < 2 || z < 2 || x > W - 3 || z > L - 3) || (m.monuments || []).some(q => x >= q.x - 6 && z >= q.z - 6 && x < q.x + q.n + 6 && z < q.z + q.n + 6); };      // (the one gate of a wall round the plot, and a monument's court or hall)
+      lays.forEach((l, k) => { for (let i = 0; i < N; i++) if (l.type[i] !== l.type[twin(i)]) flag('Not mirrored', `the plan, ${side}`, [i % W, m.storeys[k].y, (i / W) | 0], k); });
+      // the blocks with no twin, in clusters: one that touches a stair or a sculpture belongs to it
+      const odd = new Uint8Array(W * L * H); for (let j = N * (m.floorY || 0); j < vox.length; j++) if (vox[j] && !vox[twin(j)] && !free(pal[vox[j]])) odd[j] = 1;
+      for (let j = 0; j < odd.length; j++) if (odd[j]) {
+        const st = [j], cells = []; odd[j] = 0;
+        while (st.length) { const t = st.pop(), y = (t / N) | 0, z = ((t % N) / W) | 0, x = t % W; cells.push(t); for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const X = x + e, Y = y + b, Z = z + c, q = X + W * Z + N * Y; if (X >= 0 && Y >= 0 && Z >= 0 && X < W && Y < H && Z < L && odd[q]) { odd[q] = 0; st.push(q); } } }
+        if (cells.some(t => byWay[t] || byWay[twin(t)] || edge(t) || edge(twin(t)))) continue;
+        if (cells.every(t => [1, -1].some(e => vox[twin(t) + e * (ax === 'x' ? 1 : W)]))) continue;      // (one block on the middle of an even width)
+        const p = cells.map(t => pal[vox[t]]).find(q => q.shape == null); if (!p) continue;
+        flag('Not mirrored', `${p.detail ? name(p) : 'blocks'}, ${side}`, [j % W, (j / N) | 0, ((j % N) / W) | 0], null);
+      }
+    }
   }
   // windows with a wall right behind them
   for (const { l, k, y: Y } of levels) for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) if (l.type[x + W * z] === WALL) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

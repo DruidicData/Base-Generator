@@ -121,8 +121,9 @@ function tunnelsOf({ cfg, P, k, plans, st, W, L, heightOf }) {
     if (!isTunnel(cfg, sp) || !sp.area || !sp.rects?.length) return;
     const q = sp.rects[0], bx = sp.box, wide = [q.x1 - q.x0 + 1, q.z1 - q.z0 + 1], own = (x, z) => inb(x, z) && T(x, z) === FLOOR && P.SID(x, z) === r;
     // (it runs from the wall of one pavilion to the next's: along the sides that are doorways at its ends)
-    const ends = [0, 1].some(e => { for (let i = 0; i < wide[1]; i++) if (T(e ? q.x1 + 1 : q.x0 - 1, q.z0 + i) === DOOR) return true; return false; });
-    const ew = sp.ew ?? ends, [N, w] = ew ? wide : [wide[1], wide[0]], h = heightOf(k, sp);
+    // (a way in from outside can be in its side, so a doorway into a pavilion counts for more, and one at each end for most)
+    const doors = along => [0, 1].reduce((n, e) => { let best = 0; for (let i = 0; i < wide[along ? 1 : 0]; i++) { const [x, z, a, b] = along ? [e ? q.x1 + 1 : q.x0 - 1, q.z0 + i, e ? 1 : -1, 0] : [q.x0 + i, e ? q.z1 + 1 : q.z0 - 1, 0, e ? 1 : -1]; if (T(x, z) === DOOR) best = max(best, T(x + a, z + b) === FLOOR ? 3 : 1); } return n + best; }, 0), X = doors(true), Z = doors(false);
+    const ew = sp.ew ?? (X === Z ? X > 0 && wide[0] >= wide[1] : X > Z), [N, w] = ew ? wide : [wide[1], wide[0]], h = heightOf(k, sp);
     for (let z = q.z0; z <= q.z1; z++) for (let x = q.x0; x <= q.x1; x++) if (!own(x, z)) return;
     let flat = !!up && !st.top; if (flat) { flat = false; for (let z = bx.z0; z <= bx.z1; z++) for (let x = bx.x0; x <= bx.x1; x++) if (!outdoors(up.T(x, z))) flat = true; }
     out.push({ sp, r, q, ew, N, w, h, flat, own, mid: sp.mid ?? N / 2, plan: sp.mid ? bayAt(sp.mid, w) : sp.rects.length > 1 ? bayPlan(N, w) : null });
@@ -168,6 +169,8 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
   const runTogether = (list, { P, T, st }) => {
     const { w, h } = list[0], pad = look === 'shell' ? 16 : 9, net = netOf({ T, SID: P.SID, list, w, kind: look, pitch: LOOKS[look].pitch }), inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L, done = new Set();
     const gate = net.flatMap(s => [s.gate, ...Object.values(s.gates || {})]).find(Boolean);
+    // (a wall that a house stands behind is the house's, and a doorway in it: a tunnel beside it stops at it)
+    const housed = (x, z) => { for (let f = -1; f <= 1; f++) for (let g = -1; g <= 1; g++) if (inb(x + g, z + f) && T(x + g, z + f) === FLOOR && !isTunnel(cfg, P.spaces[P.SID(x + g, z + f)])) return true; return false; };
     const ids = new Set(list.map(q => q.r)), street = (x, z) => T(x, z) === FLOOR && ids.has(P.SID(x, z));
     const tall = (x, z) => { let y = 1; while (y <= h && !v(x, st.y + y, z)) y++; return y - 1; }, high0 = gate ? tall(...gate) : 0;
     for (const { r, q, ew, N, flat, plan, own, mid } of list) {
@@ -180,7 +183,7 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
         if (!round && (j < -2 || j > w + 1) || end && me.ends[end] === 'house') continue;
         // (its own floor and walls, the ways through into another or out, and the ground by a portal)
         const floor = street(x, z), wall = type === WALL && (i >= -1 && i <= N && (round || j >= -1 && j <= w)) || type === DOOR && (end ? (i === -1 || i === N) && !edge : j === -1 || j === w);
-        if (floor && !own(x, z) || !floor && !wall && !outdoors(type)) continue;
+        if (floor && !own(x, z) || !floor && !wall && !outdoors(type) || (type === WALL || type === DOOR && !end) && housed(x, z)) continue;
         const near = nearCell(net, x, z, w); if (!near.length && !round) continue;
         done.add(id);
         const X = 16 * x, Z = 16 * z;

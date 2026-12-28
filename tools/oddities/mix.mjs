@@ -5,10 +5,23 @@ import { randomSettings } from '../../docs/js/randomize.js';
 import { DEFAULT, presets } from '../../docs/js/themes.js';
 import { STYLES } from '../../docs/js/layout.js';
 
+import { randomBase } from '../../docs/js/pipeline.js';
+import { withDetails } from '../../docs/js/themesets.js';
+
 export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 // (left to Randomize: sizes that belong together, and what only matters to the block list)
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 export const ITEMS = PANELS.flatMap(p => p.groups.flatMap(g => (g.items || []).map(i => ({ ...i, panel: p.key })))).filter(i => i.key && !LEAVE.has(i.key) && ['select', 'check', 'range'].includes(i.type) && (i.type !== 'select' || i.options));
+
+// Press number n of the Randomize button itself, with the fine detail switch on; one in four with a monument in a grand hall. Full size
+export function pressOf(n, cat, only = {}) {
+  const lock = [], S = { ...DEFAULT(), fineDetail: 'tiles', detailSet: 'theme' }; S.palette = { ...presets(cat)[S.preset] };
+  if (only.style) { S.style = only.style; lock.push('style'); }
+  if (only.mirror) S[only.mirror === 'both' ? 'symmetric' : 'mirror'] = true;
+  if (n % 4 === 0) { S.monument = 'theme'; S.monumentAt = 'hall'; lock.push('monument'); }
+  const { S: out, last } = randomBase({ ...S, locks: lock }, cat, rng(n));
+  return out ? withDetails(out) : { failed: last };
+}
 
 export function mixOf(n, cat, only = {}) {
   const rand = rng(n), pick = l => l[Math.floor(rand() * l.length)], names = Object.keys(presets(cat)), D = DEFAULT();

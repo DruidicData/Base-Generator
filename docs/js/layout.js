@@ -1718,7 +1718,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
   if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
-  const o = { hallCore: cfg.hallCore, corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
+  const o = { allPieces: !!cfg.allPieces, thinHalls: !!cfg.thinHalls, hallCore: cfg.hallCore, corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);
@@ -1786,6 +1786,21 @@ export function insideOf(below) {
     m[x + z * W] = ok ? 1 : 0;
   }
   return m;
+}
+
+// Buildings a block apart share that block as wall: a slot 1 wide between them is no way through. Done once every floor is laid out, as
+// the floors above stand on each building by itself
+export function closeSlots(lays) {
+  for (const l of new Set(lays)) {
+    const { W, L, type } = l, was = type.slice(), t = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : was[x + W * z];
+    for (const [dx, dz] of [[1, 0], [0, 1]]) for (let c = 1; c < (dx ? L : W) - 1; c++) for (let u = 1, n = 0; u < (dx ? W : L); u++) {
+      const x = dx ? u : c, z = dx ? c : u;
+      if ((t(x, z) === OUT || t(x, z) === COURT) && t(x + dz, z + dx) === WALL && t(x - dz, z - dx) === WALL) { n++; continue; }
+      if (n >= 3) for (let q = u - n; q < u; q++) type[dx ? q + W * c : c + W * q] = WALL;
+      n = 0;
+    }
+  }
+  return lays;
 }
 
 // the building cells of a plan grown outwards by d (a square neighbourhood), as a plan-like {W, L, type}
@@ -1917,15 +1932,22 @@ export function generateUpper(cfg, below, tries = 12, opt = {}) {
   let best = null;
   for (let t = 0; t < tries; t++) {
     const seed = (cfg.seed | 0) + t * 7919;
-    const g = n ? padLay(generate({ ...cfg, width: w, length: l, seed, pyramidFloor: true }, cm, ca), n)
-      : generate({ ...cfg, width: W - (cfg.hallCore?.add?.[0] || 0), length: L - (cfg.hallCore?.add?.[1] || 0), seed, tunnelBays: false }, mask, atrium);       // (its tunnels don't stand on the ones below, so they have no bays)
+    const lay = (at, more) => n ? padLay(generate({ ...cfg, width: w, length: l, seed, pyramidFloor: true }, cm, at), n)
+      : generate({ ...cfg, width: W - (cfg.hallCore?.add?.[0] || 0), length: L - (cfg.hallCore?.add?.[1] || 0), seed, tunnelBays: false, ...more }, mask, at);       // (its tunnels don't stand on the ones below, so they have no bays)
+    let g = lay(ca);
+    // where part of the floor was cut off: with the strips left out of the gallery, with corridors 2 wide kept, with all the pieces of them
+    if (g.dropped > 60) for (const more of [{}, { thinHalls: true }, { thinHalls: true, allPieces: true }]) for (const at of ca ? [ca, { ...ca, strips: true }] : [ca]) {
+      if (g.dropped <= 60) break;
+      const all = lay(at, more); if (all.dropped < g.dropped) g = all;
+    }
     const rooms = g.spaces.filter(s => s.area > 0 && s.kind !== 'corridor').length;
     g.seedUsed = seed;
     // (with odd room sizes, a variation whose rooms all come out odd is preferred)
     // (and one with no doorway squeezed narrow by the walls below)
-    const tight = n ? 0 : g.tight || 0, score = g.unreachable.length * 1000 + (g.oddLeft || 0) * 50 + tight * 20 - rooms;
+    // (and above all one with nothing cut off)
+    const lost = n || g.dropped <= 60 ? 0 : g.dropped, tight = n ? 0 : g.tight || 0, score = lost * 100 + g.unreachable.length * 1000 + (g.oddLeft || 0) * 50 + tight * 20 - rooms;
     if (!best || score < best.score) best = { g, score };
-    if (!g.unreachable.length && rooms > 0 && !g.oddLeft && !tight) break;
+    if (!g.unreachable.length && rooms > 0 && !g.oddLeft && !tight && !lost) break;
   }
   return best.g;
 }
@@ -1975,6 +1997,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (atrium) {
     const g = paintAtrium();
     grow(s => s === g, i => atrium.base[i]);      // the gallery takes the rest of the floor around the well
+    if (!atrium.strips) noStrips(g);
     mergeSmall();                                  // scraps of the room the well was cut from join it
   }
   if (o.sym) symmetrize();
@@ -2347,6 +2370,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (ringAt) for (const i of ringAt) type[i] = WALL;
   // doors between linked spaces: wall cells with A on one side and B on the opposite side
   const doors = [];
+  let dropped = 0;   // the floor clipping cut off for good (generateUpper)
   let tight = 0;      // doorways that clipping left narrower than they should be, under 3 wide (generateUpper)
   for (const lk of plan.links) {
     const cand = { x: [], z: [] };
@@ -2383,6 +2407,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
   if (mask) reconnect();
+  if (atrium) openGallery();
+  if (mask && !plan.district) noStubs();
   if (o.roomShape !== 'rect' || plan.spaces.some(s => s.shape === 'round' || s.shape === 'octagon')) roundRooms();
   if (o.sym && (mask || o.roomShape !== 'rect')) symmetrize(true);   // again: rejoined pieces and round rooms mirror too, walls and doorways with them
   // courtyards: outside cells not reachable from the border
@@ -2528,7 +2554,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   let ground = null;
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
-  return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, ...(plan.hallAdd ? { hallAdd: plan.hallAdd } : {}), doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(mask && tight ? { tight } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
+  return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, ...(plan.hallAdd ? { hallAdd: plan.hallAdd } : {}), dropped, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(mask && tight ? { tight } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
     ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}) };
 
 
@@ -2669,6 +2695,108 @@ function rasterize(plan, o, mask = null, atrium = null) {
     return g.id;
   }
 
+  // the gallery is only what is wider than a corridor: not the strips left over between a corridor and a courtyard
+  function noStrips(g) {
+    const open = (x, z) => inb(x, z) && (type[at(x, z)] === VOID || type[at(x, z)] === FLOOR && sid[at(x, z)] === g), keep = new Uint8Array(N), S = Math.max(4, Math.min(7, (o.corridor | 0) + 1));
+    for (let z = 0; z <= L - S; z++) for (let x = 0; x <= W - S; x++) {
+      let ok = true; for (let q = 0; q < S * S && ok; q++) ok = open(x + q % S, z + Math.floor(q / S));
+      if (ok) for (let q = 0; q < S * S; q++) keep[at(x + q % S, z + Math.floor(q / S))] = 1;
+    }
+    // (whole strips only: a few blocks at a corner stay, so its edge runs as it did)
+    const thin = i => type[i] === FLOOR && sid[i] === g && !keep[i] && atrium.dist[i] > atrium.ring + 2, seen = new Uint8Array(N);
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || !thin(i0)) continue;
+      const cells = [i0]; seen[i0] = 1;
+      for (let q = 0; q < cells.length; q++) for (const d of [1, -1, W, -W]) { const a = cells[q] + d; if (a >= 0 && a < N && !seen[a] && thin(a)) { seen[a] = 1; cells.push(a); } }
+      if (cells.length >= 6) for (const i of cells) { type[i] = OUT; sid[i] = -1; plan.spaces[g].area--; }
+    }
+  }
+  // the few blocks of wall, or of nothing between two walls, from a cell to the gallery in one direction
+  function through(x, z, dx, dz, g) {
+    const cells = [];
+    for (let t = 1; t <= 6; t++) {
+      if (!inb(x + t * dx, z + t * dz)) return null;
+      const c = at(x + t * dx, z + t * dz);
+      if (type[c] === FLOOR && sid[c] === g) return cells.length > 1 ? { key: `${dx},${dz},${dx ? x : z}`, cells } : null;
+      if (type[c] !== WALL && type[c] !== OUT) return null;
+      cells.push(c);
+    }
+    return null;
+  }
+  // and every corridor that ends at its wall opens onto it
+  function openGallery() {
+    const g = plan.spaces.find(s => s.name === 'Atrium gallery')?.id, seen = new Uint8Array(N); if (g == null) return;
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || type[i0] !== FLOOR || sid[i0] === g || plan.spaces[sid[i0]].kind !== 'corridor') continue;
+      // one piece of corridor, and the straight runs of wall between it and the gallery
+      const st = [i0], runs = new Map(), plugs = []; let joined = false; seen[i0] = 1;
+      while (st.length) {
+        const j = st.pop(), x = j % W, z = (j / W) | 0;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!inb(x + 2 * dx, z + 2 * dz)) continue;
+          const a = at(x + dx, z + dz), b = at(x + 2 * dx, z + 2 * dz), into = type[b] === FLOOR && sid[b] === g;
+          if (type[a] === FLOOR) { if (sid[a] === g) joined = true; else if (!seen[a] && plan.spaces[sid[a]].kind === 'corridor') { seen[a] = 1; st.push(a); } }
+          else if (type[a] === DOOR && into) joined = true;
+          else if (type[a] === WALL && (type[b] === WALL || type[b] === OUT)) { const f = through(x, z, dx, dz, g); if (f) plugs.push(f); }
+          else if (type[a] === WALL && into) { const key = dx ? `x|${x + dx}` : `z|${z + dz}`; if (!runs.has(key)) runs.set(key, []); runs.get(key).push(dx ? z : x); }
+        }
+      }
+      if (joined) continue;
+      // (one that stops a few blocks short of the gallery is carried on to it)
+      const s0 = sid[i0], same = plugs.filter(p => p.key === plugs[0].key);
+      if (!runs.size && same.length >= Math.min(o.corridor, 3)) {
+        for (const { cells } of same) for (const c of cells.slice(0, -1)) { type[c] = FLOOR; sid[c] = s0; plan.spaces[s0].area++; }
+        const ends = same.map(p => p.cells.at(-1)), w = fitW(Math.min(o.door, ends.length), ends.length), t0 = Math.floor((ends.length - w) / 2);
+        for (const c of ends.slice(t0, t0 + w)) type[c] = DOOR;
+        for (const { cells } of same) for (const c of cells) for (let ez = -1; ez <= 1; ez++) for (let ex = -1; ex <= 1; ex++) { const a = at(c % W + ex, ((c / W) | 0) + ez); if (type[a] === OUT) type[a] = WALL; }
+        continue;
+      }
+      let best = null;
+      for (const [key, ts] of runs) { ts.sort((p, q) => p - q); for (let s = 0, j = 1; j <= ts.length; j++) { if (j < ts.length && ts[j] === ts[j - 1] + 1) continue; if (!best || j - s > best.len) best = { key, from: ts[s], len: j - s }; s = j; } }
+      if (!best || best.len < Math.min(o.door, o.corridor, 3)) continue;
+      const [ax, line] = best.key.split('|'), w = fitW(Math.min(o.door, best.len), best.len), t0 = best.from + Math.floor((best.len - w) / 2);
+      for (let t = t0; t < t0 + w; t++) type[ax === 'x' ? at(+line, t) : at(t, +line)] = DOOR;
+    }
+  }
+
+  // take a piece of floor away: its doorway is wall again, and the walls that stood only for it go
+  function cut(cells, doors) {
+    for (const j of cells) { plan.spaces[sid[j]].area--; type[j] = OUT; sid[j] = -1; }
+    for (const j of doors) type[j] = WALL;
+    for (const j of cells) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const x = j % W + dx, z = ((j / W) | 0) + dz, a = at(x, z); if (type[a] !== WALL) continue;
+      let used = false;
+      for (let ez = -1; ez <= 1 && !used; ez++) for (let ex = -1; ex <= 1; ex++) if (inb(x + ex, z + ez)) { const t = type[at(x + ex, z + ez)]; if (t !== OUT && t !== WALL) used = true; }
+      if (!used) { type[a] = OUT; sid[a] = -1; }
+    }
+  }
+
+  // a piece of corridor left with one doorway leads nowhere: it joins the room that doorway is to
+  function noStubs() {
+    const seen = new Uint8Array(N), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || type[i0] !== FLOOR || plan.spaces[sid[i0]].kind !== 'corridor' || plan.spaces[sid[i0]].bridge) continue;
+      const cells = [i0], doors = new Set(); let gallery = false; seen[i0] = 1;
+      for (let q = 0; q < cells.length; q++) {
+        const j = cells[q], x = j % W, z = (j / W) | 0;
+        if (plan.spaces[sid[j]].name === 'Atrium gallery') gallery = true;
+        for (const [dx, dz] of D4) { const a = at(x + dx, z + dz); if (type[a] === DOOR) doors.add(a); else if (type[a] === FLOOR && !seen[a] && plan.spaces[sid[a]].kind === 'corridor') { seen[a] = 1; cells.push(a); } }
+      }
+      if (gallery || !doors.size) continue;
+      // (all in one row: one doorway)
+      const [d0] = doors, run = new Set([d0]), todo = [d0]; while (todo.length) { const j = todo.pop(); for (const [dx, dz] of D4) { const a = at(j % W + dx, ((j / W) | 0) + dz); if (doors.has(a) && !run.has(a)) { run.add(a); todo.push(a); } } }
+      if (run.size < doors.size) continue;
+      const mine = new Set(cells), to = D4.map(([dx, dz]) => at(d0 % W + dx, ((d0 / W) | 0) + dz)).find(a => type[a] === FLOOR && !mine.has(a)); if (to == null) continue;
+      // (one off another corridor has nothing to join: it goes)
+      if (plan.spaces[sid[to]].kind === 'corridor') { cut(cells, run); continue; }
+      const s = sid[to], open = new Set(run);
+      for (const j of cells) for (const [dx, dz] of D4) { const x = j % W, z = (j / W) | 0; if (!inb(x + 2 * dx, z + 2 * dz)) continue; const a = at(x + dx, z + dz), b = at(x + 2 * dx, z + 2 * dz); if (type[a] === WALL && type[b] === FLOOR && sid[b] === s && !mine.has(b)) open.add(a); }
+      for (const j of cells) { plan.spaces[sid[j]].area--; sid[j] = s; }
+      for (const j of open) { type[j] = FLOOR; sid[j] = s; }
+      plan.spaces[s].area += cells.length + open.size;
+    }
+  }
+
   // after clipping, corridors may be cut: join the largest connected part to each other part through
   // the longest straight stretch of wall they share, until one part is left; drop parts that touch none
   function reconnect() {
@@ -2719,7 +2847,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
         }
       }
       if (!best) {      // nothing touches a main part: drop the rest
-        for (let i = 0; i < N; i++) if (comp[i] >= 0 && !isMain(comp[i])) { type[i] = type[i] === DOOR ? WALL : OUT; if (sid[i] >= 0) plan.spaces[sid[i]].area = 0; sid[i] = -1; }
+        for (let i = 0; i < N; i++) if (comp[i] >= 0 && !isMain(comp[i])) { dropped++; type[i] = type[i] === DOOR ? WALL : OUT; if (sid[i] >= 0) plan.spaces[sid[i]].area = 0; sid[i] = -1; }
         return;
       }
       const [ax, line] = best.key.split('|');
@@ -2875,16 +3003,17 @@ function rasterize(plan, o, mask = null, atrium = null) {
   }
 
   // after clipping: keep only parts of each space at least 3 wide (cells inside some 3×3 square of the
-  // space), then only its largest connected piece; spaces left under 9 cells are dropped
+  // space; 2 for corridors set to 2 wide, where that keeps the floor together), then only its largest connected piece; spaces left under 9 cells are dropped
   // (run again after growing, to drop slivers the growth left; holes left inside become courtyards)
   function clipCleanup(gone = OUT) {
     const keep = new Uint8Array(N);
     for (let z = 0; z < L - 2; z++) for (let x = 0; x < W - 2; x++) {
       const s0 = sid[at(x, z)];
       if (s0 < 0 || type[at(x, z)] !== FLOOR) continue;
+      const S = o.thinHalls && o.corridor < 3 && plan.spaces[s0].kind === 'corridor' ? 2 : 3;
       let full = true;
-      for (let dz = 0; dz < 3 && full; dz++) for (let dx = 0; dx < 3; dx++) { const j = at(x + dx, z + dz); if (type[j] !== FLOOR || sid[j] !== s0) { full = false; break; } }
-      if (full) for (let dz = 0; dz < 3; dz++) for (let dx = 0; dx < 3; dx++) keep[at(x + dx, z + dz)] = 1;
+      for (let dz = 0; dz < S && full; dz++) for (let dx = 0; dx < S; dx++) { const j = at(x + dx, z + dz); if (type[j] !== FLOOR || sid[j] !== s0) { full = false; break; } }
+      if (full) for (let dz = 0; dz < S; dz++) for (let dx = 0; dx < S; dx++) keep[at(x + dx, z + dz)] = 1;
     }
     for (let i = 0; i < N; i++) if (type[i] === FLOOR && !keep[i]) { type[i] = gone; sid[i] = -1; }
     const seen = new Uint8Array(N);
@@ -2899,7 +3028,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
           if (inb(x + dx, z + dz) && !seen[j] && type[j] === FLOOR && sid[j] === s0) { seen[j] = 1; cells.push(j); }
         }
       }
-      if (!pieces.has(s0) || pieces.get(s0).length < cells.length) {
+      if (o.allPieces && pieces.has(s0) && plan.spaces[s0].kind === 'corridor') { if (cells.length > 5) pieces.get(s0).push(...cells); else for (const c of cells) { type[c] = gone; sid[c] = -1; } }
+      else if (!pieces.has(s0) || pieces.get(s0).length < cells.length) {
         if (pieces.has(s0)) for (const c of pieces.get(s0)) { type[c] = gone; sid[c] = -1; }
         pieces.set(s0, cells);
       } else for (const c of cells) { type[c] = gone; sid[c] = -1; }

@@ -16,6 +16,11 @@ The version shows at the foot of the planner page.
 - Fixed: a grid showed on monuments and centrepieces, at the edge of every block of gold, iron or a glowing colour. They are cut from plain colours now, lit from inside.
 - Fixed: with a monument in a grand hall, the rooms of a Cross or Pavilions base were squeezed to make room, which left doorways 1 or 2 blocks wide. The plot grows instead, and every room keeps its size, upstairs too. Doorways into courtyards are 2 or 3 wide.
 - Fixed: in a Cross, a corridor could meet a wing right at the wall between two of its rooms, which cut its doorway down to 1 or 2 blocks. Upper floors avoid doorways cut narrow by the walls below.
+- Fixed: a tunnel could put a glass pane across a doorway, and the stair up the front of a pyramid could wall up the doorway under it.
+- Fixed: gaps to the outside round an atrium's skylight, beside glass roofs over a corridor, and where a tunnel met a building.
+- Fixed: upstairs, corridors that led nowhere or ran alongside the atrium's gallery, and wings cut off where corridors are 2 wide or bridges float.
+- Fixed: gaps 1 block wide between buildings. The two walls now join.
+- **Randomize** no longer puts a roof comb on bases that aren't temples. You can still switch one on yourself.
 - Bases with fine detail use far fewer different blocks: what is cut alike counts as one.
 - **Pieces of your own** as centrepieces and monuments, in the Tiles tab under **Your own**. Build something in the game, save it with WorldEdit or Schematica, and add the file: LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them. Or add a **3D model** (.obj, .stl or .vox) and choose how large to make it.
 - **Glazed tunnels** also cross the courtyards of Ring and Cross bases. A glass courtyard roof stays where it was set, so rain stays out.
@@ -96,6 +101,7 @@ The version shows at the foot of the planner page.
 - **Fixed** (mod): **Build now** left out the parts of a base in chunks that were not loaded, so a base reaching past the view distance came out with pieces missing in GTNH. It loads them first now.
 - **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
 - **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
+- Fixed: with symmetry on, battlements, parapet lamps, ledges on corbels and arched ribs were not quite the same on both sides.
 
 ## 1.36.1 — 2026-12-21
 - Free view: no more shimmer and moiré when zoomed out. Far blocks show the average of their texture, and a block's edge no longer picks up the colours of another block's texture. Up close it looks as before.

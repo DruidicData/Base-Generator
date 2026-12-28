@@ -2608,7 +2608,9 @@ test('mirrored districts with round rooms (random bases): every building keeps i
       const { W, L, type } = ly;
       for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
         if (type[x + z * W] !== WALL || inPyr(x, z)) continue;
-        let ok = false;
+        // (the gap 1 wide between two buildings is filled with wall)
+        const wall = (u, v) => u >= 0 && v >= 0 && u < W && v < L && type[u + v * W] === WALL;
+        let ok = wall(x - 1, z) && wall(x + 1, z) || wall(x, z - 1) && wall(x, z + 1);
         for (let dz = -1; dz <= 1 && !ok; dz++) for (let dx = -1; dx <= 1; dx++) {
           const xx = x + dx, zz = z + dz;
           if (xx >= 0 && zz >= 0 && xx < W && zz < L && [FLOOR, DOOR, VOID].includes(type[xx + zz * W])) { ok = true; break; }
