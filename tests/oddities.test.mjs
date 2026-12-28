@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogFrom, compute } from '../docs/js/pipeline.js';
-import { mixOf, pressOf } from '../tools/oddities/mix.mjs';
+import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
+import { mixOf, pressOf, rng } from '../tools/oddities/mix.mjs';
 import { look } from '../tools/oddities/look.mjs';
 import { generate, GROUND } from '../docs/js/layout.js';
 import { floorLays } from '../docs/js/plans.js';
+import { DEFAULT, presets } from '../docs/js/themes.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const clean = (S, name, ...kinds) => {
@@ -152,5 +153,67 @@ test('odd things: the corbel under a hanging turret is one carved shape, not a c
     }
     // it reads the same from both sides
     for (let y = b[1]; y <= b[4]; y++) for (let x = 0; x < M.W / 2; x++) for (let z = b[2]; z <= b[5]; z++) assert.equal(/Turret corbel/.test(at(x, y, z)?.label), /Turret corbel/.test(at(M.W - 1 - x, y, z)?.label), `${width}: ${x} ${y} ${z}`);
+  }
+});
+
+test('odd things: courtyards are open to the sky by default and with Randomize, unless their glass roof is locked', () => {
+  assert.equal(DEFAULT().courtyard, 'open');
+  for (let n = 1; n <= 8; n++) assert.equal(pressOf(n, cat).courtyard, 'open', `Randomize ${n}`);
+  const S = { ...DEFAULT(), courtyard: 'glass', locks: ['courtyard'] };
+  S.palette = { ...presets(cat)[S.preset] };
+  for (let i = 1; i <= 3; i++) assert.equal(randomBase(S, cat, rng(i)).S.courtyard, 'glass');
+});
+
+test('detailed pools: every stretch of water gets a rim, a bed and an edge, off by default, the same on both sides of a mirrored plan', () => {
+  assert.equal(DEFAULT().poolTiles, false);
+  let mirrored = 0;
+  const part = /^.*(Pool (?:rim|edge|lamp|bed|jet))/;
+  for (const [preset, style] of [['Castle', 'town'], ['Space station', 'warehouse'], ['Cityscape', 'city'], ['Tidecaller', 'courtyard']]) {
+    const S = { ...DEFAULT(), preset, style, width: 112, length: 112, water: true, courtyard: 'open', mirror: true, fineDetail: 'tiles', detailSet: 'own', seed: 5, palette: { ...presets(cat)[preset] } };
+    const off = compute({ ...S, poolTiles: false }, cat).model, { model: M } = compute({ ...S, poolTiles: true }, cat), WL = M.W * M.L, F = M.floorY | 0;
+    assert.ok(!off.pal.some(p => part.test(p?.label || '')), `${preset}: pool detail with the switch off`);
+    const of = i => part.exec(M.pal[M.vox[i]]?.label || '')?.[1] || '', wet = i => /water/.test(M.pal[M.vox[i]]?.id || ''), seen = new Set();
+    let n = 0;
+    for (let c = 0; c < WL; c++) {
+      if (of(c + WL * (F + 1))) seen.add(of(c + WL * (F + 1)));
+      if (!wet(c + WL * F)) continue;
+      n++;
+      assert.equal(of(c + WL * (F - 2)), 'Pool bed', `${preset}: no bed at ${c % M.W} ${c / M.W | 0}`);
+      for (const ax of M.sym || []) {
+        const x = c % M.W, z = c / M.W | 0, m = ax === 'x' ? M.W - 1 - x + z * M.W : x + (M.L - 1 - z) * M.W;
+        // (a canal 3 wide on the middle line of an even plot is half a block off it, so its water is not mirrored)
+        const same = [-2, -1, 0, 1, 2].every(a => [-2, -1, 0, 1, 2].every(b => wet(c + a + b * M.W + WL * F) === wet(m + (ax === 'x' ? -a : a) + (ax === 'x' ? b : -b) * M.W + WL * F)));
+        if (!same) continue;
+        mirrored++;
+        assert.equal(of(c + WL * (F + 1)), of(m + WL * (F + 1)), `${preset}: over the water at ${x} ${z}`);
+      }
+    }
+    assert.ok(n && seen.has('Pool rim'), `${preset}: ${n} water, ${[...seen]}`);
+  }
+  assert.ok(mirrored, 'no mirrored plan had water');
+});
+
+test('free view: the ground is open over water, so the bed of a pool can be seen', async () => {
+  const { buildMesh } = await import('../docs/js/free.js');
+  const W = 5, L = 4, H = 4, pal = [null, { id: 'stone', color: '888888' }, { id: 'minecraft:water', color: '3f76e4', flags: 5 }], vox = new Uint16Array(W * L * H).fill(1, 0, 3 * W * L);
+  for (const y of [1, 2]) for (const [x, z] of [[1, 1], [2, 1], [2, 2]]) vox[x + W * (z + L * y)] = 2;
+  const { holes, ground } = buildMesh({ W, L, H, vox, pal, floorY: 2 });
+  const over = (x, z) => holes.some(q => { const X = q.map(p => p[0]), Z = q.map(p => p[2]); return Math.min(...X) <= x && Math.max(...X) > x && Math.min(...Z) <= z && Math.max(...Z) > z; });
+  for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) assert.equal(over(x, z), vox[x + W * (z + 2 * L)] !== 2, `${x} ${z}`);
+  assert.equal(ground.length, 4);
+  vox.fill(1); assert.equal(buildMesh({ W, L, H, vox, pal: pal.slice(0, 2), floorY: 2 }).holes, null);
+});
+
+test('odd things: a roof comb stands on a flat roof, over a round temple room too, and suits its size', () => {
+  for (const [width, length, least] of [[72, 80, 9], [120, 144, 15]]) for (const roundRoof of ['spire', 'dome', 'flat']) {
+    const S = { ...DEFAULT(), style: 'pyramid', width, length, rooms: 12, floors: 3, storeyH: 8, corridor: 3, floorPlans: [{ roomShape: 'rect' }, { roomShape: 'mixed' }, { roomShape: 'round' }], mirror: true, pyramidPlan: 'ziggurat', pyramidTop: 'comb', roundRoof, monument: 'off', bands: false, seed: 64762 };
+    S.palette = { ...presets(cat)[S.preset] };
+    const { model: M, plan } = compute(S, cat), b = plan.lays.at(-1).spaces.find(s => s.temple).box, at = (x, y, z) => M.vox[x + M.W * (z + M.L * y)];
+    const topOf = (x, z) => { let y = M.H - 1; while (y > 0 && !at(x, y, z)) y--; return y; };
+    const zc = (b.z0 + b.z1) >> 1, xc = (b.x0 + b.x1) >> 1, quarter = b.z0 + ((b.z1 - b.z0) >> 2), roof = topOf(xc, quarter), name = `${width}, ${roundRoof}`;
+    // the roof beside the comb is flat from end to end, and the comb rises above it by its own height only
+    for (let x = b.x0 + 2; x <= b.x1 - 2; x++) assert.ok(Math.abs(topOf(x, quarter) - roof) <= 1, `${name}: the roof is ${topOf(x, quarter)} high at ${x}, ${roof} in the middle`);
+    const rise = topOf(xc, zc) - roof;
+    assert.ok(rise >= least && rise <= 18, `${name}: the comb is ${rise} high`);
   }
 });

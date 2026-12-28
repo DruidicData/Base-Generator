@@ -1347,6 +1347,10 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 <!-- test: odd things: the way into a castle's keep is in the middle of the path to it -->
 <!-- test: odd things: a forecourt monument stands at the end of a street or before a doorway, with nothing in the way -->
 <!-- test: odd things: the corbel under a hanging turret is one carved shape, not a cone of small pillars -->
+<!-- test: odd things: courtyards are open to the sky by default and with Randomize, unless their glass roof is locked -->
+<!-- test: odd things: a roof comb stands on a flat roof, over a round temple room too, and suits its size -->
+<!-- test: detailed pools: every stretch of water gets a rim, a bed and an edge, off by default, the same on both sides of a mirrored plan -->
+<!-- test: free view: the ground is open over water, so the bed of a pool can be seen -->
 <!-- test: odd things: a tomb's pillared halls have one row of pillars round an open middle, and none before a doorway -->
 <!-- test: odd things: a way into a round tower leaves straight wall on both sides of it for its frame -->
 <!-- test: odd things: a room with a grand hall in it has the hall's tower for a roof, with no hole beside it -->
@@ -1354,10 +1358,12 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 - Rooms and corridors are closed to the outside where an atrium's skylight, a glass roof or a tunnel meets them.
 - Upstairs, every corridor leads somewhere, none runs alongside the atrium's gallery with only a wall between them, and no wing is cut off.
 - No gap 1 block wide is left between two buildings.
-- A castle's doorway upstairs leads onto a roof one floor down, or is walled up. The way into its keep is in the middle of the path from the gate, and as wide. A way into a round tower leaves straight wall on both sides of it, for its frame. A tomb's pillared hall has one row of pillars round it, a passage in from its walls, with its middle open and its doorways clear. A monument outside stands at the end of a street, in line with it, or before a doorway with nothing between them. The corbel under a hanging turret is one carved shape.
+- A castle's doorway upstairs leads onto a roof one floor down, or is walled up. The way into its keep is in the middle of the path from the gate, and as wide. A way into a round tower leaves straight wall on both sides of it, for its frame. A tomb's pillared hall has one row of pillars round it, a passage in from its walls, with its middle open and its doorways clear. A monument outside stands at the end of a street, in line with it, or before a doorway with nothing between them. The corbel under a hanging turret is one carved shape. Courtyards have no glass roof unless you choose one.
 - A tomb's round rooms have flat roofs: no dome or spire comes up through the ground, or stands on its building on the surface.
 - A room with a grand hall in it has a flat roof round the hall's tower, never a second dome that the tower cuts open.
 - No outside window has stairs, a railing or a pillar right behind it: that stretch is plain wall.
+- A temple's roof comb stands on a flat roof, never on a spire or dome, and is 9 to 18 high to suit the room.
+- Every pool, pond, canal and courtyard pool gets its rim, edge and bed with **Detailed pools and canals** on, and none of it with the switch off. The free view shows the bed through the water.
 - With either symmetry option on, battlements, parapet lamps, ledges on corbels and arched ribs match on both sides. Stairs, sculptures, furniture, plants and colours may differ.
 
 ### Pieces of your own

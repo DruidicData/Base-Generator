@@ -4,6 +4,7 @@
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
+import { planPools, paneRail } from './pools.js';
 import { inks, inBlock, painted } from './standing.js';
 import { ownPiece, standing } from './ownpieces.js';
 import { ball, limb, both } from './figures-parts.js';
@@ -196,13 +197,17 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
       for (let i = 0; i < n.b; i++) for (let c = 0; c < n.a; c++) for (let y = 0; y < max(rows, min(9, n.high)); y++) put('outside', 'Courtyard piece', n.x + c, n.y + y, n.z + i, `yard|${name}|${n.a}|${n.b}|${k.toFixed(3)}|${c}|${i}|${y}|${s}|${hand}`,
         (e, f, g) => { const x = (16 * c + e + 0.5 - 8 * n.a) / k, z = (16 * i + g + 0.5 - 8 * n.b) / k; return y < rows ? figureAt(name, hand * (s === 'S' ? x : -x), (16 * y + f + 0.5) / k, s === 'S' ? z : -z, 0) : null; }, post, other(post, palette.frame, palette.pillar, D.white), null, { tints: [accentOf(), lineOf()] });
     }
-    for (const n of of('footrail')) if (still(n)) put('outside', 'Footbridge railing', n.x, n.y, n.z, `footrail|${n.axis}|${n.end}`, (x, y, z) => {
+  }
+  if (cfg.outsideTiles || cfg.poolTiles) {
+    const post = pick(palette.lampPost, palette.frame, palette.pillar) || D.black;
+    for (const n of of('footrail')) if (still(n)) put('outside', 'Footbridge railing', n.x, n.y, n.z, `footrail|${modern}|${n.axis}|${n.end}`, modern ? paneRail(n) : (x, y, z) => {
       const u = n.axis === 'x' ? x : z, w = abs((n.axis === 'x' ? z : x) - 7.5), e = n.end < 0 ? u : n.end > 0 ? 15 - u : 99;
       if (e < 3) return w < 2 && y < 15 || w < 1 && y < 16 ? 'body' : null;
       return y > 10 && y < 13 ? w < 2 ? 'body' : null : y > 1 && y < 11 && w < 1 && (u % 4 === 1 || y < 4) ? 'body' : null;
-    }, pick(palette.bridgeFrame) || post, D.black);
-    streets();
+    }, !modern && pick(palette.bridgeFrame) || post, modern ? other(post, D.ash) : D.black);
+    if (cfg.poolTiles) planPools({ notes, F: model.floorY | 0, v, p, has, put, stand, other, palette, D, modern, inside });
   }
+  if (cfg.outsideTiles) streets();
 
   // Kerb stones along the sidewalks; in modern themes drains in the gutter, a dashed line down the middle of each road and a manhole here and there. All
   // level with the ground

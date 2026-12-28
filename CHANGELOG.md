@@ -109,6 +109,11 @@ The version shows at the foot of the planner page.
 - Fixed: in cities, towns and other layouts with streets, the path to a monument outside could run through buildings. The street goes on out to it now, and it stands in line with the street.
 - Hanging turrets on wizard towers rest on a carved corbel with Fine detail on (Tiles, Outside; every theme has it): a smooth cone with ribs and rings, lit in themes with neon outside, over a glowing drop. Before, it was a stepped cone that the pillar carving covered in small pillars.
 - Fixed: a thin neon line turned into one full glowing block where a ladder stood in the corner behind it. The line runs on there now, and the block a ladder hangs on stays plain.
+- Fixed: a pyramid's temple room with a roof comb could be round with a spire or dome on it, and the comb became a huge wall through it. That room has a flat roof now. Combs over large rooms are taller and thicker, with wider openings, to suit the building.
+- **Detailed pools and canals** (Fine detail, Tiles, Outside; every theme has it): a raised rim with rounded corners, a band along the waterline, lamps under the water, a pattern on the bed, posts at the corners and arcs of water over canals. Mosaic and carved stone in older themes, lines of light and a metal footbridge with glass rails in modern ones.
+- Fixed: a footbridge over a canal of odd length stood one block off its middle, so mirrored canals did not match.
+- Fixed: the free view drew the ground through the water, which hid the bottom of every pool.
+- Courtyards are open to the sky by default now, and Randomize no longer adds a glass roof. Choose one under Details, Courtyards; lock it and Randomize keeps it. Plans you have saved or shared stay as they are.
 - Fixed: a doorway to the outside could fill a wall from corner to corner, most often on a wizard tower's turrets, and had no frame. A block of wall stays on each side of it now.
 - Fixed: a castle's path led to a blank wall where the keep's doorway was in a room to one side. The Keep is the middle room now, in line with the gate, with its doorway as wide as the path.
 - Fixed: domes and spires over a tomb's buried rooms came up through the grass. Tombs have none now, and the building on the surface is flat-topped.

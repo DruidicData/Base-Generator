@@ -239,7 +239,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const panesOut = [];                             // the blocks of the windows in outside walls (closeWindows)
   const crest = new Uint8Array(W * L);          // columns topped by a parapet, merlon or bartizan: not roof to walk on
   const pointed = sp => castleStyle && cfg.towerRoof === 'spire' && !!sp.tower && sp.area > 0;
-  const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower;
+  // (a pyramid's temple room with a roof comb keeps a flat roof for it to stand on, round or not)
+  const flatTop = sp => castleStyle && cfg.towerRoof === 'battlements' && !!sp.tower || !!sp.temple && PT === 'comb';
   // Pyramid roofs (pyramid phase 0): a square pyramid, smooth (ArchitectureCraft slopes) or stepped, over every
   // tower that is not round (a castle's square and eight-sided towers, stair towers) and over a core room that
   // is not round, wherever nothing is built above it. It takes the place of a pointed roof or battlements.
@@ -261,7 +262,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const spireRise = sp => Math.min(56, Math.round(rad(sp) * 3.2 + 3));
   const maxRise = Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.area > 0 && ((s.round && (domes || spires)) || pointed(s) || pyr(s)))
     .map(sp => pyr(sp) ? pyrRise(sp) : spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0,
-    PT === 'comb' || cfg.roofCombs ? 9 : 0,   // a temple's roof comb, or any roof's
+    PT === 'comb' || cfg.roofCombs ? 3 * combTier(Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor').map(s => Math.max(s.box.x1 - s.box.x0, s.box.z1 - s.box.z0) + 1)))) : 0,   // a temple's roof comb, or any roof's
     capped ? Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2 - (N - 1) * pyrBody.inset) + 2 : 0);   // a capstone over the top floor
   const H = Math.max(storeys[N - 1].y + maxTop + 4 + maxRise,   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
@@ -1764,7 +1765,6 @@ export function build(layIn, cfg, palette, roomAccent) {
   // middle course left open, each tier's top course glowing. Over a room an even number of blocks across, the
   // crest is two blocks thick, so a mirrored plan stays mirrored. Not over round rooms or pyramid roofs.
   function roofCombs() {
-    const wallB = role('wall'), cap = noLights ? wallB : ref(palette.bar || palette.wall);
     const district = lays.some(l => l.spaces.some(s => s.bld != null));
     const flat = sp => sp.box && sp.area > 0 && !sp.round && !pyr(sp) && !pointed(sp) && sp.kind !== 'corridor' && !sp.temple && !(PT && PT !== 'flat' && inPB(sp.box.x0, sp.box.z0));
     const done = new Set();
@@ -1791,51 +1791,45 @@ export function build(layIn, cfg, palette, roomAccent) {
         const alongX = b.x1 - b.x0 >= b.z1 - b.z0;
         const a0 = alongX ? b.x0 : b.z0, a1 = alongX ? b.x1 : b.z1, c0 = alongX ? b.z0 : b.x0, c1 = alongX ? b.z1 : b.x1;
         if (a1 - a0 < 6 || c1 - c0 < 2) continue;
-        const rows = (c0 + c1) % 2 ? [(c0 + c1 - 1) / 2, (c0 + c1 + 1) / 2] : [(c0 + c1) / 2];
-        const xz = (a, c) => alongX ? [a, c] : [c, a];
-        // the roof under each column: the top of whatever is built there, up from the room's floor
-        const roofAt = (a, c) => { const [x, z] = xz(a, c); let y = H - 1; while (y > storeys[k].y && !vox[idx(x, y, z)]) y--; return y; };
-        let y0 = 0;
-        for (const c of rows) for (let a = a0 + 1; a <= a1 - 1; a++) y0 = Math.max(y0, roofAt(a, c));
-        if (y0 + 4 >= H) continue;
-        for (const c of rows) for (let a = a0 + 1; a <= a1 - 1; a++) { const [x, z] = xz(a, c); for (let y = roofAt(a, c) + 1; y <= y0; y++) setAbs(x, y, z, wallB); }
-        for (let t = 0; t < 3; t++) {
-          const p0 = a0 + 1 + 2 * t, p1 = a1 - 1 - 2 * t, ya = y0 + 1 + 3 * t;
-          if (p1 - p0 < 2 || ya + 2 >= H) break;
-          for (const c of rows) for (let a = p0; a <= p1; a++) for (let y = ya; y < ya + 3; y++) {
-            const [x, z] = xz(a, c);
-            const hole = y === ya + 1 && p1 - p0 >= 4 && Math.min(a - p0, p1 - a) % 2 === 1;   // (mirrored about the middle)
-            setAbs(x, y, z, hole ? 0 : y === ya + 2 ? cap : wallB);
-          }
-        }
-        made++;
+        if (combOn(k, b, alongX)) made++;
         }
       }
     }
     if (!made) warnings.push('No building had a flat roof over its core or largest room for a roof comb (round rooms and pyramid roofs get none).');
   }
 
-  // A temple's roof comb (pyramid phase 4): a pierced crest along the middle of the temple room's roof, east to
-  // west, in three tiers each narrower than the one below, every other block of each tier's middle course left
-  // open; each tier's top course in the light bar block, so the crest's ledges are lit.
-  function roofComb() {
-    const st = storeys[N - 1], P = plans[N - 1], sp = P.spaces.find(s => s.kind === 'hub' && s.area);
-    if (!sp) return;
-    const b = sp.box, zc = (b.z0 + b.z1) >> 1, xc = (b.x0 + b.x1) / 2;
-    let y0 = H - 1;
-    while (y0 > st.y && !vox[idx(Math.round(xc), y0, zc)]) y0--;
-    const wallB = role('wall'), cap = noLights ? wallB : ref(palette.bar || palette.wall);
-    // (the comb stands on the roof: each column of its lowest tier runs down to whatever roof is under it)
-    const roofAt = x => { let y = y0; while (y > st.y && !vox[idx(x, y, zc)]) y--; return y; };
-    for (let x = b.x0 + 1; x <= b.x1 - 1; x++) for (let y = roofAt(x) + 1; y <= y0; y++) setAbs(x, y, zc, wallB);
+  // A roof comb on the flat roof over the box b of floor k, along the middle of it: three tiers, each narrower than the
+  // one below, with openings through them, each tier's top course glowing. From 24 blocks long it grows with the room:
+  // taller tiers (combTier), openings 2 wide, the tiers stepped in depth too, and clear of the roof's ends. Over a room an
+  // even number of blocks deep it is a block thicker, so a mirrored plan stays mirrored. Returns false where it does not fit.
+  function combOn(k, b, alongX) {
+    const wallB = role('wall'), cap = noLights ? wallB : ref(palette.bar || palette.wall), floorY = storeys[k].y;
+    const a0 = alongX ? b.x0 : b.z0, a1 = alongX ? b.x1 : b.z1, c0 = alongX ? b.z0 : b.x0, c1 = alongX ? b.z1 : b.x1, long = a1 - a0 + 1;
+    const big = long >= 24 && c1 - c0 >= 12, th = big ? combTier(long) : 3, end = big ? Math.round(long * 0.16) : 1, step = big ? Math.round(long * 0.07) : 2;
+    const lo = (c0 + c1) >> 1, hi = (c0 + c1 + 1) >> 1, thick = t => big ? 2 - t : 0;
+    const xz = (a, c) => alongX ? [a, c] : [c, a];
+    const roofAt = (a, c) => { const [x, z] = xz(a, c); let y = H - 1; while (y > floorY && !vox[idx(x, y, z)]) y--; return y; };
+    let y0 = 0;
+    for (let c = lo - thick(0); c <= hi + thick(0); c++) for (let a = a0 + end; a <= a1 - end; a++) y0 = Math.max(y0, roofAt(a, c));
+    if (y0 + 4 >= H) return false;
+    // (each column of its lowest tier runs down to whatever roof is under it)
+    for (let c = lo - thick(0); c <= hi + thick(0); c++) for (let a = a0 + end; a <= a1 - end; a++) { const [x, z] = xz(a, c); for (let y = roofAt(a, c) + 1; y <= y0; y++) setAbs(x, y, z, wallB); }
     for (let t = 0; t < 3; t++) {
-      const x0 = b.x0 + 1 + 2 * t, x1 = b.x1 - 1 - 2 * t, ya = y0 + 1 + 3 * t;
-      if (x1 - x0 < 2 || ya + 2 >= H) break;
-      for (let x = x0; x <= x1; x++) for (let y = ya; y < ya + 3; y++) {
-        const hole = y === ya + 1 && x1 - x0 >= 4 && Math.min(x - x0, x1 - x) % 2 === 1;   // (mirrored about the middle)
-        setAbs(x, y, zc, hole ? 0 : y === ya + 2 ? cap : wallB);
+      const p0 = a0 + end + step * t, p1 = a1 - end - step * t, ya = y0 + 1 + th * t;
+      if (p1 - p0 < 2 || ya + th - 1 >= H) break;
+      for (let c = lo - thick(t); c <= hi + thick(t); c++) for (let a = p0; a <= p1; a++) for (let y = ya; y < ya + th; y++) {
+        const [x, z] = xz(a, c), e = Math.min(a - p0, p1 - a), mid = y > ya && y < ya + th - 1;     // (openings mirrored about the middle)
+        const hole = mid && p1 - p0 >= 4 && (big ? e > 1 && (e - 2) % 4 < 2 : e % 2 === 1);
+        setAbs(x, y, z, hole ? 0 : y === ya + th - 1 ? cap : wallB);
       }
     }
+    return true;
+  }
+
+  // A temple's roof comb (pyramid phase 4): along the middle of the temple room's roof, east to west.
+  function roofComb() {
+    const sp = plans[N - 1].spaces.find(s => s.kind === 'hub' && s.area);
+    if (sp) combOn(N - 1, sp.box, true);
   }
 
   // A Nubian pyramid's chapel (pyramid phase 7): built out from the ground floor's doorway on the front (and on its
@@ -3730,7 +3724,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const cl = cells.map(c => [c % W, (c / W) | 0]).filter(([x, z]) => P0.T(x, z) === COURT && !vox[idx(x, F, z)] && !vox[idx(x, F + 1, z)]);
       if (cl.length < 4) continue;
       const laid = pour(cl, y0, y1, out);
-      if (laid.length) out.courts++;
+      if (laid.length) { out.courts++; note('water', laid[0][0], F, laid[0][1], { cells: laid }); }
     }
     if (!g) return;
     const nearDoor = new Uint8Array(W * L);
@@ -3858,16 +3852,16 @@ export function build(layIn, cfg, palette, roomAccent) {
       }
       if (kind === 'canal') {
         out.canals++;
-        // a footbridge across the middle: a deck 4 long over the water at ground level (the water runs on
+        // a footbridge across the middle: a deck 4 long (5 on a canal of odd length, so it stands in its middle) over the water at ground level (the water runs on
         // under it), railings along both sides, open at the ends
         const m = along === 'x' ? (r.x0 + r.x1) >> 1 : (r.z0 + r.z1) >> 1;
         const c = along === 'x' ? (r.z0 + r.z1) >> 1 : (r.x0 + r.x1) >> 1;
-        const deck = role('bridgeDeck'), rail = role('bridgeFrame');
-        for (let a = m - 1; a <= m + 2; a++) for (let b = c - 2; b <= c + 2; b++) {
+        const deck = role('bridgeDeck'), rail = role('bridgeFrame'), a0 = m - (along === 'x' ? w % 2 : l % 2) - 1, a1 = m + 2;
+        for (let a = a0; a <= a1; a++) for (let b = c - 2; b <= c + 2; b++) {
           const [x, z] = along === 'x' ? [a, b] : [b, a];
-          setAbs(x, F, z, deck); note('board', x, F, z, { axis: along, end: a === m - 1 ? -1 : a === m + 2 ? 1 : 0 });
+          setAbs(x, F, z, deck); note('board', x, F, z, { axis: along, end: a === a0 ? -1 : a === a1 ? 1 : 0 });
           if (outdoor) outdoor.paved[at(x, z)] = 1;
-          if ((a === m - 1 || a === m + 2) && Math.abs(b - c) <= 1) { setAbs(x, F + 1, z, rail); note('footrail', x, F + 1, z, { axis: along === 'x' ? 'z' : 'x', end: b - c }); }
+          if ((a === a0 || a === a1) && Math.abs(b - c) <= 1) { setAbs(x, F + 1, z, rail); note('footrail', x, F + 1, z, { axis: along === 'x' ? 'z' : 'x', end: b - c }); }
         }
         out.bridges++;
       }
@@ -4476,6 +4470,8 @@ function spread(model, start, lv) {
 // counts those): first on a grid over open outdoor ground and over roofs, then darkest first. maxAdd is only a safety limit: every light fixes at least one dark spot, and the
 // largest bases need about 750.
 export const AUTO_LIGHT_MAX = 5000, GROUND_GRID = 12;
+// how high each of a roof comb's three tiers is, over a room this long
+const combTier = long => long < 24 ? 3 : Math.min(6, Math.round(long / 14) + 2);
 export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   const { W, L, vox, light } = model;
   let li = model.pal.findIndex(p => p && p.id === lightRef.id && p.meta === (lightRef.meta | 0) && !p.glow);

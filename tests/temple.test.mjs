@@ -95,7 +95,7 @@ for (const [name, o] of CASES) {
     let comb = 0, holes = 0;
     for (let y = roof + 1; y < H; y++) for (let x = b.x0; x <= b.x1; x++) {
       if (at(x, y, zc)) comb++;
-      else if (at(x, y - 1, zc) && at(x, y + 1, zc)) holes++;
+      else if (at(x, y - 1, zc) && [1, 2, 3, 4].some(u => y + u < H && at(x, y + u, zc))) holes++;     // (up to 4 high in a large comb)
     }
     if (S.roofComb) {
       assert.ok(comb > 3 * (b.x1 - b.x0), `${comb} blocks in the comb`);

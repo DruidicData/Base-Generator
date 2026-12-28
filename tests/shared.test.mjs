@@ -147,10 +147,10 @@ for (const [name, o, n] of [['a cross, mirrored both ways', { style: 'cross', sy
       const p = pal[vox[x + W * (z + L * y)]];
       if (p && p.id === bar.id && (p.meta | 0) === (bar.meta | 0) && !old(x, y, z)) cap.push([x, y, z]);
     }
-    // each crest's tiers stand on top of each other, so a crest's glowing courses are 3 apart
+    // each crest's tiers stand on top of each other, so a crest's glowing courses are as far apart: 3, or up to 6 over a large room
     const ys = [...new Set(cap.map(c => c[1]))].sort((p, q) => p - q);
     assert.ok(cap.length >= 10 * n, `${cap.length} glowing crest blocks`);
-    assert.ok(ys.some((y, i) => ys.includes(y + 3) && ys.includes(y + 6)), 'three tiers');
+    assert.ok(ys.some(y => [3, 4, 5, 6].some(h => ys.includes(y + h) && ys.includes(y + 2 * h))), 'three tiers');
     const key = new Set(cap.map(c => c.join(',')));
     if (S.symmetric || S.mirror) {
       const fx = cap.every(([x, y, z]) => key.has(`${W - 1 - x},${y},${z}`)), fz = cap.every(([x, y, z]) => key.has(`${x},${y},${L - 1 - z}`));

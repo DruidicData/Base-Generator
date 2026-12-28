@@ -60,7 +60,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
     roomH, hubH: lockedHub ?? int(roomH, roomH + 6), corrH, doorH: int(3, Math.min(6, corrH - 1)),
     basement: chance(0.3), basementH: int(3, 6),
     floorStyle: pick([...DESIGN_KEYS.filter(k => k !== 'plain' && k !== 'pads'), 'mixed', 'mixed', 'mixed']), corridorEdges: pick(['light', 'accent', 'none']),
-    windows: pick(['slots', 'tall', 'none']), courtyard: chance(0.75) ? 'glass' : 'open',
+    windows: pick(['slots', 'tall', 'none']), courtyard: (chance(0.75), 'open'),                 // (a glass roof is for you to add; the chance is still drawn, so the rest comes out as before)
     lightSpacing: opts.symmetric || opts.mirror ? pick([5, 7]) : int(4, 7),
     autoLight: true,                                   // always: no spot may be left dark
     floorLights: chance(0.7), ceilingLights: chance(0.85), wallBars: chance(0.7), bands: chance(0.7),

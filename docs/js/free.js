@@ -43,6 +43,13 @@ function part() {
   };
 }
 
+// the ground plane at height y in rectangles, with none where wet(x, z)
+const groundRound = (wet, W, L, y) => {
+  const out = [], row = z => { const r = []; for (let x = 0; x < W; x++) if (!wet(x, z)) { if (r.length && r[r.length - 1][1] === x) r[r.length - 1][1]++; else r.push([x, x + 1]); } return r; };
+  for (let z = 0; z < L;) { const r = row(z), key = String(r); let e = z + 1; while (e < L && String(row(e)) === key) e++; for (const [a, b] of r) out.push([[a, y, z], [b, y, z], [b, y, e], [a, y, e]]); z = e; }
+  return out;
+};
+
 // opt: cut (layers drawn, from the bottom), tex (use textures), cols and size (atlas tiles a row, atlas
 // size in pixels), ground (draw the ground plane at the main floor), light (shade each face by the block light
 // in front of it, as the build looks at night: model.light holds block light only, no daylight).
@@ -133,7 +140,9 @@ export function buildMesh(model, opt = {}) {
   }
   const g = groundAt(model.floorY | 0, cut);
   const ground = opt.ground === false ? null : [[0, g, 0], [W, g, 0], [W, g, L], [0, g, L]];
-  return { solid: solid.done(), glass: glass.done(), ground, groundColour: LV ? GROUND.map(c => Math.round(c * 0.45)) : GROUND };
+  // (none of it across a pool, whose bed lies under it)
+  const holes = ground && g > 0 && pal.some(p => p && /water/.test(p.id)) ? groundRound((x, z) => /water/.test(pal[vox[x + W * (z + L * g)]]?.id || ''), W, L, g) : null;
+  return { solid: solid.done(), glass: glass.done(), ground, holes, groundColour: LV ? GROUND.map(c => Math.round(c * 0.45)) : GROUND };
 }
 
 // ---------------------------------------------------------------- small matrix helpers (column-major)
@@ -330,7 +339,7 @@ export function createFreeView(canvas) {
       parts.solid = upload(parts.solid, mesh.solid);
       parts.glass = upload(parts.glass, mesh.glass);
       let gm = null;
-      if (mesh.ground) { const p = part(); p.poly(mesh.ground, null, [...mesh.groundColour, 255]); gm = p.done(); }
+      if (mesh.ground) { const p = part(); for (const q of mesh.holes || [mesh.ground]) p.poly(q, null, [...mesh.groundColour, 255]); gm = p.done(); }
       parts.ground = upload(parts.ground, gm);
       const ns = [W, H, L];
       if (!size || ns.some((v, i) => v !== size[i])) {
