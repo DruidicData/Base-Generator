@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Unreleased
+
+- The page has an icon of its own on the browser tab.
+
 ## 1.37.0 — 2026-12-28
 
 **The Detail Update.** Bases can have small detail made with the pack's LittleTiles mod. It is all in the new **Tiles** section, and off until you turn it on. [How to use it, step by step](GUIDE.md#step-by-step).
