@@ -98,12 +98,16 @@ test('fine detail: thin lines stand where the full blocks did, and open space, d
     } });
     void WL;
   });
-  // a wall block with a ladder or glass beside it: the ladder's keeps its full block
+  // a wall block with a ladder or glass beside it: the ladder's stays as it was, neither a line nor a full glowing block
   const mk = (id, more) => ({ id, meta: 0, label: id, color: '888888', flags: 0, light: 0, ...more });
   const pal = [null, mk('minecraft:stone'), mk('chisel:neonite', { glow: true }), mk('minecraft:ladder', { flags: 5 })];
   const model = { W: 3, L: 3, H: 1, vox: Uint16Array.from([0, 0, 0, 0, 1, 3, 0, 0, 0]), pal };
   assert.equal(addLines(model, new Map([[4, { kind: 'line', line: pal[2], full: 2 }]]), {}), 0);
-  assert.equal(model.vox[4], 2);
+  assert.equal(model.vox[4], 1);
+  // and one a ladder only stands beside, which hangs on another wall, has its line
+  const beside = { ...model, vox: Uint16Array.from([0, 0, 0, 0, 1, 3, 0, 0, 0]), pal: [null, pal[1], pal[2], { ...pal[3], meta: 2 }] };
+  assert.equal(addLines(beside, new Map([[4, { kind: 'line', line: pal[2], full: 2 }]]), {}), 1);
+  assert.ok(beside.pal[beside.vox[4]].detail);
 });
 
 test('fine detail: the schematic holds each block\'s tiles as LittleTiles saves them, read back box for box', () => {

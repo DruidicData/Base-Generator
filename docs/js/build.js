@@ -1139,6 +1139,10 @@ export function build(layIn, cfg, palette, roomAccent) {
         if (!tip || n > tip.n) tip = { x, z, n };
       }
       if (tip) { setAbs(tip.x, Y - tip.n - 1, tip.z, role('pillar', s)); setAbs(tip.x, Y - tip.n - 2, tip.z, role('bar', s)); }
+      if (!fine || !tip) return;
+      const blocks = new Set([idx(tip.x, Y - tip.n - 1, tip.z), idx(tip.x, Y - tip.n - 2, tip.z)]), under = new Set();
+      for (let z = b.z0 - 1; z <= b.z1 + 1; z++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) if (inb(x, z) && below.type[at(x, z)] === OUT) { under.add(at(x, z)); for (let y = 1; y <= tip.n; y++) if (vox[idx(x, Y - y, z)] === mat) blocks.add(idx(x, Y - y, z)); }
+      note('corbel', (b.x0 + b.x1 + 1) / 2, Y, (b.z0 + b.z1 + 1) / 2, { floor: Y, R: Rw * 0.88, D: tip.n, blocks, ok: (x, z) => inb(x, z) && under.has(at(x, z)), mat: pal[mat], line: pal[role('bar', s)] });
     }
 
     // A wizard tower's roof over a round room: a steep cone that flares out in a brim one block past the

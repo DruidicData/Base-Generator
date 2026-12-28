@@ -107,6 +107,8 @@ The version shows at the foot of the planner page.
 - Fixed: the gate passage of a castle with a barbican opened onto a drop on the floors above the barbican's roof.
 - **Tombs have room to build in**: a pillared hall or burial chamber has one row of pillars round it, near its walls and clear of the doorways, in place of a pillar every 4 blocks all over it.
 - Fixed: in cities, towns and other layouts with streets, the path to a monument outside could run through buildings. The street goes on out to it now, and it stands in line with the street.
+- Hanging turrets on wizard towers rest on a carved corbel with Fine detail on (Tiles, Outside; every theme has it): a smooth cone with ribs and rings, lit in themes with neon outside, over a glowing drop. Before, it was a stepped cone that the pillar carving covered in small pillars.
+- Fixed: a thin neon line turned into one full glowing block where a ladder stood in the corner behind it. The line runs on there now, and the block a ladder hangs on stays plain.
 - Fixed: a doorway to the outside could fill a wall from corner to corner, most often on a wizard tower's turrets, and had no frame. A block of wall stays on each side of it now.
 - Fixed: a castle's path led to a blank wall where the keep's doorway was in a room to one side. The Keep is the middle room now, in line with the gate, with its doorway as wide as the path.
 - Fixed: domes and spires over a tomb's buried rooms came up through the grass. Tombs have none now, and the building on the surface is flat-topped.

@@ -137,3 +137,20 @@ test('odd things: a forecourt monument stands at the end of a street or before a
   }
   assert.ok(streets > 20 && doors > 10, `${streets} streets, ${doors} doorways`);
 });
+
+test('odd things: the corbel under a hanging turret is one carved shape, not a cone of small pillars', () => {
+  for (const pillarCarve of ['plain', 'tech', 'flutes']) for (const width of [40, 56, 96]) {
+    const S = { ...pressOf(25, cat), style: 'tower', width, length: width, floors: 5, storeyH: 7, hangTurrets: true, fineDetail: 'tiles', detailSet: 'own', turretCorbels: true, pillarCarve, monument: 'off', perimeterWall: false, seed: 51473, mirror: true };
+    const { model: M } = compute(S, cat), at = (x, y, z) => M.pal[M.vox[x + M.W * (z + M.L * y)]], b = [99, 99, 99, 0, 0, 0];
+    M.vox.forEach((v, i) => { if (/Turret corbel/.test(M.pal[v]?.label)) [i % M.W, i / M.W / M.L | 0, (i / M.W | 0) % M.L].forEach((n, k) => { b[k] = Math.min(b[k], n); b[k + 3] = Math.max(b[k + 3], n); }); });
+    assert.ok(b[3] > b[0], `${pillarCarve} ${width}: no corbel`);
+    // nothing hangs beside it, and none of its blocks is carved as a pillar
+    for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) for (let x = b[0]; x <= b[3]; x++) {
+      const q = at(x, y, z), out = !at(x, 1, z) || at(x, 1, z).flags & 1 || y > M.floorY;
+      const alone = q && !/Turret corbel/.test(q.label) && [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([i, j, k]) => { const p = at(x + i, y + j, z + k); return !p || /Turret corbel/.test(p.label); });
+      if (alone && out) assert.ok(!/tech strip|carving/.test(q.label), `${pillarCarve} ${width}: ${q.label} at ${x} ${y} ${z}`);
+    }
+    // it reads the same from both sides
+    for (let y = b[1]; y <= b[4]; y++) for (let x = 0; x < M.W / 2; x++) for (let z = b[2]; z <= b[5]; z++) assert.equal(/Turret corbel/.test(at(x, y, z)?.label), /Turret corbel/.test(at(M.W - 1 - x, y, z)?.label), `${width}: ${x} ${y} ${z}`);
+  }
+});

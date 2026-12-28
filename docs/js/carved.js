@@ -3,7 +3,7 @@
 // single blocks: none reaches out of its own block space. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { WALL, DOOR } from './layout.js';
 import { SHAPE, matrix } from './shapes.js';
-import { whole, hung } from './detail.js';
+import { whole, hung, hungOn } from './detail.js';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const CAPITALS = { doric: SHAPE.doricCapital, ionic: SHAPE.ionicCapital, corinthian: SHAPE.corinthianCapital };
@@ -21,7 +21,7 @@ const grid = model => {
   return { idx, v, p: (x, y, z) => pal[v(x, y, z)], put: (x, y, z, r) => { vox[idx(x, y, z)] = r; } };
 };
 // a full block that can be cut: solid, not glowing, and nothing hanging on it
-const cuttable = (g, x, y, z) => { const q = g.p(x, y, z); return whole(q) && !q.glow && !q.light && !D4.some(([dx, dz]) => hung(g.p(x + dx, y, z + dz))) && !hung(g.p(x, y + 1, z)); };
+const cuttable = (g, x, y, z) => { const q = g.p(x, y, z); return whole(q) && !q.glow && !q.light && !D4.some(([dx, dz]) => hungOn(g.p(x + dx, y, z + dz), dx, dz)) && !hung(g.p(x, y + 1, z)); };
 
 // Arches in the tops of doorways, in the block of the door frame. Every column of the opening keeps 2 blocks or more
 // clear below: the wider arches, whose sides come down a block further, only go in doorways 4 or more high.

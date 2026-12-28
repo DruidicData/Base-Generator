@@ -8,7 +8,7 @@ import { inks, inBlock } from './standing.js';
 import { lanternsFor, wallLantern, hangingLantern } from './lanterns.js';
 import { glassOn, skyOver } from './vaults.js';
 import { isTunnel } from './tunnels.js';
-import { SIDES, CUT, depth, along, dull, whole, hung, ringAcross, endTile, lineBlock } from './detail.js';
+import { SIDES, CUT, depth, along, dull, whole, hung, hungOn, ringAcross, endTile, lineBlock } from './detail.js';
 
 // what can be left out, the most important first: a line's group, and its name in the note
 const GROUPS = [['bars', 'wall light bars'], ['trim', 'neon trim'], ['ceil', 'ceiling lights'], ['doors', 'doorway lines'], ['lanterns', 'lanterns'],
@@ -76,7 +76,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
   const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < L;
   const idx = (x, y, z) => x + W * (z + L * y), v = (x, y, z) => inside(x, y, z) ? vox[idx(x, y, z)] : 0, p = (x, y, z) => pal[v(x, y, z)];
   const is = (q, r) => !!q && !!r && q.id === r.id && (q.meta | 0) === (r.meta | 0) && q.shape == null;
-  const isHung = (x, y, z) => DIRS.some(([, dx, dz]) => hung(p(x + dx, y, z + dz))) || hung(p(x, y + 1, z));
+  const isHung = (x, y, z) => DIRS.some(([, dx, dz]) => hungOn(p(x + dx, y, z + dz), dx, dz)) || hung(p(x, y + 1, z));
   const solid = (x, y, z) => inside(x, y, z) && dull(p(x, y, z)) && !isHung(x, y, z);
   const add = (x, y, z, grp, what, key, paint, more) => { thin.set(idx(x, y, z), { kind: 'paint', grp, what, key: `${grp}|${key}`, paint, line: roleBlock('trim'), full: 0, was: v(x, y, z), ...more }); };
   const has = (x, y, z) => thin.has(idx(x, y, z));

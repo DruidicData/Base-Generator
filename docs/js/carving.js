@@ -11,6 +11,7 @@ import { planRailings } from './railings.js';
 import { planPlants } from './plants.js';
 import { waySigns } from './waysigns.js';
 import { planRibs } from './ribs.js';
+import { planCorbels } from './corbels.js';
 import { planTunnels } from './tunnels.js';
 import { planVaults } from './vaults.js';
 import { planCrossings } from './crossings.js';
@@ -200,7 +201,7 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
 export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx, steps = [] }) {
-  const stairWay = stairWays(model, steps, notes);
+  const stairWay = stairWays(model, steps, notes), corbels = planCorbels({ notes, cfg, palette, v, add, inside, idx, is });
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
   const lit = cfg.techLit !== false && !noLights;
@@ -905,7 +906,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     // (tech strips are for rooms: none on the outside of a wall)
     const carvedSides = (x, y, z) => openSides(x, y, z).filter(s => { if (cfg.pillarCarve !== 'tech' || T(x, z) !== WALL) return true; const [, dx, dz] = SIDES.find(q => q[0] === s); return sid(x + dx, z + dz) >= 0; });
     if (['groove', 'flutes', 'bands', 'tech'].includes(cfg.pillarCarve)) cells((x, z) => {
-      const carvable = y => pillarish(p(x, y, z)) && solid(x, y, z) && !has(x, y, z) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
+      const carvable = y => pillarish(p(x, y, z)) && solid(x, y, z) && !has(x, y, z) && !corbels.has(idx(x, y, z)) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
       for (let y = Y + 1; y <= top; y++) {
         if (!carvable(y)) continue;
         const y0 = y; while (y < top && carvable(y + 1)) y++;

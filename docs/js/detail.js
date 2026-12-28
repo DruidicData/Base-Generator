@@ -347,6 +347,9 @@ const unlit = (r, blocks) => {
 };
 const HUNG = /ladder|torch|sign|vine|lever|button|tripwire/i;    // blocks that hang on the block beside them
 export const hung = p => !!p && HUNG.test(p.id);
+// does p, one step (dx, dz) from a block, hang on that block? A ladder hangs on one of the blocks beside it only
+const LADDER = { 2: '0,-1', 3: '0,1', 4: '-1,0', 5: '1,0' };
+export const hungOn = (p, dx, dz) => hung(p) && !(p.id === 'minecraft:ladder' && LADDER[p.meta] && LADDER[p.meta] !== `${dx},${dz}`);
 // lines: cell index -> { kind: 'line' (across the wall), 'bar' (upright), 'panel' or 'slats' (a ceiling light, in place of
 // the light block there), line: the block of the line, up: a line's height off the middle, sides: the only sides it may
 // show on, inner: across the angled corner of a room, what: its name for the materials,
@@ -393,7 +396,8 @@ export function addLines(model, lines, o) {
   for (const [i, q] of lines) {
     if (q.kind === 'paint') { open.set(i, []); continue; }
     const p = pal[vox[i]], near = SIDES.map(([s, dx, dz]) => [s, next(i, dx, dz)]);
-    const free = !near.some(([, j]) => j >= 0 && vox[j] && HUNG.test(pal[vox[j]].id)) && !!q.line && !((q.line.flags | 0) & (4 | 16));
+    // (what a ladder hangs on stays as it was: neither a line nor the full block)
+    const held = near.some(([, j], n) => j >= 0 && vox[j] && hungOn(pal[vox[j]], SIDES[n][1], SIDES[n][2])), free = !held && !!q.line && !((q.line.flags | 0) & (4 | 16));
     if (q.kind === 'panel' || q.kind === 'slats') {
       // open below, and nothing on top but air or a full block
       const over = vox[i + WL], under = vox[i - WL];
@@ -412,7 +416,7 @@ export function addLines(model, lines, o) {
       continue;
     }
     if (dull(p) && free) open.set(i, near.filter(([s, j]) => (j < 0 || !vox[j]) && (!q.sides || q.sides.includes(s))));
-    else if (may(q.full) && p && !p.glow && !p.light && p.shape == null) vox[i] = q.full;
+    else if (!held && may(q.full) && p && !p.glow && !p.light && p.shape == null) vox[i] = q.full;
   }
   let n = 0;
   for (const [i, near] of open) {

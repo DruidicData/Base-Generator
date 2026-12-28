@@ -21,7 +21,7 @@ export const PLACES = [
   ['lights', 'Lights, colours', 'barStyle barTint lineTint lanterns patternTint techLit'],
   ['signs', 'Signs, screens', 'roomSigns wayFinding directory buildingSign nameplates screens'],
   ['inside', 'Furnishings', 'centerpiece furniture desks chairs beds banners chains potPlants insideTiles'],
-  ['outside', 'Outside', 'monument outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets outsideTiles castleTiles'],
+  ['outside', 'Outside', 'monument outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets outsideTiles castleTiles turretCorbels'],
   ['plants', 'Plants, garden', 'groundPlants wallPlants windowBoxes giantFlowers moss benches'],
 ].map(([id, name, keys]) => ({ id, name, keys: keys.split(' ') }));
 // the settings that go with a detail, shown under its choices
