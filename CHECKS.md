@@ -1349,6 +1349,7 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 <!-- test: odd things: the corbel under a hanging turret is one carved shape, not a cone of small pillars -->
 <!-- test: odd things: courtyards are open to the sky by default and with Randomize, unless their glass roof is locked -->
 <!-- test: odd things: a roof comb stands on a flat roof, over a round temple room too, and suits its size -->
+<!-- test: odd things: a light hidden in a lawn is a paving stone or a garden light, never a copy of the street beside it -->
 <!-- test: detailed pools: every stretch of water gets a rim, a bed and an edge, off by default, the same on both sides of a mirrored plan -->
 <!-- test: free view: the ground is open over water, so the bed of a pool can be seen -->
 <!-- test: odd things: a tomb's pillared halls have one row of pillars round an open middle, and none before a doorway -->
@@ -1363,6 +1364,7 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 - A room with a grand hall in it has a flat roof round the hall's tower, never a second dome that the tower cuts open.
 - No outside window has stairs, a railing or a pillar right behind it: that stretch is plain wall.
 - A temple's roof comb stands on a flat roof, never on a spire or dome, and is 9 to 18 high to suit the room.
+- No road block lies loose in a lawn: the lights hidden in the grass are garden lights or paving stones.
 - Every pool, pond, canal and courtyard pool gets its rim, edge and bed with **Detailed pools and canals** on, and none of it with the switch off. The free view shows the bed through the water.
 - With either symmetry option on, battlements, parapet lamps, ledges on corbels and arched ribs match on both sides. Stairs, sculptures, furniture, plants and colours may differ.
 

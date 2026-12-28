@@ -217,3 +217,19 @@ test('odd things: a roof comb stands on a flat roof, over a round temple room to
     assert.ok(rise >= least && rise <= 18, `${name}: the comb is ${rise} high`);
   }
 });
+
+test('odd things: a light hidden in a lawn is a paving stone or a garden light, never a copy of the street beside it', () => {
+  let lights = 0;
+  for (const style of ['suburb', 'city', 'town']) for (const fineDetail of ['tiles', 'off']) for (const seed of [1, 2]) {
+    const S = { ...DEFAULT(), style, width: 96, length: 96, seed, fineDetail, detailSet: 'theme' };
+    S.palette = { ...presets(cat)[S.preset] };
+    const { model: M, plan } = compute(S, cat), WL = M.W * M.L, road = S.palette.road;
+    for (let i = 0; i < WL; i++) {
+      const p = M.pal[M.vox[i + WL * (M.floorY | 0)]];
+      if (plan.lays[0].ground?.[i] !== GROUND.GREEN || !p) continue;
+      assert.ok(p.id !== road.id || (p.meta | 0) !== (road.meta | 0), `${style} ${seed}: a road block in the lawn at ${i % M.W} ${i / M.W | 0}`);
+      if (p.glow || p.light) lights++;
+    }
+  }
+  assert.ok(lights > 20, `${lights} lights in the lawns`);
+});

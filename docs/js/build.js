@@ -4496,16 +4496,17 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   };
   const glowOf = (v, f) => {
     if (canGlow(model.pal[v])) return glowIdx(model.pal[v]);
-    const x = f % W, z = ((f / W) | 0) % L, tally = new Map();
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    const x = f % W, z = ((f / W) | 0) % L, tally = new Map(), turf = !!model.paver && TURF.test(model.pal[v]?.id);
+    // (not in a lawn, where a copy of the street or sidewalk beside it would stick out into the grass)
+    if (!turf) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       if (x + dx < 0 || z + dz < 0 || x + dx >= W || z + dz >= L) continue;
       const q = model.pal[vox[f + dx + dz * W]];
       if (canGlow(q)) { const k = `${q.id}|${q.meta}`; tally.set(k, { q, n: (tally.get(k)?.n || 0) + 1 }); }
     }
     const best = [...tally.values()].sort((a, b) => b.n - a.n)[0];
     if (best) return glowIdx(best.q);
-    // (in the middle of a lawn, or a path through one: a paving stone)
-    if (!model.paver || !TURF.test(model.pal[v]?.id) && !(model.outdoor?.[f % (W * L)] && (f / (W * L) | 0) === (model.floorY | 0))) return 0;
+    // (in a lawn, or in the middle of a path through one: a paving stone)
+    if (!model.paver || !turf && !(model.outdoor?.[f % (W * L)] && (f / (W * L) | 0) === (model.floorY | 0))) return 0;
     let g = model.pal.indexOf(model.paver);
     if (g < 0) { g = model.pal.push(model.paver) - 1; model.counts = Object.assign(new Uint32Array(model.pal.length), model.counts); }
     return g;
