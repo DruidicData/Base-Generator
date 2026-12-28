@@ -2,7 +2,7 @@
 // plan (or a repeat of the one below), an atrium well, overhangs and floating bridges. Shared by the
 // app and the tests, so both build bases the same way.
 import { openYards } from './yards.js';
-import { withMonument, monumentName, monumentSize } from './monuments.js';
+import { ROUND, withMonument, monumentName, monumentSize } from './monuments.js';
 import { closeSlots, generate, generateUpper, usable, padLay, offsetLay, oddSize, symAxes, MAX_PLOT, crossHall, atriumVoid, castleFloor, STYLES, OUT, WALL, GROUND, pyramidPlanOf, pyramidFront, pyramidStairSides, pyramidTriple, TRIPLE_LAND, pyramidFaced, pyramidSteep, pyramidTopOf, pyramidTempleRoom, frontStairProfile, tombGeom } from './layout.js';
 export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
@@ -209,7 +209,7 @@ function necropolisLays(S, bump) {
   // all but 2 blocks, is left to the satellite pyramids; a tomb-world pyramid keeps the ground its corner fins stand on)
   const plan = core.lays.pyramid.plan, side = plan === 'tombworld' ? 2 : !S.symmetric && pad > 2 && (plan === 'nubian' ? g0.entrances.some(e => e.side === 'S') : pyramidTriple(S, plan)) ? pad - 2 : 0;
   const D = generate({ ...S, width: W, length: L, symmetric: false, mirror: false, roomShape: 'rect',
-    necro: { core: { x0: ox + side, z0: oz, x1: ox + CW - 1 - side, z1: oz + CL - 1 }, axes } });
+    necro: { core: { x0: ox + side, z0: oz, x1: ox + CW - 1 - side, z1: oz + CL - 1 }, axes, court: monumentName(S) ? monumentSize(S) + 2 * ROUND : 0 } });
   const nD = D.spaces.length;
   const lays = core.lays.map((l, k) => {
     const m = offsetLay(l, W, L, ox, oz, k ? 0 : nD);

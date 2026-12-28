@@ -1447,6 +1447,11 @@ function genNecropolis(W, L, n, o, rand) {
   }
   // (what the statues look at stays open: the ground 5 cells out before each)
   if (path && g.causeway && g.avenue === 'statues') for (const [x, z] of p.necro.avenue) occ(x < path.x0 ? R(x - 5, z - 1, x, z + 1) : R(x, z - 1, x + 5, z + 1));
+  // (a monument's court: ground kept clear of mastabas half way along the causeway, with room to walk round it)
+  if (g.court && path) {
+    const s = sameAs(CW, Math.min(g.court, path.z1 - path.z0)), z0 = path.z0 + ((path.z1 - path.z0 + 1 - s) >> 1);
+    if (s >= 17) occ(R(mid(s), z0, mid(s) + s - 1, z0 + s - 1));
+  }
   // mastaba rows: a grid of one-room huts, their doorways south, in columns mirrored about the middle line,
   // nearest the pyramid first (40 at most)
   if (g.mastabas) {
@@ -1799,7 +1804,7 @@ export function generate(cfg, mask = null, atrium = null) {
   if (style.round) o.roomShape = 'round';           // wizard towers: every room is circular
   if (style.castle) { o.castle = castleOpts(cfg); o.floors = cfg.floors | 0; }
   // (laid out on its own, without its pyramid from plans.js: the pyramid's block is one square hall)
-  if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), decor: !!cfg.necroDecor, back: cfg.necroPlace === 'back', causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas };
+  if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), decor: !!cfg.necroDecor, back: cfg.necroPlace === 'back', causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas, court: cfg.necro?.court | 0 };
   if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   const out = rasterize(plan, o, mask, atrium);

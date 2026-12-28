@@ -211,3 +211,19 @@ test('monuments: no bare strip between a district and the forecourt laid out bef
   }
   assert.ok(made >= 6, String(made));
 });
+
+test('monuments: a way round every one in a courtyard, at least 2 wide outside and in from the buildings, in a necropolis too', () => {
+  const base = { rooms: 10, atrium: 1, monument: 'theme', monumentAt: 'auto', fineDetail: 'tiles', castlePlan: 'random', center: 'courtyard', mastabas: true };
+  let courts = 0;
+  const look = (S, name) => {
+    const lays = floorLays(S).lays, g = lays[0], k = lays.monuments?.[0];
+    if (!k || k.kind !== 'court') return null;
+    courts++;
+    for (let x = k.x - 2; x < k.x + k.n + 2; x++) for (let z = k.z - 2; z < k.z + k.n + 2; z++) assert.ok(x >= 0 && z >= 0 && x < g.W && z < g.L && lays.every(l => l.type[x + z * g.W] !== 1 && l.type[x + z * g.W] !== 2), `${name}: a building at ${x} ${z}, monument at ${k.x} ${k.z}, ${k.n} wide`);
+    return k;
+  };
+  for (const style of ['necropolis', 'ring', 'castle', 'suburb', 'village']) for (let s = 1; s <= 8; s++) look({ ...DEFAULT(), ...base, style, width: 72 + (s * 37) % 80, length: 72 + (s * 53) % 80, floors: 1 + s % 2, symmetric: s % 3 === 0, perimeterWall: s % 4 === 0, seed: s }, `${style} ${s}`);
+  assert.ok(courts >= 20, `${courts} in courtyards`);
+  const k = look({ ...DEFAULT(), ...base, style: 'necropolis', width: 128, length: 144, rooms: 20, floors: 3, necroPlace: 'back', causeway: false, avenue: 'threes', sacredLake: false, seed: 82767 }, 'the wide necropolis');
+  assert.ok(k && k.n >= 17, `in the wide necropolis: ${k?.n}`);
+});

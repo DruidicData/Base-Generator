@@ -132,3 +132,21 @@ test('courtyards: one with a monument in it is open to the sky, the others keep 
   }
   assert.ok(roofed > 0);
 });
+
+test('castle squares: the paved square of a castle without a keep is laid out in the courtyard design of its theme, the same on both sides, with a way through it', () => {
+  for (const [preset, width, yards] of [['Castle', 120, 'off'], ['White lab', 88, 'off'], ['Tidecaller', 120, 'off'], ['Nether fortress', 120, 'off'], ['Castle', 120, 'tech'], ['Castle', 170, 'garden']]) {
+    const S = { ...DEFAULT(), preset, style: 'castle', castlePlan: 'quad', width, length: width, floors: 2, storeyH: 5, atrium: 1, seed: 29470, yards, palette: { ...presets(cat)[preset] } };
+    const { plan, model: m, stats } = compute(S, cat), g = plan.lays[0].ground, { W, L } = m, WL = W * L, F = m.floorY | 0, name = `${preset} ${width} ${yards}`;
+    const cells = []; g.forEach((q, i) => { if (q === 7) cells.push(i); });
+    assert.ok(cells.length > 60, name);
+    assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], {}).filter(q => !/symmetric/.test(q)), [], name);
+    const at = (c, y) => m.vox[c + WL * (F + y)], kinds = new Set(cells.map(c => at(c, 0)));
+    assert.ok(kinds.size >= 3 && cells.some(c => at(c, 1)), `${name}: bare paving`);
+    const x0 = Math.min(...cells.map(c => c % W)), x1 = Math.max(...cells.map(c => c % W));
+    for (const c of cells) { const o = x0 + x1 - c % W + W * (c / W | 0); assert.equal(!!at(o, 1), !!at(c, 1), `${name}: mirrored at ${c % W} ${c / W | 0}`); }
+    // from the path outside it, a way leads into the square
+    const open = c => g[c] && !at(c, 1) && !at(c, 2) && at(c, 0) && !/water/.test(m.pal[at(c, 0)].id), from = cells.find(c => g[c + W] === 6 && open(c)), seen = new Set([from]), q = [from];
+    while (q.length) { const c = q.pop(); for (const j of [c + 1, c - 1, c + W, c - W]) if (g[j] === 7 && open(j) && !seen.has(j)) { seen.add(j); q.push(j); } }
+    assert.ok(from != null && seen.size >= cells.filter(open).length * 0.5, `${name}: ${seen.size} of ${cells.filter(open).length} walked to`);
+  }
+});

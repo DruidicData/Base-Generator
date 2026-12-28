@@ -18,6 +18,27 @@ export function yardLook(cfg) {
   const t = cfg.preset || '';
   return /tidecaller|utopia/i.test(t) ? 'water' : /tomb|nether|end city/i.test(t) ? 'monument' : /neo lab|industrial|station|bunker|warehouse|steam|brass/i.test(t) ? 'tech' : 'garden';
 }
+// The paved square in the middle of a castle without a keep: laid out like a courtyard, in the look asked for or the theme's, unless a
+// monument stands on it. Returns [{ cells, box, across, doors, look }]
+export function castleSquares(cfg, lay, { PLAZA: plaza, PATH: path }, monuments) {
+  if (!lay.ground) return [];
+  const { W, L, ground } = lay, seen = new Uint8Array(W * L), out = [], look = yardLook(cfg.yards && cfg.yards !== 'off' ? cfg : { ...cfg, yards: 'theme' });
+  for (let i = 0; i < W * L; i++) {
+    if (ground[i] !== plaza || seen[i]) continue;
+    const cells = [], q = [i], box = { x0: W, z0: L, x1: 0, z1: 0 }; seen[i] = 1;
+    while (q.length) {
+      const c = q.pop(), x = c % W, z = (c / W) | 0; cells.push(c);
+      box.x0 = min(box.x0, x); box.x1 = max(box.x1, x); box.z0 = min(box.z0, z); box.z1 = max(box.z1, z);
+      for (const [, dx, dz] of SIDES) { const j = c + dx + dz * W; if (x + dx >= 0 && x + dx < W && z + dz >= 0 && z + dz < L && ground[j] === plaza && !seen[j]) { seen[j] = 1; q.push(j); } }
+    }
+    const across = min(box.x1 - box.x0, box.z1 - box.z0) + 1;
+    if (across < YARD_LEAST || monuments?.some(m => m.x + m.n + m.court > box.x0 - 1 && m.x - m.court <= box.x1 + 1 && m.z + m.n + m.court > box.z0 - 1 && m.z - m.court <= box.z1 + 1)) continue;
+    // (the way the path from the gate comes in: a garden's arches stand over it)
+    const ways = [box.z0 - 1, box.z1 + 1].some(z => z >= 0 && z < L && ground[((box.x0 + box.x1) >> 1) + z * W] === path) ? 'z' : 'x';
+    out.push({ cells, box, across, doors: [], look, ways });
+  }
+  return out;
+}
 // a look of its own for a courtyard (Rooms tab): kept with the rooms' own settings, under the courtyard's name
 export const YARD_LOOKS = [['', 'As the building'], ['garden', 'Garden'], ['water', 'Water court'], ['monument', 'Monument court'], ['tech', 'Greenhouse']];
 export const yardKey = name => `#yard ${name}`;
@@ -144,7 +165,7 @@ function plots(box, inside) {
 //  (doors: the ways in, for a light before each)
 //  lamps [x, z], statues [x, z, side it looks to], pieces { x, z, a, b, high, what }, sown [x, up from the ground, z, 'flowers' | 'crop', which]:
 //  where flowers and crops grow (with fine detail: tiles). Trees have trunks one block thick: where the middle falls between two blocks, there is none in it.
-export function yardDesign({ cells, box, across, look, high, doors = [], tiles = false, giant = false }) {
+export function yardDesign({ cells, box, across, look, high, doors = [], tiles = false, giant = false, ways = 'x' }) {
   const key = (x, z) => x * 4096 + z, far = new Map(cells.map(([x, z]) => [key(x, z), 0]));
   const out = { ground: [], blocks: [], pools: [], lamps: [], statues: [], pieces: [], sown: [] };
   // how far each cell is from the walls: 1 beside one
@@ -202,7 +223,7 @@ export function yardDesign({ cells, box, across, look, high, doors = [], tiles =
     const inPond = (U, V, n) => (U - (su + n) % 2) / 2 <= (n + 1) / 2 && (V - (sv + n) % 2) / 2 <= (n + 1) / 2;
     if (look === 'garden') {
       // Four beds round a fountain: a clipped hedge along the outside of each, flowers in rows of a colour inside it, and trees; paths in from each side, under an arch at the ends of the long way
-      const wet = R >= 7 && high >= 4, room = R >= 13 ? 2 : 0, path = R >= 7 ? 2 : -1, longX = su >= sv;
+      const wet = R >= 7 && high >= 4, room = R >= 13 ? 2 : 0, path = R >= 7 ? 2 : -1, longX = ways === 'z' ? su > sv : su >= sv;
       const isPath = (U, V) => U <= path || V <= path || wet && room && inPond(U - 2 * room, V - 2 * room, 5), isBed = (U, V) => !isPath(U, V) && !(wet && inPond(U, V, 5));
       if (wet) pond(5);
       // (trees stand in the middle of each bed, one for about every 7 blocks along it)

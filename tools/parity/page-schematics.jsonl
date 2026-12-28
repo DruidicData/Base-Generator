@@ -2,7 +2,7 @@
 {"i":1,"style":"spine","seed":51108,"theme":"Timber hall","facing":1,"progress":"HV","nbtBytes":542561,"sha256":"d285b28b859257a229c116e35442620235acd0a3f0b06b48c9f68241602dcbff","errors":[]}
 {"i":2,"style":"ring","seed":46812,"theme":"Castle","facing":2,"progress":"MV","nbtBytes":638466,"sha256":"6fbf54239f518953e23b1b403a2774b13922369ff603ba26c43ad431615c92f3","errors":[]}
 {"i":3,"style":"necropolis","seed":65527,"theme":"Space station","facing":3,"progress":null,"nbtBytes":2012672,"sha256":"0e6fe8a94f31a11a6c7bd462872e0f6bf10324e2926da39cce865409574e58ee","errors":[]}
-{"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":2149242,"sha256":"d6b73f6117048fa3ccc1918e30153e12b5e74ebe5891c839473b858bdba57284","errors":[]}
+{"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":2148876,"sha256":"bdb3dbc960f4fe0caa377b7929412c8fe171e8a19a4f916be0ac8c5592bed448","errors":[]}
 {"i":5,"style":"tomb","seed":53142,"theme":"Brass observatory","facing":1,"progress":"UHV+","nbtBytes":2508805,"sha256":"4714791bd91414e1e3b8c3b82fce80e801c3a08a66fd3f58fd4fef3b073fc65f","errors":[]}
 {"i":6,"style":"city","seed":50237,"theme":"End city","facing":2,"progress":null,"nbtBytes":1479199,"sha256":"7e39eb4f322deb4950d4589689639700d6459247d585dbdca5d97ebeeefe6ebd","errors":[]}
 {"i":7,"style":"warehouse","seed":80221,"theme":"Space station","facing":3,"progress":"LuV","nbtBytes":345415,"sha256":"e8c9174470e2546bd0e66553a6f13a73cc962d88969c3255ff0e31e059496560","errors":[]}

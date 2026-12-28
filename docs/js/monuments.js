@@ -42,6 +42,7 @@ export function monumentName(cfg) {
 const holds = q => { let n = LEAST; for (let i = LEAST; i <= 35; i++) if (figureWide(i) < max(q.w, q.l)) n = i + 1; return n; };
 export const monumentSize = cfg => { const n = max(12, min(35, +cfg.monumentSize || 23)), q = ownPiece(cfg, cfg.monument); return q ? max(n, holds(q)) : n; };      // (one less where the plot's middle asks for it)
 const LEAST = 11, GAP = 5;
+export const ROUND = 4;      // (ROUND: the way round one in a courtyard. 3 where that makes it possible at all, and 2 where it can't stand out in front either)
 
 // ---------------------------------------------------------------- where it stands
 // The plans with room for it, and lays.monuments, one or two of { x, z: the corner of its square, n: how wide, court: how far the paving
@@ -71,20 +72,22 @@ function place(S, lays, rise, name, one) {
   const keep = out => Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
   // the widest clear square with the building on three sides of it or more
   const courtyard = () => {
+    const tight = style.necropolis || S.perimeterWall || g.ground?.includes(GROUND.MOAT) ? 2 : 3;
     const okay = [GROUND.GREEN, GROUND.YARD, GROUND.PLAZA, GROUND.PATH], size = new Uint8Array(W * L); let best = null;
     const free = (x, z) => open(x, z) && clear(x, z) && (g.type[x + z * W] === COURT || !!g.ground && okay.includes(g.ground[x + z * W]));
     for (let z = L - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) if (free(x, z)) size[x + z * W] = 1 + (x + 1 < W && z + 1 < L ? min(size[x + 1 + z * W], size[x + (z + 1) * W], size[x + 1 + (z + 1) * W]) : 0);
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const s = size[x + z * W]; if (s < least + 2) continue;
-      for (const n of [min(want, s - 2), min(want, s - 2) - 1]) {
+      const s = size[x + z * W]; if (s < least + 2 * tight) continue;
+      const w = max(tight, min(ROUND, s - least >> 1));
+      for (const n of [min(want, s - 2 * w), min(want, s - 2 * w) - 1]) {
         if (n < least) continue;
         const X = sym.includes('x') ? (W - n) / 2 : x + (s - n >> 1), Z = sym.includes('z') ? (L - n) / 2 : z + (s - n >> 1);
-        if (X % 1 || Z % 1 || X < x + 1 || Z < z + 1 || X + n > x + s - 1 || Z + n > z + s - 1) continue;
+        if (X % 1 || Z % 1 || X < x + w || Z < z + w || X + n > x + s - w || Z + n > z + s - w) continue;
         if (one && hypot(X + n / 2 - one.x - one.n / 2, Z + n / 2 - one.z - one.n / 2) < 60) continue;       // (two are far apart)
         const cx = X + (n >> 1), cz = Z + (n >> 1), walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => { for (let q = 1; ; q++) { const u = cx + a * q, w = cz + b * q; if (u < 0 || w < 0 || u >= W || w >= L) return false; if (!open(u, w)) return true; } }).length;
         if (walls < 3) continue;
         const rank = n * 10 - hypot(2 * X + n - W, 2 * Z + n - L) * 0.4 + walls;
-        if (!best || rank > best.rank + 1e-9) best = { rank, x: X, z: Z, n, court: min(3, X - x, Z - z, x + s - X - n, z + s - Z - n), name, kind: 'court', walk: [] };
+        if (!best || rank > best.rank + 1e-9) best = { rank, x: X, z: Z, n, court: min(3, w - 1), name, kind: 'court', walk: [] };
         break;
       }
     }

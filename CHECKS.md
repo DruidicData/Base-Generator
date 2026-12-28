@@ -246,6 +246,8 @@ Run them with `npm test` (Node 20 or newer).
 **Concentric and two wards**
 <!-- test: castle concentric: an outer ring round an outer ward 8 or more wide, the inner ring higher, the two gates in line; too small a plot gets a keep and bailey and says so -->
 <!-- test: castle two wards: a cross wall with waist towers and a middle gate across the long side; the keep in the far ward, a hall in the working ward; too short a plot gets a keep and bailey and says so -->
+<!-- test: castle squares: the paved square of a castle without a keep is laid out in the courtyard design of its theme, the same on both sides, with a way through it -->
+- The paved square in a castle without a keep holds a garden, a pool, a statue or a greenhouse, mirrored with the plan, and is still walked into from the gate's path.
 <!-- test: castle plans: Picked from the seed still picks a keep or a quadrangle; Randomize picks Concentric now and then on a big plot and Two wards on a long one, never on other styles -->
 - Concentric: four outer and four inner corner towers, with at least 8 blocks of outer ward between each outer tower and the inner ring. The outer towers rise no higher than the inner ones. The outer and inner gate passages line up, with a keep or ranges in the inner ward. A barbican and moat go on the outer ring. On a plot too small (80×80, say) it builds a keep and bailey, and the planner says why.
 - Two wards: on a long north–south plot, waist towers on the west and east walls and a Middle Gate in line with the gate, with doorways north and south; the keep north of it and a hall (great hall, kitchen, stores) south of it. On a wide plot, waist towers on the north and south walls, a Middle Gate with doorways west and east, the gate west of it and the keep east of it, the hall in the west ward. On a plot too short (72×72) it builds a keep and bailey, and the planner says why.
@@ -430,6 +432,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: monuments: before the entrance or in a courtyard, on open ground, clear of the building, and held up from below -->
 <!-- test: monuments: a grand hall is a core open to the roof, and a base that can have none says so -->
 <!-- test: monuments: Randomize takes a base with the monument outside when no grand hall fits after a few tries -->
+<!-- test: monuments: a way round every one in a courtyard, at least 2 wide outside and in from the buildings, in a necropolis too -->
+- A monument in a courtyard has a way round it at least 2 blocks wide on every side.
 <!-- test: monuments: no bare strip between a district and the forecourt laid out before it, with overhangs or ledges -->
 <!-- test: monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base -->
 <!-- test: glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open -->
