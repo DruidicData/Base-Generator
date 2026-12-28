@@ -168,7 +168,7 @@ test('detailed pools: every stretch of water gets a rim, a bed and an edge, off 
   assert.equal(DEFAULT().poolTiles, false);
   let mirrored = 0;
   const part = /^.*(Pool (?:rim|edge|lamp|bed|jet))/;
-  for (const [preset, style] of [['Castle', 'town'], ['Space station', 'warehouse'], ['Cityscape', 'city'], ['Tidecaller', 'courtyard']]) {
+  for (const [preset, style] of [['Castle', 'town'], ['Space station', 'suburb'], ['Cityscape', 'city'], ['Tidecaller', 'courtyard']]) {
     const S = { ...DEFAULT(), preset, style, width: 112, length: 112, water: true, courtyard: 'open', mirror: true, fineDetail: 'tiles', detailSet: 'own', seed: 5, palette: { ...presets(cat)[preset] } };
     const off = compute({ ...S, poolTiles: false }, cat).model, { model: M } = compute({ ...S, poolTiles: true }, cat), WL = M.W * M.L, F = M.floorY | 0;
     assert.ok(!off.pal.some(p => part.test(p?.label || '')), `${preset}: pool detail with the switch off`);
@@ -232,4 +232,21 @@ test('odd things: a light hidden in a lawn is a paving stone or a garden light, 
     }
   }
   assert.ok(lights > 20, `${lights} lights in the lawns`);
+});
+
+test('odd things: the roads of mirrored warehouse districts and cities are whole: one network, never two roads side by side', () => {
+  let made = 0;
+  for (const style of ['warehouse', 'city']) for (const [width, length] of [[104, 72], [72, 105], [128, 112], [121, 144], [56, 64]]) for (const how of [{ symmetric: true }, { mirror: true }]) for (const seed of [3, 96048]) {
+    const l = floorLays({ ...DEFAULT(), style, width, length, rooms: 12, corridor: 5, door: 4, seed, floors: 1, ...how }).lays[0], { W, L, ground: g } = l, name = `${style} ${width}x${length} ${JSON.stringify(how)} ${seed}`;
+    const road = i => g[i] === 1 || g[i] === 2, first = g.findIndex((_, i) => road(i)), seen = new Set([first]), todo = [first];
+    while (todo.length) { const i = todo.pop(), x = i % W, z = i / W | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = i + a + b * W; if (x + a < 0 || z + b < 0 || x + a >= W || z + b >= L || seen.has(j) || !road(j)) continue; seen.add(j); todo.push(j); } }
+    if (style === 'warehouse') assert.equal(seen.size, g.reduce((n, q) => n + (q === 1 || q === 2), 0), `${name}: a road joined to no other`);
+    // (across the plot from one side to the other: between two roads that run its whole length there is a building somewhere)
+    for (const ax of [0, 1]) {
+      const [N, M] = ax ? [L, W] : [W, L], at = (t, u) => ax ? u + t * W : t + u * W, full = [];
+      for (let t = 0; t < N; t++) { let all = true; for (let u = 0; u < M && all; u++) if (!road(at(t, u))) all = false; full.push(all); }
+      for (let t = 1, end = -1; t < N; t++) if (full[t - 1] && !full[t]) end = t; else if (full[t] && !full[t - 1] && end > 0) { let built = false; for (let a = end; a < t && !built; a++) for (let u = 0; u < M; u++) if (l.type[at(a, u)] === 1) { built = true; break; } assert.ok(built || t - end >= 12, `${name}: two roads ${t - end} apart with nothing between them`); made++; }
+    }
+  }
+  assert.ok(made > 10);
 });

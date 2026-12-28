@@ -71,6 +71,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: No plaza, lawn, yard or open courtyard had room for an obelisk: it needs open ground 3 across, clear of doorways. -->
 <!-- check: No building had a flat roof over its core or largest room for a roof comb (round rooms and pyramid roofs get none). -->
 - The basement has a way in: stairs, or a ladder if there's no room for stairs.
+<!-- test: stairs: each leads on, from the ground floor doorways to nearly all of every room upstairs -->
+- The way in and the way out of every stair lead on to the rest of their floor: never into a corner shut in by railings or by other stairs.
 - Every floor connects to the next one up. The order of preference is:
   1. a straight flight;
   2. a railed 3×3 spiral stair;
@@ -686,7 +688,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: crypt levels: earth fills round them and under buildings without them, and the basement stairs of a castle with a moat are not buried -->
 <!-- test: crypt levels: pillars standing on the ground are no slope seams, and a dark step by the way down is lit from the floor beside it -->
 <!-- test: crypt levels: none on a tomb, a note when no stairs fit, and the settings that go with them -->
-<!-- check: No two buildings had open ground between their doorways for a causeway. -->
+<!-- check: No two buildings had open ground between their doorways for a causeway: it does not cross streets. -->
 - **Corbelled corridor ceilings**: the base still passes the in-app checks. Every block it adds is an upside-down stair or a base block, put where there was air (or a floor block the corbels shade, glowbrushed by auto-lighting), 3 or more above the floor, so nobody's head meets it.
 - **Lit niches in corridor walls** (a ring plan, a castle, a cross mirrored both ways, a spine mirrored with 3 floors): the base still passes the in-app checks. Each niche is a lamp set into plain wall with a frame block over it and open air in front, and nothing else changes. A mirrored plan's niches mirror with it. With No light sources there are none.
 - **Obelisks** (one alone in a town mirrored side to side; three together in a castle's bailey and in an industrial district; a pair before each door of a cross plan, and of a spine mirrored both ways inside a perimeter wall): the base passes every in-app check it passed with them off. There are at least 2, each a plinth with a shaft and a tip, 7 high, with the middle one of three 9 high and two 7-high ones for each of those. Pairs come in twos, at most two for each doorway. A mirrored plan's obelisks mirror with it. A lone tower with no open ground gets a note saying none fit.
@@ -698,7 +700,7 @@ Run them with `npm test` (Node 20 or newer).
 - With the earth fill on, a town with crypt levels has no air below its open ground. A castle with a basement keeps the headroom over its basement stairs, with a moat and without.
 - With a basement or crypt levels below, the shaped feet of pillars standing on the ground outside are not counted as slopes that stop short: a pavilion, a ring and a spine with an overhang have the same seams as without. No spot of 8 warehouse bases with crypt levels is dark, the steps of the way down included.
 - A tomb never has crypt levels (it has its own). When no stairs fit, or fewer levels than asked for, the page says so. The earth fill's setting shows with crypt levels too, and the hidden chamber's does not.
-- **Causeway between two buildings** (a village, a suburb with a perimeter wall, warehouses, an industrial estate mirrored both ways, a city): the base passes every in-app check it passed without the causeway, on the same plot with the same sloped-edge seams. The way can be walked from one doorway to another building's doorway without leaving it, rising one block at most at a time; its deck is a block up with 3 blocks of air over it; every wall is 3 blocks high, with a lamp somewhere in it. In a mirrored plan the deck and walls mirror. Other layout styles, castles and necropolises never have one, and the setting is hidden there. When there is no way for one, the page says so.
+- **Causeway between two buildings** (a village, one with a perimeter wall, an industrial estate mirrored both ways, a town): the base passes every in-app check it passed without the causeway, on the same plot with the same sloped-edge seams. The way can be walked from one doorway to another building's doorway without leaving it, rising one block at most at a time; its deck is a block up with 3 blocks of air over it; every wall is 3 blocks high, with a lamp somewhere in it. In a mirrored plan the deck and walls mirror. No part of it lies on a road or a sidewalk. Cities, suburbs, warehouse districts, other layout styles, castles and necropolises never have one, and the setting is hidden there. When there is no way for one, the page says so.
 - A perimeter wall has gate posts only beside its gate, not on the wall across the plot from it.
 
 ### Tombs
@@ -1350,6 +1352,7 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 <!-- test: odd things: the corbel under a hanging turret is one carved shape, not a cone of small pillars -->
 <!-- test: odd things: courtyards are open to the sky by default and with Randomize, unless their glass roof is locked -->
 <!-- test: odd things: a roof comb stands on a flat roof, over a round temple room too, and suits its size -->
+<!-- test: odd things: the roads of mirrored warehouse districts and cities are whole: one network, never two roads side by side -->
 <!-- test: odd things: a light hidden in a lawn is a paving stone or a garden light, never a copy of the street beside it -->
 <!-- test: detailed pools: every stretch of water gets a rim, a bed and an edge, off by default, the same on both sides of a mirrored plan -->
 <!-- test: free view: the ground is open over water, so the bed of a pool can be seen -->
@@ -1365,6 +1368,7 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 - A room with a grand hall in it has a flat roof round the hall's tower, never a second dome that the tower cuts open.
 - No outside window has stairs, a railing or a pillar right behind it: that stretch is plain wall.
 - A temple's roof comb stands on a flat roof, never on a spire or dome, and is 9 to 18 high to suit the room.
+- In a mirrored warehouse district every road joins the others, and in mirrored warehouse districts and cities no two roads run side by side with nothing between them.
 - No road block lies loose in a lawn: the lights hidden in the grass are garden lights or paving stones.
 - Every pool, pond, canal and courtyard pool gets its rim, edge and bed with **Detailed pools and canals** on, and none of it with the switch off. The free view shows the bed through the water.
 - With either symmetry option on, battlements, parapet lamps, ledges on corbels and arched ribs match on both sides. Stairs, sculptures, furniture, plants and colours may differ.

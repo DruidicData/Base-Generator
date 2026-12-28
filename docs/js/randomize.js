@@ -230,7 +230,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   out.roofCombs = has('roofCombs') ? fixed.roofCombs : false;
   some('ridgeLines', !own, 7);
   some('panelledWall', out.perimeterWall, 40);
-  some('districtCauseway', dist && !castle && !necro, 12);
+  some('districtCauseway', out.style === 'village' || out.style === 'town', 12);
   out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (tw ? 70 : own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
   // with fine detail that matches the theme (themesets.js): now and then a monument, and round crossings where corridors can have them
   if (opts.details) {

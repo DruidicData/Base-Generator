@@ -459,6 +459,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const pads = [];                                 // machine pads laid: {x, z, w, l, y, k, space}
   const used = new Map();                          // floor layer -> cells taken by a stairwell
   const RING = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];   // a spiral's steps, clockwise
+  const stairWays = new Map();                     // floor layer -> the cells each stair leads on to or from there
   const spirals = new Map();                       // building -> the spiral shaft that its next floor carries on up
   const stairKinds = { flight: 0, spiral: 0 };       // how the floors were joined (flights include the basement's)
   const services = G ? storeys.slice(0, -1).map(st => { curAcc = accs[st.k]; return serviceFloor(st); }) : [];   // bars in the colours of the floor below
@@ -544,7 +545,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
-  const joined = cfg.districtCauseway && !spaces.some(s => s.street) && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
+  // (in a city, a suburb and a warehouse district streets lie between the buildings)
+  const joined = cfg.districtCauseway && !['city', 'suburb', 'warehouse'].includes(cfg.style) && !spaces.some(s => s.street) && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
@@ -3179,13 +3181,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   // A causeway between two buildings (districts, pyramid phase 6): a paved way as wide as the doorways it joins
   // (3 to 5), raised a block, from one building's outside doorway to another's, with a wall 2 high along each side
   // and a lamp in it every 6 blocks. The first two rows before each doorway stay level with the ground and open at
-  // the sides, then a row of steps goes up. Where a street or a walk crosses it the walls stop, with steps up on
-  // each side, so the streets stay joined. Of all the pairs of doorways it can join, it takes the largest buildings
+  // the sides, then a row of steps goes up. It never crosses a street or lies on a sidewalk (it would
+  // shut the road); where a path crosses it the walls stop, with steps up on each side. Of all the pairs of doorways it can join, it takes the largest buildings
   // that are not far apart, where most of its sides can be walled (or else the most walled one, along a street); it
   // never cuts any ground off from the rest. A mirrored plan gets the mirror image too.
   function districtCauseway() {
     const P0 = plans[0], g = lay.ground, G = GROUND, V = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
-    const none = () => { warnings.push('No two buildings had open ground between their doorways for a causeway.'); return null; };
+    const none = () => { warnings.push('No two buildings had open ground between their doorways for a causeway: it does not cross streets.'); return null; };
     const street = i => g[i] === G.ROAD || g[i] === G.LINE || g[i] === G.WALK || g[i] === G.PATH;
     const areaOf = new Map();
     const bld = e => { const s = lay.spaces.find(q => q.id === e.space); return !s ? `s${e.space}` : s.bld != null ? `b${s.bld}` : `s${s.id}`; };
@@ -3195,7 +3197,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const free = new Uint8Array(W * L);
     if (g) for (let z = 2; z < L - 2; z++) for (let x = 2; x < W - 2; x++) {
       const i = at(x, z);
-      if (!g[i] || g[i] === G.MOAT || P0.T(x, z) !== OUT || !vox[idx(x, F, z)]) continue;
+      if (!g[i] || g[i] === G.MOAT || g[i] === G.ROAD || g[i] === G.LINE || g[i] === G.WALK || P0.T(x, z) !== OUT || !vox[idx(x, F, z)]) continue;
       let ok = true;
       if (!poles.has(i)) for (let y = F + 1; y <= F + 6 && ok; y++) if (vox[idx(x, y, z)]) ok = false;
       if (ok) free[i] = 1;
@@ -4157,8 +4159,42 @@ export function build(layIn, cfg, palette, roomAccent) {
   // next to an atrium well (its railing stands there)
   function byVoid(P, x, z) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (P.T(x + dx, z + dz) === VOID) return true; return false; }
 
+  // What can be walked on a floor as it stands: whole(from, shut) tells whether, with the cells in shut closed, a way
+  // leads from one of the cells 'from' to all the floor it is joined to now, with every door and every other stair's way
+  // on or off (stairWays), but for a corner or two (12 blocks). Asked before
+  // a stair is put in, so that none comes out in a corner between its own railing and the one round an atrium.
+  function addWay(y, cells) { stairWays.set(y, [...(stairWays.get(y) || []), cells]); }
+  function walks(Q, y) {
+    const ways = stairWays.get(y) || [];
+    const open = new Uint8Array(W * L), part = new Int32Array(W * L), size = [0];
+    for (let c = 0; c < W * L; c++) {
+      const x = c % W, z = (c / W) | 0, t = Q.T(x, z);
+      open[c] = t === DOOR || t === FLOOR && vox[idx(x, y, z)] && !vox[idx(x, y + 1, z)] && !bevelled(Q, x, z) ? 1 : 0;
+    }
+    const flood = (c0, seen, pass) => {
+      let n = 0; const q = [c0]; seen(c0);
+      while (q.length) {
+        const c = q.pop(), x = c % W; n++;
+        for (const j of [x ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (j >= 0 && j < W * L && pass(j)) { seen(j); q.push(j); }
+      }
+      return n;
+    };
+    for (let c = 0; c < W * L; c++) if (open[c] && !part[c]) { const id = size.length; size.push(flood(c, i => { part[i] = id; }, i => open[i] && !part[i])); }
+    return (from, shut) => {
+      from = from.find(c => open[c] && !shut.has(c));
+      if (from == null) return false;
+      const got = new Uint8Array(W * L), n = flood(from, i => { got[i] = 1; }, i => open[i] && !got[i] && !shut.has(i));
+      let lost = size[part[from]] - n;
+      for (const c of shut) if (part[c] === part[from]) lost--;
+      if (lost > 12) return false;
+      if (lost) for (let c = 0; c < W * L; c++) if (part[c] === part[from] && !got[c] && Q.T(c % W, (c / W) | 0) === DOOR) return false;
+      return ways.every(w => !w.some(c => part[c] === part[from]) || w.some(c => got[c]));
+    };
+  }
+
   function flight(yL, n, P, Up, fill, sub, only = null, sides = ['W', 'E', 'N', 'S']) {
     const yU = yL + n;
+    const below = sub ? null : walks(P, yL), above = walks(Up, yU);
     const { T, SID, spaces } = P;
     const take = y => { if (!used.has(y)) used.set(y, new Uint8Array(W * L)); return used.get(y); };
     const occL = take(yL), occU = take(yU);
@@ -4212,6 +4248,10 @@ export function build(layIn, cfg, palette, roomAccent) {
               }
             }
             if (bad) continue;
+            // the way in at the bottom and the way out at the top both lead on to the rest of their floor
+            const cellsOf = (us, vs) => us.flatMap(u => vs.map(v => at(...map(u, v))));
+            if (below && !below(cellsOf([land], [0, 1]), new Set(cellsOf(run, [0, 1, 2])))) continue;
+            if (!above(cellsOf([u0 - d], [0, 1]), new Set([...hole, ...edge, ...cellsOf(run, [0, 1, 2]), ...cellsOf([land], [0, 1, 2])]))) continue;
             // place it: steps rise towards the top of the run (u0)
             const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);
             const stb = palette.stairs || palette.frame;
@@ -4248,6 +4288,7 @@ export function build(layIn, cfg, palette, roomAccent) {
             const [x0, z0] = map(run[0], 0);
             note('stairs', x0, yL, z0, { top: yU, cells: railed, runs: edges });
             for (const [u, v] of foot) { const c = at(...map(u, v)); occL[c] = occU[c] = 1; }
+            addWay(yL, cellsOf([land], [0, 1])); addWay(yU, cellsOf([u0 - d], [0, 1]));
             stairKinds.flight++;
             return true;
           }
@@ -4282,6 +4323,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const occL = take(yL), occU = take(yU);
     const prev = spirals.get(key);
     const stack = prev && prev.y === yL ? prev : null;
+    const below = walks(P, yL), above = walks(Up, yU);
     const outer = [];
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) outer.push([dx, dz]);
     // the cell outside ring cell i you step through (a corner has two)
@@ -4333,7 +4375,10 @@ export function build(layIn, cfg, palette, roomAccent) {
         const free = (Q, occ) => ([dx, dz]) => [[dx, dz], beyondOf([dx, dz])].every(([ex, ez]) => inb(cx + ex, cz + ez) && Q.T(cx + ex, cz + ez) === FLOOR && !occ[at(cx + ex, cz + ez)] && !bevelled(Q, cx + ex, cz + ez));
         const gi = fresh ? gaps(inn).find(free(P, occL)) : stack.go;   // carried on up: you step off where the shaft below lets you out
         const go = gaps(e).find(free(Up, occU));
-        if (gi && go && whole(P, occL, gi) && whole(Up, occU, go)) return { cx, cz, s0, e, gi, go, walls };
+        // (all of the shaft but the way out of it)
+        const shut = () => { const s = new Set(); for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (inb(cx + dx, cz + dz)) s.add(at(cx + dx, cz + dz)); return s; };
+        const leads = (q, g) => { const [bx, bz] = beyondOf(g); return q([at(cx + bx, cz + bz)], shut()); };
+        if (gi && go && whole(P, occL, gi) && whole(Up, occU, go) && (!fresh || leads(below, gi)) && leads(above, go)) return { cx, cz, s0, e, gi, go, walls };
       }
       return null;
     };
@@ -4386,6 +4431,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const [dx, dz] of [[0, 0], ...RING, ...outer]) { occL[at(cx + dx, cz + dz)] = 1; occU[at(cx + dx, cz + dz)] = 1; }
     // keep the way in and the way out clear of later stairs
     for (const [Q, occ, g] of [[P, occL, gi], [Up, occU, go]]) if (g) for (const [ex, ez] of [g, beyondOf(g)]) if (inb(cx + ex, cz + ez)) occ[at(cx + ex, cz + ez)] = 1;
+    for (const [y, g] of [[yL, gi], [yU, go]]) if (g) { const [bx, bz] = beyondOf(g); addWay(y, [at(cx + bx, cz + bz)]); }
     spirals.set(key, { cx, cz, e, go, y: yU });
     stairKinds.spiral++;
     return true;

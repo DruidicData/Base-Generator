@@ -662,18 +662,50 @@ const sideOf = (horiz, towardLowV) => horiz ? (towardLowV ? 'N' : 'S') : (toward
 
 // Warehouse district: long warehouses in rows facing service roads, each with a concrete loading yard
 // in front and wide loading doors; back-to-back rows share an alley, and a cross road links the roads.
+// Mirrored, it is laid out from the middle: pairs of rows on either side of a road, and the cross road in the
+// middle too (copying one half over the other would leave two roads side by side, and none to join them).
 function genWarehouse(W, L, n, o, rand) {
   const p = district(W, L);
   const horiz = W >= L, U = horiz ? W : L, V = horiz ? L : W;
-  const RD = roadW(o) + 2, YD = 4 + Math.floor(rand() * 3), ALLEY = 3;
-  let D = clamp(Math.round(V * 0.16), 7, 14);
-  // the cross road at one end
-  const cw = RD, east = rand() < 0.5, c0 = east ? U - cw : 0;
+  const RD = roadW(o) + 2, ALLEY = 3, sym = o.sym || [], symU = sym.includes(horiz ? 'x' : 'z') && U >= 2 * 14 + RD, symV = sym.includes(horiz ? 'z' : 'x');
+  let D = clamp(Math.round(V * 0.16), 7, 14), YD = 4 + Math.floor(rand() * 3);
+  // the cross road at one end, or in the middle
+  const cw = symU ? RD + (U - RD) % 2 : RD, east = rand() < 0.5, c0 = symU ? (U - cw) / 2 : east ? U - cw : 0;
   road(p, uv(horiz, c0, 0, c0 + cw - 1, V - 1), horiz ? 'z' : 'x');
-  const ua = east ? 1 : cw + 1, ub = east ? U - cw - 2 : U - 2;
+  const ua = symU || east ? 1 : cw + 1, ub = symU || !east ? U - 2 : U - cw - 2;
   const rows = [];                                 // { v0, v1, front }
   let v = 1;
-  for (let guard = 0; guard < 20; guard++) {
+  let AL = ALLEY, room = V - 2;                    // (AL: the strip between two pairs of rows, back to back)
+  const used = (k, d, y) => k * (2 * d + 2 + 2 * y + RD) + (k - 1) * (AL + 2) + 1;
+  // (one not mirrored is laid out so too where the rows would leave a wide strip of the plot empty)
+  const whole = Math.floor((room + ALLEY + 1) / (2 * D + 2 + 2 * YD + RD + ALLEY + 2)), end = whole ? used(whole, D, YD) + ALLEY + 2 : 1, empty = whole > 0 && end + D + YD + RD > V - 1 && V - end > 9;
+  let pairs = 0; while ((symV || empty) && used(pairs + 1, o.run && pairs ? 11 : 8, 4) <= room) pairs++;
+  if (pairs && o.water) {
+    // with water, lawns wide enough for a canal: between the pairs, or along both edges of a single one (where
+    // there is no room for them, a district of one floor that is not mirrored keeps the strip left over)
+    const least = o.run ? 11 : 8, dry = !symV && !o.run;
+    if (pairs > 1) { AL = 10; if (used(pairs, least, 4) > room) { AL = ALLEY; if (dry) pairs = 0; } }
+    else if (used(1, least, 4) + 22 <= room) room -= 22; else if (dry) pairs = 0;
+  }
+  if (pairs) {
+    // as deep as fits, then the yards wider; what is left over lies along the two edges
+    D = 8; YD = 4;
+    while (D < 16 && used(pairs, D + 1, YD) <= room) D++;
+    while (YD < 8 && used(pairs, D, YD + 1) <= room) YD++;
+    const lay = v0 => {                              // a pair of rows from v0 on: the road between their yards
+      const rv = v0 + D + 1 + YD, r1 = pairs % 2 && 2 * rv + RD >= V - 1 && 2 * rv + RD <= V + 1 ? V - 1 - rv : rv + RD - 1;
+      road(p, uv(horiz, 0, rv, U - 1, r1), horiz ? 'x' : 'z');
+      paint(p, uv(horiz, ua - 1, v0 + D + 1, ub + 1, rv - 1), G.YARD);
+      paint(p, uv(horiz, ua - 1, r1 + 1, ub + 1, r1 + YD), G.YARD);
+      rows.push({ v0, v1: v0 + D - 1, front: sideOf(horiz, false) }, { v0: r1 + YD + 2, v1: r1 + YD + 1 + D, front: sideOf(horiz, true) });
+    };
+    const unit = 2 * D + 2 + 2 * YD + RD, step = unit + AL + 2, half = pairs >> 1;
+    // (from the middle: a road where their number is odd, an alley where it is even; a block wider where that keeps it in the middle)
+    const first = pairs % 2 ? Math.floor((V - unit) / 2) : Math.floor((V - AL) / 2) - 1 - unit;
+    // (in a mirrored one the other half is the mirror image)
+    for (let k = pairs % 2 ? -half : 1 - half; k <= (symV ? 0 : half); k++) lay(first + k * step);
+  }
+  for (let guard = 0; guard < 20 && !pairs; guard++) {
     const need2 = D + 1 + YD + RD + YD + 1 + D;
     if (v + need2 - 1 <= V - 2) {
       const rv = v + D + 1 + YD;
@@ -694,7 +726,8 @@ function genWarehouse(W, L, n, o, rand) {
     break;
   }
   const per = Math.max(1, Math.round(n / Math.max(1, rows.length)));
-  for (const row of rows) for (const [a, b] of runs(ua, ub, per, 4, 9, rand))
+  const spans = () => { if (!symU) return runs(ua, ub, per, 4, 9, rand); const near = runs(1, c0 - 2, Math.max(1, Math.round(per / 2)), 4, 9, rand); return [...near, ...near.map(([a, b]) => [U - 1 - b, U - 1 - a]).reverse()]; };
+  for (const row of rows) for (const [a, b] of spans())
     building(p, uv(horiz, a, row.v0, b, row.v1), row.front, rand, o, { office: true, names: ['Warehouse', 'Office'], doorWidth: clamp(Math.max(o.door, 4), 2, 6) });
   paveRoads(p);
   return p;
@@ -741,10 +774,18 @@ function genCity(W, L, n, o, rand) {
   const p = district(W, L);
   const RD = roadW(o) + 2;
   const fit = len => { let best = 1; for (let c = 1; c < 12; c++) { const b = (len - (c + 1) * RD) / c; if (b >= 15) best = c; } return best; };
-  const lines = (len, c) => { const rs = runs(RD, len - RD - 1, c, RD, 12, rand); return rs; };
-  const xs = lines(W, fit(W)), zs = lines(L, fit(L));
+  // (mirrored: the blocks the same from both ends, so no two streets run side by side in the middle)
+  const lines = (len, c, ax) => {
+    const rs = runs(RD, len - RD - 1, c, RD, 12, rand), k = rs.length;
+    if (!o.sym?.includes(ax) || k < 2) return rs;
+    const near = [];
+    for (let i = 0, at = RD; i < k >> 1; i++) { const w = (rs[i][1] - rs[i][0] + rs[k - 1 - i][1] - rs[k - 1 - i][0] + 2) >> 1; near.push([at, at + w - 1]); at += w + RD; }
+    const far = near.map(([a, b]) => [len - 1 - b, len - 1 - a]).reverse(), e = near[near.length - 1][1] + RD + 1;
+    return [...near, ...(k % 2 ? [[e, len - 1 - e]] : []), ...far];
+  };
+  const xs = lines(W, fit(W), 'x'), zs = lines(L, fit(L), 'z');
   // streets round every block
-  const xr = [[0, RD - 1], ...xs.map(([, b]) => [b + 1, b + RD])], zr = [[0, RD - 1], ...zs.map(([, b]) => [b + 1, b + RD])];
+  const between = (list, len) => [[0, RD - 1], ...list.map(([, b], i) => [b + 1, i + 1 < list.length ? list[i + 1][0] - 1 : Math.min(len - 1, b + RD)])], xr = between(xs, W), zr = between(zs, L);
   for (const [a, b] of xr) road(p, R(a, 0, Math.min(W - 1, b), L - 1), 'z');
   for (const [a, b] of zr) road(p, R(0, a, W - 1, Math.min(L - 1, b)), 'x');
   const blocks = [];
@@ -1731,6 +1772,7 @@ export function generate(cfg, mask = null, atrium = null) {
   const down = Math.max(cfg.basement ? Math.max(2, cfg.basementH | 0) + 1 : 0, (cfg.cryptLevels | 0) > 0 && !cfg.style?.startsWith('tomb') ? 6 : 0);
   o.run = Math.max(up, down) ? Math.max(up, down) + 4 : 0;
   o.streets = streetsOn(cfg);
+  o.water = !!cfg.water;
   o.odd = !!cfg.oddRooms && cfg.style !== 'tomb';
   o.upper = !!cfg.pyramidFloor;      // a pyramid's floor above the ground
   o.temple = !!cfg.templeRoom;       // a temple's top floor (pyramid phase 4)

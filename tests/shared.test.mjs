@@ -241,7 +241,7 @@ test('panelled perimeter wall: only with a perimeter wall, and the setting shows
   assert.ok(hid({ style: 'cross' })); assert.ok(!hid({ style: 'cross', perimeterWall: true })); assert.ok(hid({ style: 'castle', perimeterWall: true })); assert.ok(hid({ style: 'necropolis', perimeterWall: true }));
 });
 
-for (const [name, o] of [['a village', { style: 'village', width: 104, length: 104 }], ['a suburb in a perimeter wall', { style: 'suburb', perimeterWall: true, width: 112, length: 112 }], ['warehouses', { style: 'warehouse', width: 112, length: 112 }], ['an industrial estate, mirrored both ways', { style: 'industrial', symmetric: true, width: 101, length: 125 }], ['a city', { style: 'city', width: 112, length: 112 }]]) {
+for (const [name, o] of [['a village', { style: 'village', width: 104, length: 104 }], ['a village in a perimeter wall', { style: 'village', perimeterWall: true, width: 112, length: 112, seed: 2 }], ['an industrial estate, mirrored both ways', { style: 'industrial', symmetric: true, width: 101, length: 125, seed: 1 }], ['a town', { style: 'town', width: 112, length: 96, seed: 3 }]]) {
   test(`district causeway (${name}): a raised, walled way from one building's doorway to another's, mirrored with the plan, passing every check`, () => {
     const r = added(base({ rooms: 14, ...o }), { districtCauseway: true }), { a, b, S } = r, m = b.model, { W, L, vox } = m, F = m.floorY, c = m.causeway;
     assert.ok(c, 'there is a causeway');
@@ -268,6 +268,7 @@ for (const [name, o] of [['a village', { style: 'village', width: 104, length: 1
     }
     assert.ok(seen.has(ends[1]), 'the way joins the two doorways');
     assert.ok(c.walls.length >= 4);
+    for (const i of [...c.deck, ...c.walls, ...c.steps]) assert.ok(![1, 2, 3].includes(lay.ground[i]), 'clear of the streets');
     if (!S.noLights) assert.ok(c.walls.some(i => (m.pal[at(i % W, 2, (i / W) | 0)] || {}).light > 0 || (m.pal[at(i % W, 2, (i / W) | 0)] || {}).glow), 'a lamp in the walls');
     if (S.symmetric) for (const set of [deck, walls]) for (const i of set) {
       const x = i % W, z = (i / W) | 0;
@@ -276,8 +277,22 @@ for (const [name, o] of [['a village', { style: 'village', width: 104, length: 1
   });
 }
 test('district causeway: only on districts other than castles and the Necropolis, and the setting shows only there', () => {
-  for (const [style, on] of [['cross', false], ['castle', false], ['necropolis', false], ['village', true], ['city', true]]) assert.equal(!formState(base({ style })).hidden.districtCausewayF, on, style);
-  for (const o of [{ style: 'cross', width: 81, length: 81 }, { style: 'castle', width: 136, length: 120 }]) assert.ok(!compute(base({ ...o, districtCauseway: true }), cat).model.causeway);
+  for (const [style, on] of [['cross', false], ['castle', false], ['necropolis', false], ['village', true], ['town', true], ['city', false], ['suburb', false], ['warehouse', false]]) assert.equal(!formState(base({ style })).hidden.districtCausewayF, on, style);
+  for (const o of [{ style: 'cross', width: 81, length: 81 }, { style: 'castle', width: 136, length: 120 }, { style: 'city', width: 96, length: 96 }, { style: 'warehouse', width: 128, length: 112, symmetric: true }]) assert.ok(!compute(base({ ...o, districtCauseway: true }), cat).model.causeway);
+});
+
+test('stairs: each leads on, from the ground floor doorways to nearly all of every room upstairs', () => {
+  const tower = { style: 'pavilion', width: 96, length: 104, rooms: 9, corridor: 6, door: 2, center: 'hub', entrances: ['N', 'W'], hall: 10, roomH: 13, hubH: 13, corrH: 10, doorH: 3, floors: 2, storeyH: 6, service: true, serviceH: 2, floorPlans: [{ roomShape: 'rect' }], atrium: 2, roomShape: 'round', seed: 44273 };
+  for (const o of [tower, 
+    {style: 'town',width: 115,length: 68,corridor: 6,door: 2,seed: 11,basement: true,floors: 2,mirror: true}, {style: 'grid',width: 92,length: 105,rooms: 6,corridor: 3,door: 3,seed: 758,floors: 3,storeyH: 5,service: true,atrium: 1,roomShape: 'round'}, {style: 'suburb',width: 108,length: 61,rooms: 12,seed: 162,floors: 3,storeyH: 5,service: true,symmetric: true,atrium: 3,roomShape: 'round'}, {style: 'suburb',width: 112,length: 65,rooms: 6,corridor: 3,door: 2,seed: 26,floors: 3,service: true,mirror: true,atrium: 3,roomShape: 'round'},]) {
+    const S = base({ noLights: false, fineDetail: 'off', ...o }), { plan, model: m } = compute(S, cat), { W, L } = m, WL = W * L, name = `${S.style} ${S.seed}`;
+    const g = plan.lays[0], door = g.type.findIndex((t, c) => t === 3 && !m.vox[c + WL * (m.storeys[0].y + 1)]), seen = walkFrom(m, S, door + WL * (m.storeys[0].y + 1));
+    plan.lays.forEach((l, k) => l.spaces.forEach(sp => {
+      let all = 0, got = 0; const y = m.storeys[k].y + 1;
+      for (let c = 0; c < WL; c++) if (l.type[c] === 1 && l.sid[c] === sp.id && !m.vox[c + WL * y] && m.vox[c + WL * (y - 1)]) { all++; if (seen.has(c + WL * y)) got++; }
+      assert.ok(all < 20 || got > all * 0.7, `${name}: ${sp.name || sp.kind} on floor ${k + 1}: ${got} of ${all} blocks can be walked to`);
+    }));
+  }
 });
 
 // every spot a player can walk to from a spot, one block up or down at a time, never onto a railing

@@ -198,7 +198,7 @@ export const PANELS = [
       { type: "check", key: "perimeterWall", id: "perimeterWallF", label: "Perimeter wall with a gate", help: "A wall 4 high round the plot's edge, with a lit post every 8 blocks and one gate. Round a building it stands 10 out (6 out from the foot of a pyramid's stair up the front), with a paved yard inside and a walk from the gate to the main door; round a district the streets run out to it and the gate is where a road meets the edge. The plot grows to make room. Not on castles." },
       { type: "check", key: "panelledWall", id: "panelledWallF", label: "Panelled wall with false doors", help: "The perimeter wall as a pharaoh's enclosure: a buttress of the pillar block every 4 blocks, standing one block higher, with a lamp on every other one, and a false door (two posts and a lintel of the frame block) every 16 blocks between two buttresses. Counted from the middle of each side." },
       { type: "check", key: "bentApproach", id: "bentApproachF", label: "Bent approach (the gate is off to one side)", help: "The gate is set off to one side of the main door, and the walk runs along inside the wall before it turns to the door, so the way in is not a straight line." },
-      { type: "check", key: "districtCauseway", id: "districtCausewayF", label: "Causeway between two buildings", help: "A paved way raised one block, with a wall 2 high and lamps along each side, from one building's outside doorway to another's. It takes the largest two buildings that are not far apart and have open ground between their doorways. The ground before each doorway stays level and open at the sides; where a street or a path crosses, the walls stop and steps go up on each side. A mirrored plan gets its mirror image too." },
+      { type: "check", key: "districtCauseway", id: "districtCausewayF", label: "Causeway between two buildings", help: "A paved way raised one block, with a wall 2 high and lamps along each side, from one building's outside doorway to another's. It takes the largest two buildings that are not far apart and have open ground between their doorways. The ground before each doorway stays level and open at the sides; where a path crosses, the walls stop and steps go up on each side. It never crosses a street. A mirrored plan gets its mirror image too." },
       { type: "check", key: "water", id: "waterF", label: "Water: pools, fountains, canals and footbridges", help: "Still water, 2 deep and flush with the ground, held in on every side and never near the plot's edge: a pool in each plaza (and in a walled yard), with a fountain in a large one; a canal with a footbridge across it on a large lawn, a pond on a smaller one; and a pool filling each courtyard of the ground floor. The schematic goes 2 blocks below the ground." },
     ] },
     { label: "Slopes (ArchitectureCraft)", items: [
@@ -459,7 +459,7 @@ export function formState(S) {
   h.grandEntranceF = district && !castle;
   h.perimeterWallF = castle || !!STYLES[S.style]?.necropolis;
   h.bentApproachF = castle || district || !S.perimeterWall;
-  h.districtCausewayF = !district || castle || !!STYLES[S.style]?.necropolis;
+  h.districtCausewayF = !district || castle || ['city', 'suburb', 'warehouse'].includes(S.style) || !!STYLES[S.style]?.necropolis;
   h.panelledWallF = h.perimeterWallF || !S.perimeterWall;
   h.drawbridgeL = h.moatWaterL = !S.moat;
   h.moatHint = !S.moat || !!S.moatWater;
