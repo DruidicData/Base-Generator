@@ -1340,10 +1340,12 @@ The odd-things test (`tools/oddities`) builds many random bases, as Randomize ma
 <!-- test: odd things: upper floors keep the wings that narrow corridors and floating bridges lead to -->
 <!-- test: odd things: with either symmetry option on, what is built on one side stands on the other -->
 <!-- test: odd things: no outside window has stairs, a railing or a pillar right behind it -->
+<!-- test: odd things: a room with a grand hall in it has the hall's tower for a roof, with no hole beside it -->
 - No glass pane stands in a doorway a tunnel meets, and a stair up the front of a pyramid leaves the doorway under it open.
 - Rooms and corridors are closed to the outside where an atrium's skylight, a glass roof or a tunnel meets them.
 - Upstairs, every corridor leads somewhere, none runs alongside the atrium's gallery with only a wall between them, and no wing is cut off.
 - No gap 1 block wide is left between two buildings.
+- A room with a grand hall in it has a flat roof round the hall's tower, never a second dome that the tower cuts open.
 - No outside window has stairs, a railing or a pillar right behind it: that stretch is plain wall.
 - With either symmetry option on, battlements, parapet lamps, ledges on corbels and arched ribs match on both sides. Stairs, sculptures, furniture, plants and colours may differ.
 

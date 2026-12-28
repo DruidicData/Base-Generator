@@ -44,3 +44,8 @@ test('odd things: with either symmetry option on, what is built on one side stan
 test('odd things: no outside window has stairs, a railing or a pillar right behind it', () => {
   for (const n of [1, 2, 24, 26, 113]) clean(mixOf(n, cat), `mix ${n}`, 'Window with a block behind it');
 });
+
+test('odd things: a room with a grand hall in it has the hall\'s tower for a roof, with no hole beside it', () => {
+  for (const n of [8, 180, 1100]) clean(pressOf(n, cat), `Randomize ${n}`, 'Room open to the outside');
+  clean(pressOf(204, cat, { mirror: 'both' }), 'Randomize 204, both', 'Room open to the outside');
+});

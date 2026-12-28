@@ -780,6 +780,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       const cells = [];
       for (let i = 0; i < W * L; i++) if (sid[i] === sp.id && P.type[i] === FLOOR) cells.push(i);
       if (up && cells.some(i => isB(up.type[i]) || up.type[i] === VOID)) continue;
+      // (a grand hall's tower and dome are the roof of the room it stands in: a second one round them would be cut open)
+      if (fine && (lays.monuments || []).some(m => m.kind === 'hall' && cells.some(i => i % W >= m.x - 2 && i % W < m.x + m.n + 2 && i / W >= m.z - 2 && i / W < m.z + m.n + 2))) continue;
       if (pyr(sp)) { for (const i of cells) spireOf[i] = sp.id; pyramids.push(sp); domed.add(sp.id); continue; }
       if (spires || pointed(sp)) { for (const i of cells) spireOf[i] = sp.id; spired.push(sp); domed.add(sp.id); continue; }
       if (!domes) continue;
