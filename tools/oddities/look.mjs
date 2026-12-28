@@ -64,6 +64,11 @@ export function look(S, r) {
         const garden = [T(x0 + dz, z0 + dx), T(x0 - dz, z0 - dx)].includes(COURT);
         if (ends && run.length < want && !garden && way && !STYLES[S.style]?.castle && !STYLES[S.style]?.tomb && !STYLES[S.style]?.pyramid) flag('Narrow doorway', `${run.length} wide where the settings ask for ${want}${k ? ', upstairs' : ''}`, [x0, Y, z0], k);
         const open = run.filter(([px, pz]) => clear(at(px, Y + 1, pz)) && clear(at(px, Y + 2, pz)));
+        // a doorway upstairs with nothing to step onto outside
+        if (k && !way && (a || b) && !(STYLES[S.style]?.tomb && k === lays.length - 1)) for (const [px, pz] of open) {
+          const v = a ? -1 : 1, ox = px + v * dz, oz = pz + v * dx;
+          if (T(ox, oz) === OUT && [Y + 1, Y, Y - 1].every(y => clear(at(ox, y, oz)))) { flag('Doorway onto a drop', (a || b).name.replace(/\d+/g, '#'), [px, Y, pz], k); break; }
+        }
         if (way && !open.length) { const [px, pz] = run[run.length >> 1], q = [at(px, Y + 1, pz), at(px, Y + 2, pz)].find(p => !clear(p)); flag('Blocked doorway', name(q), [px, Y + 1, pz], k); }
         run = [];
       }

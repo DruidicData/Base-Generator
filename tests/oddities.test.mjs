@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { mixOf, pressOf } from '../tools/oddities/mix.mjs';
 import { look } from '../tools/oddities/look.mjs';
+import { generate, GROUND } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8')));
 const clean = (S, name, ...kinds) => {
@@ -53,6 +54,30 @@ test('odd things: a tomb has no domes or spires, over its buried rooms or its bu
     assert.equal(m.H, flat.H, `${roundRoof}, ${tombEntrance}`);
     assert.ok(Buffer.from(m.vox.buffer, m.vox.byteOffset, m.vox.byteLength).equals(Buffer.from(flat.vox.buffer, flat.vox.byteOffset, flat.vox.byteLength)), `${roundRoof}, ${tombEntrance}: not as with flat roofs`);
   }
+});
+
+test('odd things: no doorway upstairs in a castle opens onto a drop', () => {
+  const S = { ...pressOf(25, cat), castlePlan: 'keep', barbican: true, floors: 4, width: 136, length: 144, floorPlans: [] };
+  assert.equal(S.style, 'castle');
+  clean(S, 'a castle with a barbican', 'Doorway onto a drop');
+  // (the barbican's roof is still reached from the floor above it)
+  const { lays } = compute(S, cat, false).plan, g = lays[0], bar = g.spaces.findIndex(s => s.barbican && s.area), way = g.doors.find(d => d.a === bar || d.b === bar), at = ([x, z]) => x + z * g.W;
+  assert.ok(way.cells.every(c => lays[1].type[at(c)] === 3) && way.cells.every(c => lays[2].type[at(c)] !== 3));
+});
+
+test('odd things: the way into a castle\'s keep is in the middle of the path to it', () => {
+  let seen = 0;
+  for (const castlePlan of ['keep', 'concentric', 'wards']) for (let i = 0; i < 24; i++) {
+    const S = { ...pressOf(25, cat), castlePlan, seed: 37 * i + 1, width: 88 + (i * 7) % 60, length: 88 + (i * 11) % 60, floors: 1 + i % 4, roomShape: ['rect', 'round', 'octagon', 'mixed'][i % 4], corridor: 3 + i % 3, floorPlans: [] };
+    const g = generate(S), k = g.spaces.findIndex(s => s.area && s.name === 'Keep'), e = g.entrances.find(q => q.space === k);
+    if (k < 0) continue;
+    seen++; assert.ok(e, `${castlePlan} ${i}: a way in`);
+    const south = e.side === 'S', u = e.cells.map(c => c[south ? 0 : 1]).sort((a, b) => a - b), row = e.cells[0][south ? 1 : 0] + (south ? 1 : -1);
+    const path = v => g.ground[south ? v + row * g.W : row + v * g.W] === GROUND.PATH;
+    let lo = u[0], hi = u[0]; while (path(lo - 1)) lo--; while (path(hi + 1)) hi++;
+    assert.ok(u.every(path) && lo + hi === u[0] + u[u.length - 1], `${castlePlan} ${i}: doorway ${u}, path ${lo} to ${hi}`);
+  }
+  assert.ok(seen > 60);
 });
 
 test('odd things: a room with a grand hall in it has the hall\'s tower for a roof, with no hole beside it', () => {
