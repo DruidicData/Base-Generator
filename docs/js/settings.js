@@ -508,7 +508,7 @@ export function formState(S) {
   h.techLitF = fineOff || S.noLights || !(uses('own') || S.ceilingPattern === 'circuit' || !['off', 'key', 'knot'].includes(S.outsidePattern || 'off') || S.doorCrest || S.pillarCarve === 'tech' || S.floorBorder === 'circuit' || ['medallions', 'screens', 'directory', 'buildingSign', 'centerpiece', 'desks'].some(k => (S[k] || 'off') !== 'off') || !['off', 'plain', 'glyphs'].includes(S.wallPanels) || !['off', 'key'].includes(S.bandPattern));
   if (matching(S)) { for (const k of DRAWINGS) h[k + 'F'] = true; h.signTextF = false; for (const i of PANELS.flatMap(p => p.groups.flatMap(g => g.items))) if (SET_KEYS.includes(i.key) && i.id) h[i.id] = true; }      // (its theme's set decides them)
   h.shapesF = !S.shapes;
-  h.roundRoofF = h.roundHint = !anyRoundRooms(S);
+  h.roundRoofF = h.roundHint = !anyRoundRooms(S) || !!STYLES[S.style]?.tomb;
   h.oddHint = !S.oddRooms;
   h.roundCrossingsF = !crossingsPossible(S);
   const labels = {

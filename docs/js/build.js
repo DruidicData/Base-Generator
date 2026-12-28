@@ -223,7 +223,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   // how high a pyramid's faces stand c blocks in from the ground floor's walls: a floor to floor for each inset (one
   // for one on a true pyramid, two for one on a Nubian), so they pass just outside the top of every floor's walls
   const faceUp = c => !pyrBody ? 0 : Math.floor(c / pyrBody.inset) * rise + Math.ceil((c % pyrBody.inset) * rise / pyrBody.inset);
-  const domes = cfg.roundRoof === 'dome' && !shell && !capped, spires = cfg.roundRoof === 'spire' && !shell && !capped;
+  // (none on a tomb: a buried room's would come up through the grass, and its building on the surface is flat-topped)
+  const domes = cfg.roundRoof === 'dome' && !shell && !capped && !tomb, spires = cfg.roundRoof === 'spire' && !shell && !capped && !tomb;
   const domeRise = sp => Math.min(20, Math.round(sp.round.r + 0.5));
   // Castle tower roofs (castle phase 3): 'spire' gives every tower a pointed roof, square and eight-sided
   // ones too; 'battlements' gives every tower a flat battlemented top; 'auto' leaves round towers to the

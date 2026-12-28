@@ -76,10 +76,10 @@ export const sawTier = cat => cat.byKey.get(blockKey('ArchitectureCraft:sawbench
 export const needTier = (cat, p) => Math.max(p.tier ?? 0, p.shape != null || p.glow ? sawTier(cat) : 0);
 // whether a gradient's part shows for the current settings
 export function gradientShown(S, p) {
-  const round = anyRoundRooms(S);
+  const round = anyRoundRooms(S), roofed = round && !STYLES[S.style]?.tomb;
   if (p.key === 'towerWall') return round;
-  if (p.key === 'dome') return round && S.roundRoof === 'dome';
-  if (p.key === 'spire') return !!STYLES[S.style]?.pyramid || (round && S.roundRoof === 'spire') || ['smooth', 'stepped'].includes(S.pyramidRoof);
+  if (p.key === 'dome') return roofed && S.roundRoof === 'dome';
+  if (p.key === 'spire') return !!STYLES[S.style]?.pyramid || (roofed && S.roundRoof === 'spire') || ['smooth', 'stepped'].includes(S.pyramidRoof);
   return true;
 }
 // the blocks of the current choice (the parts' blocks, the gradients' steps, the rooms' colours) the player can't

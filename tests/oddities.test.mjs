@@ -45,6 +45,16 @@ test('odd things: no outside window has stairs, a railing or a pillar right behi
   for (const n of [1, 2, 24, 26, 113]) clean(mixOf(n, cat), `mix ${n}`, 'Window with a block behind it');
 });
 
+test('odd things: a tomb has no domes or spires, over its buried rooms or its building on the surface', () => {
+  for (const roundRoof of ['dome', 'spire']) for (const tombEntrance of ['mastaba', 'pylon']) {
+    const S = { ...pressOf(19, cat), roomShape: 'round', roundRoof, tombEntrance }, all = roof => compute({ ...S, roundRoof: roof }, cat, false).model;
+    assert.equal(S.style, 'tomb');
+    const m = all(roundRoof), flat = all('flat');
+    assert.equal(m.H, flat.H, `${roundRoof}, ${tombEntrance}`);
+    assert.ok(Buffer.from(m.vox.buffer, m.vox.byteOffset, m.vox.byteLength).equals(Buffer.from(flat.vox.buffer, flat.vox.byteOffset, flat.vox.byteLength)), `${roundRoof}, ${tombEntrance}: not as with flat roofs`);
+  }
+});
+
 test('odd things: a room with a grand hall in it has the hall\'s tower for a roof, with no hole beside it', () => {
   for (const n of [8, 180, 1100]) clean(pressOf(n, cat), `Randomize ${n}`, 'Room open to the outside');
   clean(pressOf(204, cat, { mirror: 'both' }), 'Randomize 204, both', 'Room open to the outside');

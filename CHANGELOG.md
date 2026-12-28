@@ -102,6 +102,7 @@ The version shows at the foot of the planner page.
 - **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
 - **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
 - Fixed: with symmetry on, battlements, parapet lamps, ledges on corbels and arched ribs were not quite the same on both sides.
+- Fixed: domes and spires over a tomb's buried rooms came up through the grass. Tombs have none now, and the building on the surface is flat-topped.
 - Fixed: a grand hall in a round room cut a hole in that room's own dome. The hall's tower is the room's roof now.
 - Outside windows with stairs, a railing or a pillar right behind them are left out.
 
