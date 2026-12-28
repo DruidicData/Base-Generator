@@ -3690,13 +3690,20 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const [x, z, face] of d.statues) note('statue', x, F + 1, z, { face });
       for (const [x, y, z, what, which] of d.sown) note('sown', x, F + y, z, { what, which });
       for (const q of d.pieces) note('piece', q.x, F + 1, q.z, q);
-      for (const { cells: wet, middle: [x0, z0, x1, z1], wide } of d.pools) {
+      for (const { cells: wet, middle: [x0, z0, x1, z1], wide, great } of d.pools) {
         const laid = pour(wet, F - 1, F, out);
         if (!laid.length) continue;
         out.pools++; note('water', laid[0][0], F, laid[0][1], { cells: laid });
         // the fountain: a column in the water with a lamp on top, 2 wide where the middle falls between two blocks
         if (wide < 5 || high < 4 || pal[vox[idx(x0, F, z0)]].id !== 'minecraft:water') continue;
         for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { for (let y = F - 1; y <= F + 1; y++) setAbs(x, y, z, role('pillar')); setAbs(x, F + 2, z, role('base')); setAbs(x, F + 3, z, noLights ? role('base') : lamp); }
+        // (in a great basin two bowls of water round a taller column; with fine detail outside, the carved fountain stands there)
+        if (great && high >= 8 && !cfg.outsideTiles) for (let x = x0 - 4; x <= x1 + 4; x++) for (let z = z0 - 4; z <= z1 + 4; z++) {
+          const r = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)), top = noLights ? role('base') : lamp;
+          if (r <= 3.7) { setAbs(x, F + 2, z, role('base')); setAbs(x, F + 3, z, r > 2.6 ? role('base') : r ? ref(WATER) : role('pillar')); }
+          if (!r) { setAbs(x, F + 4, z, role('pillar')); setAbs(x, F + 6, z, role('pillar')); setAbs(x, F + 7, z, top); }
+          if (r <= 1.5) setAbs(x, F + 5, z, role('base'));
+        }
         out.fountains++;
         note('fountain', x0, F + 1, z0, { wide, two: [x1 - x0, z1 - z0] });
       }

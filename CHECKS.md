@@ -518,6 +518,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: courtyards: off to begin with, and then a plan is as it was; small gaps stay closed -->
 <!-- test: courtyards: random ring and cross plans in every look keep their checks -->
 <!-- test: courtyards: a design reads the same from both ends, stays off the walls, and beside a large core is split in two or more -->
+<!-- test: courtyards: a large one is one design over the whole of it: the same from every end, joined up on foot, and not one small design again and again -->
 <!-- test: courtyards: To suit the theme, and Randomize gives ring and cross plans one now and then -->
 <!-- test: courtyards: trees have trunks one block thick, and crops and flowers grow in the beds with fine detail -->
 <!-- test: courtyards: one with a monument in it is open to the sky, the others keep their glass roofs -->

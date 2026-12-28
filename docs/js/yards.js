@@ -4,6 +4,7 @@
 // the statues and the middle piece, and grows plants (features.js, plants.js). Everything is measured from the courtyard's own middle and
 // walls, so mirrored courtyards match. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR } from './layout.js';
+import { GRAND, grandYard } from './grandyards.js';
 
 const { abs, max, min, floor, round } = Math;
 export const YARD_LEAST = 7;                                // the smallest courtyard with a way in: blocks across
@@ -181,7 +182,10 @@ export function yardDesign({ cells, box, across, look, high, doors = [], tiles =
   };
   const sow = (x, y, z, kind, n) => { if (!taken.has(key(x, z)) || y > 1) out.sown.push([x, y, z, kind, n]); };
   let groves = 0;
-  for (const plot of plots(box, inner)) for (const [x0, x1] of bays(plot.x0, plot.x1)) for (const [z0, z1] of bays(plot.z0, plot.z1)) {
+  // (a large one is laid out as a whole, in grandyards.js)
+  const all = plots(box, inner), grand = all.filter(p => min(p.x1 - p.x0, p.z1 - p.z0) + 1 >= GRAND);
+  for (const p of grand) grandYard({ inner, lay, block, over, free, tree, small, lamp, sow, out, high, tiles, pave: PAVE, clear: (x, z) => { taken.delete(key(x, z)); for (let y = 1; y < 16; y++) placed.delete(key(x, z) * 64 + y); } }, look, p.x0, p.z0, p.x1, p.z1);
+  for (const plot of all.filter(p => !grand.includes(p))) for (const [x0, x1] of bays(plot.x0, plot.x1)) for (const [z0, z1] of bays(plot.z0, plot.z1)) {
     const su = x1 - x0, sv = z1 - z0, R = min(su, sv) + 1, quarter = floor(R / 4);
     const each = f => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) if (inner(x, z)) { const U = abs(2 * x - x0 - x1), V = abs(2 * z - z0 - z1); f(x, z, U, V, min(su - U, sv - V) / 2); } };
     const along = (lo, hi) => { const n = max(1, round((hi - lo + 2) / 9)), list = []; for (let i = 0; i <= n; i++) if (2 * i !== n || (hi - lo) % 2 === 0) list.push(2 * i <= n ? lo - 1 + round(i * (hi - lo + 2) / n) : hi + 1 - round((n - i) * (hi - lo + 2) / n)); return list; };
@@ -297,14 +301,15 @@ export function yardDesign({ cells, box, across, look, high, doors = [], tiles =
   // lights in the walk, level with it: at the corners of each design, and along its sides about every 9 blocks, the same from both ends
   for (const [x, z] of corners) if (far.has(key(x, z)) && !taken.has(key(x, z)) && ground.get(key(x, z)) === PAVE) ground.set(key(x, z), 'light');
   // and wherever the paving is still 8 or more steps from a light (too dark there): the furthest place first, with its mirror images
+  // (in a large courtyard the lawns and beds too: two steps sooner, as hedges stand in the way)
   // (counted to the air over the ground: a light in the ground is 1 below it, a lamp 2 above, a statue's head 3)
   const lit = [...out.lamps.map(([x, z]) => [x, z, 2]), ...out.statues.map(([x, z]) => [x, z, 3]), ...cells.filter(([x, z]) => ['light', 'trim'].includes(ground.get(key(x, z)))).map(([x, z]) => [x, z, 1])];
-  const wet = new Set(out.pools.flatMap(p => p.cells.map(([x, z]) => key(x, z)))), bare = cells.filter(([x, z]) => ground.get(key(x, z)) !== 'green' && !wet.has(key(x, z)) && !taken.has(key(x, z)));
-  for (let n = 0; n < 40; n++) {
+  const wet = new Set(out.pools.flatMap(p => p.cells.map(([x, z]) => key(x, z)))), grass = grand.length ? 6 : 0, bare = cells.filter(([x, z]) => (grass || ground.get(key(x, z)) !== 'green') && !wet.has(key(x, z)) && !taken.has(key(x, z)));
+  for (let n = 0; n < (grand.length ? 240 : 40); n++) {
     let best = null, at = [];
     for (const [x, z] of bare) {
       let d = 99; for (const q of lit) d = min(d, abs(q[0] - x) + abs(q[1] - z) + q[2]);
-      if (d < 8) continue;
+      if (d < (grass && ground.get(key(x, z)) === 'green' ? grass : 8)) continue;
       const rank = [d, -abs(2 * x - box.x0 - box.x1), -abs(2 * z - box.z0 - box.z1)], c = best ? before(rank, best) : 1;
       if (c > 0) { best = rank; at = [[x, z]]; } else if (!c) at.push([x, z]);
     }

@@ -77,6 +77,23 @@ test('courtyards: a design reads the same from both ends, stays off the walls, a
   assert.ok(yardDesign({ cells, box: { x0: 0, z0: 0, x1: 29, z1: 29 }, across: 16, look: 'water', high: 12 }).pools.length > 1);
 });
 
+test('courtyards: a large one is one design over the whole of it: the same from every end, joined up on foot, and not one small design again and again', () => {
+  for (const look of ['garden', 'water', 'monument', 'tech']) for (const [w, l] of [[34, 34], [41, 36], [55, 90], [72, 79], [111, 60]]) for (const high of [3, 5, 8, 14]) {
+    const cells = []; for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) cells.push([x, z]);
+    const name = `${look} ${w}x${l}, ${high} high`, d = yardDesign({ cells, box: { x0: 0, z0: 0, x1: w - 1, z1: l - 1 }, across: Math.min(w, l), look, high });
+    const all = new Set(d.blocks.map(String)), wet = new Set(d.pools.flatMap(p => p.cells.map(String)));
+    assert.equal(wet.size, d.pools.reduce((n, p) => n + p.cells.length, 0), `${name}: water in one pool only`);
+    for (const [x, y, z, p] of d.blocks) { assert.ok(all.has(String([w - 1 - x, y, z, p])) && all.has(String([x, y, l - 1 - z, p])), `${name}: ${p} at ${x},${y},${z} has no mirror image`); assert.ok(y >= 1 && y <= high && !(y < 2 && wet.has(`${x},${z}`)), `${name}: ${p} at ${x},${y},${z}`); }
+    // on foot from the middle of one side: to the other three, and right round the centre
+    const shut = new Set([...wet, ...d.blocks.filter(q => q[1] < 3).map(q => `${q[0]},${q[2]}`)]), seen = new Set([`${w >> 1},0`]), todo = [[w >> 1, 0]];
+    while (todo.length) { const [x, z] = todo.pop(); for (const [a, b] of D4) { const p = x + a, q = z + b, k = `${p},${q}`; if (p >= 0 && q >= 0 && p < w && q < l && !shut.has(k) && !seen.has(k)) { seen.add(k); todo.push([p, q]); } } }
+    for (const k of [[w >> 1, l - 1], [0, l >> 1], [w - 1, l >> 1]]) assert.ok(seen.has(String(k)), `${name}: no way to ${k}`);
+    const near = [...seen].filter(k => { const [x, z] = k.split(',').map(Number); return Math.hypot(x - (w - 1) / 2, z - (l - 1) / 2) < Math.min(w, l) * 0.36 + 2.5; }).length;
+    assert.ok(near > 20, `${name}: the centre is shut off`);
+    if (look !== 'tech') assert.ok(d.pieces.length <= 1);
+  }
+});
+
 test('courtyards: To suit the theme, and Randomize gives ring and cross plans one now and then', () => {
   assert.equal(yardLook({ yards: 'theme', preset: 'Castle' }), 'garden'); assert.equal(yardLook({ yards: 'theme', preset: 'Neo lab' }), 'tech');
   assert.equal(yardLook({ yards: 'theme', preset: 'Desert tomb' }), 'monument'); assert.equal(yardLook({ yards: 'theme', preset: 'Castle', water: true }), 'water');
