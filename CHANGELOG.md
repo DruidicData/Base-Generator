@@ -105,6 +105,7 @@ The version shows at the foot of the planner page.
 - Fixed: with symmetry on, battlements, parapet lamps, ledges on corbels and arched ribs were not quite the same on both sides.
 - Fixed: the Cut at slider jumped away from the mouse in some window sizes, and stuttered. The 3D view draws each step several times faster, and the free view follows it at once.
 - Fixed: the gate passage of a castle with a barbican opened onto a drop on the floors above the barbican's roof.
+- Fixed: a doorway to the outside could fill a wall from corner to corner, most often on a wizard tower's turrets, and had no frame. A block of wall stays on each side of it now.
 - Fixed: a castle's path led to a blank wall where the keep's doorway was in a room to one side. The Keep is the middle room now, in line with the gate, with its doorway as wide as the path.
 - Fixed: domes and spires over a tomb's buried rooms came up through the grass. Tombs have none now, and the building on the surface is flat-topped.
 - Fixed: a grand hall in a round room cut a hole in that room's own dome. The hall's tower is the room's roof now.

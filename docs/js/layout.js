@@ -2481,7 +2481,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
     const most = Math.max(...cands.map(len)), fits = cands.filter(c => len(c) >= Math.min(need, most));
     const c0 = fits.slice().sort((a, b) => score(a) - score(b))[0];
     let [lo, hi] = runOf(c0);
-    const w = fitW(Math.min(o.corridor, hi - lo + 1, 6), hi - lo + 1);
+    // (into a room, a block of the wall is left standing each side for the frame: a round tower's flat side ends in slanted corners. Not where that makes it under 3 wide)
+    const run = hi - lo + 1, w = fitW(Math.min(o.corridor, c0.kind !== 'corridor' && run > 4 ? run - 2 : run, 6), run);
     const st = Math.round((lo + hi - w + 1) / 2);
     const cells = [];
     for (let t = Math.max(lo, Math.min(st, hi - w + 1)); cells.length < w && t <= hi; t++) {
@@ -2503,18 +2504,22 @@ function rasterize(plan, o, mask = null, atrium = null) {
     if (s.doorAll) sides = s.door.map(d => [d]);
     const done = new Set();
     let placed = false;
-    for (let shrink = 0; shrink < 4 && !placed; shrink++) for (const [side] of sides) {
+    // (first only where a block of straight wall is left each side for the frame and it is still 3 wide, then anywhere it fits)
+    const framed = s.doorAll || s.doorWidth ? [false] : [true, false];
+    for (const jamb of framed) for (let shrink = 0; shrink < 4 && !placed; shrink++) for (const [side] of sides) {
       if (done.has(side)) continue;
       const ns = side === 'N' || side === 'S';
       const line = side === 'N' ? b.z0 - 1 : side === 'S' ? b.z1 + 1 : side === 'W' ? b.x0 - 1 : b.x1 + 1;
       const [lo, hi] = ns ? [b.x0, b.x1] : [b.z0, b.z1];
       const w = fitW(Math.min((s.doorWidth || dw(o, o.corridor)) - shrink, hi - lo + 1), hi - lo + 1), t0 = Math.floor((lo + hi - w + 1) / 2);
-      if (w < Math.min(2, s.doorWidth || dw(o, o.corridor))) continue;   // never narrower than the doorway setting asks
+      if (w < Math.min(jamb ? 3 : 2, s.doorWidth || dw(o, o.corridor))) continue;   // never narrower than the doorway setting asks
       const cells = [];
       for (let t = t0; t < t0 + w; t++) cells.push(ns ? [t, line] : [line, t]);
       const outward = ([x, z]) => ns ? [x, z + (side === 'N' ? -1 : 1)] : [x + (side === 'W' ? -1 : 1), z];
       const ok = cells.every(c => { const [ox, oz] = outward(c); return inb(...c) && type[at(...c)] === WALL && (!inb(ox, oz) || type[at(ox, oz)] === OUT); });
       if (!ok) continue;
+      const inward = ([x, z]) => { const [ox, oz] = outward([x, z]); return [2 * x - ox, 2 * z - oz]; };
+      if (jamb && ![t0 - 1, t0 + w].every(t => { const c = ns ? [t, line] : [line, t], q = inward(c); return inb(...c) && type[at(...c)] === WALL && inb(...q) && type[at(...q)] === FLOOR; })) continue;
       for (const c of cells) type[at(...c)] = DOOR;
       entrances.push({ side, cells, space: s.id });
       done.add(side);

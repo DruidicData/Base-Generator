@@ -84,3 +84,19 @@ test('odd things: a room with a grand hall in it has the hall\'s tower for a roo
   for (const n of [8, 180, 1100]) clean(pressOf(n, cat), `Randomize ${n}`, 'Room open to the outside');
   clean(pressOf(204, cat, { mirror: 'both' }), 'Randomize 204, both', 'Room open to the outside');
 });
+
+test('odd things: a way into a round tower leaves straight wall on both sides of it for its frame', () => {
+  const IN = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] };
+  let seen = 0;
+  for (let i = 0; i < 30; i++) {
+    const S = { ...pressOf(25, cat), style: 'tower', roomShape: 'round', seed: 77 * i + 3, width: 44 + i % 5 * 14, length: 44 + i % 4 * 16, rooms: 3 + i % 9, corridor: 2 + i % 6, entrances: ['N', 'E', 'S', 'W'], symmetric: i % 3 === 0 };
+    const g = generate(S), at = (x, z) => g.type[x + g.W * z];
+    for (const e of g.entrances) {
+      if (g.spaces[e.space].kind === 'corridor') continue;
+      seen++;
+      const [dx, dz] = IN[e.side], u = [Math.abs(dz), Math.abs(dx)], own = e.cells.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1]), a = own[0], b = own[own.length - 1];
+      for (const [x, z] of [[a[0] - u[0], a[1] - u[1]], [b[0] + u[0], b[1] + u[1]]]) assert.ok(at(x, z) >= 2 && at(x + dx, z + dz) === 1, `${i}, ${e.side}: wall at ${x} ${z}`);
+    }
+  }
+  assert.ok(seen > 60);
+});
