@@ -1234,6 +1234,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: CHECKS.md describes every automated test, and lists none that are gone -->
 <!-- test: CHECKS.md describes every check the planner makes in the app, and lists none that are gone -->
 <!-- test: version: package.json, the page footer and the newest CHANGELOG.md release agree, and it is MAJOR.MINOR.PATCH -->
+- **Links to the guide:** every link from the planner into the guides opens a part that is there, each section has one, and the guides' own links and pictures are there.
+<!-- test: guide: every link from the planner opens a part of the guide that is there, and each section has one -->
+<!-- test: guide: the links and pictures inside the guides are there -->
 - The schematic has the right sizes, block ids, and tile entities for glowing and shaped blocks.
 - It works in both Schematica and WorldEdit, with shapes saved the way ArchitectureCraft saves them and the right paste offset.
 - The block catalogue is well formed.

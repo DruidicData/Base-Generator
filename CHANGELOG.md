@@ -11,133 +11,84 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
-## Unreleased
-- **Bases with fine detail build in about half the time**, in the planner and the mod: how each block is cut into tiles is worked out faster and remembered, and the large monuments are drawn faster. Every base comes out the same.
-- **Tunnels run into each other** like arched ceilings: where two meet, both vaults join in one open crossing with ribs along the line between them, and at a corner the tunnel bends. A way in from outside is a round portal with a fanlight. Before, one tunnel stopped at the wall of the next, and some short ones had no glass at all. The domes of the round bays had holes where the tunnel ran into them. In the white look, the beams and the skylight now open out round the bay, in place of a flat disc on top. No wall lanterns hang on the glass.
-- Fixed: with tunnels in place of streets, a tunnel could pass right in front of a building and leave its front door facing the tunnel's wall. The door now opens into the tunnel, or moves to another side.
-- Fixed: stairs could come up across a gallery, with the railing round them from wall to railing, so you had to walk all the way round. They now stand where there is a way past, whenever the base has such a spot.
-- Fixed: at the corners of a Town square, some front doors opened into a gap between two buildings that was walled up at both ends. The way along to them stays open now, and a door with a better wall to stand in moves there.
-- Fixed: a grand hall's glass tower floated above the base where the floors over the hall were set back. It stands on the roof over the hall now.
-- Fixed: where a corridor runs into a higher core, the core was open to the sky above the corridor's roof.
-- Fixed: a corridor carried on to an atrium could meet it in three narrow gaps instead of one doorway.
-- Fixed: in a pyramid one floor high, the star shafts' lamp and the light slot's pane could hang in an open doorway.
-- Fixed: some gaps 1 block wide between a tunnel and the buildings beside it were left open.
-- Fixed: in a small Ring with wide corridors, the core had no way in.
-- Fixed: a grid showed on monuments and centrepieces, at the edge of every block of gold, iron or a glowing colour. They are cut from plain colours now, lit from inside.
-- Fixed: with a monument in a grand hall, the rooms of a Cross or Pavilions base were squeezed to make room, which left doorways 1 or 2 blocks wide. The plot grows instead, and every room keeps its size, upstairs too. Doorways into courtyards are 2 or 3 wide.
-- Fixed: in a Cross, a corridor could meet a wing right at the wall between two of its rooms, which cut its doorway down to 1 or 2 blocks. Upper floors avoid doorways cut narrow by the walls below.
-- Fixed: a tunnel could put a glass pane across a doorway, and the stair up the front of a pyramid could wall up the doorway under it.
-- Fixed: gaps to the outside round an atrium's skylight, beside glass roofs over a corridor, and where a tunnel met a building.
-- Fixed: upstairs, corridors that led nowhere or ran alongside the atrium's gallery, and wings cut off where corridors are 2 wide or bridges float.
-- Fixed: gaps 1 block wide between buildings. The two walls now join.
-- **Randomize** no longer puts a roof comb on bases that aren't temples. You can still switch one on yourself.
-- Bases with fine detail use far fewer different blocks: what is cut alike counts as one.
-- **Pieces of your own** as centrepieces and monuments, in the Tiles tab under **Your own**. Build something in the game, save it with WorldEdit or Schematica, and add the file: LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them. Or add a **3D model** (.obj, .stl or .vox) and choose how large to make it.
-- **Glazed tunnels** also cross the courtyards of Ring and Cross bases. A glass courtyard roof stays where it was set, so rain stays out.
-- **Tunnels in place of streets**, for the Cityscape, Village, Town square, Suburb, Warehouse and Industrial layouts, in the Tiles tab under Outside (off at first). A glazed tunnel runs down the main street, or round the square, and others lead to the front doors, so you can walk between the buildings under cover. The roads become lawn.
-- **The Rooms tab is easier to use:** find a room by name, or show only the rooms you changed. In the list a room opens right where you click it. Floors, centrepieces and machines to fit are picked from pictures, and the map shows room names. Corridors and tunnels can have **colours of their own**.
-- Fixed: with a monument set to stand in a grand hall, **Randomize** mostly gave up after 15 tries. Now it picks layouts a hall fits in, unless the layout is locked. If none fits after 4 tries, it takes a base with the monument outside and says so.
-- No lanterns hang where a corridor has a glass ceiling. Before, the lanterns stayed and that corridor lost its glass.
-- **A black hole** among the monuments: a disc of fire with its light bent over the hole, two jets, and a star being torn apart.
-- Slopes along a wall no longer stop short in the air where a monument's court cuts them.
-- Dirt paths stay paths when WorldEdit pastes a base into a hillside, with the mod in the game.
-- **Doors that open**, in the Tiles tab: click one and it swings open, click again and it shuts. Outside doorways, inside ones, or every doorway. Ten designs that follow the theme, and two large ones for doorways 3 blocks wide or more: a **garage door** that tips up under the ceiling, and a **round vault door**. They need the Base Planner mod in the game, which tells LittleTiles where each hinge is.
-- **Chairs you can sit on** at every desk (benches and sofas too), **beds you can sleep in** and **ladders** in the theme's own look. These need only LittleTiles.
-- The example pictures in the galleries are twice as sharp, so the large preview is no longer blurry.
-- **The Plan and Details tabs work with pictures too:** Plan shows the layout as a picture, with **Change** to pick from all 16, and lists only what that layout uses. In Details, click a part of a building to see its settings. Each setting opens a gallery with a picture of every choice. The castle options are now in the Plan list, not in a window of their own.
-- **The Tiles tab is easier to use:** click a part of a room in a picture (walls, floors, windows, outside and so on) and only that part's details are listed. Each detail opens a **gallery** with a picture of every choice, 380 in all. **Off**, **Match theme** and **By hand** are three buttons, and changing one detail of a theme's set keeps the rest of it. The setting finder looks through the choices too: try "gears".
-- **Courtyards drawn anew:** a garden with flower beds, hedges and trees round a fountain, a pool with trees in its corners, a statue in a colonnade, and in place of the tech yard a **greenhouse**, with rows of crops under lamps. Trees have trunks one block thick.
-- Fixed: doorways stand in the middle of the corridor they end, and look the same on both sides. A doorway in a short wall may be one block wider than set.
-- Fixed: furniture, desks, centrepieces and plants could stand at the foot or the top of stairs. The 3 blocks there stay clear, 2 more to each side, and 2 round a ladder.
-- Fixed: no giant flowers grew in a courtyard that goes round a corner of the core.
-- Fixed: a courtyard with a monument in it has no glass roof for the monument to go through.
-- Fixed: with furniture on, a plan whose blocks were picked by hand, not from a theme, could not be built.
-- Fixed: upstairs, a spiral stair could open onto a corner cut at an angle, with no way past it.
-- Fewer lanterns, farther apart, and far fewer roof vents, over rooms only. Each loading bar shows its own number.
-- **Utopia** has smooth porcelain down its corridors in place of leafy blocks.
-- **Lanterns for every theme**, in place of one design for all: 40 wall lanterns and 23 hanging ones, five and three for each kind of theme, lit in its own colour. Each corridor has the next design.
-- **Details that match the theme**, in the Tiles tab: with **Details** at **Match the theme**, each of the 23 themes brings its own set of fine detail, such as lanterns, vaults and rose windows for Castle, and gauges, gears and riveted ribs for Steam era. They change when you change the theme. Switch to **Chosen by hand** to start from the set and adjust it.
-- **Randomize and fine detail:** with **Match the theme** on, each random base gets the details of its new theme, now and then a monument, and round crossings where corridors allow them. With details chosen by hand it leaves them alone, as before.
-- Fixed: no centrepiece or floor medallion in the core of some themes (Research lab, Utopia, Arcane sanctum), whose floor or floor lamps are special blocks.
-- Fixed: with a monument on each side of a mirrored plan or a very large one, round crossings were left behind when the plot grew: domes in the wrong place, or an error.
-- After you change a block by hand, the theme's name stays (**Castle, changed**), and what suits the theme still follows it.
-- **Monuments**, in the Tiles tab under **Big structures** (off at first): one great sculpture on a stepped base, with pylons and paving. All 66 designs are drawn anew, much larger and finer than the centrepieces, 12 to 35 blocks across, such as a world held by a giant, a brain on towers of servers, a dragon and a block of ground with a drilling rig. It stands in a courtyard, before the main entrance, or in a **grand hall** open to the roof. A base more than 150 blocks across gets a second one.
-- **Glazed tunnels between pavilions**, in the same place (off at first): rounded glass tunnels with ribs and lines of light in place of the plain glass hallways, in three looks, with round bays in the longer ones.
-- **Corridor ceilings**, in the Tiles tab under **Carved detail** (flat at first): **vaulted**, with ribs, lines of light and a round light where corridors cross, or **glass** roofs over the corridors with open sky above. The look follows the theme.
-- **Round crossings**, in the Layout section (off at first): on Ring and Grid layouts, corridors open into a round space where three or four of them meet, with a dome over it if the corridor ceilings are vaulted or glass. Rooms move and grow to make space, so the plot comes out larger.
-- **A catalogue of every ArchitectureCraft shape**, with a picture: [SHAPES.md](SHAPES.md).
-- **Furniture along the walls**, in the Tiles tab (off at first): 34 pieces, 5 or 6 for each theme, such as server racks and vessels of lit liquid in labs, a boiler, clockwork and a stove for steam, a hearth and armour in castles, a mummy case and offerings in tombs, and a kitchen and a sofa in cities. Room names count too.
-- **Flowers and benches in tiles** (each off at first): **window boxes, planters and hanging gardens**, **giant flowers** 4 and 5 blocks high, **moss** in worn stone with **fallen leaves** under trees, and **benches outside**.
-- **A look for each courtyard**, in the Rooms section, on the page and in the mod: garden, water court, monument court or greenhouse.
-- **Your own pattern**, in the Tiles tab (off at first): draw it on a grid of 16 by 16, on the page and in the mod, in 15 plain colours, 14 that glow, the theme's block and the room's light colour, with **Mirror**, **Erase** and **Clear**. It goes into floor borders, floor medallions, wall panels, accent bands, ceilings and the outside walls. **Each of them has a drawing of its own**, and the page can copy one from another. A plan made when they shared one drawing keeps it in all of them.
-- **More patterns in tiles** (each off at first): **Knotwork** and **Loading bars** for the accent bands, **Ceiling patterns** (coffers, lines or circuit lines round the edge), a **Pattern along the outside**, and a **Colour of the patterns**.
+## 1.37.0 — 2026-12-28
+
+**The Detail Update.** Bases can have small detail made with the pack's LittleTiles mod. It is all in the new **Tiles** section, and off until you turn it on. [How to use it, step by step](GUIDE.md#step-by-step).
+
+### New: small detail (Tiles)
+- **Fine detail:** the neon trim and the wall light bars as thin lines set into the walls, with a hidden lamp behind them. Also framed ceiling lights, lines round doorways, windows and the roof edge, cove lights, lit pillars, floor lines and lit stair edges, in 14 colours or the room's own.
+- **Match theme:** each of the 23 themes brings its own set of details, which changes when you change the theme. **Randomize** uses it too. Or choose **By hand**, starting from the theme's set.
+- **Monuments:** 66 great sculptures on a stepped base, 12 to 35 blocks across, such as a dragon, a black hole and a world held by a giant. One stands in a courtyard, before the main entrance, or in a **grand hall** open to the roof. A base more than 150 blocks across gets two.
+- **Centrepieces:** 64 sculptures for the middle of rooms, in five families: technology, space, statues, nature and water, gems and art. Each room can have its own.
+- **Pieces of your own** as centrepieces and monuments: a schematic of something you built in the game, or a **3D model** (.obj, .stl or .vox).
+- **Doors that open:** ten designs that follow the theme, a **garage door** that tips up under the ceiling, and a **round vault door**. They need the in-game mod.
+- **Chairs you can sit on**, **beds you can sleep in** and **ladders** in the theme's own look. These need only LittleTiles.
+- **Glazed tunnels** between pavilions and across the courtyards of Ring and Cross, or **in place of the streets** of a district, up to the front doors. Three looks, with round bays, joined like arched ceilings where they meet.
+- **Corridor ceilings:** vaulted, or a glass roof under the open sky. **Ribs across corridors** and **arches between pillars**.
+- **Lanterns for every theme:** 40 for walls and 23 to hang.
+- **Furniture along the walls:** 34 pieces, 5 or 6 for each theme. Also **desks**, **banners** and **hanging chains**.
+- **Signs:** each room's name by its door, names on buildings, direction signs where corridors meet, floor maps and room lists, and a **building sign** with a name you type.
+- **Patterns:** tech frames and emblems on the walls, patterns in accent bands, ceilings and along the outside, floor borders and medallions, light strips on pillars, and crests over doorways.
+- **Your own pattern:** draw it on a grid of 16 by 16, in 15 plain colours, 14 that glow, the theme's block and the room's light colour. Each detail has a drawing of its own, and its code can be copied to another plan or the mod.
+- **Windows:** frames with glazing bars, pointed tops, round arches or stone tracery, and **stained glass** in 13 designs.
+- **Plants:** potted plants and little trees, ivy and wisteria, window boxes and hanging gardens, flower beds, hedges, giant flowers, moss and fallen leaves. What grows suits the theme. **Benches outside.**
+- **Outdoors, castles and tombs:** finer street lamps, fountains, obelisks, statues, kerbs and road lines; pools and canals with a rim, lamps under the water and a pattern on the bed; capped battlements, a portcullis and a drawbridge on chains; niches, a carved sarcophagus and glass roofs with thin ribs; carved corbels under hanging turrets.
+- **Thin railings** that follow the steps, **roof vents** and **worn stone**.
+- **Amount** sets where the detail goes, and **Most tiles** (500,000 at first) leaves whole kinds out of a base that would slow the game down.
+- **Carved shapes** (ArchitectureCraft, so they work without LittleTiles): arched doorways, round columns with a Doric, Ionic or Corinthian capital, and a carved band round the roof edge.
+
+### New: layouts and courtyards
+- **Inside the courtyards** (Details): doorways into every courtyard 7 or more blocks across, with a **garden**, a **water court**, a **monument court** or a **greenhouse** inside. Each courtyard can have its own look. From about 30 blocks across it is one grand design round a centre, with different gardens.
+- **Round crossings** (Plan): on Ring and Grid layouts, corridors open into a round space where they meet. Rooms move and grow to make space.
+- **Windows inside** (Details): glass between rooms and corridors, between rooms, or both.
+- **The square in a castle without a keep** has a design of its own. It was bare paving.
 - **Waves** and **Patches**, two uneven blends for gradients.
-- **Windows inside** (Details, off at first): glass in the walls between rooms and corridors, between rooms, or both. Randomize picks it now and then.
-- **Windows and arches in tiles** (off at first): **Round arches** and **Stone tracery** for window frames, frames and stained glass in courtyard and inside windows too, **Ribs across corridors**, **Arches between pillars**, and a floor medallion of **stained glass, lit from below**.
-- **Signs in tiles** (off at first): **Names on the buildings**, over each building's own doors where a base has several, and **Direction signs** hung where corridors meet, with arrows to the nearest rooms each way.
-- **Line colours** in the Tiles tab: 14 colours for the thin lines and, apart, for the slim light bars. **Ceiling lights** can be framed panels two blocks long. **Lit stair edges** also go on spiral stairs, a tomb's way back and a pyramid's stairs.
-- **Inside the courtyards** (Details, off at first): small doorways into every courtyard 7 or more blocks across, on Ring and Cross plans, and a **garden**, a **water court**, a **monument court** or a **greenhouse** inside, or one to suit the theme. With Fine detail on, their lamps, fountains and middle pieces are made in small tiles, and plants grow there.
-- **Fine detail**, a new tab, **Tiles** (off by default): the neon trim and the wall light bars as lines 2 sixteenths of a block wide, instead of full blocks or beside them. They are made with LittleTiles: coloured lines set into the walls in a dark frame, with a lamp hidden behind them. The trim line runs on round corner pillars and angled corners, and the wall's coloured stripes run right up to a slim bar.
-- With Fine detail on: **ceiling lights** as sunken panels in a frame, plain or with slats, a line **over each outside window** and a line **round the roof edge**.
-- More lights in tiles: lines round doorways and windows, double light bars, cove lights, long ceiling slots, floor edge lines, lit pillars and stair edges, and wall and hanging lanterns. **Amount** sets where they go, and **Most tiles** (500,000 at first) leaves whole kinds out of a base that would slow the game down.
-- **Carved detail**, in the Tiles tab (each off at first): **room signs** with the room's name in pixel letters beside its door, on boards with cut corners, emblems and circuit lines, **floor borders**, **window frames**, grooved or fluted **pillars**, **wall panels**, lines along the skirting, **thin railings** and **roof vents**.
-- **Tech patterns** (each off at first): futuristic line work that runs over several blocks at a time, with lines that can glow. 18 designs for the accent bands (circuit lines, angled plates, hazard stripes, chevrons, gauges and bar graphs), five **tech frames** for the wall panels with emblems, circuit boards or bar graphs inside, light strips on the pillars, **crests over doorways**, and circuit lines or hazard stripes set into the floors. Designs on walls are **sized to the wall**, with lines that join them and plain wall between, and make way for wall lanterns; "How much of the walls" sets how often they come. Tech strips stay inside; corners cut off at an angle have one, on the middle step.
-- **Showpieces**, in the Tiles tab (each off at first): six **floor medallions** set into the middle of rooms, **screens** on the walls, a **floor map** and a **list of rooms** with arrows inside the ways in of buildings with four rooms or more, **map signs** outside at crossroads and turns where a layout has roads, paths or open yards, and a **building sign** with a name you type. Wall panels can also have **hieroglyphs**.
-- **Sign letters** on large signs are drawn properly at each size, with serifs for castles, tombs and other old themes. Lists show whole names, and nothing on a sign runs into its name.
-- **Standing pieces**, in the Tiles tab (each off at first): six **centrepieces** for the middle of rooms (ringed planet, orrery, obelisk, jackal, knight, sentinel), **desks** with keyboards and displays, **banners**, **hanging chains** and **worn stone**.
-- **Many more centrepieces**: server racks, hologram globe, reactor core, plasma ring, robot arm, tesla coil, satellite dish, rocket, energy crystal, quantum computer, terrarium (three gardens), fountain and the GTNH emblem. The setting can give a mix from one family, **To suit the theme** also goes by the room's name (a Server room has racks), and each room can have its own in **Rooms**.
-- **Space centrepieces**: gas giant, moon with a lander, living world with town lights at night, lava world with its core showing, twin worlds, black hole, galaxy, armillary sphere and space station.
-- **Statues and animals** as centrepieces: dragon, lion, owl, howling wolf, phoenix, serpent, leaping whale, griffin, wizard, astronaut, pharaoh, sphinx and temple cat. A Library gets the owl, a Vault the dragon. Their sand and copper colours are flat dyed concrete, with no lines where blocks meet.
-- **Nature and water centrepieces**: reef tank, tall aquarium, basin with a jet, bonsai, great lotus in a still pond, tree with a bench round it and giant mushrooms with lit gills.
-- **Gems and art** as centrepieces: crystal clusters, geode, floating shards, ore samples, turning cubes, an endless knot, gears, hourglass, open book and chess pieces, with a mix of their own.
-- **Centrepieces for steam, tombs and the sea**: beam engine, sarcophagus, winged scarab, jungle idol, anchor, and a shell with a shining pearl.
-- **Centrepieces light up**: the lights on server racks, the plasma, the reactor's core, the hologram, the coil's sparks and small touches on the others really shine.
-- **Centrepieces** face their room's main doorway, and no two planets in a row sit the same way.
-- **Desks** stand in about one room in three, where people would work, and suit the theme: a scribe's table in tombs and temples, a writing desk in castles, a workbench in workshops. **Banners** carry signs of the theme and now also hang in rooms an odd number of blocks wide, and **hanging chains** end in lanterns, bells, crystals, hooks, cages and more.
-- **Stained glass** in the outside windows, in the Tiles tab (off at first): one picture over each whole window, from narrow strips to 4 blocks wide. 13 designs, picked by theme or by you: rose windows, sun and lotus, moon and stars, shells, circuits, gears, planets, flames and more, mostly clear or in full colour. The coloured panes are flat dyed glass, with no lines where blocks meet.
-- **Outdoors, castles and tombs**, in the Tiles tab (each off at first): lantern posts or blades of light for street lamps, fountains as wide as suits their pool, with two or three bowls, tapered obelisks with signs, ram statues along a necropolis's avenue, footbridge railings, kerbs, drains and dashed road lines; capped battlements with arrow loops, a portcullis with iron points, and a drawbridge of boards on chains of links; arched niches with things in them, a carved sarcophagus, and glass roofs with thin ribs or a stained glass picture. They suit the theme.
-- **Detailed railings** (Tiles tab): stairs and spirals get a railing that follows the steps, with a post at its foot, in place of a wall of railing blocks. Turned balusters, glass with a line of light, pipes or a stone parapet, to suit the theme.
-- **Plant life** (Tiles tab, each off at first): potted plants and little trees in the corners of rooms and beside the ways in, ivy, wisteria round doorways, hanging baskets and roots through the ceilings of tombs, and flower beds, hedges, grass, reeds and lily pads outside. What grows suits the theme: palms and papyrus in tombs, thorn trees in the Nether, chorus in the End, tanks of seedlings in labs.
-- The lines show in every view, turn with the build, and are in the schematic. The materials list counts the blocks they are cut from.
-- **Notes:** Schematica's hologram shows Fine detail from version 1.12.9-GTNH. Older ones draw empty cubes, and its printer can't place it. The in-game mod's new **Place tiles** does, from a survival player's inventory.
-- **Carved shapes**, in the Tiles tab (off by default; ArchitectureCraft, not LittleTiles): **arched doorways**, free-standing pillars as **round columns** with a Doric, Ionic or Corinthian capital, and a **carved band** round the roof edge, plain or as a frieze.
-- **A new Rooms tab:** a small map of the floor (or a list) with one editor under it, in place of a long list with every control for every room. Pick several rooms, a whole floor or every room of a kind and change them at once, copy a room's look to others, or reset a single room. Rooms that were changed have a dot, those picked are outlined in the Layers view, and a click on a room there picks it. Settings for all rooms fold away. The in-game mod has the same.
-- **Clear windows**: themes that had vanilla glass, with its white streaks, now have Extra Utilities' Thickened Glass. Panes in window frames are Ender IO's Quite Clear Glass, with no streaks at all, and centrepieces have Botania's Managlass, which has no edges or streaks. Plans you already made keep theirs.
-- **Changed:** **Reassign colours** keeps the sizes, floors and centrepieces you set for rooms. It used to clear them.
-- **Changed:** a necropolis's statues stand about every 10 blocks, not every 4, with their backs to the causeway's wall and open ground in front of them.
-- **Changed** (mod): the text shown while placing a base is drawn over other mods' displays in that corner, and is narrower.
-- **Fixed:** lights in a lawn were glowing grass, which shows its side on top in the game. They are now a glowing paving stone, or a small garden light with Fine detail on.
-- **Fixed:** a wall corner cut at 45° left a small three-sided hole in the ground beside it. The floor under it is whole now.
-- **Fixed** (mod): **Build now** left out the parts of a base in chunks that were not loaded, so a base reaching past the view distance came out with pieces missing in GTNH. It loads them first now.
-- **Fixed:** a floor design picked for a single room in **Rooms** had no effect. It does now.
-- **Fixed:** with **Cut at** below ground level, the ground sank with the cut and hid the rooms of tombs, basements and crypts in the free view. It now drops out of the way.
-- Fixed: with symmetry on, battlements, parapet lamps, ledges on corbels and arched ribs were not quite the same on both sides.
-- Fixed: the Cut at slider jumped away from the mouse in some window sizes, and stuttered. The 3D view draws each step several times faster, and the free view follows it at once.
-- Fixed: the gate passage of a castle with a barbican opened onto a drop on the floors above the barbican's roof.
-- **Tombs have room to build in**: a pillared hall or burial chamber has one row of pillars round it, near its walls and clear of the doorways, in place of a pillar every 4 blocks all over it.
-- Fixed: in cities, towns and other layouts with streets, the path to a monument outside could run through buildings. The street goes on out to it now, and it stands in line with the street.
-- Hanging turrets on wizard towers rest on a carved corbel with Fine detail on (Tiles, Outside; every theme has it): a smooth cone with ribs and rings, lit in themes with neon outside, over a glowing drop. Before, it was a stepped cone that the pillar carving covered in small pillars.
-- Fixed: a thin neon line turned into one full glowing block where a ladder stood in the corner behind it. The line runs on there now, and the block a ladder hangs on stays plain.
-- Fixed: with a gradient on the walls, most worn edges were lost, and so were carvings and lines on pillars the gradient took in.
+- **A catalogue of every ArchitectureCraft shape**, with a picture: [SHAPES.md](SHAPES.md).
+
+### Easier to use
+- **Plan, Details and Tiles are pictures:** click a part to see its settings, and pick from a gallery that shows every choice. **Find a setting** looks through the choices too.
+- **A new Rooms section:** a small map or a list, with one editor. Change several rooms at once, copy a room's look to others, find a room by name, or show only those you changed. Corridors and tunnels can have colours of their own.
+- **Links to the guide** beside each section's name, and a step-by-step part with pictures in the guide.
+- The 3D view draws each step of **Cut at** several times faster, and the free view follows it at once.
+
+### Changed
+- **Courtyards** are open to the sky by default, and Randomize no longer adds a glass roof. Choose one under Details. Plans you have saved or shared keep theirs.
+- **Tombs have room to build in:** a pillared hall or burial chamber has one row of pillars near its walls, in place of a pillar every 4 blocks.
+- **Randomize** puts roof combs only on temples. You can still switch one on yourself.
+- **Clear windows:** themes that had vanilla glass now have Extra Utilities' Thickened Glass, without the white streaks. Plans you already made keep theirs.
+- **Utopia** has smooth porcelain down its corridors in place of leafy blocks.
+- **Reassign colours** keeps the sizes, floors and centrepieces you set for rooms.
+- A necropolis's statues stand about every 10 blocks, not every 4, with open ground in front of them.
 - A gradient no longer picks moss, coral, sand and other natural blocks for its steps, unless one of its own blocks is natural.
-- Fixed: a monument in a courtyard could stand one block from the buildings round it. There is now a way round it, 4 blocks wide where there is room and never less than 2, and a necropolis keeps a court clear of small tombs for it beside the causeway, so it can be larger there.
-- **The paved square in a castle without a keep** has a design of its own: a garden round a fountain, a water court, a statue in a colonnade or a greenhouse, to suit the theme or as set under Inside the courtyards. It was bare paving before.
-- Fixed: a gap 1 to 6 blocks wide in the grass between a district and the monument before it, where its buildings overhang or stand on ledges. The lawn and the streets run on across it.
-- Fixed: stairs could come out in a corner shut in by their own railing and the one round an atrium, or by the next stairs, with no way on to the rest of the floor. Stairs only stand where the way in and the way out lead on.
-- Fixed: a mirrored warehouse district had two roads side by side with nothing between them, often not joined to each other, and wide gaps in its rows. It is laid out from the middle now: rows either side of a road, with a cross road through the middle. One that is not mirrored fills its plot better too, and the streets of a mirrored city keep an even distance.
-- Fixed: the causeway between two buildings ran straight across the roads. It never crosses a street now, and the setting shows only for villages, towns and industrial zones.
-- **Large courtyards are one grand design.** From about 34 blocks across they were the same small garden, pool, statue or greenhouse again and again. Now wide avenues lead to a round centre: a domed pavilion on an island, a great fountain, a monument in a ring of columns, or a glass-domed greenhouse. Round it lie different gardens, such as mazes, flower waves, ponds under trees and small temples. Smaller courtyards are as they were.
-- Fixed: a light hidden in a lawn beside a street was a block of asphalt or sidewalk sticking out into the grass. It is a garden light or a paving stone now, as in the rest of the lawn.
-- Fixed: a pyramid's temple room with a roof comb could be round with a spire or dome on it, and the comb became a huge wall through it. That room has a flat roof now. Combs over large rooms are taller and thicker, with wider openings, to suit the building.
-- **Detailed pools and canals** (Fine detail, Tiles, Outside; every theme has it): a raised rim with rounded corners, a band along the waterline, lamps under the water, a pattern on the bed, posts at the corners and arcs of water over canals. Mosaic and carved stone in older themes, lines of light and a metal footbridge with glass rails in modern ones.
-- Fixed: a footbridge over a canal of odd length stood one block off its middle, so mirrored canals did not match.
-- Fixed: the free view drew the ground through the water, which hid the bottom of every pool.
-- Courtyards are open to the sky by default now, and Randomize no longer adds a glass roof. Choose one under Details, Courtyards; lock it and Randomize keeps it. Plans you have saved or shared stay as they are.
-- Fixed: a doorway to the outside could fill a wall from corner to corner, most often on a wizard tower's turrets, and had no frame. A block of wall stays on each side of it now.
-- Fixed: a castle's path led to a blank wall where the keep's doorway was in a room to one side. The Keep is the middle room now, in line with the gate, with its doorway as wide as the path.
-- Fixed: domes and spires over a tomb's buried rooms came up through the grass. Tombs have none now, and the building on the surface is flat-topped.
-- Fixed: a grand hall in a round room cut a hole in that room's own dome. The hall's tower is the room's roof now.
+- After you change a block by hand the theme's name stays (**Castle, changed**), and what suits the theme still follows it.
 - Outside windows with stairs, a railing or a pillar right behind them are left out.
+
+### Fixed
+Some plans build a little differently because of these.
+- **Doorways** stand in the middle of the corridor they end, and look the same on both sides. A doorway in a short wall may be one block wider than set, and one to the outside no longer fills a wall from corner to corner.
+- **Doorways cut narrow:** in a Cross, a corridor could meet a wing right at the wall between two rooms; upstairs, walls of the floor below could cut into them; and a corridor could meet an atrium in three narrow gaps.
+- **Stairs** could come up across a gallery, or in a corner shut in by railings, with no way on. A spiral could open onto a cut corner. They only stand where the ways in and out lead on.
+- **Upstairs**, corridors that led nowhere or ran alongside the atrium's gallery, and wings cut off where corridors are 2 wide or bridges float.
+- **Gaps:** 1 block wide between buildings, round an atrium's skylight, in the core's roof beside a corridor, and a hole in the ground by corners cut at 45°.
+- In a small Ring with wide corridors, the core had no way in.
+- **Districts:** some front doors at the corners of a Town square opened into a walled-up gap; a mirrored Warehouse had two roads side by side; the causeway ran across roads; and lights in a lawn were blocks of asphalt, sidewalk or glowing grass.
+- **Castles:** the path led to a blank wall where the keep's doorway was to one side, and a gate passage with a barbican opened onto a drop upstairs.
+- **Pyramids and tombs:** a roof comb could become a huge wall through a round temple room; domes over buried rooms came up through the grass; a stair up the front could wall up the doorway under it; and in a pyramid one floor high, a lamp or pane could hang in a doorway.
+- **Symmetry:** battlements, parapet lamps, ledges on corbels, arched ribs and footbridges over canals of odd length were not quite the same on both sides.
+- A floor design picked for a single room in **Rooms** had no effect.
+- The **Cut at** slider jumped away from the mouse in some window sizes. With it below ground level, the ground hid the rooms of tombs, basements and crypts.
+- The free view drew the ground through the water, which hid the bottom of every pool.
+
+### In the in-game mod
+- Everything above, with the same pictures and galleries.
+- **Place tiles** puts the small detail in for a survival player, paid for from the inventory.
+- **Fixed:** **Build now** left out the parts of a base in chunks that were not loaded.
+- Dirt paths stay paths when WorldEdit pastes a base into a hillside.
+- The text shown while placing a base is narrower and drawn over other mods' displays in that corner.
+
+### Good to know
+- WorldEdit's `//paste` and the mod's **Build now** place the small detail. Schematica's hologram shows it from version 1.12.9-GTNH, which comes with GTNH 2.9.3; older ones draw empty cubes, and its printer can't place it.
+- The materials list counts the blocks the tiles are cut from.
 
 ## 1.36.1 — 2026-12-21
 - Free view: no more shimmer and moiré when zoomed out. Far blocks show the average of their texture, and a block's edge no longer picks up the colours of another block's texture. Up close it looks as before.

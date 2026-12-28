@@ -178,7 +178,7 @@ function bindPads() {
     box.className = 'pad'; box.dataset.drawing = key;
     box.innerHTML = `<div class="padt"><canvas class="padC" width="224" height="224" role="img" aria-label="${name}, 16 by 16: draw on it with the mouse or a finger"></canvas><div class="padr"><canvas class="padT" width="64" height="64" role="img" aria-label="${name} on four blocks"></canvas>`
       + chip(0) + '<button type="button" class="chip" data-pad="mirror" title="Draw both halves at once">Mirror</button><button type="button" class="chip" data-pad="clear">Clear</button><button type="button" class="chip" data-pad="copy" title="Copy its code, to use the drawing in another plan">Copy code</button></div></div>'
-      + `<div class="padr2">${chip(1)}${chip(2)}</div><small class="mute">Plain</small>${row(false)}<small class="mute">Glowing</small>${row(true)}<small>Drawing with: <b data-pad="ink"></b></small>`
+      + `<div class="padr2">${chip(1)}${chip(2)}</div><small class="mute">Plain</small>${row(false)}<small class="mute">Glowing</small>${row(true)}<small>Drawing with: <b data-pad="ink"></b> <a class="help" href="https://github.com/DruidicData/Base-Generator/blob/main/GUIDE.md#draw-your-own-pattern" target="_blank" rel="noopener">How to draw one</a></small>`
       + `<div class="padr2" data-pad="copies"><small class="mute">Copy from</small>${DRAWN.filter(o => o !== d).map(o => `<button type="button" class="chip" data-from="${drawingKey(o)}">${nameOf(o)}</button>`).join('')}</div>`;
     $(key + 'F').after(box); pads.push(p);
     const cv = box.querySelector('.padC'), keep = code => { S[key] = p.of = code; p.px = drawingPixels(code); $(key).value = code; drawPads(); changed(); };

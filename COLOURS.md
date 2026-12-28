@@ -1,6 +1,6 @@
 # Colours, palettes and gradients: quick how-to
 
-Four tools in the **4 · Blocks** section help you choose the blocks of your base:
+Four tools in the **Blocks** section help you choose the blocks of your base:
 
 | Tool | Use it to |
 |---|---|
@@ -86,7 +86,7 @@ A gradient changes the plain blocks of its part. On walls and tower walls, the s
 
 ## 4. Blocks for your progress
 
-1. In **4 · Blocks**, set **My progress** to the stage you've reached: Stone Age, Steam, LV, MV and so on up to UV, then UHV+ for everything after.
+1. In **Blocks**, set **My progress** to the stage you've reached: Stone Age, Steam, LV, MV and so on up to UV, then UHV+ for everything after.
 2. Each theme now shows the stage its blocks need. Themes past yours are dotted, with their stage in red.
 
    <img src="docs/img/howto/progress.png" width="300" alt="My progress set to LV, with each theme's stage beside its name">

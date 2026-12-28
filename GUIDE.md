@@ -4,6 +4,7 @@ Everything the planner can do, section by section. For a quick overview, see the
 
 **Contents**
 - [The page](#the-page)
+- [Step by step](#step-by-step): small detail, monuments, doors, tunnels, your own patterns and models, and getting it into the game
 - [Randomize, Mirror and Locks](#randomize-mirror-and-locks)
 - [Layout](#layout)
 - [Floors](#floors)
@@ -15,7 +16,9 @@ Everything the planner can do, section by section. For a quick overview, see the
 - [Angles (ArchitectureCraft)](#angles-architecturecraft)
 - [Lighting](#lighting)
 - [Tiles: small detail](#tiles-small-detail)
+- [Rooms](#rooms)
 - [Views](#views)
+- [Materials](#materials)
 - [Placement and export](#placement-and-export)
 
 ---
@@ -36,12 +39,115 @@ Everything the planner can do, section by section. For a quick overview, see the
   | **Materials** | The blocks to gather |
 
 - **Pictures:** Plan, Details and Tiles show a picture. Click a part of it to see that part's settings, then a setting to see a picture of every choice.
-- **Find a setting** looks through every section, choices included.
+- **Find a setting** looks through every section, choices included. Try "gears" or "garage".
+- **? Guide** beside a section's name opens its part of this guide.
 - Options that don't apply are hidden. For example, the hallway settings only appear for Pavilions.
 - **On a phone** (or any screen under 980 px wide):
   - the view stays pinned at the top while the settings scroll under it, so you see each change as you make it;
   - **View S / M / L** sets how much of the screen the view takes, and is remembered.
 - **Light and dark mode:** the Auto / Light / Dark switch at the top. Auto follows your device. It's kept in this browser only, not in plans or share links.
+
+---
+
+## Step by step
+
+Short walk-throughs of the things people ask about most. The in-game mod has the same sections and settings, so they work there too.
+
+### Turn on small detail
+
+1. Pick a theme in **Blocks**.
+2. Open **Tiles** and set **Fine detail** to **Match theme**. The base gets that theme's own set of lit lines, lanterns, signs, furniture and more. Change the theme and the details change with it.
+3. To change something, click a part of the picture (walls, floors, windows, outside and so on). Its details are listed under it, and the numbers show how many are on.
+4. Click a detail to see a picture of every choice, and click one to use it. The rest of the set stays; **Fine detail** now says **By hand**.
+5. **Match theme** brings the theme's set back.
+
+<img src="docs/img/howto/tiles-tab.webp" width="820" alt="The Tiles section: a picture of a room with the number of details on for each part, and the base beside it">
+
+**Randomize** follows the switch: with **Match theme** on, each random base has the details of its new theme. With **Off**, no LittleTiles are used at all.
+
+### Place a monument
+
+1. In **Tiles**, click the sculpture outside the building in the picture, then **Monument**.
+2. Pick a design, or **To suit the theme**. The buttons at the top show one family, and **Find** looks by name.
+3. Under the pictures, set its **size** (12 to 35 blocks across) and where it **stands**: wherever it fits best, before the main entrance, in a courtyard, or in a **grand hall** in the middle of the base, open to the roof.
+
+The plot grows if it needs the room. If a monument can't stand where you asked, a note under the figures says so.
+
+<img src="docs/img/howto/gallery.webp" width="640" alt="The gallery of monuments, with a picture of each"> <img src="docs/img/howto/game-monument-dragon.jpg" height="440" alt="The dragon monument in the game">
+
+### Doors, seats and beds that work
+
+1. In **Tiles**, click the doorway in the picture, then **Doors that open**: outside doorways, inside ones, or every doorway.
+2. Pick a **Door design**, or leave it to the theme. The **garage door** and the **round vault door** need doorways 3 or more wide and high: set **Doorway width** in Plan and **Doorway height** in Floors.
+3. For **chairs** and **beds**, click the centrepiece in the picture (Furnishings). **Detailed ladders** are with the pillars and stairs.
+4. In the game, right-click to open a door, sit or sleep.
+
+Doors need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner) (on a server, there too): it tells LittleTiles where the hinges are when you come near. Chairs, beds and ladders work without it.
+
+<img src="docs/img/howto/game-vault-door.jpg" width="520" alt="A round vault door in the game">
+
+### Connect buildings with tunnels
+
+- **Pavilions:** keep **Glass skybridges** on in Plan, then choose a look for **Glazed tunnels** (Tiles, Outside).
+- **Ring and Cross:** the same setting puts tunnels over the corridors that cross the courtyards.
+- **Cityscape, Village, Town square, Suburb, Warehouse and Industrial:** choose **Tunnels in place of streets** instead. The roads become lawn, and tunnels lead to the front doors.
+
+For ceilings inside a building, see **Corridor ceilings** (Tiles, Ceilings): vaulted, or glass under the open sky. **Round crossings** (Plan) opens the places where corridors meet on Ring and Grid.
+
+<img src="docs/img/howto/game-glazed-tunnels.jpg" width="520" alt="A glazed tunnel with a round bay in the game">
+
+### Draw your own pattern
+
+1. In **Tiles**, open **Floor borders in rooms**, **Floor medallions**, **Wall panels**, **Pattern in the accent bands**, **Ceiling pattern** or **Pattern along the outside**, and pick **Your own pattern**.
+2. A grid of 16 by 16 shows below the pictures. It is one block of the pattern; the small picture shows how four of them fit together.
+3. Click a colour, then draw. **Drawing with** says which colour you have, and you can use as many as you like. **Theme** follows the theme, **Room light** glows in the colour of the room's light bars, and the rest are plain or glowing.
+4. **Mirror** draws both halves at once. **Erase**, or the right mouse button, takes pixels away.
+5. Each detail has a drawing of its own. **Copy from** takes one over from another detail. **Copy code** puts the drawing on the clipboard: paste it in the box over the grid in another plan, or in the mod.
+
+<img src="docs/img/howto/pattern.webp" width="640" alt="The grid to draw a pattern on, with its colours">
+
+### Add your own sculpture or 3D model
+
+1. In **Tiles**, open **Monument** or **Centrepiece** and choose **Your own**.
+2. For a 3D model, first set how many **blocks long** it should be, 1 to 24.
+3. Click **Add a file…** and pick one of these:
+   - a `.schematic` of something you built in the game, saved with WorldEdit or Schematica. LittleTiles, ArchitectureCraft shapes and full blocks come back as you built them, with the south side to the front;
+   - a 3D model: `.obj` (add its `.mtl` too, for the colours), `.stl` or `.vox`. It is cut from dyed concrete.
+4. Pick it in the gallery, like any other piece. A room can have its own under **Rooms**.
+
+A piece can be up to 29 blocks wide and 48 high, and a plan holds up to 8. The file is read on your own computer. The piece is kept in the plan, so a share link has it too and gets longer. In the mod, put the file in the game's `schematics` folder and it is listed under **Your own**.
+
+<img src="docs/img/howto/own-piece.webp" width="500" alt="The Your own part of the monument gallery"> <img src="docs/img/howto/game-own-3d-model.jpg" width="500" alt="A 3D model of a rubber duck as a monument in the game">
+
+### Change rooms on the map
+
+1. Open **Rooms** and click a room on the small map, or on the plan in the **Layers** view.
+2. Change its name, floor, centrepiece, colours or size under the map. **Machine** gives it room for a multiblock.
+3. To change several at once, press **Pick several** (or hold Ctrl) and click them, or use **Whole floor** or **Same kind**.
+4. **Copy look to…** gives a room's colours, floor and centrepiece to the rooms you click next.
+
+<img src="docs/img/howto/rooms-map.webp" width="300" alt="The map of the rooms, with the room picked under it">
+
+### Get it into the game
+
+| You have | Do this | Small detail (LittleTiles) |
+|---|---|---|
+| **The mod**, operator or creative | **Place here**, press Enter to lock it, then **Build now** in Export | Built with the rest |
+| **WorldEdit** | `//schem load <name>`, then `//paste` (with the mod the base is on your clipboard already) | Pasted with the rest |
+| **Schematica** | Load the file and build or print it | Shown from version 1.12.9-GTNH; its printer can't place it |
+| **The mod, in survival** | Build the plain blocks first, then press **Place tiles** and walk through the base | Placed round you, paid for from your inventory |
+
+Set **Facing** before you download. More in [Putting it in your world](README.md#putting-it-in-your-world) and the [mod's page](https://github.com/DruidicData/GTNH-Base-Planner#using-it).
+
+### If the game or the planner gets slow
+
+Every tile takes some of the game's speed. In **Tiles**:
+- set **Amount** to **Focal points** or **Rooms and fronts**;
+- lower **Most tiles**: whole kinds of detail are left out, the least important first, and a note says which;
+- make the monument smaller: half the size takes about a quarter of the tiles;
+- **Worn stone** uses a lot of tiles on a large base.
+
+Schematica's preview of a large, detailed base can stutter. WorldEdit and **Build now** don't have that problem.
 
 ---
 
@@ -62,7 +168,7 @@ It tries up to 15 times; about nine in ten pass. **Undo** steps back through up 
 
 About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans, one in six a talus, and one in ten pyramid roofs (one castle in four).
 
-About one base in sixteen each is a pyramid, a tomb or a necropolis, with its plan and options picked too, and about two in five of those take one of the Desert tomb, Tomb world and Jungle temple themes. The pyramid features for any layout (corbelled ceilings, wall niches, obelisks, talud-tablero, roof combs, ridge lines, the panelled wall, the causeway and crypt levels) turn up now and then, more often on pyramids and tombs. Mirrored bases get pyramids and necropolises but no tombs. A necropolis needs a plot of at least 104 × 120, so a smaller locked width or length rules it out.
+About one base in sixteen each is a pyramid, a tomb or a necropolis, with its plan and options picked too, and about two in five of those take one of the Desert tomb, Tomb world and Jungle temple themes. The pyramid features for any layout (corbelled ceilings, wall niches, obelisks, talud-tablero, ridge lines, the panelled wall, the causeway and crypt levels) turn up now and then, more often on pyramids and tombs. Roof combs come only on temples. Mirrored bases get pyramids and necropolises but no tombs. A necropolis needs a plot of at least 104 × 120, so a smaller locked width or length rules it out.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -107,7 +213,7 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 **Wizard towers**
 - Every room is circular, every floor repeats the ground floor, and spiral stairs join the floors.
 - Picking it switches dome roofs to wizard tower spires.
-- **Hanging turrets on upper floors** (on by default): a smaller turret juts out from the top floor (or top two). It has no pillars underneath. A pointed corbel ending in a glowing pendant hangs below it instead.
+- **Hanging turrets on upper floors** (on by default): a smaller turret juts out from the top floor (or top two). It has no pillars underneath. A pointed corbel ending in a glowing pendant hangs below it instead. With **Fine detail** on it is a smooth carved cone with ribs and rings.
 
 **Pyramid**
 - **Pyramid plan**: a **true pyramid** has 45° faces from the top of the ground floor's walls to a capstone; each floor stands one floor height in from the one below, so the faces just clear its walls. A **step pyramid** has an open terrace round each floor, **Terrace depth** blocks deep. A **temple** is a step pyramid with a **talud-tablero** along the foot of each floor's walls (a sloped course under a framed panel), a stair up the front with a glowing serpent head at the foot of each balustrade, and the top floor one **temple room**, its doorway on the south side. A **ziggurat** is a step pyramid with shallow buttresses along its walls, a **triple stair** (below) and the top floor one room, the **shrine**. A **Nubian** pyramid has faces twice as steep as a true pyramid's: each floor stands only half a floor height in from the one below, so more floors fit on a small plot; at its front doorway (at each doorway with Mirror both axes) is a small chapel behind a **pylon**, two broad towers with the gate between them. A **tomb-world** pyramid is as steep, with glowing channels up its corner ridges and round its faces at each floor, a blade on each corner, a deep **portal** at its front doorway (at each doorway with Mirror both axes) and a glowing crystal on a short neck for a capstone; add **Crypt levels** to put most of it below ground. **Picked from the seed** picks a true or a step pyramid.
@@ -171,7 +277,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - **Towers** on every corner, and a **gatehouse** in the middle of the front (south) wall: a gate passage between two gate towers, with a doorway out and one into the bailey. On a narrow plot the gate goes straight through the wall without gate towers.
 - **Castle plan**:
   - **Keep and bailey**: a keep stands in the bailey, joined to the gate by a path. The wall holds a passage, or rooms where it is 6 or more wide.
-  - **Quadrangle**: no keep. Ranges of rooms (7 to 11 wide) run all round inside the wall, with doors into the courtyard, and a paved square in the middle.
+  - **Quadrangle**: no keep. Ranges of rooms (7 to 11 wide) run all round inside the wall, with doors into the courtyard, and a square in the middle with a design of its own: a garden round a fountain, a water court, a statue in a colonnade or a greenhouse, by the theme or as set under **Inside the courtyards** (Details).
   - **Concentric** (after Beaumaris and Harlech): two rings of walls, one inside the other. The outer ring is lower, with towers about as high as the inner wall and a plain wall passage; an outer ward of lawn, about 8 wide, runs between them. The inner ring has its own gatehouse in line with the outer one, and a keep or ranges of rooms inside (picked by the seed). Gate parts, the barbican and the moat go on the outer ring. It needs a plot of about 96 × 96 (more with a moat or barbican); on a smaller one you get a keep and bailey.
   - **Two wards** (after Caernarfon): a cross wall splits the bailey in two across the plot's long side, with waist towers where it meets the outer wall and a **Middle Gate** through it. The gate leads into the working ward, which has a great hall (with a kitchen and stores) against one wall; the keep stands in the far ward. On a long north–south plot the cross wall runs east–west and the middle gate lines up with the gate; on a wide plot it runs north–south and the gate is in the west ward's front wall. It needs a plot 84 or more long and 48 wide; on a smaller one you get a keep and bailey.
   - **Picked from the seed** chooses a keep and bailey or a quadrangle. Randomize also picks Concentric now and then on a big plot, and Two wards on a long one.
@@ -201,7 +307,7 @@ A curtain wall round a bailey (the castle's courtyard), after real castles such 
 - Footprint (width × length), room count, corridor width, doorway width, which sides get entrances.
 - A core room or an open courtyard at the centre.
 - **Seed:** the same seed always gives the same plan. Shuffle it for a new variation.
-- Leftover gaps become courtyards, glass-roofed or open.
+- Leftover gaps become courtyards, open to the sky or with a glass roof (**Courtyards**, under Details). Choose the roof if you put machines there: rain can make them explode.
 
 ### Room shape
 - Rectangular, circular, a mix, or a circular core only; or **eight-sided**, or a mix of eight-sided and rectangular.
@@ -225,25 +331,6 @@ For **Ring** and **Grid** layouts with rectangular rooms. Where three or four co
 - Mirrored plans stay mirrored. Works with every layout style, upper floors, an atrium, massing and castles.
 - In the rare case a room is still even, a warning says how many; try another seed or a slightly different footprint.
 - Randomize turns it on for about one base in five. Lock it to keep it on or off.
-
-### Room sizes
-In the **Rooms** section, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
-- **Each room:** pick a room on the map, or in the list, where it opens in place. **Find a room** looks for a name, and **Only changed** leaves the rooms you set apart. Floor, Centrepiece and Machine open a gallery of pictures. Corridors and tunnels have one line at the end of the list, with an accent and light bars for all of them.
-- **All rooms** (top of the Rooms list): one size for every room at once. Every room is at least that size, on every floor; larger rooms keep theirs, and a room's own size wins. Rooms that can't reach it grow as far as they can, and the row and the notes under the figures say how many and which. Its padlock keeps the size when you Randomize; unlocked, Randomize clears it.
-- Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
-- Walls never move so far that a room loses its doorway or a corridor is cut in two (this also applies to Odd room sizes).
-- **Fit a machine** fills in a size for a multiblock (3 × 3 up to 15 × 15): room for the machine, a one-block border for hatches and cables, and a walkway 3 wide round it, as Machine pads lays them.
-- **↺** puts the room back to the size it was laid out at.
-- While you type a size, the room is outlined in the plan view.
-- With Odd room sizes on, an even size is built a block larger, and the room says so.
-- Where the rooms round it can't give enough, the plot grows: the plan is stretched along a line through the room, so the rooms and corridors that line crosses get longer and every other room keeps its size. The Plan summary shows the footprint it grew to. The plot never grows past 400 blocks, though the Width and Length boxes stop at 256; a room that still can't fit says what it got.
-- The notes under the figures list any sized room that came out smaller than set, and say whether the plot is at its limit.
-- If the plot is already at 400 blocks and a room still can't reach its size, a room next to it (one you haven't sized) may be removed to make space. The sized room's row and the notes under the figures say which room went, so you know why the room count went down; make the size smaller to get it back.
-- Randomize keeps to 300 blocks: a room size that would grow a plot past 300 makes it try another base, and it says so when none of its tries fits.
-- On a mirrored plan the plot grows on both sides of the mirror line. A room's mirror images take its size, and their rows say so; if you size two mirror images differently, the first room's size wins.
-- On an upper floor, a room that needs more room than the floor below gives makes the ground floor grow under it; most then get their size, and a row says when one couldn't.
-- In a district, each building of two rooms or more has its own row above its rooms: give it a width × length inside, wall to wall. It gets deeper or shallower as one, moving its back wall onto lawn or yard (or the district grows), and its largest room takes up a change in length. Rooms in a district can be sized too, and the district grows to fit; roads keep their width.
-- Castle towers and stair towers keep their fixed sizes.
 
 ### Roofs of round rooms
 | Roof | Description |
@@ -338,7 +425,7 @@ A crawl space between each pair of floors (2+ floors), for cables and pipes.
 - Each design is centred on its room.
 - Room lights sit on an even grid. A light that can't go on the grid is glowbrushed into the design instead, so the pattern isn't broken.
 - **Details:** windows (outside, onto courtyards, and with **Windows inside** between rooms and corridors, between rooms, or both), pillars, accent bands, roof parapet and courtyard roof lights.
-- **Inside the courtyards** (off until chosen): small doorways, 1 or 2 blocks wide, into every courtyard 7 or more blocks across, from the corridors where there are any (else from the rooms beside it). Ring and Cross plans have courtyards this size. Inside is a walk along the walls and one of four designs: a **garden** (lawns, hedges, trees), a **water court** (a pool with a fountain), a **monument court** (paving round an obelisk, with statues in a large one) or a **greenhouse** (rows of crops under lamps). A large courtyard repeats its design with walks between. Every courtyard has the same design unless you give one its own under **Courtyards** at the foot of the Rooms section. The Courtyards setting still says whether there is a glass roof. With **Fine detail** on, **Lamps, fountains, statues and streets** and the plant settings (Tiles) redo and plant them, and the middle piece is the plan's centrepiece.
+- **Inside the courtyards** (off until chosen): small doorways, 2 or 3 blocks wide, into every courtyard 7 or more blocks across, from the corridors where there are any (else from the rooms beside it). Ring and Cross plans have courtyards this size. Inside is a walk along the walls and one of four designs: a **garden** (lawns, hedges, trees), a **water court** (a pool with a fountain), a **monument court** (paving round an obelisk, with statues in a large one) or a **greenhouse** (rows of crops under lamps). From about 30 blocks across a courtyard is one grand design: avenues lead to a round centre (a pavilion on an island, a great fountain, a monument in a ring of columns or a glass-domed greenhouse), with different gardens round it. Every courtyard has the same design unless you give one its own under **Courtyards** at the foot of the Rooms section. The Courtyards setting still says whether there is a glass roof; a courtyard with a monument in it has none. With **Fine detail** on, **Lamps, fountains, statues and streets** and the plant settings (Tiles) redo and plant them, and the middle piece is the plan's centrepiece.
 - **Corbelled corridor ceilings** (off until ticked; any style): along the walls of every corridor 4 or more blocks high, the top of the corridor steps in twice, first a row of upside-down stairs, then a row of base blocks with upside-down stairs beside them. Corners are filled solid. Over stairs the headroom stays clear. Pyramids and tombs also get them with Tomb details.
 - **Battlements**: merlons (raised blocks) along the parapet with gaps (crenels) between them: 1 and 1, 2 and 1, or 3 and 2. Every third merlon holds a lamp, which lights the roof behind it. Battlements stand on a square roof edge, in place of the 45° cut. **On castles only** (the default) gives castles 1 and 1 and leaves every other building with its plain parapet.
 - **Machicolations**, **Bartizans** and **Talus** (each off until ticked): on a castle they work as under Castle above. On any other building (Randomize gives other buildings machicolations and a talus now and then, but bartizans only on castles; tick them by hand to have them anywhere):
@@ -492,7 +579,7 @@ Uses ArchitectureCraft slopes for an angled, late-game look. Each option can be 
 
 ## Tiles: small detail
 
-Everything here is in the **Tiles** section, and is off until you turn it on. To see it all at once, turn **Fine detail** on and set **Details** to **Match the theme**.
+Everything here is in the **Tiles** section, and is off until you turn it on. To see it all at once, set **Fine detail** to **Match theme**. New to it? Start with [Step by step](#step-by-step); this part explains every setting.
 
 ### Carved shapes
 
@@ -506,8 +593,8 @@ Made of ArchitectureCraft shapes, so they work without LittleTiles. They need **
 
 Off by default. It makes the **neon trim** and the **wall light bars** thinner than a block, made with the pack's LittleTiles mod: lines 2 sixteenths of a block wide, set into the wall in a frame of the **Door frames** block. They take the colours of the neon trim and of each room's light bars, and a hidden lamp behind them gives the light.
 
-- **Details: Match the theme** picks a set of details made to go together for each theme, and changes them when you change the theme. The settings it decides are hidden. The monument, the name on the sign, and rooms with a centrepiece of their own stay yours. After you change a block by hand, or adapt the theme to your progress, the details stay those of the theme you began with.
-- **Details: Chosen by hand** shows every setting. The first time you switch to it from **Match the theme**, they start as that theme's set. Later, your own choices come back.
+- **Match theme** picks a set of details made to go together for each theme, and changes them when you change the theme. The settings it decides are hidden. The monument, the name on the sign, and rooms with a centrepiece of their own stay yours. After you change a block by hand, or adapt the theme to your progress, the details stay those of the theme you began with.
+- **By hand** lets you set each one. The first time you switch to it from **Match theme**, they start as that theme's set. Later, your own choices come back.
 - **Ceiling lights** can be **Framed panels** (the default once Fine detail is on), **Framed, with slats**, **Framed, two blocks long**, **Long slots** (3 blocks long, along the room), or **Full blocks**. They are level on top, so the floor over it stays flat.
 - **Lines over the windows** and **Line round the roof edge** add lines outside, in the Neon trim block. Both start on once Fine detail is on.
 - **Neon trim** and **Wall light bars** each choose **Full blocks**, thin (the default once Fine detail is on), or **Both**. The bars can also be **Double slim bars**.
@@ -546,6 +633,8 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
   - **Benches outside:** in courtyards and lawns, beside paths and against walls. Wood, stone, or white with a line of light, by the theme.
 - **Plant life** (each off at first): **potted plants and little trees** in the corners of rooms and beside the ways in, **climbing and hanging plants**, and **flower beds, grass and pool plants** outside. What grows suits the theme.
 - **Outdoors, castles and tombs** (each off at first): **lamps, fountains, statues and streets** (lantern posts, wider fountains, footbridge railings, kerbs and drains), **battlements, portcullis and drawbridge**, and **niches, sarcophagus and glass roofs**. Each makes a finer version of what the plan already has.
+  - **Detailed pools and canals:** a raised rim with rounded corners, a band along the waterline, lamps under the water, a pattern on the bed and arcs of water over canals. Mosaic in older themes, lines of light in modern ones. It needs pools: turn on **Water** (Details).
+  - **Carved corbels under turrets:** for the hanging turrets of wizard towers.
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
   - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.
@@ -574,7 +663,38 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
 - A wall block with a ladder on it keeps its full block. The trim line runs on round corner pillars and across angled corners. With **No light sources at all**, the lines are there but unlit.
 - **Placing it:** WorldEdit's `//paste` keeps the tiles, and so does the in-game mod's **Build now**. Schematica's hologram shows them from version 1.12.9-GTNH, which comes with GTNH 2.9.3. Its survival printer can't place them; the mod's **Place tiles** can, from your inventory.
 - **Materials** counts the blocks the tiles are cut from, by volume.
-- Randomize never turns Fine detail on or off. With **Match the theme**, each random base has its new theme's details, about one in seven has a monument, and half of the Ring and Grid bases with rectangular rooms have round crossings. With **Chosen by hand** it leaves your choices alone.
+- Randomize never turns Fine detail on or off. With **Match theme**, each random base has its new theme's details, about one in seven has a monument, and half of the Ring and Grid bases with rectangular rooms have round crossings. With **By hand** it leaves your choices alone.
+
+---
+
+## Rooms
+
+- **Map** and **List** show one floor at a time, with one editor for the room you pick. Rooms you changed have a dot. In the list a room opens where you click it; **Find a room** looks for a name, and **Only changed** leaves the rooms you set.
+- A click on a room in the **Layers** view picks it too.
+- **Floor**, **Centrepiece** and **Machine** open a gallery of pictures. **Accent** and **Light bars** open the block picker.
+- **Pick several** (or Ctrl-click), **Whole floor** and **Same kind** change rooms together. **Copy look to…** gives a room's look to others. **Reset this room** puts it back.
+- **Corridors and tunnels** share one line at the end of the list, with an accent and light bars for all of them.
+- **Courtyards**, at the foot, can each have a look of their own.
+- **Settings for all rooms** has the switch for a colour per room, and **All rooms**, one size for every room.
+
+### Room sizes
+In the **Rooms** section, each room has two boxes for its size inside the walls, **width × length** in blocks. Blank means as laid out (the box shows that size in grey); fill in one or both.
+- **Each room:** pick a room on the map or in the list and type its size.
+- **All rooms** (top of the Rooms list): one size for every room at once. Every room is at least that size, on every floor; larger rooms keep theirs, and a room's own size wins. Rooms that can't reach it grow as far as they can, and the row and the notes under the figures say how many and which. Its padlock keeps the size when you Randomize; unlocked, Randomize clears it.
+- Walls move until the room is that size: the blocks come from the rooms next to it, a corridor keeps its width, and a mirrored plan stays mirrored. The room keeps its name, colours and floor design.
+- Walls never move so far that a room loses its doorway or a corridor is cut in two (this also applies to Odd room sizes).
+- **Fit a machine** fills in a size for a multiblock (3 × 3 up to 15 × 15): room for the machine, a one-block border for hatches and cables, and a walkway 3 wide round it, as Machine pads lays them.
+- **↺** puts the room back to the size it was laid out at.
+- While you type a size, the room is outlined in the plan view.
+- With Odd room sizes on, an even size is built a block larger, and the room says so.
+- Where the rooms round it can't give enough, the plot grows: the plan is stretched along a line through the room, so the rooms and corridors that line crosses get longer and every other room keeps its size. The Plan summary shows the footprint it grew to. The plot never grows past 400 blocks, though the Width and Length boxes stop at 256; a room that still can't fit says what it got.
+- The notes under the figures list any sized room that came out smaller than set, and say whether the plot is at its limit.
+- If the plot is already at 400 blocks and a room still can't reach its size, a room next to it (one you haven't sized) may be removed to make space. The sized room's row and the notes under the figures say which room went, so you know why the room count went down; make the size smaller to get it back.
+- Randomize keeps to 300 blocks: a room size that would grow a plot past 300 makes it try another base, and it says so when none of its tries fits.
+- On a mirrored plan the plot grows on both sides of the mirror line. A room's mirror images take its size, and their rows say so; if you size two mirror images differently, the first room's size wins.
+- On an upper floor, a room that needs more room than the floor below gives makes the ground floor grow under it; most then get their size, and a row says when one couldn't.
+- In a district, each building of two rooms or more has its own row above its rooms: give it a width × length inside, wall to wall. It gets deeper or shallower as one, moving its back wall onto lawn or yard (or the district grows), and its largest room takes up a change in length. Rooms in a district can be sized too, and the district grows to fit; roads keep their width.
+- Castle towers and stair towers keep their fixed sizes.
 
 ---
 
@@ -588,6 +708,12 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
 | **Materials** | Block counts and stack counts. |
 
 **Stats** under the view: footprint (and its size in chunks), height, rooms, blocks, darkest floor light and dark spots. The chunk count is how many chunks the build touches at its placement, which matters for chunk loaders.
+
+---
+
+## Materials
+
+Every block to gather, with counts and stacks. Small detail counts by volume, as the blocks it is cut from. **Export** has the same list as a spreadsheet (CSV).
 
 ---
 

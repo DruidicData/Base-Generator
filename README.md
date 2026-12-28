@@ -18,7 +18,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 2. **Add floors** (Floors) if you want more than one storey, a basement or overhangs.
 3. **Choose blocks** (Blocks): a theme, then change any part you like.
 4. **Check it** in the Layers, 3D and Free views. Dark spots are marked; turn on **Add floor lights at any dark spots** (Light) to fix them.
-5. **Add detail** (Tiles) if you like: turn on **Fine detail** and set **Details** to **Match the theme**.
+5. **Add detail** (Tiles) if you like: set **Fine detail** to **Match theme**. [Step by step, with pictures](GUIDE.md#step-by-step).
 6. **Place and download** (Export): enter where the north-west corner goes in your world, pick a **Facing**, and download the `.schematic`.
 
 **Copy share link** at the top of the page gives you one link that holds the whole plan. Your current plan is also saved in the browser between visits.
@@ -27,14 +27,13 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 
 | Section | What you can do |
 |---|---|
-| **Layout** | 16 layouts: single buildings (Cross, Ring, Spine, Grid, Wizard towers, Pavilions, Castle, Pyramid, Tomb) and districts (Warehouse, Industrial, City, Village, Town, Suburb, Necropolis). Round, square or mixed rooms; domes and wizard spires. |
-| **Floors** | 1 to 8 floors, each with its own plan if you like, joined by stairs. Optional atrium, overhangs on pillars, service basement and crawl-space service floors. |
-| **Heights and floors** | Ceiling and doorway heights, and 24 floor designs. |
+| **Plan** | 16 layouts, each shown as a picture: single buildings (Cross, Ring, Spine, Grid, Wizard towers, Pavilions, Castle, Pyramid, Tomb) and districts (Warehouse, Industrial, City, Village, Town, Suburb, Necropolis). Round, square or mixed rooms; domes and wizard spires. |
+| **Floors** | 1 to 8 floors, each with its own plan if you like, joined by stairs. Optional atrium, overhangs on pillars, service basement and crawl-space service floors. Ceiling and doorway heights. |
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 23 themes; a colour per room; any block can glow. |
-| **Angles** | ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
-| **Lighting** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
-| **Tiles** | Small detail in LittleTiles, picked by the theme or by you: thin lit lines, lanterns, room signs, patterns, stained glass, furniture, plants, over 60 centrepieces and monuments, glazed tunnels, and doors that open. Arched doorways and round columns in ArchitectureCraft shapes. |
-| **Rooms** | Name, size, colours, floor design and centrepiece of each room. |
+| **Details** | 24 floor designs, windows, courtyards with gardens and pools, battlements and roofs, and ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
+| **Light** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
+| **Tiles** | Small detail in LittleTiles, picked by the theme or by you: thin lit lines, lanterns, room signs, patterns, stained glass, furniture, plants, 64 centrepieces, 66 monuments, glazed tunnels, and doors that open. Your own patterns, builds and 3D models too. Arched doorways and round columns in ArchitectureCraft shapes. |
+| **Rooms** | Name, size, colours, floor design and centrepiece of each room, picked on a map. Change several at once. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
 | **Export** | `.schematic`, `/setblock` commands, materials CSV, project files and share links. Turn the build to face any way. |
 
