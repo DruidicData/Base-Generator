@@ -186,6 +186,8 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
         if (floor && !own(x, z) || !floor && !wall && !outdoors(type) || (type === WALL || type === DOOR && !end) && housed(x, z)) continue;
         const near = nearCell(net, x, z, w); if (!near.length && !round) continue;
         done.add(id);
+        // (a house whose own wall stands against it opens straight into it: that doorway stays open, up to its lintel)
+        const o = j < 0 ? -1 : 1, hatch = type === DOOR && !end && (ew ? T(x, z + o) : T(x + o, z)) === DOOR;
         const X = 16 * x, Z = 16 * z;
         const doorH = near.some(s => s.ends.lo === 'gate' || s.ends.hi === 'gate') ? high0 : 0;
         const pic = round ? null : drawNet(near, { kind: look, look: LOOKS[look], skin: skin[look], w, h, doorH });
@@ -194,7 +196,7 @@ export function planTunnels({ model, cfg, palette, plans, roleBlock, onFloor, no
           return [s.ew ? 'x' : 'z', s.c - (s.ew ? Z : X), s.lo > t - 17 ? s.lo - t : '', s.hi < t + 33 ? s.hi - t : '', s.flat ? 1 : 0, s.lo > t - 17 ? s.ends.lo : '', s.hi < t + 33 ? s.ends.hi : '', s.cuts.map(c => { const q = [c(X, Z), c(X + 16, Z), c(X, Z + 16), c(X + 16, Z + 16)]; return min(...q) > 8 ? '' : q.join('/'); }).join(), near.map(q => q - t)].join(':'); }).sort().join('|') + `|${doorH}`;
         for (let y = 1; y <= h + (flat ? 0 : 2); y++) {
           const Y = st.y + y, was = v(x, Y, z);
-          if (model.bays.has(x + W * (z + L * Y))) continue;
+          if (model.bays.has(x + W * (z + L * Y)) || hatch && !was) continue;
           if (!inside(x, Y, z) || was && (floor && y <= h || !floor && !wall || y > h + 1)) continue;
           const key = `net|${look}|${w}|${h}|${here}|${y}`, f = round ? (a, b, c) => old(16 * i + (ew ? a : c) + 0.5, 16 * j + (ew ? c : a) + 0.5 - 8 * w, 16 * (y - 1) + b + 0.5) : (a, b, c) => pic(X + a + 0.5, 16 * (y - 1) + b + 0.5, Z + c + 0.5);
           if (!inBlock(key, f)) { if (was || type === DOOR) add(x, Y, z, 'tunnels', 'Tunnel', 'none', () => ({ at: () => null }), { clear: true, outside: true }); continue; }

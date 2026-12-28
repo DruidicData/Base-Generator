@@ -277,6 +277,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const grads = Object.entries(cfg.gradients || {}).filter(([k, g]) => GRADIENT_PARTS.some(p => p.key === k) && g && g.steps && g.steps.length);
   const partOf = grads.length ? new Uint8Array(W * L * H) : null;
   const objOf = grads.length ? new Int16Array(W * L * H) : null, tagV = grads.length ? new Uint16Array(W * L * H) : null;
+  // (what stood in a cell before a gradient repainted it, and what it was painted: fine detail still has to know a pillar from a wall)
+  const beforeV = grads.length ? new Uint16Array(W * L * H) : null, paintedV = grads.length ? new Uint16Array(W * L * H) : null;
   const PART = Object.fromEntries(GRADIENT_PARTS.map((p, i) => [p.key, i + 1]));
   // a wall gradient over the whole outside: the outside's base, skirting, corner pillars, roof edge and
   // parapet join the walls (outMark), and so do the outside walls of towers unless they have their own
@@ -599,7 +601,10 @@ export function build(layIn, cfg, palette, roomAccent) {
   while (topY > 0 && layerEmpty(topY)) topY--;
   // (a monument may stand higher than the building)
   const F0 = tomb ? storeys[N - 1].y : F, open = i => lays.every(l => l.type[i] === OUT || l.type[i] === COURT);
-  const monuments = fine && lays.monuments ? lays.monuments.map(m => m.kind === 'hall' ? { ...m, y: F, high: N > 1 ? lowH : topH(lays[0].spaces[m.space]), roof: storeys[N - 1].y + 1 + topH(N > 1 ? { kind: 'corridor' } : lays[0].spaces[m.space]), open: (x, z) => lays[0].type[x + W * z] === FLOOR && lays[0].sid[x + W * z] === m.space } : { ...m, y: F0, open: (x, z) => open(x + W * z) }) : [];
+  // (the highest floor over a grand hall: on a terraced building the floors above may stop short of it)
+  const hallTop = m => { for (let k = N - 1; k > 0; k--) for (let z = m.z; z < m.z + m.n; z++) for (let x = m.x; x < m.x + m.n; x++) if (lays[k].type[x + W * z] !== OUT) return k; return 0; };
+  const hallRoof = (m, k = hallTop(m)) => storeys[k].y + 1 + (k < N - 1 ? lowH : topH(N > 1 ? { kind: 'corridor' } : lays[0].spaces[m.space]));
+  const monuments = fine && lays.monuments ? lays.monuments.map(m => m.kind === 'hall' ? { ...m, y: F, high: N > 1 ? lowH : topH(lays[0].spaces[m.space]), roof: hallRoof(m), open: (x, z) => lays[0].type[x + W * z] === FLOOR && lays[0].sid[x + W * z] === m.space } : { ...m, y: F0, open: (x, z) => open(x + W * z) }) : [];
   if (fine && lays.noHall) warnings.push('A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor.');
   if (fine && lays.noMonument) warnings.push('There is no room for a monument, in a courtyard or before the main entrance, so it was left out.');
   const tall = Math.min(H, topY + (fine && (hasVents(cfg) || tunnelsOn(cfg)) ? 2 : 1)), H2 = Math.max(tall, glassOn(cfg) ? topY + 4 : 0, ...monuments.map(m => monumentTop(m, m.roof)));      // (room for a vent on the highest roof)
@@ -638,7 +643,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.seams = AC ? slopeSeams(model).filter(s => (!chips || !chipped(s)) && !atRound(s)) : [];
   if (model.seams.length) warnings.push(`${model.seams.length} place${model.seams.length > 1 ? 's' : ''} where sloped edges don't line up: a slope stops short in the air or meets another at a different angle. Turn on "Slope seams" in the Layers view to find them.`);
   model.details = 0;
-  if (fine) planLights({ model, thin, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
+  const unpainted = i => pal[beforeV && beforeV[i] && model.vox[i] === paintedV[i] ? beforeV[i] : model.vox[i]];
+  if (fine) planLights({ model, thin, unpainted, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
   if (thin.size) {
     // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
     const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];
@@ -883,6 +889,12 @@ export function build(layIn, cfg, palette, roomAccent) {
           set(x, h + 1, z, c); if (glassRoof) glazed(x, Y + h + 1, z);
           if (ceilStyle !== 'full' && c === role('light', s)) thinAt(x, Y + h + 1, z, ({ slats: 'slats', slots: 'slot', wide: 'wide' })[ceilStyle] || 'panel', 'light', s, c, { space: sp, k: st.k });
           if (c === role('ceiling', s)) mark(x, Y + h + 1, z, 'ceiling', s);
+        }
+        // beside a higher space with no wall between them (a corridor running into the core): the wall above this roof, so that space isn't open to the sky
+        if (st.top && !glassRoof && domeOf[at(x, z)] < 0 && spireOf[at(x, z)] < 0 && !isTunnel(cfg, sp)) {
+          let hi = h, o = null;
+          for (const [, dx, dz] of D4) if (T(x + dx, z + dz) === FLOOR && sid[at(x + dx, z + dz)] !== s) { const q = sid[at(x + dx, z + dz)], g = spaceH(spaces[q]); if (g > hi && !domed.has(q) && !isTunnel(cfg, spaces[q])) { hi = g; o = q; } }
+          if (o != null) { for (let y = h + 2; y <= hi; y++) { set(x, y, z, role('wall', o)); mark(x, Y + y, z, 'wall', o); } set(x, hi + 1, z, role('base', o)); }
         }
         continue;
       }
@@ -1487,7 +1499,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // block high in line with the doorway's middle, glazed in the outside wall and open through every wall behind it,
   // so the light falls along the passage onto a lamp in the far wall of the core (or onto a stair in its way there).
   function lightSlots() {
-    const P = plans[0], y = storeys[0].y + Math.max(2, Math.min(cfg.doorH | 0 || 7, lowH - 1)) + 1;
+    const P = plans[0], y = storeys[0].y + Math.max(2, Math.min(cfg.doorH | 0 || 7, (storeys[0].top ? topH({ kind: 'corridor' }) : lowH) - 1)) + 1;
     const core = P.spaces.find(s => s.area > 0 && s.kind === 'hub' && inPB(s.box.x0, s.box.z0));
     let made = 0;
     // (with no doorway at the front, over the first one there is)
@@ -1512,8 +1524,10 @@ export function build(layIn, cfg, palette, roomAccent) {
             if (solid && (++thick > 3 || (/stairs/i.test(pal[v].id) && !(pal[v].meta & 4)) || emits(v))) { ok = false; break; }
             cuts.push([x, z, 'glass']);
           } else thick = 0;
-          if (wall && met) { cuts.push([x, z, 'lamp']); break; }
-          if (wall) cuts.push([x, z, j ? 'open' : 'glass']);
+          // (a doorway as high as the slot is open there already: nothing to glaze or light in it)
+          const full = wall && vox[idx(x, y, z)];
+          if (wall && met) { if (full) cuts.push([x, z, 'lamp']); break; }
+          if (full) cuts.push([x, z, j ? 'open' : 'glass']);
         }
         // (and through a passage's roof or a portal's lintel built in front of it)
         for (let q = 1; q <= 4; q++) { const [x, z] = cell(t, q), v = inb(x, z) ? vox[idx(x, y, z)] : 0; if (v && pal[v].shape == null && P.T(x, z) === OUT) cuts.push([x, z, 'open']); }
@@ -2126,7 +2140,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (const dz of [-1, 1]) for (const x of xs) {
       let z = dz > 0 ? L - 1 : 0;
       while (z > 0 && z < L - 1 && P.T(x, z) === OUT) z -= dz;
-      if (P.T(x, z) !== WALL && P.T(x, z) !== DOOR) continue;
+      if (P.T(x, z) !== WALL && P.T(x, z) !== DOOR || airAt(x, y, z)) continue;      // (nor over a doorway as high as that)
       if (!noLights) setAbs(x, y, z, role('light'));
       for (z += dz; inb(x, z) && airAt(x, y, z); z += dz) {
         for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (!xs.includes(x + ox) || oy) if (airAt(x + ox, y + oy, z)) setAbs(x + ox, y + oy, z, ref(caseB));
@@ -2543,7 +2557,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const i of cells) {
         const [x, y, z] = pos(i);
         from.add(matKey(pal[tagV[i]]));
-        vox[i] = steps[stepAt(x, y, z, i)];
+        vox[i] = steps[stepAt(x, y, z, i)]; beforeV[i] = tagV[i]; paintedV[i] = vox[i];
       }
       followShapes(P, cells, from, part, stepAt, pos, steps);
     }
@@ -4182,7 +4196,20 @@ export function build(layIn, cfg, palette, roomAccent) {
       return n;
     };
     for (let c = 0; c < W * L; c++) if (open[c] && !part[c]) { const id = size.length; size.push(flood(c, i => { part[i] = id; }, i => open[i] && !part[i])); }
-    return (from, shut) => {
+    // past(shut): with those cells closed the floor on every side of them still joins up close by, so nobody has to walk
+    // all the way round a gallery to get past (but for a corner or two)
+    const past = shut => {
+      let x0 = W, z0 = L, x1 = 0, z1 = 0; const rim = new Set();
+      for (const c of shut) { const x = c % W, z = (c / W) | 0; x0 = Math.min(x0, x - 5); x1 = Math.max(x1, x + 5); z0 = Math.min(z0, z - 5); z1 = Math.max(z1, z + 5); for (const j of [x ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W]) if (open[j] && !shut.has(j)) rim.add(j); }
+      const got = new Set(); let sides = 0;
+      for (const c of rim) if (!got.has(c)) {
+        let on = false;   // (it carries on past the part looked at)
+        const n = flood(c, i => got.add(i), i => { if (!open[i] || shut.has(i) || got.has(i)) return false; const inside = i % W >= x0 && i % W <= x1 && i >= z0 * W && i < (z1 + 1) * W; on ||= !inside; return inside; });
+        if (on || n > 12) sides++;
+      }
+      return sides < 2;
+    };
+    return Object.assign((from, shut) => {
       from = from.find(c => open[c] && !shut.has(c));
       if (from == null) return false;
       const got = new Uint8Array(W * L), n = flood(from, i => { got[i] = 1; }, i => open[i] && !got[i] && !shut.has(i));
@@ -4191,7 +4218,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (lost > 12) return false;
       if (lost) for (let c = 0; c < W * L; c++) if (part[c] === part[from] && !got[c] && Q.T(c % W, (c / W) | 0) === DOOR) return false;
       return ways.every(w => !w.some(c => part[c] === part[from]) || w.some(c => got[c]));
-    };
+    }, { past });
   }
 
   function flight(yL, n, P, Up, fill, sub, only = null, sides = ['W', 'E', 'N', 'S']) {
@@ -4203,7 +4230,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     const rail = ref(palette.rail || palette.glass);
     const order = spaces.filter(s => s.box && s.kind !== 'corridor' && (only == null || s.id === only))
       .sort((a, b) => (b.kind === 'hub') - (a.kind === 'hub') || b.area - a.area);
-    for (const sp of order) {
+    // (first the spots that can be walked past on the floor above, then any)
+    for (const clear of [true, false]) for (const sp of order) {
       const b = sp.box;
       // a round room has little straight wall: there the flight may also stand further in, clear of it
       const insets = sp.round ? Array.from({ length: Math.max(1, Math.floor(sp.round.r) - 3) }, (_, k) => k) : [0];
@@ -4253,7 +4281,8 @@ export function build(layIn, cfg, palette, roomAccent) {
             // the way in at the bottom and the way out at the top both lead on to the rest of their floor
             const cellsOf = (us, vs) => us.flatMap(u => vs.map(v => at(...map(u, v))));
             if (below && !below(cellsOf([land], [0, 1]), new Set(cellsOf(run, [0, 1, 2])))) continue;
-            if (!above(cellsOf([u0 - d], [0, 1]), new Set([...hole, ...edge, ...cellsOf(run, [0, 1, 2]), ...cellsOf([land], [0, 1, 2])]))) continue;
+            const shut = new Set([...hole, ...edge, ...cellsOf(run, [0, 1, 2]), ...cellsOf([land], [0, 1, 2])]);
+            if (clear && !above.past(shut) || !above(cellsOf([u0 - d], [0, 1]), shut)) continue;
             // place it: steps rise towards the top of the run (u0)
             const asc = ns ? (d > 0 ? 3 : 2) : (d > 0 ? 1 : 0);
             const stb = palette.stairs || palette.frame;

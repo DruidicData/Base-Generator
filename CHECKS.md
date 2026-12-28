@@ -1325,6 +1325,8 @@ The page's Blocks section (which parts show, their groups, the themes, Adapt to 
 
 ### Gradients, palettes, rooms and notes as data
 The page's gradient maker, palette generator, Rooms section and the notes and light levels under the results are in `docs/js/gradients.js`, `rooms.js` and `results.js`, so the in-game mod shows the same (see MOD-PLAN.md phase 5).
+<!-- test: gradients and fine detail: pillars, walls and floors keep the same details when a gradient repaints them -->
+- With a gradient on every part, a base has the same fine detail as without: worn edges, carved pillars and lines are not lost.
 <!-- test: the gradient maker starts from the part's block, keeps steps picked by hand and applies what it shows -->
 <!-- test: the palette generator gives a block to every ticked part and applies only those -->
 <!-- test: the Rooms section lists every room, and renames and recolours keep to their room -->
@@ -1345,6 +1347,12 @@ The page's gradient maker, palette generator, Rooms section and the notes and li
 The odd-things test (`tools/oddities`) builds many random bases, as Randomize makes them or with any settings mixed, and lists what looks wrong. Bases it found a fault in are kept here once it is fixed.
 <!-- test: odd things: no doorway is blocked by a tunnel's glass or a pyramid's stair -->
 <!-- test: odd things: atrium skylights, glass roofs and tunnels leave no hole to the outside -->
+<!-- test: odd things: a corridor that runs into a higher core has a wall above its roof, and the glass tower of a grand hall stands on the roof over it -->
+<!-- test: odd things: no front door has a tunnel across it, and an opening onto an atrium is one doorway -->
+<!-- test: odd things: a stairwell leaves a way past it on the gallery upstairs -->
+<!-- test: odd things: every front door in a district can be reached from its streets -->
+<!-- test: odd things: a pyramid one floor high has no lamp or pane hanging in its open doorways -->
+<!-- test: odd things: the core of a small ring with wide corridors has a way in -->
 <!-- test: odd things: upstairs corridors lead somewhere, and none runs beside the atrium's gallery -->
 <!-- test: odd things: buildings stand against each other or 2 blocks apart, never 1 -->
 <!-- test: odd things: upper floors keep the wings that narrow corridors and floating bridges lead to -->

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogFrom, compute, roomKey } from '../docs/js/pipeline.js';
-import { DEFAULT, adoptSettings } from '../docs/js/themes.js';
+import { DEFAULT, adoptSettings, presets } from '../docs/js/themes.js';
 import { GRADIENT_PARTS } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { catalogJson, lcg } from '../tools/parity/plans.mjs';
@@ -194,4 +194,18 @@ test('the map in the Rooms section has every room, at its size, with a point ins
     }
   }
   assert.deepEqual(floorMap({ W: 2, L: 1, type: [0, 0], sid: [-1, -1], spaces: [] }, []), { x: 0, z: 0, w: 0, l: 0, rects: [], at: [] });
+});
+
+test('gradients and fine detail: pillars, walls and floors keep the same details when a gradient repaints them', () => {
+  const list = m => { const o = {}; m.vox.forEach(n => { const q = m.pal[n], l = q?.detail && (q.label || ''); if (l) { const k = l.lastIndexOf(' with '), w = k > 0 ? l.slice(k + 6) : l; o[w] = (o[w] || 0) + 1; } }); return o; };
+  let worn = 0;
+  for (const [style, preset, carve, dir] of [['tower', 'White lab', 'tech', 'storey'], ['ring', 'Stone keep', 'flutes', 'up'], ['warehouse', 'Industrial', 'tech', 'outside'], ['castle', 'Castle', 'groove', 'outside']]) {
+    const S = { ...DEFAULT(), style, preset, palette: { ...presets(cat)[preset] }, width: 64, length: 64, rooms: 8, floors: 2, seed: 11, fineDetail: 'tiles', detailSet: 'own', wear: 'many', pillarCarve: carve, pillarLines: true, skirtLines: true, floorBorder: 'lines', detailLimit: 0 };
+    const T = { ...S, gradients: {} };
+    for (const p of GRADIENT_PARTS) { const gd = G.openGradient(T, cat, p); gd.dir = p.dirs.includes(dir) ? dir : p.dirs[0]; gd.blend = 'noise'; G.resolveGradient(cat, gd, 0); G.applyGradient(T, gd); }
+    const a = list(compute(S, cat).model), b = list(compute(T, cat).model);
+    assert.deepEqual(b, a, `${style} ${preset} ${dir}`);
+    worn += Object.entries(a).reduce((n, [k, q]) => n + (/worn/.test(k) ? q : 0), 0);
+  }
+  assert.ok(worn > 100, `${worn} worn blocks`);
 });

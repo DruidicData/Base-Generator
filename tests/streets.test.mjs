@@ -6,7 +6,7 @@ import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems, isSymmetric } from '../docs/js/check.js';
 import { formState } from '../docs/js/settings.js';
-import { FLOOR, DOOR, GROUND, generate } from '../docs/js/layout.js';
+import { FLOOR, WALL, DOOR, GROUND, generate } from '../docs/js/layout.js';
 import { STREET_STYLES } from '../docs/js/streets.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
@@ -40,6 +40,8 @@ test('tunnels in place of streets: mirrored plans stay mirrored, every base keep
     assert.deepEqual(l.unreachable, off.unreachable, what); if (S.symmetric && isSymmetric(off)) assert.ok(isSymmetric(l), what);
     if (!tubes.length) { assert.ok(!l.entrances.some(e => e.gate)); if (off.entrances.length > 1) assert.ok(l.warnings.some(w => /no room for tunnels/.test(w)), what); continue; }
     assert.ok(l.entrances.length > 0, what); twins += S.symmetric ? 1 : 0; built += off.entrances.length; left += l.entrances.filter(e => !e.gate).length;
+    // (and no front door has a tunnel's wall across it)
+    for (const e of l.entrances) { const [a, b] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[e.side]; assert.ok(e.cells.some(([x, z]) => l.type[x + a + l.W * (z + b)] !== WALL), `${what}: ${e.cells[0]}`); }
     const seen = walk(l); for (const q of tubes) assert.ok(seen.has(q.rects[0].x0 + l.W * q.rects[0].z0), `${what}: every tunnel joined`);
   }
   assert.ok(twins > 8); assert.ok(left < built * 0.12, `${left} of ${built} left out`);

@@ -25,6 +25,44 @@ test('odd things: atrium skylights, glass roofs and tunnels leave no hole to the
   for (const n of [58, 136, 237, 273, 307]) clean(mixOf(n, cat), `mix ${n}`, 'Room open to the outside', 'Floating in the air');
 });
 
+test('odd things: a corridor that runs into a higher core has a wall above its roof, and the glass tower of a grand hall stands on the roof over it', () => {
+  for (const n of [7076, 7067]) clean(mixOf(n, cat), `mix ${n}`, 'Room open to the outside', 'Floating in the air');
+});
+
+test('odd things: no front door has a tunnel across it, and an opening onto an atrium is one doorway', () => {
+  for (const n of [7056, 7129, 7182]) clean(mixOf(n, cat), `mix ${n}`, 'Front door with no way out', 'Blocked doorway');
+  clean(pressOf(9104, cat), 'Randomize 9104', 'Narrow doorway');
+});
+
+test('odd things: a stairwell leaves a way past it on the gallery upstairs', () => {
+  const { model: m } = compute(pressOf(9320, cat), cat), y = m.storeys[1].y, solid = (x, h, z) => !!m.vox[x + m.W * (z + m.L * h)];
+  // the corner of the gallery the stairs came up in: from one side of it to the other without going round the atrium
+  const free = (x, z) => x > 34 && x < 60 && z > 0 && z < 17 && solid(x, y, z) && !solid(x, y + 1, z) && !solid(x, y + 2, z), seen = new Set(['36,14']), q = [[36, 14]];
+  assert.ok(free(36, 14) && free(50, 1));
+  while (q.length) { const [x, z] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + a},${z + b}`; if (!seen.has(k) && free(x + a, z + b)) { seen.add(k); q.push([x + a, z + b]); } } }
+  assert.ok(seen.has('50,1'), 'the gallery is shut by the stairs');
+});
+
+test('odd things: every front door in a district can be reached from its streets', () => {
+  const D = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
+  for (const [width, length, seed, rooms, corridor, door, roomShape, symmetric] of [[120, 131, 27894, 5, 2, 4, 'rect'], [86, 95, 22439, 5, 2, 4, 'rect'], [111, 116, 62996, 4, 6, 3, 'round'], [99, 122, 26493, 6, 4, 1, 'octagon'], [120, 131, 27894, 5, 2, 4, 'rect', true]]) {
+    const S = { ...DEFAULT(), style: 'town', width, length, seed, rooms, corridor, door, roomShape, symmetric: !!symmetric, floors: 1 }, l = floorLays(S).lays[0], t = (x, z) => x < 0 || z < 0 || x >= l.W || z >= l.L ? 0 : l.type[x + l.W * z];
+    // (from the streets and squares, without leaving the plot)
+    const G = GROUND, out = new Set(), q = []; for (let i = 0; i < l.W * l.L; i++) if (l.type[i] === 0 && [G.ROAD, G.LINE, G.WALK, G.PATH, G.PLAZA].includes(l.ground[i])) { out.add(i); q.push(i); }
+    while (q.length) { const i = q.pop(), x = i % l.W, z = (i / l.W) | 0; for (const [a, b] of Object.values(D)) { const X = x + a, Z = z + b, j = X + l.W * Z; if (X >= 0 && Z >= 0 && X < l.W && Z < l.L && !out.has(j) && t(X, Z) === 0) { out.add(j); q.push(j); } } }
+    for (const e of l.entrances) { const [a, b] = D[e.side]; assert.ok(e.cells.some(([x, z]) => out.has(x + a + l.W * (z + b))), `${seed}: ${e.side} ${e.cells[0]}`); }
+  }
+});
+
+test('odd things: a pyramid one floor high has no lamp or pane hanging in its open doorways', () => {
+  for (const o of [{ pyramidShafts: true, doorH: 5 }, { lightSlot: true, doorH: 7, storeyH: 6, corrH: 14, roomH: 14 }]) for (const style of ['pyramid', 'necropolis'])
+    clean({ ...DEFAULT(), style, floors: 1, width: 77, length: 82, seed: 160, palette: { ...presets(cat).Castle }, ...o }, `${style} ${JSON.stringify(o)}`, 'Floating in the air');
+});
+
+test('odd things: the core of a small ring with wide corridors has a way in', () => {
+  for (const [size, corridor] of [[40, 5], [40, 6], [44, 6], [48, 7], [52, 8]]) for (const rooms of [6, 12]) assert.deepEqual(generate({ ...DEFAULT(), style: 'ring', width: size, length: size, corridor, rooms, floors: 1, seed: 1 }).unreachable, [], `${size}, corridors ${corridor}`);
+});
+
 test('odd things: upstairs corridors lead somewhere, and none runs beside the atrium\'s gallery', () => {
   for (const n of [81, 93, 98, 366]) clean(mixOf(n, cat), `mix ${n}`, 'Corridor that leads nowhere', 'Two corridors side by side');
   for (const n of [28, 176]) clean(pressOf(n, cat), `Randomize ${n}`, 'Corridor that leads nowhere', 'Two corridors side by side');

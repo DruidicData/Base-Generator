@@ -89,7 +89,8 @@ export function nearest(colour, rows, k = 60, on = defaultFilters()) {
 export function gradient(stops, n, rows, { on = defaultFilters(), family = false, contrast = null } = {}) {
   n = Math.max(stops.length, n | 0);
   const fam = new Set(stops.map(s => s.id));
-  const pool = rows.filter(r => passes(r, on) && (!family || fam.has(r.id)));
+  const wild = stops.some(s => NATURAL.test(s.label));       // (moss, sand and the like only between blocks of that kind)
+  const pool = rows.filter(r => passes(r, on) && (!family || fam.has(r.id)) && (wild || !NATURAL.test(r.label)));
   const at = stops.map((_, i) => Math.round(i * (n - 1) / (stops.length - 1)));
   const out = new Array(n).fill(null);
   stops.forEach((s, i) => { out[at[i]] = s; });
@@ -278,7 +279,8 @@ export function blockKind(r) {
 // blocks that aren't really blocks to build with: invisible, liquid, unbreakable or admin-only
 const TECHNICAL = /^(minecraft:(air|fire|portal|end_portal|end_portal_frame|water|lava|flowing_\w+|bedrock|command_block|mob_spawner|monster_egg|piston_\w+|lit_\w+)|etfuturum:(light|barrier|bubble_column|structure_\w+|lit_\w+))$/;
 // natural blocks (moss, sand, leaves, coral, wool ...) stand in only for natural blocks
-const NATURAL = /\b(moss|sand|gravel|dirt|leaves|coral|wool|sponge|grass|mycelium|podzol|snow|ice|hay|mushroom)\b/i;
+const NATURAL = /\b(moss|sand|gravel|dirt|leaves|coral|wool|sponge|grass|mycelium|podzol|snow|ice|hay|mushroom|geyser|turf)\b/i;
+export const isNatural = r => NATURAL.test(r.label);
 // A block the player can make to stand in for `row`: the nearest in colour of the same kind. Plain building
 // blocks with a known colour first; failing those, any building block of the kind; failing that, one of
 // another shape that is still glass for glass and a light for a light (a pane for glass, say). Of blocks

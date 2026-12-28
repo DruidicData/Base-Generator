@@ -10,6 +10,45 @@ export const STREET_STYLES = ['city', 'town', 'suburb', 'village', 'warehouse', 
 export const streetsOn = cfg => cfg.fineDetail === 'tiles' && !!cfg.tunnelStreets && cfg.tunnelStreets !== 'off' && STREET_STYLES.includes(cfg.style || '');
 const DIRS = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] }, STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
+const paved1 = g => g === GROUND.ROAD || g === GROUND.LINE || g === GROUND.WALK || g === GROUND.PATH || g === GROUND.PLAZA;
+// The open ground that can be walked to from the plot's edge (paved: from the streets, paths and squares, without leaving the plot),
+// by ways 2 wide or more (alley: or 1): a gap of 1 is often walled up once every floor is laid out
+const openAir = ({ W, L, type, ground }, paved, alley) => {
+  const o = new Uint8Array(W * L), st = [], bare = (x, z) => x < 0 || z < 0 || x >= W || z >= L || type[x + W * z] === OUT;
+  const go = (x, z) => { if (x < 0 || z < 0 || x >= W || z >= L || o[x + W * z] || !bare(x, z) || !alley && ![-1, 1].some(a => [-1, 1].some(b => bare(x + a, z) && bare(x, z + b) && bare(x + a, z + b)))) return; o[x + W * z] = 1; st.push([x, z]); };
+  if (paved) { for (let i = 0; i < W * L; i++) if (paved1(ground?.[i])) go(i % W, (i / W) | 0); } else for (let x = 0; x < W; x++) { go(x, 0); go(x, L - 1); } if (!paved) for (let z = 0; z < L; z++) { go(0, z); go(W - 1, z); }
+  while (st.length) { const [x, z] = st.pop(); for (const [a, b] of STEPS) go(x + a, z + b); }
+  return o;
+};
+const frontOpen = ({ W, L }, air, q, how = 'some', edge = true) => { const [a, b] = DIRS[q.side]; return q.cells[how](([x, z]) => x + a < 0 || z + b < 0 || x + a >= W || z + b >= L ? edge : air[x + a + W * (z + b)]); };
+// A front door shut in by another building or a tunnel moves along its wall, or to another wall of that room, where the way out is open:
+// to the one nearest a road or path. In a mirrored plan its images move with it. (streets: the way out has to come from the streets; a
+// door with only an alley 1 wide keeps it where no wall has better)
+export function freeDoors(lay, sym, streets) {
+  const { W, L, type, sid, entrances, ground } = lay, T = (x, z) => x >= 0 && z >= 0 && x < W && z < L ? type[x + W * z] : OUT; let air = null, any = null, alley = null;
+  const flip = (q, ax) => ({ side: ax === 'x' ? { E: 'W', W: 'E' }[q.side] || q.side : { N: 'S', S: 'N' }[q.side] || q.side, cells: q.cells.map(([x, z]) => ax === 'x' ? [W - 1 - x, z] : [x, L - 1 - z]) }), key = q => q.side + q.cells.map(c => c.join()).sort().join(';');
+  for (const e of entrances) {
+    if (e.joined || e.gate) continue; air ||= openAir(lay, streets); if (frontOpen(lay, air, e, 'some', !streets)) continue;
+    let set = [[e, q => q]]; for (const ax of sym || []) for (const [g, fn] of [...set]) { const k = key(flip(g, ax)), h = entrances.find(f => key(f) === k); if (h !== g) set.push([h, q => flip(fn(q), ax)]); }
+    if (set.some(q => !q[0])) continue;
+    const box = { x0: W, z0: L, x1: -1, z1: -1 }; for (let i = 0; i < W * L; i++) if (sid[i] === e.space && type[i] === FLOOR) { const x = i % W, z = (i / W) | 0; box.x0 = min(box.x0, x); box.x1 = max(box.x1, x); box.z0 = min(box.z0, z); box.z1 = max(box.z1, z); }
+    const fits = (g, q, from, edge) => { const [m, n] = DIRS[q.side]; return frontOpen(lay, from, q, 'every', edge) && q.cells.every(([x, z]) => T(x, z) === WALL && T(x - m, z - n) === FLOOR && sid[x - m + W * (z - n)] === g.space); };
+    const n = e.cells.length; let best = null;
+    const find = (from, edge) => { for (const side of [e.side, ...['S', 'E', 'W', 'N'].filter(s => s !== e.side)]) {
+      const [a, b] = DIRS[side], lo = a ? box.z0 : box.x0, hi = a ? box.z1 : box.x1, line = a ? (a > 0 ? box.x1 + 1 : box.x0 - 1) : b > 0 ? box.z1 + 1 : box.z0 - 1, mid = (lo + hi - n + 1) / 2;
+      for (let t = lo; t + n - 1 <= hi; t++) {
+        const q = { side, cells: Array.from({ length: n }, (_, i) => a ? [line, t + i] : [t + i, line]) }; if (!set.every(([g, fn]) => fits(g, fn(q), from, edge))) continue;
+        let way = 1; const [x, z] = q.cells[n >> 1]; while (way < 16 && !paved1(ground?.[x + a * way + W * (z + b * way)]) && T(x + a * way, z + b * way) === OUT) way++;
+        const far = 3 * way + abs(t - mid) + (side === e.side ? 0 : 6); if (!best || far < best.far) best = { far, q };
+      }
+    } };
+    find(air, !streets);
+    if (!best && streets) { alley ||= openAir(lay, true, true); if (frontOpen(lay, alley, e, 'some', false)) continue; any ||= openAir(lay); find(any, true); }
+    if (!best) continue;
+    for (const [g, fn] of set) { const q = fn(best.q); for (const [x, z] of g.cells) type[x + W * z] = WALL; for (const [x, z] of q.cells) type[x + W * z] = DOOR; g.side = q.side; g.cells = q.cells; }
+  }
+}
+
 // lay: { W, L, type, sid, spaces, doors, entrances, ground }; corridor: how wide corridors are; sym: the axes the plan mirrors on, or null.
 // Returns { made, left }: how many tunnels there are, and how many buildings none could reach
 export function layTunnels(lay, corridor, sym = null, square = false) {
@@ -220,10 +259,21 @@ export function layTunnels(lay, corridor, sym = null, square = false) {
     }
   }
 
+  // ---- a front door that no tunnel leads to can still have one laid across it: where the two walls touch it opens straight into that
+  // tunnel, and one shut in some other way moves to a wall of its room that is open to the outside
+  const air = openAir(lay);
+  for (const e of entrances) {
+    if (e.joined || frontOpen(lay, air, e)) continue;
+    const [a, b] = DIRS[e.side], keep = e.cells.filter(([x, z]) => T(x + a, z + b) === WALL && isTube([x + 2 * a, z + 2 * b])); if (keep.length < min(2, e.cells.length)) continue;
+    for (const q of e.cells) if (!keep.includes(q)) type[at(...q)] = WALL;
+    const [x0, z0] = keep[0]; doorway(e.space, sid[at(x0 + 2 * a, z0 + 2 * b)], [...keep, ...keep.map(([x, z]) => [x + a, z + b])]); e.joined = true;
+  }
+  freeDoors(lay, sym);
+
   // a way in from outside through the middle of a tunnel's side, or as near to it as there is room for one
-  const wayIn = (s, side) => {
+  const outside = openAir(lay), wayIn = (s, side) => {
     const [q] = s.rects, [a, b] = DIRS[side], lo = a ? q.z0 : q.x0, hi = a ? q.z1 : q.x1, line = a ? (a > 0 ? q.x1 + 1 : q.x0 - 1) : b > 0 ? q.z1 + 1 : q.z0 - 1, u = a ? 'z' : 'x', n = hi - lo + 1;
-    const way = t => Array.from({ length: w }, (_, i) => a ? [line, lo + t + i] : [lo + t + i, line]), good = t => t >= 0 && t + w <= n && way(t).every(([x, z]) => T(x, z) === WALL && T(x - a, z - b) === FLOOR && [1, 2].every(k => T(x + k * a, z + k * b) === OUT));
+    const way = t => Array.from({ length: w }, (_, i) => a ? [line, lo + t + i] : [lo + t + i, line]), good = t => t >= 0 && t + w <= n && way(t).every(([x, z]) => T(x, z) === WALL && T(x - a, z - b) === FLOOR && outside[at(x + a, z + b)] && [1, 2].every(k => T(x + k * a, z + k * b) === OUT));
     for (let t = floor((n - w) / 2); t >= 0; t--) {
       const two = [t, n - w - t], pick = sym.includes(u) ? good(two[0]) && good(two[1]) ? [...new Set(two)] : [] : two.filter(good).slice(0, 1);
       for (const p of pick) { const cells = way(p); for (const [x, z] of cells) type[at(x, z)] = DOOR; entrances.push({ side, cells, space: s.id, gate: true }); }
@@ -241,8 +291,9 @@ export function layTunnels(lay, corridor, sym = null, square = false) {
     if (a > lo) { drop(lo - 1, a - 2); for (let c = c0 - 1; c <= c0 + w; c++) { type[at(...cell(a - 1, c))] = WALL; sid[at(...cell(a - 1, c))] = -1; } }
     if (b < hi) { drop(b + 2, hi + 1); for (let c = c0 - 1; c <= c0 + w; c++) { type[at(...cell(b + 1, c))] = WALL; sid[at(...cell(b + 1, c))] = -1; } }
     q[u + '0'] = a; q[u + '1'] = b; main.area = (b - a + 1) * w;
+    const past = openAir(lay);
     for (const [e, t, out] of [[ew ? 'W' : 'N', a - 1, -1], [ew ? 'E' : 'S', b + 1, 1]]) {
-      const cells = Array.from({ length: w }, (_, i) => cell(t, c0 + i)); if (!cells.every(([x, z]) => T(...(ew ? [x + out, z] : [x, z + out])) === OUT)) continue;
+      const cells = Array.from({ length: w }, (_, i) => cell(t, c0 + i)); if (!cells.every(([x, z]) => past[at(...(ew ? [x + out, z] : [x, z + out]))])) continue;
       for (const [x, z] of cells) type[at(x, z)] = DOOR;
       entrances.push({ side: e, cells, space: main.id, gate: true });
     }
@@ -260,7 +311,7 @@ export function layTunnels(lay, corridor, sym = null, square = false) {
   const long = ({ rects: [q] }) => max(q.x1 - q.x0, q.z1 - q.z0);
   for (const s of [...made].sort((a, b) => long(b) - long(a))) {
     const [q] = s.rects, ew = s.ew, N = ew ? q.x1 - q.x0 + 1 : q.z1 - q.z0 + 1, c0 = ew ? q.z0 : q.x0, u0 = ew ? q.x0 : q.z0, cell = (a, c) => ew ? [a, c] : [c, a];
-    const reach = w + 6, mine = doors.filter(d => (d.a === s.id || d.b === s.id) && d.cells.every(c => { const v = c[ew ? 1 : 0]; return v === c0 - 1 || v === c0 + w; }));
+    const reach = w + 6, mine = doors.filter(d => (d.a === s.id || d.b === s.id) && d.cells.some(c => { const v = c[ew ? 1 : 0]; return v === c0 - 1 || v === c0 + w; }));
     let best = null;
     for (let m = 0.5; m < N; m += 0.5) {
       const plan = bayAt(m, w), lo = u0 + m - plan.A, hi = u0 + m + plan.A - 1; if (m < plan.A + 1 || m > N - plan.A - 1) continue;

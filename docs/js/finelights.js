@@ -71,10 +71,12 @@ const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
 const FOCAL = /throne|burial|treasur/i;
 // c: { model, thin (cell -> line, see addLines), cfg, palette, plans, roleBlock, onFloor(k): the accents of a floor,
 // heightOf(k, space), spacing, steps (the stair blocks of the flights), noLights }
-export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights, pieceOf, notes }) {
+export function planLights({ unpainted, model, thin, cfg, palette, plans, roleBlock, onFloor, heightOf, spacing, steps, noLights, pieceOf, notes }) {
   const { W, L, H, vox, pal, storeys } = model;
   const inside = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < L;
   const idx = (x, y, z) => x + W * (z + L * y), v = (x, y, z) => inside(x, y, z) ? vox[idx(x, y, z)] : 0, p = (x, y, z) => pal[v(x, y, z)];
+  // (the same, but for a block a gradient repainted the one it was: what part of the build it is)
+  const was = (x, y, z) => inside(x, y, z) ? unpainted(idx(x, y, z)) : pal[0];
   const is = (q, r) => !!q && !!r && q.id === r.id && (q.meta | 0) === (r.meta | 0) && q.shape == null;
   const isHung = (x, y, z) => DIRS.some(([, dx, dz]) => hungOn(p(x + dx, y, z + dz), dx, dz)) || hung(p(x, y + 1, z));
   const solid = (x, y, z) => inside(x, y, z) && dull(p(x, y, z)) && !isHung(x, y, z);
@@ -286,7 +288,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
 
   // a column of the pillar block at (x, z), 3 or more high and open all round: lit from y0 to y1
   function shaft(x, z, y0, y1, s, more) {
-    const run = [], free = y => (is(p(x, y, z), palette.pillar) || is(p(x, y, z), palette.support)) && solid(x, y, z) && !has(x, y, z) && DIRS.every(([, dx, dz]) => !v(x + dx, y, z + dz));
+    const run = [], free = y => (is(was(x, y, z), palette.pillar) || is(was(x, y, z), palette.support)) && solid(x, y, z) && !has(x, y, z) && DIRS.every(([, dx, dz]) => !v(x + dx, y, z + dz));
     for (let y = y0; y <= y1; y++) if (free(y)) run.push(y);
     if (run.length >= 3) for (const y of run) thin.set(idx(x, y, z), { kind: 'bar', grp: 'pillars', what: 'pillar line', line: roleBlock('bar', s), full: 0, was: v(x, y, z), ...more });
   }
@@ -316,7 +318,7 @@ export function planLights({ model, thin, cfg, palette, plans, roleBlock, onFloo
     add(x, y, z, 'stairs', 'lit edges', up, m => ({ at: step(up, m) }), { mat: palette.detail.step, any: true });
   }
 
-  planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf, notes, idx, steps });
+  planCarving({ was, model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf, notes, idx, steps });
 
   // ---- slim bars in a colour of their own
   const tint = lineBlock(cfg.barTint);

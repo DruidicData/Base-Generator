@@ -14,6 +14,15 @@ The version shows at the foot of the planner page.
 ## Unreleased
 - **Bases with fine detail build in about half the time**, in the planner and the mod: how each block is cut into tiles is worked out faster and remembered, and the large monuments are drawn faster. Every base comes out the same.
 - **Tunnels run into each other** like arched ceilings: where two meet, both vaults join in one open crossing with ribs along the line between them, and at a corner the tunnel bends. A way in from outside is a round portal with a fanlight. Before, one tunnel stopped at the wall of the next, and some short ones had no glass at all. The domes of the round bays had holes where the tunnel ran into them. In the white look, the beams and the skylight now open out round the bay, in place of a flat disc on top. No wall lanterns hang on the glass.
+- Fixed: with tunnels in place of streets, a tunnel could pass right in front of a building and leave its front door facing the tunnel's wall. The door now opens into the tunnel, or moves to another side.
+- Fixed: stairs could come up across a gallery, with the railing round them from wall to railing, so you had to walk all the way round. They now stand where there is a way past, whenever the base has such a spot.
+- Fixed: at the corners of a Town square, some front doors opened into a gap between two buildings that was walled up at both ends. The way along to them stays open now, and a door with a better wall to stand in moves there.
+- Fixed: a grand hall's glass tower floated above the base where the floors over the hall were set back. It stands on the roof over the hall now.
+- Fixed: where a corridor runs into a higher core, the core was open to the sky above the corridor's roof.
+- Fixed: a corridor carried on to an atrium could meet it in three narrow gaps instead of one doorway.
+- Fixed: in a pyramid one floor high, the star shafts' lamp and the light slot's pane could hang in an open doorway.
+- Fixed: some gaps 1 block wide between a tunnel and the buildings beside it were left open.
+- Fixed: in a small Ring with wide corridors, the core had no way in.
 - Fixed: a grid showed on monuments and centrepieces, at the edge of every block of gold, iron or a glowing colour. They are cut from plain colours now, lit from inside.
 - Fixed: with a monument in a grand hall, the rooms of a Cross or Pavilions base were squeezed to make room, which left doorways 1 or 2 blocks wide. The plot grows instead, and every room keeps its size, upstairs too. Doorways into courtyards are 2 or 3 wide.
 - Fixed: in a Cross, a corridor could meet a wing right at the wall between two of its rooms, which cut its doorway down to 1 or 2 blocks. Upper floors avoid doorways cut narrow by the walls below.
@@ -109,6 +118,8 @@ The version shows at the foot of the planner page.
 - Fixed: in cities, towns and other layouts with streets, the path to a monument outside could run through buildings. The street goes on out to it now, and it stands in line with the street.
 - Hanging turrets on wizard towers rest on a carved corbel with Fine detail on (Tiles, Outside; every theme has it): a smooth cone with ribs and rings, lit in themes with neon outside, over a glowing drop. Before, it was a stepped cone that the pillar carving covered in small pillars.
 - Fixed: a thin neon line turned into one full glowing block where a ladder stood in the corner behind it. The line runs on there now, and the block a ladder hangs on stays plain.
+- Fixed: with a gradient on the walls, most worn edges were lost, and so were carvings and lines on pillars the gradient took in.
+- A gradient no longer picks moss, coral, sand and other natural blocks for its steps, unless one of its own blocks is natural.
 - Fixed: a monument in a courtyard could stand one block from the buildings round it. There is now a way round it, 4 blocks wide where there is room and never less than 2, and a necropolis keeps a court clear of small tombs for it beside the causeway, so it can be larger there.
 - **The paved square in a castle without a keep** has a design of its own: a garden round a fountain, a water court, a statue in a colonnade or a greenhouse, to suit the theme or as set under Inside the courtyards. It was bare paving before.
 - Fixed: a gap 1 to 6 blocks wide in the grass between a district and the monument before it, where its buildings overhang or stand on ledges. The lawn and the streets run on across it.

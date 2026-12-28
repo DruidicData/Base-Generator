@@ -4,7 +4,7 @@
 // plan. busy(row) is how busy a block's texture is (colour.js tileContrast): the page reads it from its texture
 // atlas, the core from a table made from the same image; null when there is none.
 import { GRADIENT_PARTS, GRADIENT_DIRS, gradientStep, ROLES } from './build.js';
-import { gradient, nearest, hexLab, defaultFilters, makePalette, gradientEnd, PALETTE_ROLES, SCHEMES } from './colour.js';
+import { isNatural, gradient, nearest, hexLab, defaultFilters, makePalette, gradientEnd, PALETTE_ROLES, SCHEMES } from './colour.js';
 import { blockInfo, B } from './pipeline.js';
 import { roleShown, gradientShown, unsetText } from './parts.js';
 
@@ -30,7 +30,7 @@ export function suggestEnd(cat, r0) {
   const r = blockInfo(cat, r0);
   const lab = hexLab(r ? r.color : '888888');
   const want = [lab[0] > 0.6 ? lab[0] - 0.35 : lab[0] + 0.35, lab[1], lab[2]];
-  const near = nearest(want, cat.rows, 1, defaultFilters());
+  const near = nearest(want, r && isNatural(r) ? cat.rows : cat.rows.filter(q => !isNatural(q)), 1, defaultFilters());
   return near.length ? { id: near[0].row.id, meta: near[0].row.meta } : { id: 'etfuturum:concrete', meta: 15 };
 }
 // the gradient being edited for a part: the plan's own, or a new one from the part's block to a suggested end

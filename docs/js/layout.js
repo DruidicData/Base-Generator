@@ -5,7 +5,7 @@ import { oddRooms } from './oddrooms.js';
 import { sizeRooms, stretchRooms } from './roomsize.js';
 import { roundCrossings, crossingsPossible } from './crossings.js';
 import { bayPlan, roundIn } from './rounds.js';
-import { streetsOn, layTunnels } from './streets.js';
+import { streetsOn, freeDoors, layTunnels } from './streets.js';
 
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
@@ -200,7 +200,8 @@ function genRing(W, L, n, o, rand) {
     if (hr.z0 - 2 >= inner.z0) sp.push(R(ax0, inner.z0, ax0 + cw - 1, hr.z0 - 2), R(ax0, hr.z1 + 2, ax0 + cw - 1, inner.z1));
     if (hr.x0 - 2 >= inner.x0) sp.push(R(inner.x0, az0, hr.x0 - 2, az0 + cw - 1), R(hr.x1 + 2, az0, inner.x1, az0 + cw - 1));
     for (const r of sp) { const s = p.add('corridor', 'Spoke', [r]); p.link(hub, s, dw(o, cw)); p.link(s, ringS, cw); }
-    if (!sp.length) p.link(hub, ringS, dw(o, cw));
+    // (no room for a spoke: the core fills the middle, right up to the ring's walls)
+    if (!sp.length) { hub.rects = [inner]; p.link(hub, ringS, dw(o, cw)); }
   }
   // perimeter rooms
   let m = n - (hub ? 1 : 0);
@@ -1845,12 +1846,15 @@ export function insideOf(below) {
 // Buildings a block apart share that block as wall: a slot 1 wide between them is no way through. Done once every floor is laid out, as
 // the floors above stand on each building by itself
 export function closeSlots(lays) {
-  for (const l of new Set(lays)) {
-    const { W, L, type } = l, was = type.slice(), t = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : was[x + W * z];
+  // (again while there are any: one closed can be the wall another needs on its side)
+  for (const l of new Set(lays)) for (let more = true, k = 0; more && k < 4; k++) {
+    more = false; const { W, L, type } = l, was = type.slice(), t = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? OUT : was[x + W * z];
     for (const [dx, dz] of [[1, 0], [0, 1]]) for (let c = 1; c < (dx ? L : W) - 1; c++) for (let u = 1, n = 0; u < (dx ? W : L); u++) {
       const x = dx ? u : c, z = dx ? c : u;
       if ((t(x, z) === OUT || t(x, z) === COURT) && t(x + dz, z + dx) === WALL && t(x - dz, z - dx) === WALL) { n++; continue; }
-      if (n >= 3) for (let q = u - n; q < u; q++) type[dx ? q + W * c : c + W * q] = WALL;
+      // (the way along to a front door stays open: a door beside one end, open ground at the other)
+      const end = (v, out) => { const a = dx ? v : c, b = dx ? c : v; return t(a, b) === OUT && (out || t(a + dz, b + dx) === DOOR || t(a - dz, b - dx) === DOOR); }, way = n >= 3 && lays[0].district && !lays[0].necro && (end(u - n - 1) && end(u, true) || end(u) && end(u - n - 1, true));
+      if (n >= 3 && !way) for (let q = u - n; q < u; q++, more = true) type[dx ? q + W * c : c + W * q] = WALL;
       n = 0;
     }
   }
@@ -2597,6 +2601,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
   }
   if (o.spokes) courtTunnels({ W, L, type, sid, spaces: plan.spaces, doors, courts, bays: o.spokes !== 'plain' });
+  if (plan.district && plan.doorEach && !mask && !o.castle && !plan.necro) freeDoors({ W, L, type, sid, spaces: plan.spaces, entrances, ground: plan.ground }, o.sym, true);
   if (o.streets && !mask && entrances.length > 1) { const t = layTunnels({ W, L, type, sid, spaces: plan.spaces, doors, entrances, ground: plan.ground }, o.corridor, o.sym, !!plan.square); if (!t.made || t.left) warnings.push(t.made ? `${t.left} building${t.left > 1 ? 's have' : ' has'} no room for a tunnel to the front door.` : 'There is no room for tunnels in place of the streets.'); }
   const outside = new Set(plan.doorEach ? entrances.map(e => e.space) : []);
   const unreachable = plan.spaces.filter(s => !s.spoke && !reach.has(s.id) && !outside.has(s.id) && s.area > 0).map(s => s.name);
@@ -2802,7 +2807,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       }
       if (joined) continue;
       // (one that stops a few blocks short of the gallery is carried on to it)
-      const s0 = sid[i0], same = plugs.filter(p => p.key === plugs[0].key);
+      const s0 = sid[i0], same = plugs.filter(p => p.key === plugs[0].key).sort((p, q) => p.cells[0] - q.cells[0]);
       if (!runs.size && same.length >= Math.min(o.corridor, 3)) {
         for (const { cells } of same) for (const c of cells.slice(0, -1)) { type[c] = FLOOR; sid[c] = s0; plan.spaces[s0].area++; }
         const ends = same.map(p => p.cells.at(-1)), w = fitW(Math.min(o.door, ends.length), ends.length), t0 = Math.floor((ends.length - w) / 2);

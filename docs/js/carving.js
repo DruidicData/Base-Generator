@@ -200,7 +200,7 @@ const bright = p => { const n = parseInt(p.color || '8a8f94', 16); return 0.3 * 
 // c: what planLights works with: { model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside }
 // (no fans on tombs)
 export const hasVents = cfg => !!cfg.roofVents && cfg.style !== 'tomb' && cfg.style !== 'necropolis';
-export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx, steps = [] }) {
+export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, onFloor, noLights, v, p, is, isHung, solid, add, has, inside, heightOf, pieceOf = () => '', notes, idx, steps = [] }) {
   const stairWay = stairWays(model, steps, notes), corbels = planCorbels({ notes, cfg, palette, v, add, inside, idx, is });
   const { W, L, H, storeys } = model, near8 = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b])).filter(([a, b]) => a || b);
   const signs = cfg.roomSigns === 'white' || cfg.roomSigns === 'lit' && !noLights ? cfg.roomSigns : cfg.roomSigns === 'lit' ? 'white' : null;
@@ -278,7 +278,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     const cells = f => { for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) f(x, z, T(x, z)); };
     const wallish = (x, z) => T(x, z) === WALL || T(x, z) === DOOR, top = (storeys[k + 1]?.y ?? H) - 1;
     // is the wall block at (x, y, z) in one of these parts, as any space beside it has them (each has its own accent)? A block like the wall's own is only wall.
-    const partOf = (x, y, z, names) => { const q = p(x, y, z); if (is(q, roleBlock('wall'))) return false; if (names[0] === 'accent' && is(q, palette.pillar)) return false; const near = near8.map(([a, b]) => sid(x + a, z + b)).filter(s => s >= 0); return names.some(r => (near.length ? near : [null]).some(s => is(q, roleBlock(r, s)))); };
+    const partOf = (x, y, z, names) => { const q = was(x, y, z); if (is(q, roleBlock('wall'))) return false; if (names[0] === 'accent' && is(q, palette.pillar)) return false; const near = near8.map(([a, b]) => sid(x + a, z + b)).filter(s => s >= 0); return names.some(r => (near.length ? near : [null]).some(s => is(q, roleBlock(r, s)))); };
 
     // The runs of wall blocks that take a picture together: for each side of the walls, blocks in a row for which run(x, z, dx, dz)
     // gives the same text, in bays up to `most` wide and as even as they go: f(side, [[x, z], …] from its left, that text)
@@ -898,15 +898,15 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
     // (not where a corner is cut off in steps, or sloped: there every step is a pillar, and carving them all is a jumble:
     // inside a room only the middle step is carved)
     const pillarish = q => is(q, palette.pillar) || is(q, palette.support);
-    const stepped = (x, y, z) => T(x, z) === WALL && near8.some(([a, b]) => { const q = p(x + a, y, z + b); return T(x + a, z + b) === WALL && !!q && (q.shape != null || pillarish(q)); });
+    const stepped = (x, y, z) => T(x, z) === WALL && near8.some(([a, b]) => { const q = was(x + a, y, z + b); return T(x + a, z + b) === WALL && !!q && (q.shape != null || pillarish(q)); });
     const middle = (x, y, z) => {
-      const sees = (a, b) => T(a, b) === WALL && pillarish(p(a, y, b)) && SIDES.some(([, dx, dz]) => sid(a + dx, b + dz) >= 0 && !v(a + dx, y, b + dz));
+      const sees = (a, b) => T(a, b) === WALL && pillarish(was(a, y, b)) && SIDES.some(([, dx, dz]) => sid(a + dx, b + dz) >= 0 && !v(a + dx, y, b + dz));
       return sees(x, z) && !SIDES.some(([, dx, dz]) => T(x + dx, z + dz) === OUT) && [1, -1].some(b => sees(x + 1, z + b) && sees(x - 1, z - b));
     };
     // (tech strips are for rooms: none on the outside of a wall)
     const carvedSides = (x, y, z) => openSides(x, y, z).filter(s => { if (cfg.pillarCarve !== 'tech' || T(x, z) !== WALL) return true; const [, dx, dz] = SIDES.find(q => q[0] === s); return sid(x + dx, z + dz) >= 0; });
     if (['groove', 'flutes', 'bands', 'tech'].includes(cfg.pillarCarve)) cells((x, z) => {
-      const carvable = y => pillarish(p(x, y, z)) && solid(x, y, z) && !has(x, y, z) && !corbels.has(idx(x, y, z)) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
+      const carvable = y => pillarish(was(x, y, z)) && solid(x, y, z) && !has(x, y, z) && !corbels.has(idx(x, y, z)) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
       for (let y = Y + 1; y <= top; y++) {
         if (!carvable(y)) continue;
         const y0 = y; while (y < top && carvable(y + 1)) y++;
@@ -930,7 +930,7 @@ export function planCarving({ model, thin, cfg, palette, plans, roleBlock, onFlo
   planCeilings({ cfg, W, L, storeys, plans, T_FLOOR: FLOOR, v: (x, y, z) => inside(x, y, z) ? v(x, y, z) : -1, p, solid, add, has, thin, idx, onFloor, roleBlock, inkOn, lit });
   if (cfg.ribs && cfg.ribs !== 'off' || cfg.pillarArches && cfg.pillarArches !== 'off') planRibs({ model, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, has, add, inside });
   planPlants({ model, thin, idx, cfg, palette, plans, roleBlock, onFloor, noLights, heightOf, v, p, is, add, has, inside, notes, W, L, stairWay });
-  planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside });
+  planWear({ model, cfg, palette, plans, v, was, is, solid, add, has, inside });
 
   // ---- roof units: a few on each large flat roof, at the same places on its mirror images
   if (hasVents(cfg)) {

@@ -25,7 +25,7 @@ export function look(S, r) {
     if (p.detail) {
       for (const { box: b } of p.detail) for (let y = Math.floor(b[1] / 2); y < Math.ceil(b[4] / 2); y++) for (let z = Math.floor(b[2] / 2); z < Math.ceil(b[5] / 2); z++) for (let x = Math.floor(b[0] / 2); x < Math.ceil(b[3] / 2); x++) if (x >= 0 && y >= 0 && z >= 0 && x < G && y < G && z < G) g[x + G * (z + G * y)] = 1;
     } else for (let y = 0; y < G; y++) for (let z = 0; z < G; z++) for (let x = 0; x < G; x++) g[x + G * (z + G * y)] = p.shape == null || solidAt(p, (x + 0.5) / G - 0.5, (y + 0.5) / G - 0.5, (z + 0.5) / G - 0.5) ? 1 : 0;
-    const loose = LOOSE.test(p.label || '') && !p.detail;
+    const loose = LOOSE.test(p.label || '') && !/carpet block/i.test(p.label) && !p.detail;
     q = { g, loose };
     // the parts of a cut block that don't touch each other: which sides of the block each reaches
     if (p.detail && !FREE.test(p.label || '')) {
@@ -78,6 +78,13 @@ export function look(S, r) {
       const w = s.box.x1 - s.box.x0 + 1, d = s.box.z1 - s.box.z0 + 1;
       if (s.kind === 'corridor' && !s.spoke && (doors.get(s.id) || 0) === 1 && s.area > 24 && !/gallery|yard|ward|court|passage|dead/i.test(s.name)) { let joins = 0; for (let i = 0; i < W * L; i++) if (l.sid[i] === s.id && l.type[i] === FLOOR) for (const j of [i + 1, i - 1, i + W, i - W]) if (l.type[j] === FLOOR && l.sid[j] !== s.id) joins++; if (!joins) flag('Corridor that leads nowhere', s.name.replace(/\d+/g, '#'), [s.box.x0, Y, s.box.z0], k); }
       if (s.kind !== 'corridor' && usable(l, s) && Math.max(w, d) > 7 * Math.min(w, d)) flag('Very long, thin room', s.name.replace(/\d+/g, '#'), [s.box.x0, Y, s.box.z0], k);
+    }
+    // a building's front door with a tunnel's or another building's wall across it, or in a yard with no way out
+    if (!k && STYLES[S.style]?.district && !STYLES[S.style].necropolis && !STYLES[S.style].castle) {
+      const air = new Uint8Array(W * L), st = [], D = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }, go = (x, z) => { if (T(x, z) === OUT && !air[x + W * z]) { air[x + W * z] = 1; st.push([x, z]); } };
+      for (let x = 0; x < W; x++) { go(x, 0); go(x, L - 1); } for (let z = 0; z < L; z++) { go(0, z); go(W - 1, z); }
+      while (st.length) { const [x, z] = st.pop(); for (const [a, b] of Object.values(D)) if (x + a >= 0 && z + b >= 0 && x + a < W && z + b < L) go(x + a, z + b); }
+      for (const e of l.entrances) { const [a, b] = D[e.side]; if (!e.cells.some(([x, z]) => x + a < 0 || z + b < 0 || x + a >= W || z + b >= L || air[x + a + W * (z + b)])) flag('Front door with no way out', STYLES[S.style].label || S.style, [e.cells[0][0], Y, e.cells[0][1]], k); }
     }
     // two corridors side by side with one wall between them (the gallery round an atrium's well may pass one)
     const well2 = (x, z, dx, dz, a, b) => { for (const [s, d] of [[a, -1], [b, 1]]) if (/gallery/i.test(s.name)) for (let t = 1; t < 14; t++) { const v = T(x + d * t * dx, z + d * t * dz); if (v === 5) return true; if (v !== FLOOR) break; } return false; };

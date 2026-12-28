@@ -330,7 +330,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
 }
 
 // Worn stone: chips out of a few of the walls' plain blocks, inside and out, the same on both halves of a mirrored plan
-export function planWear({ model, cfg, palette, plans, v, p, is, solid, add, has, inside }) {
+export function planWear({ model, cfg, palette, plans, v, was, is, solid, add, has, inside }) {
   const every = { some: 14, many: 6 }[cfg.wear];
   if (!every) return;
   const { W, L, H, vox, storeys } = model, parts = ['wall', 'base', 'pillar', 'skirting', 'support'].map(k => palette[k]).filter(dull);
@@ -338,7 +338,7 @@ export function planWear({ model, cfg, palette, plans, v, p, is, solid, add, has
     if (!vox[i]) continue;
     const x = i % W, z = ((i / W) | 0) % L, y = (i / (W * L)) | 0, fx = min(x, W - 1 - x), fz = min(z, L - 1 - z);
     let h = Math.imul(fx + 1, 73856093) ^ Math.imul(fz + 1, 19349663) ^ Math.imul(y + 1, 83492791); h = Math.imul(h ^ h >>> 15, 2246822519); h = (h ^ h >>> 13) >>> 0;
-    if (h % every || y >= H - 1 || has(x, y, z) || !solid(x, y, z) || !parts.some(q => is(q, p(x, y, z)))) continue;
+    if (h % every || y >= H - 1 || has(x, y, z) || !solid(x, y, z) || !parts.some(q => is(q, was(x, y, z)))) continue;
     const k = storeys.reduce((n, st, j) => st.y < y ? j : n, 0);
     if (plans[k].T(x, z) !== WALL) continue;
     const mossy = !!cfg.moss && (h >>> 12) % 3 > 0;
