@@ -130,10 +130,24 @@ function place(S, lays, rise, name, one) {
     for (let a = max(0, a0 - 3); a < min(wide, a0 + n + 3); a++) for (let b = 0; b < long; b++) if (!open(ns ? a : b, ns ? b : a) || !clear(ns ? a : b, ns ? b : a)) edge = far ? max(edge, b) : min(edge, b);
     const need = GAP + n + 4, room = far ? long - 1 - edge : edge, add = max(0, need - room), both = sym.includes(ns ? 'z' : 'x'), before = !far || both ? add : 0, total = long + add * (both ? 2 : 1);
     const W2 = ns ? W : total, L2 = ns ? total : L, ox = ns ? 0 : before, oz = ns ? before : 0, moved = new Map(), b0 = far ? edge + before + 1 + GAP : edge + before - GAP - n;
+    // the ground of a plot with a bare rim round it (kept for an overhang or for ledges) reaches out over the rim, so no gap is left
+    // between the plot and the forecourt: a street that runs out to the edge goes on, and the rest is lawn
+    const edged = l => {
+      const at = i => l.ground[i] || l.type[i] !== OUT; let x0 = W, x1 = -1, z0 = L, z1 = -1;
+      for (let i = 0; i < W * L; i++) if (at(i)) { const x = i % W, z = (i / W) | 0; x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); }
+      return l.ground.map((q, i) => {
+        const x = i % W, z = (i / W) | 0, u = max(x0, min(x1, x)), w = max(z0, min(z1, z));
+        if (q || l.type[i] !== OUT || u === x && w === z) return q;
+        const code = l.ground[u + w * W], a = Math.sign(u - x), b = Math.sign(w - z);
+        if (a && b || !PAVED.has(code)) return GROUND.GREEN;
+        for (let k = 1; k <= 12; k++) { const c = u + a * k + (w + b * k) * W; if (l.ground[c] !== code && !(PAVED.has(l.ground[c]) && code !== GROUND.WALK)) return GROUND.GREEN; }
+        return code;
+      });
+    };
     const out = keep(lays.map(l => {
       if (!moved.has(l)) {
         const m = { ...offsetLay(l, W2, L2, ox, oz), floor: l.floor };
-        if (l.ground) { m.ground = new Uint8Array(W2 * L2); for (let i = 0; i < W2 * L2; i++) m.ground[i] = m.type[i] === OUT ? GROUND.GREEN : 0; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) m.ground[x + ox + (z + oz) * W2] = l.ground[x + z * W]; }
+        if (l.ground) { const plot = edged(l); m.ground = new Uint8Array(W2 * L2); for (let i = 0; i < W2 * L2; i++) m.ground[i] = m.type[i] === OUT ? GROUND.GREEN : 0; for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) m.ground[x + ox + (z + oz) * W2] = plot[x + z * W]; }
         moved.set(l, m);
       }
       return moved.get(l);

@@ -430,6 +430,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: monuments: before the entrance or in a courtyard, on open ground, clear of the building, and held up from below -->
 <!-- test: monuments: a grand hall is a core open to the roof, and a base that can have none says so -->
 <!-- test: monuments: Randomize takes a base with the monument outside when no grand hall fits after a few tries -->
+<!-- test: monuments: no bare strip between a district and the forecourt laid out before it, with overhangs or ledges -->
 <!-- test: monuments: the size asked for, a block less where the middle of the plot needs it, and a second only on a very wide base -->
 <!-- test: glazed tunnels: over the hallways between pavilions, in three looks, with a bay in the longer ones, and the way through stays open -->
 <!-- test: glazed tunnels: the corridors over the courtyards of a Ring or a Cross, whose glass roofs stay, with every room still reached -->

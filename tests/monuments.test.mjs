@@ -200,3 +200,14 @@ test('glazed tunnels: a round bay is closed all over, its dome run into the tunn
     assert.ok(bays > 2, tunnels);
   }
 });
+
+test('monuments: no bare strip between a district and the forecourt laid out before it, with overhangs or ledges', () => {
+  let made = 0;
+  for (const style of ['town', 'suburb', 'city', 'village']) for (const how of [{ overhang: 2 }, { overhang: 5, mirror: true }, { overhang: 0, taludTablero: true }]) {
+    const { lays } = floorLays({ ...DEFAULT(), style, width: 104, length: 96, rooms: 10, floors: 2, storeyH: 5, atrium: 1, fineDetail: 'tiles', monument: 'theme', monumentAt: 'auto', seed: 13201, ...how }), g = lays[0];
+    if (!lays.monuments?.some(m => m.kind === 'front')) continue;
+    made++;
+    assert.ok(!g.type.some((t, i) => !t && !g.ground[i]), `${style} ${JSON.stringify(how)}: bare ground`);
+  }
+  assert.ok(made >= 6, String(made));
+});
