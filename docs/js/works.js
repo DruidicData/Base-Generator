@@ -137,9 +137,10 @@ export const DOORS = { lab, blast, pane, planks, slab, brass, grate, star, hatch
 export const BIG = { garage: 'ribs', vault: 'blast' };
 export const DOOR_NAMES = [['theme', 'To suit the theme'], ['lab', 'White panels'], ['blast', 'Blast door'], ['pane', 'Glass'], ['planks', 'Planks and iron'], ['slab', 'Carved stone and gold'], ['brass', 'Brass porthole'], ['grate', 'Bars and fire'], ['star', 'Star window'], ['hatch', "Ship's hatch"], ['ribs', 'Ribbed metal'], ['garage', 'Garage door, tips up'], ['vault', 'Round vault door']];
 const OF = [
-  [/tomb|temple/i, 'slab', 'scribe', 'gilded', 'rope'], [/nether/i, 'grate', 'bones', 'dark', 'dark'], [/end city/i, 'star', 'crystal', 'star', 'lit'], [/arcane|alchemist/i, 'star', 'witch', 'star', 'wood'],
+  [/tomb$|temple/i, 'slab', 'scribe', 'gilded', 'rope'], [/nether/i, 'grate', 'bones', 'dark', 'dark'], [/end city/i, 'star', 'crystal', 'star', 'lit'], [/arcane|alchemist/i, 'star', 'witch', 'star', 'wood'],
   [/castle|keep|timber/i, 'planks', 'carved', 'poster', 'wood'], [/brass|steam/i, 'brass', 'leather', 'brass', 'brass'], [/tidecaller/i, 'hatch', 'shell', 'bunk', 'rope'],
   [/warehouse/i, 'ribs', 'stool', 'bunk', 'iron'], [/industrial|bunker/i, 'blast', 'stool', 'bunk', 'iron'], [/station/i, 'blast', 'pilot', 'pod', 'lit'], [/cityscape|utopia/i, 'pane', 'office', 'modern', 'lit'],
+  [/tomb world/i, 'blast', 'pilot', 'pod', 'lit'],
   [/(?:)/, 'lab', 'office', 'modern', 'lit'],
 ];
 const suits = (theme, style) => { const q = OF.find(r => r[0].test(theme || '')); return q !== OF[OF.length - 1] ? q : /tomb|pyramid|necropolis/.test(style || '') ? OF[0] : style === 'castle' ? OF[4] : q; };

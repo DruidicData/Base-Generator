@@ -7,7 +7,15 @@ import { DEFAULT, presets } from '../docs/js/themes.js';
 import { problems, isSymmetric } from '../docs/js/check.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { FLOOR, WALL, DOOR } from '../docs/js/layout.js';
-import { FURNITURE, furnitureFor } from '../docs/js/furniture.js';
+import { FURNITURE, FURNITURE_LOOKS, furnitureFor, furnishedAs } from '../docs/js/furniture.js';
+import { DETAIL_BLOCKS, inksFrom, inksOf } from '../docs/js/detail.js';
+import { lanternsFor } from '../docs/js/lanterns.js';
+import { signsFor } from '../docs/js/hangings.js';
+import { suited } from '../docs/js/pieces.js';
+import { monumentName } from '../docs/js/monuments.js';
+import { designFor as glassFor } from '../docs/js/stained.js';
+import { coffin, statue } from '../docs/js/features.js';
+import { themeDetails, withDetails } from '../docs/js/themesets.js';
 import { changeRooms, roomsForm, turnedName } from '../docs/js/rooms.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
@@ -25,6 +33,43 @@ test('furniture: every theme has five or more pieces, and each stays in its bloc
     const seen = new Set(); let n = 0;
     for (let y = 0.5; y < 16 * h; y++) for (let u = 0.5; u < 16 * w; u++) for (let d = 0.5; d < 16; d++) { const q = at(u, y, d); if (q) { n++; seen.add(`${u >> 4},${y >> 4}`); } }
     assert.ok(n > 300, name); assert.equal(seen.size, w * h, `${name} fills all of its ${w} by ${h} blocks`);
+  }
+});
+
+test('furniture style: any look in any theme, in its own colours, for desks, chairs and beds too; the theme\'s own to begin with', () => {
+  assert.equal(DEFAULT().furnitureLook, 'theme'); assert.deepEqual(furnishedAs({ preset: 'Castle', style: 'tomb', furnitureLook: 'theme' }), ['Castle', 'tomb']); assert.deepEqual(furnishedAs({ preset: 'Castle', style: 'tomb' }), ['Castle', 'tomb']);
+  const kits = FURNITURE_LOOKS.map(([look, , theme]) => { assert.ok(themes[theme] || /^(Arcane|Brass)$/.test(theme), theme); const kit = furnitureFor(...furnishedAs({ preset: 'White lab', style: 'tomb', furnitureLook: look }), 'Room 1'); assert.ok(kit.length >= 5); return kit.join(); });
+  assert.ok(new Set(kits).size >= 13, 'the looks differ');
+  const RE = /^(Furniture|Desk|Chair|Bed)$/, used = (o, re = RE) => { const { model: m } = compute(base({ furniture: 'many', desks: 'rooms', chairs: true, beds: true, ...o }), cat), s = new Set(); m.pal.forEach((p, i) => { if (p?.detail && m.counts[i] && re.test(p.label)) for (const d of p.detail) s.add(d.block.color); }); return s; };
+  const sand = DETAIL_BLOCKS.sand.color, steel = DETAIL_BLOCKS['world:sand'].color, silver = DETAIL_BLOCKS['world:gold'].color;
+  assert.ok(!used({ preset: 'Tomb world' }).has(sand)); assert.ok(used({ preset: 'Tomb world', furnitureLook: 'desert' }).has(sand) && !used({ preset: 'Tomb world', furnitureLook: 'desert' }).has(silver));
+  assert.ok(!used({ preset: 'Desert tomb', furnitureLook: 'world' }).has(sand)); assert.ok(used({ preset: 'Desert tomb' }).has(sand));
+  // it stays as picked while the rest follows the theme
+  assert.equal(withDetails({ ...base({ detailSet: 'theme', furnitureLook: 'steam' }) }).furnitureLook, 'steam'); assert.ok(steel);
+});
+
+test('a tomb world is a dark laboratory: nothing Egyptian in what suits it, a lit capsule for the mummy and a crystal for the ram', () => {
+  const T = 'Tomb world', no = /scarab|sphinx|pharaoh|jackal|sarcophagus|idol|obelisk|cat$|ankh|eye|wingsun|lotus|face|skull|glyph|sun$/;
+  for (const style of ['ring', 'tomb', 'pyramid', 'necropolis', 'castle']) {
+    const l = lanternsFor(T, style), s = signsFor(T, style);
+    for (const q of [...l.walls, ...l.hanging, ...s.banners, ...s.ends, glassFor(T, style), ...Array.from({ length: 12 }, (_, n) => suited(T, style, n)), ...Array.from({ length: 5 }, (_, seed) => monumentName({ fineDetail: 'tiles', monument: 'theme', preset: T, style, seed }))]) assert.doesNotMatch(q, no, style);
+  }
+  for (const v of Object.values(themeDetails({ ...DEFAULT(), preset: T }))) assert.doesNotMatch(String(v), no);
+  const inksIn = f => { const s = new Set(); for (let y = 0; y < 64; y++) for (let a = -24; a < 24; a++) for (let b = -40; b < 40; b++) s.add(f(a + 0.5, y, b + 0.5)); return s; };
+  for (const lab of [false, true]) {
+    const c = inksIn((x, y, t) => coffin(x, y, t, 9, lab)), r = inksIn((x, y, z) => statue(x, y, z, 'gem', 'line', lab));
+    assert.equal(c.has('blue'), !lab); assert.ok(c.has('amberlight')); assert.equal(r.has('dark'), !lab); assert.ok(r.has('amberlight') && r.has('body'));
+  }
+});
+
+test('themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End', () => {
+  assert.deepEqual(['Tomb world', 'Jungle temple', 'Nether fortress', 'End city', 'Desert tomb', 'Castle', null].map(inksOf), ['world', 'jungle', 'nether', 'end', '', '', '']);
+  assert.equal(inksFrom('', 'sand'), 'plain:sand'); assert.equal(inksFrom('world', 'sand'), 'world:sand'); assert.equal(inksFrom('nether', 'sand'), 'plain:sand'); assert.equal(inksFrom('world', 'white'), 'white');
+  for (const [preset, not] of [['Tomb world', ['sand', 'gold', 'wood', 'copper']], ['Jungle temple', ['sand']], ['Nether fortress', ['wood']], ['End city', ['wood']]]) for (const style of ['ring', 'pyramid', 'castle']) {
+    const S = base({ preset, style, width: 72, length: 72, floors: 2, furniture: 'many', desks: 'rooms', chairs: true, beds: true, doors: 'all', lanterns: 'both', banners: 'rooms', chains: true, thinRails: true, centerpiece: 'theme', centerpieceAt: 'rooms', insideTiles: true, fineLadders: true, benches: true }), { model: m } = compute(S, cat);
+    // (a room's own colours are its accents, and a block the theme itself is made of may be one of these)
+    const own = new Set(Object.values(themes[preset]).map(r => r.id + ':' + r.meta)), bad = not.map(k => DETAIL_BLOCKS[k]).filter(q => q.dye != null || !own.has(q.id + ':' + q.meta)).map(q => q.id + ':' + q.meta + ':' + q.dye);
+    m.pal.forEach((p, i) => { if (p?.detail && m.counts[i] && !/ with | in a frame/.test(p.label)) for (const d of p.detail) assert.ok(!bad.includes(d.block.id + ':' + d.block.meta + ':' + (d.block.dye ?? undefined)), `${preset}, ${style}: ${p.label} has ${d.block.label}`); });
   }
 });
 

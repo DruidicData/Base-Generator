@@ -66,11 +66,17 @@ const RAM = [both(limb([[2.4, 21, -0.5, 1.5], [4.6, 23, -2.5, 1.5], [5.6, 20.5, 
   ball(0, 30, 0, 5, 5, 1.6, (x, y) => hypot(x, y - 30) > 4 ? 'gold' : 'amberlight'), limb([[0, 23, 0, 1], [0, 26, 0, 1]], 'gold'),
   ball(0, 20, 0.5, 3, 3.4, 3.6, 'body'), ball(0, 18, 4, 2, 2, 3, 'body'), limb([[0, 9, -1.5, 3.6], [0, 16, -0.5, 2.8]], 'body'), both(limb([[2.8, 8, 0, 1.6], [2.8, 2, 1.5, 1.5], [2.8, 1.4, 5.5, 1.3]], 'body')),
   both(ball(3.4, 4, -3.4, 2.6, 3.6, 3.6, 'body')), ball(0, 5.5, -3, 4, 4.5, 4, 'body')];
-export function statue(x, y, z, sign, paint) {
+// (lab: a crystal adrift between two claws in its place)
+export function statue(x, y, z, sign, paint, lab) {
   const r = max(abs(x), abs(z));
   if (y < 26) {
     if (y < 3 || y > 23) return r < 7.8 ? 'ink' : null;
     return r > 7 ? null : r > 6 && signed(sign, (abs(z) > abs(x) ? x : z) + 4.5, 18 - y) ? paint : 'body';
+  }
+  if (lab) {
+    const h = y - 26, c = hypot(x, z), claw = h < 3 ? 5.5 : h < 24 ? 5.5 + 2 * sin((h - 3) / 21 * PI) : 0;
+    if (abs(x) + abs(z) < min(4.4, (h - 5) * 0.6, (31 - h) * 0.5)) return x > -0.6 && x < 0.6 ? 'ink' : 'amberlight';
+    return h < 3 ? c < 6.4 ? 'body' : null : h < 26 - abs(z) && abs(z) < 1.4 && abs(abs(x) - claw) < 1.2 ? h > 11 && h < 13 ? 'amberlight' : 'ink' : null;
   }
   for (const q of RAM) { const m = q.at(x, y - 26, z); if (m) return m; }
   return null;
@@ -97,10 +103,17 @@ export function niche(what, u, y, d) {
 
 // ---- a sarcophagus: a chest with a carved lid in the shape of whoever lies in it. x across, t along from the feet to the head, both as if the
 // chest were 3 blocks by 5; y up; edge: how far in from its sides
-export function coffin(x, y, t, edge) {
+// (lab: a sealed capsule in its place, lit within)
+export function coffin(x, y, t, edge, lab) {
   const a = abs(x);
   if (y < 3 || y >= 13 && y < 16) return edge < 0 ? null : y >= 14 && y < 15 && edge < 1 ? 'gold' : 'ink';
   if (y < 13) return edge < 1 ? null : edge < 2 && floor((abs(t) + 1) / 3) % 3 === 0 && floor((a + 1) / 3) % 3 !== 1 && y > 4 && y < 12 ? 'gold' : 'body';
+  if (lab) {
+    const e = abs(t), W = e > 36 ? 0 : e > 28 ? 6 + sqrt(max(0, 64 - (e - 28) ** 2)) : 14;
+    if (a >= W) return y < 17 && edge >= 1 ? 'ink' : null;
+    const H = 13 * sqrt(1 - (a / 14.5) ** 2) - (e > 28 ? (e - 28) * 0.6 : 0), h = y - 16;
+    return h > H ? null : e > 27 ? e < 28.6 ? 'gold' : 'body' : e % 13.5 < 1.6 || a < 1 ? h > H - 1.2 ? 'gold' : 'ink' : h > H - 1.6 ? 'amberlight' : 'body';
+  }
   // (narrow at the feet, wide at the shoulders, round at the head)
   const w = t < -36 ? 0 : t < -31 ? 11 : t < 12 ? 9 + (t + 31) * 0.2 : t < 18 ? 17.6 - (t - 12) * 1.2 : t < 36 ? 11 * sqrt(max(0, 1 - ((t - 24) / 13) ** 2)) : 0;
   if (a >= w) return y < 17 && edge >= 1 ? 'ink' : null;
@@ -180,7 +193,7 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     for (const n of of('obelisk')) if (still(n)) { const t = place(n.x, n.z) % signs.length, own = [0, 1, 2, 3].map(i => signs[(i + t) % signs.length]); stand('outside', 'Obelisk', n.x, n.y, n.z, 0, n.h, `obelisk|${n.h}|${own}|${old}`, (x, y, z) => obelisk(x, y, z, 16 * n.h, own, old, paint), plain, rim); }
     for (const n of of('statue')) if (still(n)) {
       const sign = signs[place(n.x, n.z) % signs.length], turn = { S: (x, z) => [x, z], N: (x, z) => [-x, -z], E: (x, z) => [-z, x], W: (x, z) => [z, -x] }[n.face];
-      stand('outside', 'Statue', n.x, n.y, n.z, 0, 4, `statue|${sign}|${n.face}`, (x, y, z) => { const [a, b] = turn(x, z); return statue(a, y, b, sign, paint); }, plain, rim);
+      stand('outside', 'Statue', n.x, n.y, n.z, 0, 4, `statue|${sign}|${n.face}|${old}`, (x, y, z) => { const [a, b] = turn(x, z); return statue(a, y, b, sign, paint, modern); }, plain, rim);
     }
     // the middle of a courtyard (yards.js): one of the centrepieces, the same in every courtyard: the plan's own choice, else a statue or a machine
     for (const n of of('piece')) if (still(n)) {
@@ -302,7 +315,7 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
       if (!still(n)) continue;
       for (let y = 0; y < 2; y++) for (let c = 0; c < sz; c++) for (let a = 0; a < sx; a++) put('inside', 'Sarcophagus', n.x + a, n.y + y, n.z + c, `coffin|${sx}|${sz}|${n.alongX}|${a}|${y}|${c}`, (e, f, g) => {
         const X = 16 * a + e + 0.5 - 8 * sx, Z = 16 * c + g + 0.5 - 8 * sz, [q, t] = n.alongX ? [Z, -X] : [X, -Z];
-        return coffin(q * 24 / w, 16 * y + f, t * 40 / l, floor(min(w - abs(q), l - abs(t))));
+        return coffin(q * 24 / w, 16 * y + f, t * 40 / l, floor(min(w - abs(q), l - abs(t))), modern);
       }, mat, ink, n.r, { outside: false });
     }
     roofs();

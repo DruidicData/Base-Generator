@@ -127,6 +127,7 @@
 "chains": false,
 "wear": "off",
 "furniture": "off",
+"furnitureLook": "theme",
 "windowBoxes": false,
 "giantFlowers": false,
 "moss": false,

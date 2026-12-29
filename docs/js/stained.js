@@ -65,6 +65,7 @@ const DESIGNS = {
   planets: { motifs: ['planet', 'star'], sets: [['orange', 'yellow', 'light'], ['cyan', 'blue', 'yellow'], ['pink', 'purple', 'white']], other: { star: ['yellow', 'white', 'blue'] }, corners: 'blue', field: ['blue', 'purple'] },
   flames: { motifs: ['flame'], sets: [['orange', 'yellow', 'red'], ['red', 'orange', 'orange'], ['orange', 'yellow', 'magenta']], corners: 'red', field: ['red', 'smoke'], foot: 'embers', border: ['red', 'orange'] },
   crystals: { motifs: ['shard', 'gem'], sets: [['magenta', 'purple', 'pink'], ['light', 'cyan', 'magenta'], ['purple', 'magenta', 'light']], corners: 'purple', field: ['purple', 'blue'], border: ['purple', 'magenta'] },
+  gothic: { motifs: ['rose', 'gem'], sets: [['green', 'lime', 'white'], ['lime', 'green', 'smoke']], corners: 'smoke', field: ['smoke', 'lime'], quarry: true, border: ['green', 'smoke'] },
   deco: { motifs: ['fan'], sets: [['cyan', 'yellow', 'light'], ['yellow', 'orange', 'white'], ['green', 'yellow', 'lime']], corners: 'white', field: ['white', 'light'], border: ['yellow', 'smoke'] },
   leaves: { motifs: ['flower', 'leaf'], sets: [['red', 'yellow', 'pink'], ['pink', 'yellow', 'red'], ['orange', 'yellow', 'red']], other: { leaf: ['green', 'lime', 'green'] }, corners: 'green', field: ['lime', 'light'], border: ['green', 'lime'] },
   panels: { panels: true, sets: [['orange', 'yellow', 'smoke'], ['light', 'cyan', 'yellow'], ['red', 'yellow', 'blue']], field: ['white', 'light'] },
@@ -72,7 +73,7 @@ const DESIGNS = {
 };
 export const DESIGN_NAMES = Object.keys(DESIGNS);
 // which design suits a theme (and the shape of a building, where its theme is a plain one)
-const THEMES = [[/jungle|timber/i, 'leaves'], [/tomb/i, 'sun'], [/castle|keep/i, 'church'], [/nether/i, 'flames'], [/end city/i, 'crystals'], [/arcane|alchemist/i, 'stars'], [/steam|brass/i, 'gears'], [/tidecaller/i, 'waves'], [/station/i, 'planets'], [/industrial|warehouse|bunker/i, 'panels'], [/cityscape|utopia/i, 'deco']];
+const THEMES = [[/jungle|timber/i, 'leaves'], [/tomb world/i, 'gothic'], [/tomb/i, 'sun'], [/castle|keep/i, 'church'], [/nether/i, 'flames'], [/end city/i, 'crystals'], [/arcane|alchemist/i, 'stars'], [/steam|brass/i, 'gears'], [/tidecaller/i, 'waves'], [/station/i, 'planets'], [/industrial|warehouse|bunker/i, 'panels'], [/cityscape|utopia/i, 'deco']];
 export const designFor = (theme, style) => THEMES.find(([re]) => re.test(theme || ''))?.[1] || (/tomb|pyramid|necropolis/.test(style || '') ? 'sun' : style === 'castle' ? 'church' : 'circuit');
 
 // ---------------------------------------------------------------- the pieces of a window w by h blocks: which is at a from its middle and y up from its foot

@@ -36,7 +36,7 @@ export const figureAt = (name, x, y, z, turn = 0) => FIGURES[name](x, y, z, turn
 
 // ---------------------------------------------------------------- what suits where
 const THEMES = [
-  [/tomb world/i, ['sentinel', 'sarcophagus', 'pharaoh', 'scarab', 'idol', 'obelisk', 'sphinx', 'cat']],
+  [/tomb world/i, ['energy', 'reactor', 'tesla', 'shards', 'plasma', 'quantum', 'crystals', 'hole']],
   [/temple/i, ['idol', 'serpent', 'jackal', 'lotus', 'cat', 'terrarium', 'tree', 'obelisk']],
   [/tomb$/i, ['jackal', 'sarcophagus', 'pharaoh', 'scarab', 'obelisk', 'sphinx', 'cat', 'serpent']],
   [/castle|keep|timber/i, ['knight', 'lion', 'dragon', 'griffin', 'tree', 'wolf', 'chess', 'fountain', 'book']],

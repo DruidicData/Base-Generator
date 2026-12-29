@@ -5,6 +5,7 @@ const { abs, hypot, max, min, floor, sin } = Math;
 
 // Tombs and temples have a scribe's table, castles and magic a writing desk, workshops a bench; the rest work at screens
 export function deskFor(theme, style) {
+  if (/tomb world/i.test(theme || '')) return 'office';                     // (a dark laboratory, not a tomb)
   if (/tomb|temple/i.test(theme || '')) return 'scribe';
   if (/castle|keep|timber|nether|end city|arcane|alchemist|tidecaller/i.test(theme || '')) return /alchemist|arcane/i.test(theme) ? 'potions' : 'writing';
   if (/tomb|pyramid|necropolis/.test(style || '')) return 'scribe';

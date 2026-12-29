@@ -18,6 +18,11 @@ The version shows at the foot of the planner page.
 - A share link pasted into a tab that already has the planner opens at once, and one that was cut short says so.
 - After sharing, reloading the page no longer undoes the changes made since.
 - The page has an icon of its own on the browser tab.
+- **Furniture style:** furniture, desks, chairs and beds can have the look of any of 15 styles, whatever the theme. It suits the theme until you choose.
+- **Tomb world is a dark gothic laboratory now.** It has 5 pieces of furniture of its own, and black metal, steel and green light in place of sandstone, gold and Egyptian figures: doors, stair railings, lanterns, banners, centrepieces, monuments and more.
+- **Jungle temple** has 5 pieces of furniture of its own and no more sandstone. **End city** and **Deep bunker** have two new pieces each, and End city and **Nether fortress** have wood in their own colours.
+- **Dark gothic** stained glass, in green, clear and smoke.
+- Plans that use these themes with fine detail on look different when opened again.
 
 ## 1.37.0 — 2026-12-28
 

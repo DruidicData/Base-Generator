@@ -41,7 +41,8 @@ const SETS = {
   'End city': { ...TECH, lanterns: 'wall', roofVents: false, screens: 'off', corridorCeiling: 'vault', windowFrames: 'round', stainedGlass: 'theme', medallions: '2', wallPanels: 'glyphs', wallAmount: 'some', wallPlants: true },
   'Tidecaller': { ...BRASS, desks: 'off', corridorCeiling: 'vault', stainedGlass: 'waves', medallions: '0', columns: 'corinthian', potPlants: true, wallPlants: true, groundPlants: true },
   'Desert tomb': { ...TOMB, medallions: '4', carvedBand: 'frieze', insideTiles: true },
-  'Tomb world': { ...TOMB, medallions: '1', pillarCarve: 'flutes', chains: true, insideTiles: true },
+  'Tomb world': { windowLines: true, fasciaLines: true, openLines: 'doors', pillarLines: true, wayFinding: 'lit', screens: 'hub', ceilStyle: 'slots', lanterns: 'both', windowFrames: 'tracery', stainedGlass: 'theme', ribs: 'pointed', pillarArches: 'pointed', pillarCarve: 'tech',
+    bandPattern: 'circuit', wallAmount: 'some', medallions: '5', desks: 'hub', banners: 'hub', chains: true, insideTiles: true },
   'Jungle temple': { ...TOMB, medallions: '4', wear: 'many', moss: true, wallPlants: true, potPlants: true, groundPlants: true, insideTiles: true },
 };
 export const SET_THEMES = Object.keys(SETS);

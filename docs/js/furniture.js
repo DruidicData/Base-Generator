@@ -246,6 +246,199 @@ function offerings(u, y, d) {
   for (const [a, c] of [[13, 5], [14.5, 10]]) if (hypot((u - a) / 3, t / 2, (d - c) / 1.8) < 1) return t > 1 && floor(u) % 3 === 0 ? 'brown' : 'wood';
   const j = hypot(u - 34.5, d - 7); return t < 10 && j < (t < 6 ? 1.8 + 1.4 * sin(t / 6 * PI) : t < 9 ? 1.2 : 1.9) ? t > 3 && t < 4 ? 'red' : 'pale' : abs(d - 7) < 0.7 && abs(hypot(u - 37, t - 6) - 2) < 0.6 && u > 36.5 ? 'pale' : null;
 }
+// ---------------------------------------------------------------- a tomb world: a dark gothic laboratory, of black metal and steel with green light in it
+// a gothic frame like a church window, with tubes of light behind its bars and a rose of it above
+function tubes(u, y, d) {
+  const a = abs(u - 24), in_ = s => a < 17 - s && (y < 22 || hypot(a + 9, y - 22) < 26 - s);
+  if (y < 4) return a < 23 && d < 13 ? y > 1.6 && y < 2.6 && d > 12 && a < 22 ? 'line' : 'body' : null;
+  if (a > 17 && d < 10) { const w = y < 32 ? 2 : 2 - (y - 32) * 0.17; if (abs(a - 19) < w && abs(d - 6) < 2 * w) return y > 20 && y < 21.4 || y > 32 && y < 33 ? 'iron' : 'body'; }
+  if (!in_(0) || d > 11) return null;
+  if (!in_(2.2)) return d > 10 ? 'iron' : 'body';
+  if (!in_(3)) return d > 7 && d < 8.4 ? 'line' : d < 7 ? 'body' : null;
+  if (d < 2) return 'dark';
+  const r = hypot(a, y - 32.4);
+  if (r < 5.8 && r > 4.6 && d < 9) return 'iron';
+  if (r < 4.6 && d < 4) return a < 0.6 || abs(y - 32.4) < 0.6 ? 'dark' : 'greenlight';
+  if (abs(a - 5.7) < 0.8 && y < 26 && d > 6 && d < 9) return 'iron';
+  if (y > 24 && y < 26 && d > 6 && d < 9) return 'iron';
+  const q = hypot(a < 5.7 ? a : a - 10, d - 5);
+  return y < 23 && q < 2.6 ? y < 6 || y > 21 ? 'iron' : y % 5 < 0.9 ? q > 1.6 ? 'gray' : 'greenlight' : q < 2 ? 'greenlight' : null : null;
+}
+// a slab of lit signs over a sloping desk of keys
+function glyphs(u, y, d) {
+  const e = min(u - 1, 47 - u) - max(0, y - 22) * 0.6;
+  if (e < 0 || y > 31) return null;
+  if (d < 3 && y > 10) {
+    if (e < 1.4 || y > 29.6) return 'iron';
+    if (d < 2) return 'body';
+    const g = floor((u - 3) / 6), r = floor((y - 14.6) / 7), a = u - 3 - 6 * g - 3, b = y - 14.6 - 7 * r - 3.4, k = floor(chance(g, r, 11) * 5), q = hypot(a, b);
+    if (y < 14.6 || r > 1 || u > 45) return null;
+    return (k === 0 ? abs(q - 2) < 0.6 || q < 0.8 : k === 1 ? abs(q - 1.7) < 0.6 && b > -0.6 || abs(a) < 0.6 && b < 0 && b > -3 : k === 2 ? abs(a) < 0.6 && abs(b) < 3 || abs(b - 1) < 0.6 && abs(a) < 2.4 : k === 3 ? abs(q - 2) < 0.6 && a > -0.6 || abs(b) < 0.6 && a < 0.6 && a > -2.6 : abs(abs(a) + abs(b) - 2.4) < 0.7) ? 'greenlight' : null;
+  }
+  const t = 14 - d * 0.32;                                                 // (the top of the desk, sloping to you)
+  if (y > t || d > 14.4) return null;
+  if (y > t - 1.6) return e < 1.4 || d > 13.4 ? 'iron' : y > t - 0.9 && d > 4 ? floor(u / 2) % 3 && floor(d) % 3 ? chance(floor(u / 2), 4, floor(d / 3)) > 0.5 ? 'greenlight' : 'gray' : 'dark' : 'dark';
+  return d < 11 - (10 - y) * 0.3 && e > 2 ? abs(u - 24) < 7 && abs(abs(u - 24) - 6) < 0.6 && d > 7 ? 'line' : 'body' : null;
+}
+// a power core: a ball of light held in a beam between two toothed coils
+function powercore(u, y, d) {
+  const a = abs(u - 24), z = d - 7.6, r = hypot(y - 18, z), g = atan2(y - 18, z);
+  if (y < 5) return a < 23 - (y > 3.6 ? 1.4 : 0) && d < 14.6 - (y > 3.6 ? 1.4 : 0) ? y > 1.6 && y < 2.6 && d > 13.6 && a < 22 ? 'line' : 'body' : null;
+  if (hypot(a, r) < 5.4) return 'greenlight';
+  if (r > 5.8 && r < 7.4 && a < 0.9) return 'iron';                        // (a ring round the ball)
+  const c = abs(a - 17.4);
+  if (c < 2.6) { if (r < 7.4 && r > 4.4) return c < 0.9 ? r > 6.2 ? 'line' : 'dark' : r > 6.4 && floor((g / PI + 1) * 8) % 2 ? null : r > 6 ? 'iron' : 'gray'; if (r < 4.4) return r < 1.8 ? 'greenlight' : c < 1.4 ? 'dark' : null; }
+  if (abs(a - 10.4) < 0.9 && r < 4 && r > 2.4) return 'gray';
+  if (a < 17 && r < 1.3) return 'greenlight';
+  if (c < 1.8 + (12 - y) * 0.2 && y < 12.6 && abs(z) < 4) return y > 8 && y < 9 && z > 3 ? 'line' : 'body';
+  return a < 1.4 && y < 12 && abs(z) < 1.4 ? 'iron' : null;
+}
+// a dark needle cut with lit channels, its point adrift on a spark
+function pylon(u, y, d) {
+  const x = abs(u - 16), z = d - 7.6, a = max(x, abs(z));
+  if (y < 5) { const s = y < 2.6 ? 0 : 1, w = 13 - 3 * s, n = 7 - s; return x < w && abs(z) < n ? y > 1.2 && y < 2 && z > n - 1 ? 'line' : 'body' : null; }
+  if (y < 35.4) {
+    const w = 7 - (y - 5) * 0.1, t = y - 5; if (a > w) return null;
+    const edge = min(x, abs(z)) > w - 1.1;                                  // (its four corners)
+    if (edge) return floor(t / 7.6) % 2 ? 'gray' : 'iron';
+    if (a > w - 0.9) { const s = z > 0 && abs(z) > x ? x : 9, q = t % 10; if (s < 0.6) return q < 8.4 ? 'greenlight' : 'dark'; if (s < 3.6 && (abs(q - 2 - s * 0.5) < 0.55 || abs(q - 6 + s * 0.5) < 0.55)) return 'greenlight'; if (t % 10 > 9.2) return null; }
+    return t > 29.4 ? 'iron' : 'body';
+  }
+  if (y < 38.4) return hypot(x, z) < 1.5 ? 'greenlight' : null;
+  const w = 5 - (y - 38.4) * 0.53; return w > 0 && a < w ? y < 39.6 ? 'line' : min(x, abs(z)) > w - 0.9 ? 'iron' : 'body' : null;
+}
+// a great green crystal between claws, on three steps
+function crystal(u, y, d) {
+  const x = abs(u - 24), z = abs(d - 8);
+  if (y < 12) { const s = floor(y / 4), w = [21, 15, 9.6][s], n = [7, 6, 5][s]; return x < w && z < n ? y % 4 > 2.6 && y % 4 < 3.6 && (z > n - 1 || x > w - 1) ? 'line' : 'body' : null; }
+  const o = (x + z) / 6.4 + abs(y - 28) / 12.5;
+  if (o < 1) return min(x, z) < 0.6 && o > 0.86 ? 'pale' : 'greenlight';
+  if (y < 17 && hypot(x, z) < max(1.2, 4.6 - (y - 12) * 0.8)) return 'iron';        // (its point stands on a knob)
+  const c = 11.6 - ((y - 26) / 14.5) ** 2 * 6;
+  if (y < 41 && abs(x - c) < (y > 36 ? 0.8 : 1.4) && z < (y > 36 ? 0.8 : 1.5)) return abs(y - 26) < 1.4 ? 'greenlight' : floor(y / 3) % 3 ? 'iron' : 'gray';
+  return null;
+}
+// ---------------------------------------------------------------- a temple in the jungle: grey stone, moss, jade, feathers and gold
+// a round calendar stone with a face in the middle, leaning on the wall
+function sunstone(u, y, d) {
+  const x = u - 24, b = y - 25.6, r = hypot(x, b), g = atan2(b, x);
+  if (y < 5) return abs(x) < 17 - (y > 3 ? 1.6 : 0) && d < 10 ? y > 4 && chance(u / 2, 1, d / 2) > 0.5 ? 'moss' : 'ash' : null;
+  if (r > 21.6) return null;
+  if (d < 3) return r > 20 && chance(floor(g * 6), 2, 3) > 0.7 && y < 24 ? 'moss' : 'ash';
+  if (r < 5.6) return d > 6 ? null : d > 5 ? abs(b - 1.4) < 0.9 && abs(abs(x) - 2.2) < 1 ? 'dark' : abs(b + 2.4) < 0.9 && abs(x) < 1.8 ? 'red' : 'gold' : 'gold';
+  if (d > 5) return null;
+  const s = (g / PI * 4 + 8) % 1, t = abs(s - 0.5) * 2;                     // (eight rays)
+  if (r < 11.4) return d < 4.4 && 1 - t > (r - 5.6) / 6 ? 'gold' : null;
+  if (r < 12.6) return 'gray';
+  if (r < 17.4) { const n = floor(g / PI * 10 + 20), w = (g / PI * 10 + 20) % 1; return d > 4 || w < 0.16 || w > 0.84 || r < 13.4 || r > 16.6 ? null : ['red', 'lime', 'pale', 'sky'][n % 4]; }
+  return r > 18.4 ? r < 20.8 && floor(g / PI * 14 + 28) % 2 ? d < 4.4 ? 'gold' : null : 'gray' : null;
+}
+// an altar with a feathered serpent's head at each end and a fire in the middle
+function serpents(u, y, d) {
+  const e = min(u - 1, 47 - u), a = e - 7, k = u < 24 ? 1 : -1, z = d - 8;
+  if (e < 0) return null;
+  if (y < 10) return e < 2 || d > 13 ? null : y < 2 || d < 12 ? 'ash' : y > 3 && y < 9 && (floor(u / 6) % 2 ? y > 7.4 || u % 6 < 1.6 : y < 4.6 || u % 6 < 1.6) ? 'moss' : 'gray';
+  if (y < 12) return d < 14.6 ? y > 11 && chance(u / 2, 7, d / 2) > 0.76 ? 'moss' : 'ash' : null;
+  if (abs(z + 3) < 1) { const g = atan2(y - 17, a), r = hypot(a, y - 17); if (r > 4 && r < 12.4 - (floor(g * 3 + 20) % 2) * 1.4 && y > 13) return r > 10.4 ? 'gold' : ['red', 'lime', 'sky'][floor(g * 3 + 20) % 3]; }
+  if (hypot(a / 5, (y - 17) / 4.6, z / 4.4) < 1) return z > 1.4 && y > 18 && y < 20.4 && abs(abs(a) - 2.4) < 1.1 ? 'amberlight' : (floor(a + 20) + floor(y)) % 3 ? 'lime' : 'moss';
+  if (z > 2 && z < 6.4 && abs(a) < 3.6) return y > 15.6 && y < 18 ? 'moss' : y > 12.4 && y < 14 ? 'moss' : y < 15.6 && y > 14.4 && z > 5 && floor(abs(a)) % 2 ? 'pale' : y > 13.8 && y < 15 && z < 5 ? 'red' : null;
+  const q = hypot(u - 24, z);
+  if (y < 16 && q < 2.6 + (y - 12) * 0.8) return y > 14.6 && q < 3.6 ? 'orangelight' : k ? 'copper' : null;
+  return y < 23 && q < 3.2 - (y - 16) * 0.44 ? y < 19 ? 'orangelight' : 'amberlight' : null;
+}
+// three drums of different height, carved and painted, with their skins laced on
+function drums(u, y, d) {
+  for (const [a, h, R, ink] of [[8.4, 19, 6.6, 'red'], [24, 27, 6.8, 'sky'], [39.6, 22, 6.6, 'orange']]) {
+    const q = hypot(u - a, d - 7.6), g = atan2(d - 7.6, u - a); if (q > 7.4) continue;
+    if (y > h) return y < h + 1 && q < R ? 'pale' : a > 30 && y < h + 2.2 && abs(d - 7 - (u - a) * 0.4) < 0.8 && q < 6 ? 'wood' : null;
+    const r = y < 3 ? R - 1 : R - 0.8 * sin(y / h * PI);
+    if (y > h - 1.6) return q < R + 0.5 ? 'gold' : null;
+    if (y < 3 && floor(g * 2.4 + 9) % 2) return null;
+    if (q > r) return null;
+    if (q > r - 0.8 && y > h - 7) return abs(((g / PI * 6 + 12) % 1) - (floor(g / PI * 6 + 12) % 2 ? (h - y) / 7 : 1 - (h - y) / 7)) < 0.16 ? 'pale' : 'wood';
+    return y > 4 && y < h - 8 && q > r - 0.8 ? floor(y / 2) % 2 ? ink : (floor(g * 3 + 12)) % 2 ? 'gold' : 'brown' : y > 3 && y < 4 ? 'gold' : 'wood';
+  }
+  return null;
+}
+// two masks of jade on a board of bound poles
+function masks(u, y, d) {
+  const x = abs(u - 16);
+  if (y < 2) return x < 13 && d < 9 ? 'ash' : null;
+  if (abs(x - 11) < 1.3 && hypot(x - 11, d - 2) < 1.4) return [6, 24, 43].some(q => abs(y - q) < 1.4) ? 'pale' : 'wood';
+  if ([6, 24, 43].some(q => abs(y - q) < 1) && d < 2.6 && x < 14.6) return 'brown';
+  for (const [c, kind] of [[14.6, 0], [33.6, 1]]) {
+    const b = y - c, R = hypot(x / 7, b / 8.2), out = 7.6 - 4.6 * R * R;
+    if (hypot(x - 8.6, b + 1) < 2.2 && d < 5 && d > 2) return hypot(x - 8.6, b + 1) < 1 ? 'red' : 'gold';
+    if (kind && b > 6 && b < 12.6 && d > 2 && d < 4 && x < 7.4) return b > 11.4 - x * 0.3 ? null : ['red', 'gold', 'sky'][floor(x + 0.5) % 3];
+    if (R > 1 || d > out + (x < 1.3 && b < 2 && b > -3 ? 1.8 : 0) || d < 2) continue;
+    if (d > out - 1.4) { if (abs(b - 2) < 0.9 && abs(x - 3.2) < 1.8) return abs(x - 3) < 0.7 ? 'dark' : 'gold'; if (abs(b + 4.6) < 0.7 && x < 2.4) return 'dark'; if (b > 5 && b < 6.2) return 'gold'; }
+    return chance(floor(u / 2), floor(y / 2), kind) > 0.62 ? 'lime' : 'moss';
+  }
+  return null;
+}
+// a basket of maize, one of cocoa, and a painted jar as tall as both
+function harvest(u, y, d) {
+  for (const [a, R, h, ink] of [[8.6, 6.8, 13, 'yellow'], [39, 7, 14, 'orange']]) {
+    const q = hypot(u - a, d - 7.6);
+    if (q < 7.4 && y < h) { const r = R - 1.6 + 1.6 * y / h; if (q > r) continue; return y > h - 1.4 ? 'brown' : q < r - 1.2 && y > h - 3 ? null : (floor(atan2(d - 7.6, u - a) * 4 + 20) + floor(y / 1.6)) % 2 ? 'wood' : 'copper'; }
+    if (y >= h - 3) for (let i = 0; i < 6; i++) { const t = i * 1.05 + 0.3, s = i < 5 ? 3.4 : 0, x = u - a - s * cos(t), z = d - 7.6 - s * sin(t), up = y - h - 0.4 - i * 0.3; if (hypot(x / 1.5, z / 1.5, up / (a < 20 ? 4.6 : 2.4)) < 1) return a < 20 ? up < -1 ? 'lime' : ink : (i % 2 ? ink : 'brown'); }
+  }
+  const q = hypot(u - 24, d - 7.6), r = y < 2 ? 4 : y < 18 ? 4 + 3 * sin((y - 2) / 16 * PI * 0.8) : y < 24 ? 3.2 : y < 27 ? 3.2 + (y - 24) * 0.8 : 0;
+  if (q < r) return y > 25 && q < r - 1.4 ? 'dark' : y > 8 && y < 13 ? floor(atan2(d - 7.6, u - 24) * 3 + y / 1.6 + 20) % 2 ? 'pale' : 'red' : abs(y - 15) < 0.8 || abs(y - 6) < 0.8 ? 'dark' : 'copper';
+  return y > 19 && y < 25 && abs(d - 7.6) < 0.8 && abs(hypot(abs(u - 24) - 3.4, y - 22) - 2.2) < 0.7 && abs(u - 24) > 3 ? 'copper' : null;
+}
+// ---------------------------------------------------------------- the End
+// two shell boxes, one on the other, the upper one's lid lifted on a glow
+function shells(u, y, d) {
+  for (const [a, b, open] of [[15, 0, 0], [17, 15, 3]]) {
+    const x = abs(u - a), z = abs(d - 7.4), t = y - b, r = max(x, z); if (t < 0 || t > 14 + open || r > 7.2 + (a < 16 ? 1 : 0) && x > 13) continue;
+    const w = b ? 9 : 12, e = min(w - x, 7 - z); if (e < 0) continue;
+    if (t < 6) return t < 1 && e < 1 ? null : e < 1.6 || t < 1.4 ? min(x > w - 3 ? 0 : 9, z > 4 ? 0 : 9) || t > 4.6 ? 'mauve' : 'plum' : null;
+    if (t < 6 + open) return x < 3 && z < 3 ? 'pale' : e > 1.4 && t < 7.4 ? 'purplelight' : null;
+    const l = t - 6 - open; if (e < max(0, l - 5) * 0.9) return null;
+    return l < 1.2 && x < w - 3 ? 'plum' : x < 3 && l > 5.6 ? 'plum' : l > 5 && floor(u / 3) % 2 ? 'purple' : 'mauve';
+  }
+  return null;
+}
+// a pair of folded wings on a stand of pale stone, a pearl over them
+function wings(u, y, d) {
+  const x = abs(u - 16), z = d - 7;
+  if (y < 4) return x < 10 - (y > 2 ? 2 : 0) && abs(z) < 6 - (y > 2 ? 1.4 : 0) ? y > 2 ? 'gold' : 'body' : null;
+  if (x < 1.2 && abs(z + 2) < 1.2 && y < 40) return 'plum';
+  if (hypot(x, y - 42.6, z + 1) < 3.2) return 'purplelight';
+  if (hypot(x, z + 1) < 3 && y > 38.4 && y < 40.4) return 'gold';
+  const t = (39 - y) / 31, W = t < 0 || t > 1 ? -1 : t < 0.25 ? 4 + 32 * t : 12 + 3 * sin((t - 0.25) / 0.75 * PI) - 7 * (t - 0.25), c = x - 1.4;
+  if (c > 0 && x < W && abs(z - 0.4 + (x / 8) ** 2) < 1.1) { const f = floor((x + (39 - y) * 0.36) / 2.4); return x > W - 1.2 ? 'plum' : f % 3 === 0 ? 'mauve' : f % 3 === 1 ? 'lilac' : 'purple'; }
+  return null;
+}
+// ---------------------------------------------------------------- a bunker
+// a field radio on a steel desk: dials, a lit band, a microphone, an aerial and a map on the wall
+function radio(u, y, d) {
+  const e = min(u - 1, 47 - u);
+  if (e < 0) return null;
+  if (y < 12) return y > 10.4 ? d < 14 ? 'gray' : null : e < 11 && d < 12.6 ? d > 11.6 && y % 5 < 0.9 ? 'dark' : d > 11.6 && y % 5 > 2 && y % 5 < 3 && abs(e - 5.5) < 2 ? 'iron' : 'body' : d < 1.4 ? 'dark' : null;
+  if (u > 30 && d < 1.2 && y > 15 && y < 30) return u > 45 || u < 31.4 || y < 16.2 || y > 28.8 ? 'dark' : abs(u - 38 - 3 * sin(y * 0.7)) < 0.6 ? 'red' : chance(u / 4, y / 4, 6) > 0.55 ? 'moss' : 'sand';
+  if (abs(u - 5) < 0.6 && abs(d - 4) < 0.6 && y < 31.6) return 'iron';
+  if (u > 2 && u < 28 && y < 25 && d > 1 && d < 10) {
+    if (d < 9) return min(u - 2, 28 - u, 25 - y) < 1 ? 'dark' : 'green';
+    for (const [a, b, r] of [[7, 20, 2.6], [23, 20, 2.6], [7, 15, 1.4], [11, 15, 1.4], [23, 15, 1.4]]) { const q = hypot(u - a, y - b); if (q < r) return r > 2 ? q > 1.9 ? 'iron' : abs(u - a - (y - b)) < 0.7 ? 'red' : 'pale' : 'iron'; }
+    return u > 11 && u < 19 && y > 18 && y < 22 ? floor(u) % 3 === 0 ? 'amberlight' : 'yellow' : u > 14 && u < 20 && y < 17 && y > 13 && floor(y) % 2 ? 'dark' : null;
+  }
+  const q = hypot(u - 34, d - 9); return y < 13 && q < 2.6 ? 'dark' : y < 18 && q < 0.7 ? 'iron' : hypot(q, y - 19.4) < 1.8 ? 'iron' : u > 39 && u < 45 && d > 5 && d < 11 && y < 14.6 ? y > 13.8 ? 'pale' : 'brown' : null;
+}
+// steel shelves of tins, water and a lamp
+function rations(u, y, d) {
+  const x = abs(u - 16), e = 15 - x;
+  if (e < 0 || d > 11) return null;
+  const s = floor(y / 15), t = y - 15 * s;
+  if (e < 1.4 && (d < 1.4 || d > 9.6)) return y < 46 ? 'iron' : null;
+  if (t < 1.2 && y < 47) return 'gray';
+  if (s > 2 || d < 1) return s < 3 && x + (t - 7) < 1 && x + (t - 7) > -0.6 ? 'iron' : null;
+  if (s === 0) { for (const [a, ink] of [[8.6, 'green'], [22.6, 'red']]) if (abs(u - a) < 5 && d > 2 && d < 9.4) return t < 10 ? abs(abs(u - a) - (t - 5.6)) < 0.7 && d > 8.6 ? null : ink : t < 12 && abs(u - a + 2.6) < 1.2 && abs(d - 5.6) < 1.2 ? 'dark' : t < 12.6 && abs(u - a - 1) < 2.6 && abs(d - 5.6) < 0.8 && (t > 11.6 || abs(abs(u - a - 1) - 2) < 0.6) ? ink : null; return null; }
+  if (s === 1) { const g = floor((u - 2) / 4.7), r = floor((t - 1.2) / 4.4), a = u - 2 - g * 4.7 - 2.35, b = t - 1.2 - r * 4.4; if (g < 0 || g > 5 || r > 1 || r && chance(g, 4, 8) > 0.7) return null; for (const c of [3.4, 7.8]) if (hypot(a, d - c) < 2) return b < 0.6 || b > 3.6 ? b > 4.2 ? null : 'iron' : ['red', 'yellow', 'pale', 'green', 'orange'][floor(chance(g, r, 3) * 5)]; return null; }
+  for (const a of [7, 13]) { const q = hypot(u - a, d - 6); if (q < 2.7 && t < 8) return q < 2 && t > 2 ? 'water' : 'glass'; if (q < 1.4 && t < 9.4) return 'sky'; }
+  const q = hypot(u - 23.5, d - 6); return t < 3.6 && q < 3.4 ? 'red' : t < 8.4 && q < 2.4 ? q < 1.3 ? 'amberlight' : 'glass' : t < 10 && q < 3 ? 'red' : t < 13 && abs(d - 6) < 0.6 && abs(hypot(u - 23.5, t - 9.6) - 3) < 0.5 ? 'iron' : null;
+}
 // ---------------------------------------------------------------- the Nether
 // a black trough of fire on a stepped foot
 function forge(u, y, d) {
@@ -411,27 +604,38 @@ export const FURNITURE = {
   arms: [2, 2, arms], showcase: [2, 2, showcase], sofa: [3, 1, sofa],
   gauges: [3, 2, gauges], gears: [3, 2, gears], stove: [2, 2, stove], mummy: [2, 3, mummy], offerings: [3, 2, offerings], forge: [3, 2, forge], skulls: [2, 2, skulls],
   cauldron: [2, 2, cauldron], orrery: [2, 2, orrery], pearls: [3, 2, pearls], armour: [2, 3, armour], hearth: [3, 3, hearth], clam: [2, 2, clam], helm: [2, 2, helm],
+  tubes: [3, 3, tubes], glyphs: [3, 2, glyphs], powercore: [3, 2, powercore], pylon: [2, 3, pylon], crystal: [3, 3, crystal],
+  sunstone: [3, 3, sunstone], serpents: [3, 2, serpents], drums: [3, 2, drums], masks: [2, 3, masks], harvest: [3, 2, harvest],
+  shells: [2, 2, shells], wings: [2, 3, wings], radio: [3, 2, radio], rations: [2, 3, rations],
   tools: [3, 2, tools], suits: [2, 3, suits], vending: [2, 2, vending], kitchen: [3, 2, kitchen],
 };
 
 // ---------------------------------------------------------------- what suits a theme, and a room by its name
 export const KITS = [                                                  // (5 or 6 each)
-  [/tomb|temple/i, ['mummy', 'jars', 'offerings', 'coffer', 'scrolls']],
+  [/tomb$/i, ['mummy', 'jars', 'offerings', 'coffer', 'scrolls']],
   [/nether/i, ['forge', 'skulls', 'arms', 'cauldron', 'chest']],
-  [/end city/i, ['pearls', 'orrery', 'showcase', 'chest', 'books']],
+  [/end city/i, ['pearls', 'wings', 'showcase', 'shells', 'orrery']],
   [/arcane|alchemist/i, ['cauldron', 'flasks', 'books', 'orrery', 'showcase']],
   [/castle|keep|timber/i, ['hearth', 'arms', 'books', 'armour', 'crates', 'chest']],
   [/brass/i, ['orrery', 'gears', 'books', 'gauges', 'boiler']],
   [/steam/i, ['boiler', 'gears', 'stove', 'gauges', 'crates', 'books']],
   [/tidecaller/i, ['clam', 'aquarium', 'helm', 'showcase', 'chest']],
-  [/industrial|warehouse|bunker/i, ['vats', 'tools', 'crates', 'gauges', 'lockers', 'rack']],
+  [/bunker/i, ['radio', 'rations', 'lockers', 'tools', 'crates']],
+  [/industrial|warehouse/i, ['vats', 'tools', 'crates', 'gauges', 'lockers', 'rack']],
   [/station/i, ['suits', 'rack', 'vats', 'garden', 'lockers']],
   [/cityscape|utopia/i, ['sofa', 'kitchen', 'garden', 'vending', 'books', 'aquarium']],
+  [/tomb world/i, ['glyphs', 'crystal', 'powercore', 'pylon', 'tubes']],
+  [/temple/i, ['sunstone', 'masks', 'serpents', 'drums', 'harvest']],
   [/(?:)/, ['vats', 'rack', 'garden', 'lockers', 'vending', 'sofa']],
 ];
 const OLD = /tomb|temple|nether|end city|arcane|alchemist|castle|keep|timber|tidecaller/i;
 // (new: only where there are machines; old: only where there are none)
 const ROOMS = [[/server|computer/i, ['rack'], ['books']], [/librar|archive|study|scriptorium/i, ['books'], ['books', 'scrolls']], [/armou?r|guard|barrack|security/i, ['lockers'], ['arms']], [/vault|treasur/i, ['chest'], ['coffer', 'chest']], [/stor|warehouse|loading/i, ['crates'], ['crates', 'chest']], [/lounge|lobby|reception|quarters|living/i, ['sofa', 'aquarium', 'vending'], ['hearth', 'books']], [/kitchen|canteen|mess|dining/i, ['kitchen', 'vending'], ['hearth', 'crates']], [/workshop|repair|assembl|machine/i, ['tools'], ['crates']], [/lab|chem|fluid|process/i, ['vats', 'garden', 'rack'], ['flasks', 'books']]];
+// The looks to pick from in place of the theme's own, for furniture, desks, chairs and beds: [choice, name, a theme with that look]
+export const FURNITURE_LOOKS = [['lab', 'Laboratory', 'White lab'], ['station', 'Space station', 'Space station'], ['home', 'Modern home', 'Cityscape'], ['workshop', 'Workshop', 'Dark industrial'], ['bunker', 'Bunker', 'Deep bunker'], ['steam', 'Steam', 'Steam era'], ['brass', 'Brass and clockwork', 'Brass'],
+  ['castle', 'Castle', 'Castle'], ['magic', 'Magic', 'Arcane'], ['nether', 'Nether', 'Nether fortress'], ['end', 'The End', 'End city'], ['sea', 'Under the sea', 'Tidecaller'], ['desert', 'Desert tomb', 'Desert tomb'], ['world', 'Tomb world', 'Tomb world'], ['jungle', 'Jungle temple', 'Jungle temple']];
+// the theme and layout a plan's furniture is made to suit: with a look of its own, that one's, whatever the layout
+export const furnishedAs = cfg => { const q = FURNITURE_LOOKS.find(l => l[0] === cfg.furnitureLook); return q ? [q[2], ''] : [cfg.preset, cfg.style]; };
 export function furnitureFor(theme, style, name) {
   const tomb = /tomb|pyramid|necropolis/.test(style || ''), key = theme || '', plain = !KITS.slice(0, -1).some(q => q[0].test(key));
   const kit = plain && tomb ? KITS[0][1] : plain && style === 'castle' ? KITS[4][1] : KITS.find(q => q[0].test(key))[1], old = OLD.test(key) || plain && (tomb || style === 'castle');
@@ -451,7 +655,7 @@ export function bench(u, y, d, kind) {
   if (e > 1 && e < 3 && y > 11 && y < 12.4 && d > 2 && d < 13 || e > 1 && e < 3 && y < 12 && d > 11 && d < 13) return 'dark';
   return d > 1.4 && d < 3 && (y > 9.4 && y < 11.4 || y > 12.6 && y < 15) ? 'wood' : null;
 }
-export const benchFor = theme => /tomb|temple|nether|end city|castle|keep|arcane|tidecaller/i.test(theme || '') ? 'stone' : /lab|station|utopia|cityscape/i.test(theme || '') ? 'modern' : 'wood';
+export const benchFor = theme => /tomb$|temple|nether|end city|castle|keep|arcane|tidecaller/i.test(theme || '') ? 'stone' : /lab|station|utopia|cityscape|tomb world/i.test(theme || '') ? 'modern' : 'wood';
 
 // ---------------------------------------------------------------- flowers in boxes: under a window, hanging on the wall, and along a railing, standing. n blocks long
 const FLOWERS = { any: ['red', 'yellow', 'pink', 'pale'], green: ['lime', 'moss', 'green', 'lime'] };

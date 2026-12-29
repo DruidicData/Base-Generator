@@ -12,7 +12,7 @@ import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js
 import { STYLES, RANDOM_PLOT } from './layout.js';
 import { evenRooms } from './oddrooms.js';
 import { stairTowersOn } from './stairtowers.js';
-import { DETAIL_BLOCKS } from './detail.js';
+import { DETAIL_BLOCKS, inksOf, inksFrom } from './detail.js';
 import { yardTree, HALLS } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
@@ -146,6 +146,7 @@ export function paletteInfo(S, cat) {
   const moss = cat.byKey.get(blockKey('chisel:moss', 0));
   if (pal.yardLeaf && moss) pal.yardLeaf = { ...pal.yardLeaf, tile: moss.tile, dense: true };
   pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, r.dye == null && !r.bare && cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
+  if (inksOf(S.preset)) for (const k of Object.keys(pal.detail)) pal.detail[k] = pal.detail[inksFrom(inksOf(S.preset), k)] || pal.detail[k];
   for (const p of S.ownPieces || []) for (const q of p.inks) pal.detail['@' + q] ||= ownInk(cat, q);     // (and those of your own pieces)
   // the full block the stairs are made of, for the ones with lit edges: the one with the same texture
   const st = pal.stairs;

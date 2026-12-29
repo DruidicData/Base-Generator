@@ -3,13 +3,13 @@
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { CHAIRS, BEDS, chairFor, bedFor, whole1, wholeOf } from './works.js';
 import { FLOOR, WALL, DOOR, OUT } from './layout.js';
-import { SIDES, depth, whole, wholeOrLamp, dull, flatOf } from './detail.js';
+import { SIDES, depth, whole, wholeOrLamp, dull, flatOf, inksFrom, inksOf } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
 import { ownPiece, standing, across } from './ownpieces.js';
 import { desk, deskFor, deskWork } from './desks.js';
 import { banner, chain, signsFor } from './hangings.js';
-import { FURNITURE, furnitureFor } from './furniture.js';
+import { FURNITURE, furnitureFor, furnishedAs } from './furniture.js';
 
 const { abs, hypot, max, min, floor } = Math;
 
@@ -52,7 +52,7 @@ export function shineFor(color) {
   return HUES.reduce((a, q) => abs(q[0] - h) < abs(a[0] - h) ? q : a)[1];
 }
 const LIGHTS = { redlight: ['shineRed', 'red'], orangelight: ['shineOrange', 'orange'], amberlight: ['amber', 'yellow'], greenlight: ['shineGreen', 'lime'], bluelight: ['shineBlue', 'sky'], purplelight: ['shinePurple', 'purple'], whitelight: ['shineWhite', 'white'] };
-export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(shineFor(m.line.color)), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, glass: m.block(lit ? 'pane' : 'glass'), /* (a wide sheet of water: glass with no edge, or paint) */ still: m.block(lit ? 'pane' : 'sky'), dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
+export const inks = (m, lit) => ({ ...Object.fromEntries(Object.entries(LIGHTS).map(([k, q]) => [k, m.block(q[lit ? 0 : 1])])), glow: !lit || m.line.light >= 14 ? m.line : m.block(inksFrom('', shineFor(m.line.color))), ...Object.fromEntries(PAINTS.map(k => [k, m.block(k)])), body: m.body, ink: m.ink, line: m.line, lamp: lit ? m.lamp : m.line, glass: m.block(lit ? 'pane' : 'glass'), /* (a wide sheet of water: glass with no edge, or paint) */ still: m.block(lit ? 'pane' : 'sky'), dark: m.block('black'), pale: m.block('white'), gold: m.block('gold'), iron: m.block('iron'), accent: m.tints[0], bar: m.tints[1] });
 
 // what a piece is painted with: its inks (a piece of your own brings its own blocks: '@...')
 export const painted = (m, lit, at) => { const k = inks(m, lit); return { at: (a, b, c) => { const q = at(a, b, c); return q ? k[q] ||= q[0] === '@' ? m.block(q) : null : null; } }; };
@@ -101,11 +101,13 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const ground = (x, z) => { const q = p(x, Y, z); return !!q && q.shape == null && !q.detail && (wholeOrLamp(q) || !((q.flags | 0) & 5)); };   // (any full block bears a piece, a floor of planks with a tile entity too)
   const doorBy = (x, z, n) => { for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (T(x + a, z + b) === DOOR) return true; return false; };
   // (work: makes it a piece that works, see works.js)
+  const [asTheme, asStyle] = furnishedAs(cfg), own = inksOf(asTheme) === inksOf(cfg.preset) ? null : inksOf(asTheme);        // (furniture of another look keeps that look's colours)
   const put = (grp, what, x, y, z, key, at, r, more, work) => {
     if (!inBlock(key, at)) return;
+    const other = own !== null && ['furniture', 'desks', 'seats', 'sleep'].includes(grp);
     const mat = [palette.pillar, palette.frame, palette.base].find(dull) || palette.detail.black, ink = [rim(r), palette.frame, palette.pillar, palette.detail.white].find(q => dull(q) && !is(q, mat)) || palette.detail.white;
     const accent = [roleBlock('accent', r), palette.accent].find(dull) || palette.detail.white, bar = roleBlock('bar', r) || accent;
-    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}`, m => work ? work(inks(m, lit)) : grp === 'pieces' ? paintedPlain(m, lit, at, inBody(at)) : painted(m, lit, at), { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
+    add(x, y, z, grp, what, `${key}|${lit}${work ? '|works' : ''}${other ? `|${own}` : ''}`, m0 => { const m = other ? { ...m0, block: k => m0.block(inksFrom(own, k)) } : m0; return work ? work(inks(m, lit)) : grp === 'pieces' ? paintedPlain(m, lit, at, inBody(at)) : painted(m, lit, at); }, { air: true, mat, ink, tints: [accent, bar], line: bar, ...more });
   };
 
   // Steps on foot from the ways in (upstairs, from the core or the corridors) to every spot of the floor
@@ -178,7 +180,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
 
   // ---- desks: under the room's screen, or on its longest free wall. In about one room in three: first where people sit and work, by the room's
   // name, then the largest, and not in two next to each other (rooms that mirror each other both have one or neither)
-  const kind = deskFor(cfg.preset, cfg.style), modern = kind === 'office';
+  const kind = deskFor(asTheme, asStyle), modern = kind === 'office';
   const seat = ({ r, sp }) => {
     const under = modern && screens.get(r) || [], tries = [];
     const fits = (s, cells, own) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + (own ? 3 : 2)) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && !stairWay(x + dx, z + dz, Y) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2) && free(r, x + 3 * dx, z + 3 * dz, Y + 1, Y + 2)); };
@@ -203,7 +205,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
           (e, f, g) => desk(16 * c + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g), 16 * y + f, s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e, n, own, kind), r);
       });
       // a chair at it, in the middle: over two blocks at a desk 2 wide
-      const seats = (n === 3 ? [cells[1]] : cells).map(([x, z]) => [x + 2 * dx, z + 2 * dz]), chair = chairFor(cfg.preset, cfg.style);
+      const seats = (n === 3 ? [cells[1]] : cells).map(([x, z]) => [x + 2 * dx, z + 2 * dz]), chair = chairFor(asTheme, asStyle);
       if (cfg.chairs && seats.every(([x, z]) => ground(x, z) && !doorBy(x, z, 1) && !stairWay(x, z, Y))) {
         const at = c => (e, f, g) => CHAIRS[chair]((n === 3 ? 0 : 16 * c - 8) + (s === 'S' ? e : s === 'N' ? 15 - e : s === 'E' ? 15 - g : g) + 0.5, f + 0.5, 15.5 - (s === 'S' ? g : s === 'N' ? 15 - g : s === 'E' ? e : 15 - e));
         const blocks = seats.map(([x, z], c) => ({ at: at(c), off: [x - seats[0][0], 0, z - seats[0][1]] }));
@@ -227,7 +229,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
 
   // ---- beds, their heads in a corner: one in a bedroom, up to four where a crew sleeps, and in the smallest room of the ground floor where no room is named for it
   if (cfg.beds) {
-    const bed = bedFor(cfg.preset, cfg.style);
+    const bed = bedFor(asTheme, asStyle);
     const lay = ({ r, sp }) => {
       const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, goal = /dorm|barrack|crew|bunk/i.test(sp.name || '') ? 4 : 1, mine = [];
       for (let i = 0; i < goal; i++) {
@@ -266,7 +268,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   // the light bars, clear of doors, stairs, signs, screens and windows, with two blocks free before it
   const most = { some: 1, many: 3 }[cfg.furniture];
   if (most) for (const { r, sp } of rooms) {
-    const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, n0 = numberOf(sp), kit = furnitureFor(cfg.preset, cfg.style, sp.name);
+    const { x0, z0, x1, z1 } = sp.box, w = x1 - x0 + 1, l = z1 - z0 + 1, n0 = numberOf(sp), kit = furnitureFor(asTheme, asStyle, sp.name);
     if (min(w, l) < 5 || most < 2 && !core(sp) && n0 % 4 === 3) continue;
     const plain = (x, y, z) => whole(p(x, y, z)) && ['', 'keys', 'skirt'].includes(grpAt(x, y, z));
     const fits = (s, dx, dz, cells, h) => cells.every(([x, z]) => {

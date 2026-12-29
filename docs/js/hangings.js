@@ -31,6 +31,7 @@ export const MOTIFS = Object.fromEntries(Object.entries(SIGNS).map(([k, [a, b]])
 
 // The signs of each theme: for the banners, and what the chains end in. Each room takes the next of them.
 const THEMES = [
+  [/tomb world/i, ['chip', 'gem', 'star'], ['cage', 'gem', 'lantern', 'chip']],
   [/tomb|temple/i, ['ankh', 'eye', 'gem'], ['ankh', 'eye', 'lantern', 'gem']],
   [/castle|keep|timber/i, ['shield', 'sword', 'paw', 'feather'], ['lantern', 'shield', 'bell', 'sword', 'cage']],
   [/nether/i, ['flame', 'sword', 'gem'], ['cage', 'flame', 'hook']],

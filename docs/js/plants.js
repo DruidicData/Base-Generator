@@ -223,6 +223,7 @@ const CROPS = [
   (x, y, z) => { const a = abs(abs(x) - 4), b = abs(abs(z) - 4); return a < 0.6 && b < 0.6 && y < 9 ? 'lime' : y >= 9 && y < 14 && a < 1.1 && b < 1.1 ? 'yellow' : y > 3 && y < 7 && (y < 5 ? a < 2.6 && b < 0.6 : b < 2.6 && a < 0.6) ? 'moss' : null; },
 ];
 export const KITS = [
+  [/tomb world/i, { room: ['thorn'], door: ['gems'], wild: ['shards'], dry: true, sown: [['lilac', 'pale'], ['purple', 'lilac']], giant: ['voidbells'], roots: ['brown', 'wood'] }],
   [/tomb|temple/i, { room: ['palm', 'papyrus'], door: ['pricks', 'aloe'], wild: ['short', 'barrel', 'tall', 'saguaro'], dry: true, sown: [['sky', 'pale'], ['yellow', 'orange']], giant: ['lotus'], roots: ['brown', 'wood'], petal: 'sky' }],
   [/nether/i, { room: ['thorn'], door: ['caps'], wild: ['toadstools'], dry: true, sown: [['orange', 'yellow'], ['red', 'orange']], giant: ['firebells'], roots: ['plum', 'red'] }],
   [/end city/i, { room: ['chorus'], door: ['gems'], wild: ['shards'], dry: true, sown: [['purple', 'lilac'], ['lilac', 'pale']], giant: ['voidbells'] }],

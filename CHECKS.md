@@ -509,6 +509,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: doors: outside, inside, or both -->
 <!-- test: working pieces: off at first, and LittleTiles finds every tile of each, whichever way the base is turned -->
 <!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
+<!-- test: furniture style: any look in any theme, in its own colours, for desks, chairs and beds too; the theme's own to begin with -->
+<!-- test: a tomb world is a dark laboratory: nothing Egyptian in what suits it, a lit capsule for the mummy and a crystal for the ram -->
+<!-- test: themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End -->
 <!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->
 <!-- test: stairs: nothing stands in the 3 blocks before a flight or past its top, and from both ends you can walk to a doorway or about the room -->
 <!-- test: furniture and plants: all off to begin with; on random bases they bring no new problems and mirrored plans stay mirrored -->
@@ -516,6 +519,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: a look for each courtyard: named by where it lies, changed one at a time from the Rooms tab, and back to the building's -->
 *A ring base in several themes, 14 random bases, and a ring mirrored both ways with four courtyards.*
 - **Furniture:** every theme has five or more pieces. Each piece stands on the floor against a wall, never beside a doorway or at either end of a flight of stairs, with nothing right in front of it. **As much as fits** gives more than **A piece or two**.
+- **Furniture style:** each of the 15 styles works in any theme, with its own colours, and covers desks, chairs and beds too. It stays as picked while the rest of the details follow the theme.
+- **Tomb World is a dark laboratory:** no scarabs, sphinxes, hieroglyphs or mummies in its lanterns, banners, centrepieces, monuments or details. The chest in a burial chamber holds a lit capsule, and a crystal stands where the ram statues were.
+- **Colours that suit the theme:** Tomb World has steel, silver and green light in place of sandstone, gold and amber; Jungle Temple grey stone; the Nether and the End no spruce. Checked on three layouts each.
 - **Flowers and benches:** each window box is by a window, hanging gardens hang free, moss adds to worn stone, and tombs, the Nether and the End have no window boxes or planters.
 - **Courtyards:** each is named by where it lies, in the mod as on its turned map. Changing one leaves the others as they were, the base stays mirrored and passes the in-app checks, and going back to the building's look gives the same base again, block for block. Reassign colours keeps the looks.
 - All of it is off at first. Random bases with all of it on have no problem they did not have without, but for the note about many tiles.

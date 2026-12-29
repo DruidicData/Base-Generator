@@ -86,6 +86,21 @@ export const DETAIL_BLOCKS = {
   tintSmoke: dyed('303030'),
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
+// Some themes have paints of their own in place of those above, so what is drawn once suits them too: a tomb world has steel for sandstone, silver
+// for gold, dead wood, and green light; a jungle temple grey stone and jade; the Nether charred wood, and the End purple. A block's name with the
+// look's before it is that look's, with "plain:" the usual one (inksFrom): for a piece of one look in a plan of another
+const g = () => DETAIL_BLOCKS.shineGreen;
+const LOOK_INKS = {
+  world: { sand: painted('566360'), gold: painted('a3b3ad'), copper: painted('6b7b76'), wood: painted('343c3a'), brown: painted('262d2b'), red: painted('1f7a48'), blue: painted('17603a'), sky: painted('4fae7c'), purple: painted('2b5a49'), orange: painted('55c283'), yellow: painted('7fd6a0'),
+    pink: painted('8fd8ac'), rose: painted('4fae7c'), lilac: painted('a9d9bd'), mauve: painted('2b5a49'), plum: painted('1c4234'), amber: g(), shineOrange: g(), shineRed: g() },
+  jungle: { sand: painted('9d9a84'), blue: painted('2a7f5c') },
+  nether: { wood: painted('43201f'), brown: painted('2a1013') },
+  end: { wood: painted('7d5a8a'), brown: painted('4a3156') },
+};
+export const inksOf = theme => (/tomb world|jungle|nether|end city/i.exec(theme || '') || [''])[0].toLowerCase().replace('tomb world', 'world').replace('end city', 'end');
+export const inksFrom = (look, k) => LOOK_INKS[look]?.[k] ? `${look}:${k}` : Object.values(LOOK_INKS).some(q => q[k]) ? `plain:${k}` : k;
+for (const k of new Set(Object.values(LOOK_INKS).flatMap(Object.keys))) DETAIL_BLOCKS[`plain:${k}`] = DETAIL_BLOCKS[k];
+for (const [look, q] of Object.entries(LOOK_INKS)) for (const k of Object.keys(q)) DETAIL_BLOCKS[`${look}:${k}`] = q[k];
 // The colours a thin line can have in place of its block's: dyed white concrete, lit from behind. [name, colour]
 export const LINE_COLOURS = { white: ['White', 'f4fbff'], ice: ['Ice blue', 'b4e6ff'], cyan: ['Cyan', '2fe6ff'], teal: ['Teal', '1fd6b0'], green: ['Green', '35e05a'], lime: ['Lime', 'a8f02a'], yellow: ['Yellow', 'ffe83a'], amber: ['Amber', 'ffb52e'],
   orange: ['Orange', 'ff7a1f'], red: ['Red', 'ff3b30'], pink: ['Pink', 'ff7ac0'], magenta: ['Magenta', 'f03cff'], purple: ['Purple', '9a4dff'], blue: ['Blue', '3f78ff'] };

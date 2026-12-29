@@ -774,7 +774,7 @@ The third group from Saved for later, built on 25 December 2026. **Not seen in g
 
 The fourth group from Saved for later, built on 25 December 2026 after pictures of all of it. **Not seen in game yet.**
 
-- **Furniture along the walls** (`furniture`, `docs/js/furniture.js`): 34 pieces. You asked for about 5 designs a theme, so each has 5 or 6; some are shared. A room's own number picks where in its theme's list it starts, so neighbouring rooms differ. A room's name puts its own pieces first.
+- **Furniture along the walls** (`furniture`, `docs/js/furniture.js`): 48 pieces. You asked for about 5 designs a theme, so each has 5 or 6; some are shared. **Furniture style** (`furnitureLook`, 28 December 2026) gives any theme another's furniture, desks, chairs and beds, in that look's own paints (`LOOK_INKS`, `docs/js/detail.js`). Tomb world is a dark gothic laboratory, not an Egyptian tomb: nothing in it is a scarab, a mummy or a guard. A room's own number picks where in its theme's list it starts, so neighbouring rooms differ. A room's name puts its own pieces first.
 - **Placing it:** each piece goes to the plain stretch of wall nearest the middle of a wall, away from the others, with two blocks free before it. On mirrored plans it is mirrored, the picture too.
 - **Window boxes, planters and hanging gardens** (`windowBoxes`): the leaves hang three blocks down, only where seven blocks below the edge are clear.
 - **Giant flowers** (`giantFlowers`): sunflower, tulip and bells; lotus, fiery bells and purple bells for tombs, the Nether and the End. At least 12 blocks apart.

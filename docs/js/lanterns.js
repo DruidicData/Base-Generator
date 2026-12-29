@@ -337,7 +337,7 @@ const HANGING = {
 // ---------------------------------------------------------------- by theme
 // [the theme, the colour of its light, its wall lanterns, its hanging ones]
 const THEMES = [
-  [/tomb world/i, 'shineGreen', ['skull', 'oil', 'face', 'scarab', 'wingsun'], ['oil', 'bowl', 'cage']],
+  [/tomb world/i, 'shineGreen', ['cage', 'crystal', 'capsule', 'grate', 'blade'], ['cage', 'crystal', 'capsule']],
   [/desert/i, 'amber', ['wingsun', 'scarab', 'oil', 'lotus', 'face'], ['oil', 'lotus', 'bowl']],
   [/temple/i, 'shineOrange', ['face', 'oil', 'skull', 'lotus', 'torch'], ['bowl', 'oil', 'lotus']],
   [/castle|keep|timber/i, 'amber', ['cage', 'shield', 'torch', 'candles', 'antler'], ['wheel', 'cage', 'bowl']],
