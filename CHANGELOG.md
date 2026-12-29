@@ -11,7 +11,7 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
-## Unreleased
+## 1.38.0 — 2026-12-28
 
 - **Much shorter share links.** A link now holds only what differs from the defaults, and only the pieces of your own that stand in the base: about a fifth as long for most plans. Older links open as before.
 - **Opening a share link keeps your own plan.** The page puts yours aside, and **Back to my plan** brings it back. Before, changing anything on a shared plan replaced your own.
