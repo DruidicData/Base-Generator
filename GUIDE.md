@@ -115,7 +115,7 @@ For ceilings inside a building, see **Corridor ceilings** (Tiles, Ceilings): vau
    - a 3D model: `.obj` (add its `.mtl` too, for the colours), `.stl` or `.vox`. It is cut from dyed concrete.
 4. Pick it in the gallery, like any other piece. A room can have its own under **Rooms**.
 
-A piece can be up to 29 blocks wide and 48 high, and a plan holds up to 8. The file is read on your own computer. The piece is kept in the plan, so a share link has it too and gets longer. In the mod, put the file in the game's `schematics` folder and it is listed under **Your own**.
+A piece can be up to 29 blocks wide and 48 high, and a plan holds up to 8. The file is read on your own computer. The piece is kept in the plan. A share link has it too, and gets longer, if it stands somewhere in the base. In the mod, put the file in the game's `schematics` folder and it is listed under **Your own**.
 
 <img src="docs/img/howto/own-piece.webp" width="500" alt="The Your own part of the monument gallery"> <img src="docs/img/howto/own-3d-model.jpg" width="500" alt="A 3D model of a rubber duck as a monument">
 
@@ -722,7 +722,7 @@ Every block to gather, with counts and stacks. Small detail counts by volume, as
 - **Placement:** the world coordinates of the main floor's north-west corner. With a basement, the planner also tells you the schematic's bottom Y.
 - **Facing:** as planned, or turned 90° clockwise, 180° or 90° anticlockwise. The export comes out already turned, slopes, stairs and ladders included. The views stay north-up, but coordinates and chunk borders follow the facing.
 - **Downloads:** `.schematic`, `/setblock` commands, a materials CSV, and project files you can reopen.
-- **Copy share link** (top of the page): one link holds the whole plan.
+- **Share link** (top of the page): one link holds the whole plan. It leaves out what is still at its default, so it stays short; 3D models of your own make it longer. Opening someone's link never costs you your own plan: the page keeps yours aside, and **Back to my plan** at the top brings it back. **Keep this one instead** drops it.
 - Your current plan is saved in the browser between visits.
 
 For how to load the schematic in game, see [Putting it in your world](README.md#putting-it-in-your-world).

@@ -1246,6 +1246,20 @@ Run them with `npm test` (Node 20 or newer).
 - This file is complete: every test and in-app check is described here, and nothing listed is gone from the code.
 - The version number is the same in package.json, at the foot of the planner page and in the newest numbered release of CHANGELOG.md, and it has the MAJOR.MINOR.PATCH form.
 
+### Share links
+<!-- test: short links: a plan comes back whole from one, for every theme and for random plans -->
+<!-- test: short links: links from before open as they did, with every setting or only a few -->
+<!-- test: short links: pieces of your own go along only when they stand in the plan -->
+<!-- test: short links: what they leave out never changes (tests/link-defaults.json) -->
+<!-- test: short links: after a default or a theme changes, links from before it and after it both open right -->
+<!-- test: your own plan: kept aside when a link opens over it, until you go back to it -->
+<!-- test: your own plan: its own link opens it whole, padlocks and pieces that stand nowhere too -->
+- A share link leaves out every setting at its default and every block its theme has, and opens as exactly the same plan: for every theme and for random plans with blocks, names and gradients of their own.
+- Links made before, with every setting in them, and links with only a few settings open as they did.
+- A piece of your own goes along in a link only when it stands in the plan. Your own plan keeps them all.
+- What links leave out is recorded in tests/link-defaults.json and never changes, so a link always opens as the same plan. When a default or a theme changes, links from before the change and after it both open right.
+- Opening a link keeps your own plan aside, once, and up to 5 of them; a plan never touched is not kept. The link of the plan you already have opens your own, whole.
+
 ### Shared core for the in-game mod
 The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a browser. These tests keep that part of the planner free of the page.
 <!-- test: pipeline builds the same .schematic as the page, byte for byte, for every plan in tools/parity/page-schematics.jsonl -->

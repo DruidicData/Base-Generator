@@ -4,6 +4,7 @@
 // out as bytes (Uint8Array, NBT before gzip: the host gzips it, as the page does).
 //   PlannerCore.init(blocksJsonText)                    the block catalogue (docs/blocks.json); call once
 //   PlannerCore.adopt(settingsJson)       -> JSON        a plan completed with the defaults and its theme's blocks
+//   PlannerCore.link(settingsJson)        -> JSON        the plan as a share link holds it: only what differs from the defaults
 //   PlannerCore.randomize(settingsJson, seed) -> { settings: JSON | null, tried, problems }
 //   PlannerCore.generate(settingsJson)    -> { nbt, width, height, length, floorY, facing, warnings, problems }
 //     floorY: the layer of the main floor (the layers below it are the basement); facing: the quarter turns applied
@@ -34,7 +35,7 @@
 //   PlannerCore.keys() -> JSON [names]   every setting a plan can hold (others: a plan from a newer planner)
 //   PlannerCore.themes() -> [names], PlannerCore.version
 import { catalogFrom, compute, randomBase } from '../../docs/js/pipeline.js';
-import { DEFAULT, presets, adoptSettings, PLAN_KEYS } from '../../docs/js/themes.js';
+import { DEFAULT, presets, adoptSettings, forLink, PLAN_KEYS } from '../../docs/js/themes.js';
 import { problems as checkProblems } from '../../docs/js/check.js';
 import { turnModel } from '../../docs/js/turn.js';
 import { schematicNBT } from '../../docs/js/schematic.js';
@@ -69,6 +70,8 @@ export const themes = () => Object.keys(presets(cat()));
 export const defaults = () => JSON.stringify(adoptSettings(DEFAULT(), cat()));
 // every setting a plan of this planner can hold (a plan with others is from a newer planner)
 export const keys = () => JSON.stringify(PLAN_KEYS());
+// the plan as a share link holds it, only what differs from the defaults (adopt makes it whole again)
+export const link = settingsJson => JSON.stringify(forLink(adoptSettings(parse(settingsJson), cat()), cat()));
 export const adopt = settingsJson => JSON.stringify(adoptSettings(parse(settingsJson), cat()));
 export function set(settingsJson, key, valueJson) {
   const S = parse(settingsJson);

@@ -13,6 +13,10 @@ The version shows at the foot of the planner page.
 
 ## Unreleased
 
+- **Much shorter share links.** A link now holds only what differs from the defaults, and only the pieces of your own that stand in the base: about a fifth as long for most plans. Older links open as before.
+- **Opening a share link keeps your own plan.** The page puts yours aside, and **Back to my plan** brings it back. Before, changing anything on a shared plan replaced your own.
+- A share link pasted into a tab that already has the planner opens at once, and one that was cut short says so.
+- After sharing, reloading the page no longer undoes the changes made since.
 - The page has an icon of its own on the browser tab.
 
 ## 1.37.0 — 2026-12-28

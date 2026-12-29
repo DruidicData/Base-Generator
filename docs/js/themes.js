@@ -288,18 +288,38 @@ export const DEFAULT = () => ({
 // palette generator's), and ownPattern, which older plans have (adoptSettings). A plan with others was made with a newer planner (the in-game mod says so).
 export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'paletteGen', 'accentShift', 'ownPattern'];
 
-// a saved plan, share link or project completed as the page completes it: the defaults under it, its theme's
+// A share link leaves out what a plan has as it first was: a setting at its first default, a block its theme first had (forLink). So those are
+// what a plan that doesn't say gets, and must never change. When a default or a theme's block does change, what it was goes in here (a
+// test says so, tests/links.test.mjs): settings: { name: value }, themes: { name: { part: block } }, a whole theme if it is taken out.
+export const FIRST = { settings: {}, themes: {} };
+export const firstSettings = () => ({ ...DEFAULT(), ...FIRST.settings });
+export const firstThemes = cat => { const all = presets(cat), out = {}; for (const n of new Set([...Object.keys(all), ...Object.keys(FIRST.themes)])) out[n] = { ...all[n], ...FIRST.themes[n] }; return out; };
+const themeUnder = (all, S) => all[S.preset] || all['White lab'];
+
+// the plan as a share link holds it: only what differs from those (always its theme, so it is never empty), and only the pieces of your own
+// that stand somewhere in it. adoptSettings makes it whole again
+export function forLink(S, cat) {
+  const first = firstSettings(), under = themeUnder(firstThemes(cat), S), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), out = { preset: S.preset }, blocks = {};
+  for (const k of Object.keys(S)) if (k !== 'palette' && k !== 'ownPieces' && (!(k in first) || !same(S[k], first[k]))) out[k] = S[k];
+  for (const k of Object.keys(S.palette || {})) if (!same(S.palette[k], under[k])) blocks[k] = S.palette[k];
+  if (Object.keys(blocks).length) out.palette = blocks;
+  const said = JSON.stringify(out), used = (S.ownPieces || []).filter(p => said.includes(`"own-${p.id}"`));
+  if (used.length) out.ownPieces = used;
+  return out;
+}
+
+// a saved plan, share link or project completed as the page completes it: the first defaults under it (a new plan: today's), its theme's
 // blocks under its palette (roles added since it was saved)
 export function adoptSettings(obj, cat) {
   // projects saved before origins became neutral carried one specific site; reset it
   if (obj && String(obj.origin) === '-1238,62,-974') obj = { ...obj, origin: DEFAULT().origin };
-  const S = { ...DEFAULT(), ...obj };
+  const from = obj && Object.keys(obj).length;
+  const S = { ...(from ? firstSettings() : DEFAULT()), ...obj };
   // (the limit on fine detail once counted blocks)
   S.detailLimit = { 5000: '100000', 10000: '250000', 20000: '500000', 40000: '1000000' }[S.detailLimit] || S.detailLimit;
   splitDrawing(S);
   tidyPieces(S);
-  const all = presets(cat);
-  S.palette = { ...(all[S.preset] || all['White lab']), ...(S.palette || {}) };
+  S.palette = { ...themeUnder(from ? firstThemes(cat) : presets(cat), S), ...(S.palette || {}) };
   return S;
 }
 

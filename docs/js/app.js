@@ -10,7 +10,8 @@ import { machineList, placeGhosts, withGhosts } from './ghosts.js';
 import { turnModel, turnPoint, turnedSize } from './turn.js';
 import { schematicNBT, setblockCommands } from './schematic.js';
 import { shareCode, readShare } from './codec.js';
-import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset } from './themes.js';
+import { presets as themePresets, DEFAULT, adoptSettings, presetTier as tierOfPreset, forLink } from './themes.js';
+import { openedLink, stillKept } from './keepown.js';
 import { catalogFrom, blockInfo, ownInk, blockKey, roomKey, makeFloors as floorsOf, buildGradients as gradientsOf, compute as computeBuild, lightUp as lightUpBuild, randomBase, ACCENT_SEQ } from './pipeline.js';
 import { initShell, openWin, setBadge, showPanel, showRoom } from './ui.js';
 import { THEME_STRIP, roleShown as shownFor, unsetText, partGroups, useTheme, setPart, adaptTheme, aboveTier as aboveOf, gradientShown, finderFilters, blockTags, pickList, materials, acId, howTo, sawTier as sawOf, needTier as needOf } from './parts.js';
@@ -76,8 +77,38 @@ async function gzip(bytes) {
   const s = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
-const saveLocal = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+const saveLocal = () => { leaveLink(); try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
 function adopt(obj) { S = adoptSettings(obj, CAT); }
+
+// A share link shows its plan without saving it over yours: that happens once you change something, and your own plan is kept aside then too
+// (keepown.js). The link leaves the address with the first change, or a reload would open it again over your changes
+const KEPT = 'gtnh-planner-kept';
+let kept = [];
+const readKept = () => { try { const k = JSON.parse(localStorage.getItem(KEPT)); return Array.isArray(k) ? k.map(p => adoptSettings(p, CAT)) : []; } catch (e) { return []; } };
+const ownPlan = () => { try { const s = localStorage.getItem(STORE); return s ? adoptSettings(JSON.parse(s), CAT) : null; } catch (e) { return null; } };
+const leaveLink = () => { if (location.hash.startsWith('#p=')) history.replaceState(null, '', location.pathname + location.search); };
+function keep(list, bad = '') {
+  kept = list;
+  try { kept.length ? localStorage.setItem(KEPT, JSON.stringify(kept)) : localStorage.removeItem(KEPT); } catch (e) { /* storage full or blocked */ }
+  $('shared').hidden = !kept.length && !bad;
+  $('sharedNote').textContent = bad || 'You opened a shared plan. Your own plan is kept in this browser.';
+  $('bBack').hidden = !kept.length; $('bStay').textContent = bad && !kept.length ? 'Close' : 'Keep this one instead';
+}
+// the plan in the address, if there is one: true if it is shown now
+async function openLink() {
+  if (!location.hash.startsWith('#p=')) return false;
+  let link; try { link = adoptSettings(await readShare(location.hash), CAT); } catch (e) { keep(kept, 'That share link is not whole. Some apps cut long links short: ask for it again, or for the project file.'); return false; }
+  const own = ownPlan(), r = openedLink(link, own, kept, CAT);
+  S = r.plan; keep(r.kept);
+  if (r.shared && own && r.kept.length) keepUndo(own);
+  return true;
+}
+function show() { markPreset(); syncControls(); summarize(); MENU?.paint(); CHOICES?.paint(); run(); }
+function bindShared() {
+  $('bBack').addEventListener('click', () => { const was = S; if (!kept.length) return; S = kept[kept.length - 1]; keep(kept.slice(0, -1)); keepUndo(was); show(); saveLocal(); });
+  $('bStay').addEventListener('click', () => { const some = kept.length; keep([]); if (some) saveLocal(); });
+  addEventListener('hashchange', async () => { if (await openLink()) show(); });
+}
 
 // ---------------------------------------------------------------- controls
 // districts: separate buildings on outdoor ground; road width comes from the corridor setting, and the
@@ -403,6 +434,7 @@ function undo() {
   S = { ...undoStack.pop(), locks: S.locks };                       // undo changes settings, not locks
   $('bUndo').disabled = !undoStack.length;
   markPreset();
+  keep(stillKept(S, kept, CAT));
   syncControls(); changed();
 }
 
@@ -1456,7 +1488,7 @@ function bindExport() {
   });
   $('ownIn').addEventListener('change', () => { const f = [...$('ownIn').files]; $('ownIn').value = ''; if (f.length) OWN.read(f); });
   $('bShare').addEventListener('click', async () => {
-    const h = await shareCode(S);
+    const h = await shareCode(forLink(S, CAT));
     const url = `${location.origin}${location.pathname}#p=${h}`;
     history.replaceState(null, '', `#p=${h}`);
     try { await navigator.clipboard.writeText(url); $('bShare').textContent = 'Link copied'; } catch (e) { $('bShare').textContent = 'Link in address bar'; }
@@ -1467,12 +1499,11 @@ function bindExport() {
 // ---------------------------------------------------------------- start
 (async function start() {
   await loadCatalog();
-  let loaded = false;
-  const m = location.hash.match(/#p=([\w-]+)/);
-  if (m) { try { adopt(await readShare(m[0])); loaded = true; } catch (e) { /* bad link: fall back */ } }
+  keep(stillKept(ownPlan(), readKept(), CAT));
+  let loaded = await openLink();
   if (!loaded) { try { const s = localStorage.getItem(STORE); if (s) { adopt(JSON.parse(s)); loaded = true; } } catch (e) { /* ignore */ } }
   if (!loaded) adopt({});
-  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); CHOICES.shown(); roomsShown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, menus: [MENU, CHOICES] });
+  bindControls(); bindPicker(); bindGradients(); bindPalette(); bindView(); bindExport(); bindShared(); initShell({ onResize: drawView, onPanel: () => { MENU.shown(); CHOICES.shown(); roomsShown(); drawView(); }, rooms: { names: roomNames, pick: pickRoom }, menus: [MENU, CHOICES] });
   syncControls();
   $('showTex').checked = $('showTex2').checked = $('showTex3').checked = view.tex;
   useTextures(view.tex);
