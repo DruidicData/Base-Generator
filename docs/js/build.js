@@ -20,7 +20,7 @@ import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { framesOf, hallBox } from './factory.js';
 import { hallLook, hallRoofOf, chimneysOf, layHallRoof, hangTrusses, layChimney, layPier, layPiers } from './halls.js';
 import { craneLevels, cranesAt, featureOf, layCrane, layRings, layStar, ringsAt, ringsOf, starOf } from './hallworks.js';
-import { shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
+import { wedgeTo, shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 const TILES_HEAVY = 500000;                       // more tiles than this get a warning (DETAIL-PLAN.md section 18 has the frame rates)
 
@@ -77,7 +77,9 @@ const SOIL = {
 // every side and below, so it stays put when the schematic is pasted
 // what the surrounds are built of beside the palette's own (surrounds.js): steel, coal, rock and ores, and water as it falls
 const plainBlock = (id, meta, label, color, flags = 0) => ({ id, meta, label, color, flags, light: 0, tile: -1 });
-const SURROUND_BLOCKS = { dark: plainBlock('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'), coal: plainBlock('minecraft:coal_block', 0, 'Block of Coal', '121212'), gravel: plainBlock('minecraft:cobblestone', 0, 'Cobblestone', '7a7a7a'), ore0: plainBlock('minecraft:iron_ore', 0, 'Iron Ore', 'b08d75'), ore1: plainBlock('minecraft:gold_ore', 0, 'Gold Ore', 'd8b64a'), ore2: plainBlock('minecraft:redstone_ore', 0, 'Redstone Ore', 'a33a3a'), ore3: plainBlock('minecraft:lapis_ore', 0, 'Lapis Lazuli Ore', '3a5fb0'), steel: plainBlock('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'), foam: plainBlock('minecraft:snow', 0, 'Snow Block', 'f0fbfb'), spill: plainBlock('minecraft:packed_ice', 0, 'Packed Ice', 'a5c4f5') };
+// what the inks of a large sculpture are in whole blocks: parts of the palette, or blocks of SURROUND_BLOCKS
+const ART_BLOCKS = { body: 'wall', ink: 'dark', dark: 'dark', gray: 'dark', iron: 'steel', pale: 'steel', gold: 'accent', accent: 'accent', yellow: 'accent', copper: 'copper', glass: 'glass' };
+const SURROUND_BLOCKS = { copper: plainBlock('minecraft:stained_hardened_clay', 1, 'Orange Stained Clay', 'a15325'), dark: plainBlock('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'), coal: plainBlock('minecraft:coal_block', 0, 'Block of Coal', '121212'), gravel: plainBlock('minecraft:cobblestone', 0, 'Cobblestone', '7a7a7a'), ore0: plainBlock('minecraft:iron_ore', 0, 'Iron Ore', 'b08d75'), ore1: plainBlock('minecraft:gold_ore', 0, 'Gold Ore', 'd8b64a'), ore2: plainBlock('minecraft:redstone_ore', 0, 'Redstone Ore', 'a33a3a'), ore3: plainBlock('minecraft:lapis_ore', 0, 'Lapis Lazuli Ore', '3a5fb0'), steel: plainBlock('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'), foam: plainBlock('minecraft:snow', 0, 'Snow Block', 'f0fbfb'), spill: plainBlock('minecraft:packed_ice', 0, 'Packed Ice', 'a5c4f5') };
 export const WATER = { id: 'minecraft:water', meta: 0, label: 'Water', color: '3f76e4', flags: 1 | 4, light: 0, tile: -1 };
 
 // The cells of a floor that carry a wall light bar. Each straight panel of wall (the run of plain wall between
@@ -4352,7 +4354,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function kitAt(cell, y0, hub) {
     const glow = noLights ? 'glass' : AC && cfg.trim !== false ? 'trim' : 'light', way = (du, dv) => { const [a, c] = cell(0, 0), [d, e] = cell(du, dv), x = d - a, z = e - c; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
     const glassR = palette.glass || palette.window, roofR = palette.spire ? 'spire' : 'slope';
-    return { ac: AC, lamps: !noLights,
+    return { ac: AC, lamps: !noLights, fine,
       put(u, v, y, name, q) {
         const [x, z] = cell(u, v);
         if (!inb(x, z)) return;
@@ -4360,6 +4362,20 @@ export function build(layIn, cfg, palette, roomAccent) {
         setAbs(x, y0 + y, z, name === 'glass' ? ref(glassR) : name === 'roof' ? shaped(roofR, q ? shallowUp(way(q.du, q.dv), q.run, q.j) : null) : name === 'rail' ? ref(palette.rail || palette.glass) : name === 'accent' ? role('accent', hub) : name === 'light' && noLights ? role('base') : role(name));
       },
       take(u, v, y) { const [x, z] = cell(u, v); if (inb(x, z)) setAbs(x, y0 + y, z, 0); },
+      // a large sculpture with its block (0, 0, 0) at [u, y, v]: bigBlocks' blocks and slopes; or with fine detail bigGrid's, each as a plain block for now and
+      // noted, so that features.js puts the detail in its place. free(u, v, y): whether it may stand there
+      sculpt(what, grid, [u0, h0, v0], free) {
+        const [ax] = cell(0, 0), swap = cell(1, 0)[0] === ax, cells = [];
+        for (const c of grid.cells) {
+          const u = u0 + c.i, v = v0 + c.k, y = h0 + c.j, [x, z] = cell(u, v), Y = y0 + y; if (!inb(x, z) || Y < 0 || Y >= H || !free(u, v, y)) continue;
+          if (c.hid) { setAbs(x, Y, z, role('wall')); continue; }
+          const turned = d => swap ? [d[2], d[1], d[0]] : d, sh = fine ? c.n >= 20 ? null : undefined : !c.sides ? null : AC ? wedgeTo(...c.sides.map(turned)) : undefined, name = c.light ? noLights ? 'pale' : 'glow' : ART_BLOCKS[c.ink] || 'wall';
+          if (sh === undefined && !fine) continue;
+          if (sh !== undefined) { const lamp = c.light && !noLights && c.ink !== 'glow'; setAbs(x, Y, z, lamp ? ref(palette.light) : ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), sh && { ...sh, cut: 'round' })); } else setAbs(x, Y, z, 0);
+          cells.push([x, Y, z, vox[idx(x, Y, z)], c]);
+        }
+        if (fine) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
+      },
       at(u, v, y) { const [x, z] = cell(u, v); return inb(x, z) && y0 + y >= 0 && y0 + y < H ? vox[idx(x, y0 + y, z)] : 0; } };
   }
   // The raised roof over the hall and its trusses, and the chimneys on the roof beside it

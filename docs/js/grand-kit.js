@@ -178,3 +178,16 @@ export const valve = (c, n, R, r = 1.5, ink = 'red') => { n = unit(n); const u =
 export const lump = (x, y, z, r, ink) => ball(x, y, z, r, r * 0.8, r * 0.95, ink);
 // loose rock heaped between x0, x1 and z0, z1 on y: about one lump in three is of the ore
 export const heap = (x0, x1, z0, z1, y, h, ore, seed, n, size = 4.4) => { const out = []; for (let i = 0; i < n; i++) { const u = chance(i, 1, seed), w = chance(i, 2, seed), a = 1 - max(abs(2 * u - 1), abs(2 * w - 1)) ** 2, r = size * (0.7 + 0.6 * chance(i, 3, seed)); out.push(lump(x0 + (x1 - x0) * u, y + h * a * (0.55 + 0.5 * chance(i, 5, seed)), z0 + (z1 - z0) * w, r, chance(i, 4, seed) < 0.42 ? ore[i % ore.length] : ['gray', 'ash', 'dark', 'ash'][i % 4])); } return [...out, taper(y - 2, y + h * 0.75, [x0, x1, z0, z1], [x0 + (x1 - x0) * 0.35, x1 - (x1 - x0) * 0.35, z0 + (z1 - z0) * 0.35, z1 - (z1 - z0) * 0.35], 'gray')]; };
+// a square-sectioned arm through points, its corners cut off by `cut` of its half width: sizes: at each point [half its width along side, half its depth]. side: the way its
+// width lies, level or not. ink(how far along in units, across from the middle, depth from the middle, half its width there, half its depth): null cuts into it
+export const girder = (pts, sizes, side, ink, cut = 0.25) => { let far = 0; return pts.slice(1).map((b, i) => {
+  const a = pts[i], len = hypot(...sub(b, a)), d = unit(sub(b, a)), S = unit(add(side, d, -dot(side, d))), N = cross(d, S), from = far, [w0, h0] = sizes[i], [w1, h1] = sizes[i + 1], lap = max(h0, h1) * 0.3; far += len;
+  return { ...boxOf([a, b], hypot(max(w0, w1), max(h0, h1)) + lap), at: (x, y, z) => {
+    const p = [x - a[0], y - a[1], z - a[2]], s = dot(p, d); if (s < -lap || s > len + lap) return null;
+    const t = max(0, min(1, s / len)), w = w0 + (w1 - w0) * t, h = h0 + (h1 - h0) * t, u = dot(p, S), v = dot(p, N); if (abs(u) > w || abs(v) > h || abs(u) - w + abs(v) - h > -cut * w) return null;
+    return typeof ink === 'function' ? ink(from + s, u, v, w, h) : ink; } };
+}); };
+// a ram from a to b: a barrel to `t` of its length, then its bright rod, with an eye at each end
+export const ram = (a, b, r, t = 0.55, barrel = 'dark', rod = 'pale') => { const m = mix(a, b, t); return [ball(...a, r * 1.5, r * 1.5, r * 1.5, 'gold'), ball(...b, r * 1.4, r * 1.4, r * 1.4, 'gold'), bar(mix(a, b, t - 0.05), mix(a, b, t + 0.02), r * 1.3, 'gold'), bar(a, m, r, barrel), bar(m, b, r * 0.55, rod)]; };
+// a large part in pieces, so that each is quick to paint: the same part, asked only in these boxes ([lo, hi])
+export const pieces = (at, boxes) => boxes.map(([lo, hi]) => ({ lo, hi, at }));

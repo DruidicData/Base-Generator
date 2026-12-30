@@ -8,7 +8,7 @@ import { planSurround } from './surrounds.js';
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
 import { planPools, paneRail } from './pools.js';
-import { inks, inBlock, painted } from './standing.js';
+import { SHINING, inks, inBlock, painted, paintedPlain } from './standing.js';
 import { ownPiece, standing } from './ownpieces.js';
 import { ball, limb, both } from './figures-parts.js';
 import { MOTIFS, signsFor } from './hangings.js';
@@ -312,6 +312,13 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     const glow = cfg.roofSign === 'lit' && lit;
     put('outside', 'Roof sign', x, n.y + b, z, `roofsign|${n.q.s}|${n.q.size}|${n.side}|${i}|${b}|${glow}`, (e, f, g) => roofSignAt(n.q, 16 * i + (n.side === 'S' ? e : n.side === 'N' ? 15 - e : n.side === 'E' ? 15 - g : g), 16 * b + f, n.side === 'S' ? 15 - g : n.side === 'N' ? g : n.side === 'E' ? 15 - e : e, glow), D.white, D.black);
   } });
+
+  // the large sculptures of a factory (feature-art.js), each block in the place of the one that stood in for it
+  for (const n of of('sculpture')) for (const [x, y, z, was, c] of n.cells) {
+    if (v(x, y, z) !== was || has(x, y, z)) continue;
+    const at = n.swap ? (e, f, g) => c.at(g, f, e) : c.at;
+    add(x, y, z, n.what === 'Star collector' ? 'inside' : 'outside', n.what, `art|${n.what}|${c.key}|${n.swap}|${lit}`, m => { at.half = n.half; return paintedPlain(m, lit, at, () => true, SHINING); }, { air: true, mat: palette.wall, ink: dark, tints: [accentOf(), accentOf()], line: lineOf(), outside: n.what !== 'Star collector' });
+  }
 
   // a factory's travelling crane: its hook on two cables, and the driver's cab
   for (const n of of('cranehook')) if (still(n)) for (let b = 0; b < n.h; b++) put('inside', 'Crane hook', n.x, n.y + b, n.z, `hook|${b < 2 ? b : 2}|${n.across}`, (x, y, z) => { const [q, t] = n.across ? [z, x] : [x, z]; return hookTile(q - 7.5, 16 * b + y + 0.5, t - 7.5); }, accentOf(), D.black, null, { outside: false });

@@ -156,7 +156,7 @@ function fewest(v, kinds) {
   for (let i = 0; i < 1024; i++) { h = Math.imul(h ^ w[i], 0x5bd1e995); h ^= h >>> 15; g = Math.imul(g ^ w[i], 0x1b873593); g ^= g >>> 13; }
   const key = (h >>> 0) * 0x200000 + (g & 0x1fffff), low = g >>> 21, had = KEPT.get(key);
   if (had && had.low === low) return had;
-  if (KEPT.size >= 20000) KEPT.clear();
+  if (KEPT.size >= 40000) KEPT.clear();
   const got = merge(v, kinds); got.low = low;
   KEPT.set(key, got);
   return got;

@@ -250,7 +250,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **3** (done 29 Dec 2026) | Hall roofs, trusses, chimneys, piers, stair tower | It looks like a factory from outside |
 | **4** (done 29 Dec 2026) | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
 | **5** (done 30 Dec 2026) | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
-| **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
+| **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings; redrawn with the sculpting kit the same day) | Pictures 1 and 2 |
 | **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
 | **8** (done 30 Dec 2026) | Yard pieces, what runs round the plot (arc pylons, ore railway, coolant canal), roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
 | **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |

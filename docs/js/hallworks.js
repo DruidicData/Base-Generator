@@ -2,6 +2,8 @@
 // held over the hall by four claws, or an accelerator's three rings standing round the building. In the hall's own frame, as halls.js has it: u along
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
 import { hallLook, hallRoofOf } from './halls.js';
+import { bigBlocks, bigGrid } from './art-grid.js';
+import { PIPES, beamPipe, collectorParts, ringParts, starParts } from './feature-art.js';
 
 const { abs, ceil, floor, hypot, max, min, round, sqrt, PI, cos, sin, atan2 } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -64,45 +66,32 @@ export function starOf(FC, rise, chimneys) {
   const cy = round(max(30 * k, rise + 7 + 13 * k));
   return { u, r, k, cy, foot: [along, across], half, top: cy + ceil(15 * k) + 3 };
 }
+// a sculpture as fine detail or as blocks, whichever the plan has
+const art = (b, key, make, opt) => b.fine ? bigGrid(key, () => make(false), opt) : bigBlocks(key, () => make(true), opt);
+// where a middle is among the blocks: [the block, how many sixteenths into it]
+const middle = m => [floor(m + 0.5), m % 1 ? 0 : 8];
 // (base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
+// What it looks like is in feature-art.js; b.sculpt (build.js) sets that down, in blocks or in fine detail
 export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
   const { u: U, r, k, cy, foot, half } = st, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
-  // ---- the claws: from the roof beside the hall, out, up and in over the star
-  const [fu, fv] = foot, w0 = 2.4 * k, most = max(fv, (half - w0 - 1.5 - 0.25 * fv - 2.4 * k) / 0.5), bow = min(1.5 * fv, most), bu = fu * bow / fv, tip = 8.5 * k;
-  const at = t => { const q = 1 - t; return [q * q * fu + 2 * q * t * bu + t * t * tip, q * q * fv + 2 * q * t * bow + t * t * tip, 2 * q * t * cy * 0.82 + t * t * (cy + 12 * k), w0 - 1.6 * k * t]; };
-  const n = ceil(cy * 8), cells = (t, f) => { const [a, c, y, w] = at(t); for (const su of [-1, 1]) for (const sv of [-1, 1]) f(U + su * a, mid + sv * c, y, w, su, sv); };
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, name = t > 0.95 ? 'glow' : abs(t - 0.3) < 0.02 || abs(t - 0.62) < 0.02 ? 'accent' : t < 0.06 ? 'base' : 'wall';
-    cells(t, (cu, cv, y, w) => { for (let u = ceil(cu - w); u <= cu + w; u++) for (let v = ceil(cv - w); v <= cv + w; v++) for (let q = max(0, round(y - 1)); q <= round(y + 1); q++) { if (t < 0.06 && b.at(u, v, q)) continue; b.put(u, v, q, name); if (t < 0.03) for (let g = q - 1; g > -12 && !b.at(u, v, g); g--) b.put(u, v, g, 'base'); } });
+  const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + 1, round_ = FC.both || FC.mirrored;
+  const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${half}|${from}|${!!round_}`;
+  // (under the claws' feet: something solid down to whatever is there)
+  const w0 = 2.4 * k, solid = [];
+  for (const su of [-1, 1]) for (const sv of [-1, 1]) for (let u = ceil(U + su * foot[0] - w0); u <= U + su * foot[0] + w0; u++) for (let v = ceil(mid + sv * foot[1] - w0); v <= mid + sv * foot[1] + w0; v++) if (hypot(u - U - su * foot[0], v - mid - sv * foot[1]) <= w0 - 0.4) solid.push([u, v]);
+  for (const [u, v] of solid) if (!b.at(u, v, 0)) for (let q = -1; q > -12 && !b.at(u, v, q); q--) b.put(u, v, q, 'base');
+  if (!FC.court) {
+    // the plug where the beam goes through the roof
+    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) for (let y = 0; y <= rise; y++) if (y >= rise - 1 && hypot(u, v - mid) > R2 - 1 || y === 0 && !rise) b.put(U + u, v, y, y === 0 ? 'roof' : 'base');
+    const bot = r && -2 - low >= 1 ? -1 : FC.shut ? 0 : -1;
+    for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y, 'glow');
+    if (r && low < -1) {
+      const rim = min(-2 - hung, low + 5), H = max(1, rim - low);
+      b.sculpt('Star collector', art(b, `collector|${r}|${H}|${-1 - low}`, plain => collectorParts(0, 16 * (H + 1), 16 * (-1 - low), 16 * r + 4, plain), { o: [ou, 0, ov], twin: 'z' }), [iu, low, iv], (u, v) => hypot(u - U, v - mid) <= r + 0.4);
+    }
   }
-  // (lamps along the back of each, or it would be dark enough up there for mobs)
-  if (b.lamps) for (let i = 0, last = null; i < n * 0.95; i++) { const [a, c, y] = at(i / n); if (i < n * 0.05 || last && hypot(a - last[0], c - last[1], y - last[2]) < 4.5) continue; last = [a, c, y]; cells(i / n, (cu, cv, h) => { const u = round(cu), v = cv < mid ? ceil(cv - 0.5) : floor(cv + 0.5); let q = round(h + 1); while (b.at(u, v, q + 1)) q++; b.put(u, v, q, 'light'); }); }
-  // ---- the core, its shell, split into eight, and the ring round it
-  const R = ceil(17.5 * k), rc = 8.4 * k, s0 = 10.6 * k, s1 = s0 + max(1.6, 2 * k), o0 = 15.2 * k, o1 = o0 + max(1.5, 2 * k), g = max(1.5, 4 * k), tilt = 0.436;
-  for (let y = -R; y <= R; y++) for (let u = -R; u <= R; u++) for (const v of vs(R)) {
-    const w = v - mid, d = hypot(u, w, y); let m = null;
-    if (d < rc) m = sin(floor(abs(u)) * 1.7 + 1) + sin(floor(abs(w)) * 1.3 + y * 0.9) + sin(y * 1.1 - floor(abs(u)) * 0.8) > 0.9 ? 'light' : 'glow';
-    else if (d >= s0 && d < s1 && min(abs(u), abs(w)) >= g && abs(y) >= g * 0.75) m = min(abs(u), abs(w)) < g + 1 || abs(y) < g * 0.75 + 1 ? 'accent' : d < s0 + 1 ? 'base' : 'wall';
-    else if (d >= o0 && d < o1 && abs(y * cos(tilt) - (FC.both || FC.mirrored ? 0 : u * sin(tilt))) < max(0.8, 1.1 * k)) m = (atan2(abs(w), abs(u)) * 180 / PI) % 30 < 12 ? 'glow' : 'wall';
-    if (m) b.put(U + u, v, cy + y, m);
-  }
-  // ---- the beam, the collar where it goes through the roof, and the collector under it
-  const beam = hypot, inBeam = (u, v) => beam(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0;
-  if (FC.court) {
-    if (base == null) return true;
-    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) { const d = hypot(u, v - mid); for (let q = 0; q < 3; q++) if (d <= R2 + 0.3 - q * 0.8) b.put(U + u, v, base + q, inBeam(u, v) ? 'glow' : q === 1 ? 'accent' : b.lamps && !q && d > R2 - 1 && (u === 0 || abs(v - mid) < 1) ? 'light' : 'base'); }
-    for (let y = base + 3; y <= cy - ceil(rc) + 1; y++) for (let u = -1; u <= 1; u++) for (const v of vs(1)) if (inBeam(u, v)) b.put(U + u, v, y, 'glow');
-    return true;
-  }
-  for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) { const d = hypot(u, v - mid); if (d <= R2 + 0.3) for (let y = 0; y <= rise + 3; y++) if (y >= rise + 1 - (d > R2 - 1 ? 1 : 0) || y === 0 && !rise) { const q = y - rise; if (q > 0 && d > R2 + 0.3 - q * 0.6) continue; b.put(U + u, v, y, y === 0 ? 'roof' : q === 2 ? 'accent' : b.lamps && q === 1 && d > R2 - 1 && (u === 0 || abs(v - mid) < 1) ? 'light' : 'base'); } }
-  const top = cy - ceil(rc) + 1, bot = r && -2 - low >= 1 ? low + 1 : FC.shut ? 0 : -1;
-  for (let y = bot; y <= top; y++) for (let u = -1; u <= 1; u++) for (const v of vs(1)) if (inBeam(u, v)) b.put(U + u, v, y, 'glow');
-  if (bot < -1 || r && low < -1) {
-    // a funnel, open at the top, with a glowing foot
-    const rim = min(-2 - hung, low + 5), H = max(1, rim - low);
-    for (let y = low; y <= rim; y++) { const o = max(1.2, (r + 0.4) * (0.45 + 0.55 * (y - low) / H)); for (let u = -r; u <= r; u++) for (const v of vs(r)) { const d = hypot(u, v - mid); if (d > o || y > low && inBeam(u, v)) continue; if (d > o - 1 || y === low) b.put(U + u, v, y, y === low ? 'glow' : y === rim ? 'wall' : y === rim - 1 ? 'accent' : 'base'); } }
-    for (const s of [-1, 1]) for (let y = rim + 1; y < -1; y++) for (const v of vs(0.5)) b.put(U + s * r, v, y, 'rail');
-  }
+  if (FC.court && base == null) b.sculpt('Captive star', art(b, 'star|air|' + key, plain => starParts(st, { base: from, round: round_, plain }).filter(q => q.hi[1] > 16 * (cy - 18 * k)), { o: [ou, 0, ov], twin: 'z', cut: k > 1.1 ? 4 : 2 }), [iu, 0, iv], (u, v, y) => !b.at(u, v, y));
+  else b.sculpt('Captive star', art(b, 'star|' + key, plain => starParts(st, { base: from, round: round_, plain }), { o: [ou, 0, ov], twin: 'z', cut: k > 1.1 ? 4 : 2 }), [iu, 0, iv], (u, v, y) => hypot(u - U, v - mid) <= R2 + 1 && y >= from || !b.at(u, v, y));
   return true;
 }
 
@@ -130,40 +119,16 @@ export function ringsAt(FC, g) {
   }
   return best ? best.us : [uc];
 }
-// ground: the layer of the ground
+// ground: the layer of the ground. What it looks like is in feature-art.js
 export function layRings(b, FC, g, us, ground) {
-  const { A, B, th } = g, mid = (FC.wide - 1) / 2, cy = ground + g.y0, X = ceil(A + th + 2), free = (u, v, y, name) => { if (y <= ground || !b.at(u, v, y)) b.put(u, v, y, name); };
-  // the pipes of light from ring to ring
-  for (const a of [28, 60]) {
-    const pv = cos(a * PI / 180) * (A + th / 2), py = round(cy + sin(a * PI / 180) * (B + th / 2)), r = th > 5 ? 2.3 : 1.5;
-    for (let u = us[0]; u <= us[us.length - 1]; u++) for (let v = ceil(mid - X); v <= mid + X; v++) for (let y = py - 3; y <= py + 3; y++) {
-      const d = hypot(abs(v - mid) - round(pv) + (mid % 1 ? 0.5 : 0), y - py); if (d >= r) continue;
-      const q = ((u - us[0]) % 7 + 7) % 7; free(u, v, y, d < 0.8 ? 'glow' : FC.both ? q % 7 === 3 ? 'accent' : 'glass' : q === 4 ? 'accent' : q < 2 ? 'base' : 'glass');
-    }
-  }
+  const mid = (FC.wide - 1) / 2, cut = g.A > 42 ? 4 : 2 /* (the largest in quarters of a block, for as many tiles) */, [iv, ov] = middle(mid), foot = -(g.y0 * 16 + 8) + 16, reach = (g.w + 2) * 16, free = (u, v, y) => y > ground && !b.at(u, v, y);
   us.forEach((U, i) => {
-    const w = us.length < 3 || i === 1 ? g.w : max(1, g.w - 1);
-    for (let y = ground; y <= cy + B + th + 2; y++) for (let v = ceil(mid - X); v <= mid + X; v++) {
-      const a = abs(v - mid), c = y - cy, inn = hypot(a / A, c / B), out = hypot(a / (A + th), c / (B + th)), angle = atan2(c, a) * 180 / PI + 90;
-      const wide = (angle + 4) % 22.5 < (g.w > 3 ? 7 : 8) || y <= ground + 2;       // (a clamp round it)
-      const i2 = hypot(a / (A - 1), c / (B - 1)), o2 = hypot(a / (A + th + 1), c / (B + th + 1));
-      if (i2 < 1 || o2 > 1) continue;
-      const q = th * (inn - 1) / max(1e-6, inn - 1 + 1 - out), rim = out > 1, lip = inn < 1;
-      for (let d = -w - 1; d <= w + 1; d++) {
-        let m = null;
-        if (wide) m = rim && !d && b.lamps && y > ground + 2 ? 'light' : abs(d) === w + 1 ? 'base' : rim || lip ? 'accent' : 'base';
-        else if (rim || lip || abs(d) > w) m = null;
-        else if (q < 1.2) m = d === 0 || g.w > 3 && w === g.w && abs(d) < 2 ? 'glow' : 'base';
-        else if (abs(d) === w && abs(q - th / 2) < 0.6) m = 'glow';
-        else m = 'wall';
-        if (m) free(U + d, v, y, m);
-      }
-    }
-    // (lamps along the top of it between two clamps)
-    if (b.lamps) for (let t = 0; t < 180; t += 90 / max(6, A * PI / 2 / 4)) for (const s of [-1, 1]) {
-      const v = s < 0 ? ceil(mid - cos(t * PI / 180) * (A + th - 0.5) - 0.5) : floor(mid + cos(t * PI / 180) * (A + th - 0.5) + 0.5); if (t > 90) continue;
-      let y = round(cy + sin(t * PI / 180) * (B + th)) + 2; while (y > ground + 2 && !b.at(U, v, y)) y--;
-      if (y > cy) b.put(U, v, y, 'light');
+    const [iu, ou] = middle(U), to = reach + ou;
+    b.sculpt('Accelerator ring', art(b, `ring|${g.A}|${g.B}|${g.th}|${g.w}|${foot}|${to}`, plain => ringParts(g, { foot, to, plain }), { o: [ou, 8, ov], twin: 'xz', cut }), [iu, ground + g.y0, iv], free);
+    // the rest of the beam pipes, from one ring to the next
+    if (i < us.length - 1) {
+      const D = (us[i + 1] - U) * 16, a = to, e = D - to;
+      if (e > a) b.sculpt('Beam pipe', art(b, `pipes|${g.A}|${g.B}|${g.th}|${a}|${e}`, plain => PIPES.flatMap(q => beamPipe(a, e, sin(q * PI / 180) * (g.B + g.th / 2) * 16, cos(q * PI / 180) * (g.A + g.th / 2) * 16, g.th > 5 ? 34 : 24, plain)), { o: [ou, 8, ov], twin: 'z', cut }), [iu, ground + g.y0, iv], free);
     }
   });
 }

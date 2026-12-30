@@ -60,8 +60,10 @@ export const painted = (m, lit, at) => { const k = inks(m, lit); return { at: (a
 // inside the figure if it can be (`deep`), else the spot nearest the middle of the block, where a lamp's texture is plain too
 const PLAIN = new Set(['body', 'ink', 'line', 'glow', 'lamp', 'gold', 'iron', 'accent', 'bar', ...Object.keys(LIGHTS)]);
 const inBody = at => (x, y, z) => min(x, y, z) > 1 && max(x, y, z) < 14 && [[2, 0, 0], [-2, 0, 0], [0, 2, 0], [0, -2, 0], [0, 0, 2], [0, 0, -2]].every(([a, b, c]) => at(x + a, y + b, z + c));
-export const paintedPlain = (m, lit, at, deep) => {
-  const own = painted(m, lit, at), k = inks(m, lit), flat = new Map(), plain = q => { if (!flat.has(q)) flat.set(q, PLAIN.has(q) && k[q].dye == null ? flatOf(k[q]) : null); return flat.get(q); };
+// (only: the inks that lose their texture)
+export const SHINING = new Set(['glow', 'lamp', 'line', 'bar', ...Object.keys(LIGHTS)]);
+export const paintedPlain = (m, lit, at, deep, only = PLAIN) => {
+  const own = painted(m, lit, at), k = inks(m, lit), flat = new Map(), plain = q => { if (!flat.has(q)) flat.set(q, only.has(q) && k[q].dye == null ? flatOf(k[q]) : null); return flat.get(q); };
   let best = null, far = 1e9;
   if (lit) for (let y = 1; y < 16; y += 2) for (let z = 1; z < 16; z += 2) for (let x = 1; x < 16; x += 2) {
     const q = at(x, y, z); if (!q || !PLAIN.has(q) || !(k[q].light > 0)) continue;

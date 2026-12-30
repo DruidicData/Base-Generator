@@ -837,6 +837,16 @@ Run them with `npm test` (Node 20 or newer).
 - Randomize drops a part that finds no place and keeps the base. A locked one is kept as asked.
 - Each setting is hidden where it does nothing. Randomize uses every choice of all seven, never on a castle, pyramid or tomb.
 
+### Large sculptures
+<!-- test: sculpting: a sculpture worked out on one side and mirrored is the one worked out whole -->
+<!-- test: sculpting: in whole blocks every slope fills a step between two solid blocks, and fine detail and blocks are kept apart -->
+<!-- test: sculpting: the grand features are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have -->
+<!-- test: sculpting: a girder, a ram and a bolt run from the one end to the other -->
+- A sculpture that is the same on both sides is worked out for one and mirrored, and comes out block for block as if it were worked out whole.
+- In whole blocks a slope stands only where two solid blocks meet in a step, and leans on those two, so none points the wrong way.
+- The captive star and the accelerator rings take under 250,000 of the 500,000 tiles a base may have, and turning fine detail on and off again gives the same blocks.
+- Arms, rams and lightning reach from the one end to the other.
+
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->
 - The well is open from the ground floor up to a skylight.

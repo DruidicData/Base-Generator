@@ -17,6 +17,7 @@ stripes are drawn. `'none'` cuts away what comes after it.
 | Gears that mesh, spoked wheels, a valve's hand wheel | `cog`, `mesh`, `valve` | `grand-kit.js` |
 | Plates at any angle, hoppers and tubs, thin sheets, blades | `slab`, `taper`, `tri`, `blade` | `grand-kit.js` |
 | Lattice masts, railings, warning stripes | `mast`, `railing`, `stripes` | `grand-kit.js` |
+| Arms that bend and taper (cranes, claws), hydraulic rams | `girder`, `ram` | `grand-kit.js` |
 | Rock, ore in a heap, crystals, coral, trees, scales | `crag`, `lump`, `heap`, `shard`, `fork`, `pine`, `scales` | `grand-kit.js` |
 | Fire, lightning | `tongue` with `fire`, `bolt` | `grand-kit.js` |
 | Copies: both sides, round a circle, moved, turned, scaled, set at an angle | `pair`, `mirrored`, `circle`, `shift`, `spin`, `scaled`, `posed`, `look` | `grand-kit.js` |
@@ -29,15 +30,22 @@ Colours are names of `inks` (`standing.js`): `body` and `ink` are the plan's own
 **To put one in the world:** `artGrid(key, make, [blocks along, up, in, …, cut])` (`art-grid.js`) paints the parts into blocks once and remembers
 them. Ask `any(i, j, k)` for the blocks that hold something and `at(i, j, k, x, y, z)` for a colour, and hand each block to `put` in `features.js`.
 `planSurround` in `surrounds.js` is the example, with pieces turned to all four sides and mirrored. A cut of 2 is right for most; 1 is for
-what is looked at closely, and costs more tiles. Give the function `half: true` when the cut is 2. A centrepiece or monument needs none of this:
+what is looked at closely, and costs more tiles. Give the function `half: true` when the cut is 2. For something of more than about 10 blocks use `bigGrid` instead: it takes room only where there is something, works out one half of what is mirrored (`twin`),
+and cuts parts marked `coarse: true` in fours. `pieces` divides a large part so it paints quickly. `sculpt` in `build.js` (`hallKit`) sets either kind down.
+A base may have 500,000 tiles: keep one feature under 200,000. A centrepiece or monument needs none of this:
 its parts go in a `figures-*.js` file.
 
 ## In whole blocks
+
+Do not leave out this version: it is what is seen with fine detail off. For something large, draw the same parts plain (broad bands of colour a block wide or more,
+no grooves or bolts; `plain` in `feature-art.js`) and give them to `bigBlocks` (`art-grid.js`): full blocks, with a slope only where it fills the step between two of them.
+**Never pick a shape for each block on its own by what fits it best: the slopes end up pointing every way.** For something small, place the shapes by hand:
 
 | To make | Use | From |
 |---|---|---|
 | Slopes, hanging slopes, hips, pipes and posts any way round, balls, round corners, in a piece written once for all four sides | `shapesAlong` | `shapes.js` |
 | A single slope or corner towards a compass side | `wedgeUp`, `cornerOutUp` … | `shapes.js` |
+| A slope that fills the corner between two sides | `wedgeTo` | `shapes.js` |
 | Any shape so that it fills what you say | `orient` | `shapes.js` |
 
 A round thing 3 blocks across is four `quarter`s round a cross of full blocks. Mark a shape that is meant to stand alone with `cut: 'round'`, or

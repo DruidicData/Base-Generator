@@ -251,3 +251,6 @@ export function shapesAlong(alongX, a = 1, b = 1) {
     quarter: (axis, i, k) => sh(SHAPE.roundOuter, `${axis}${i}${k}`, (u, y, d) => { const [p, q] = flat[axis](u, y, d); return Math.hypot(p - i / 2, q - k / 2) < 1; }),
   };
 };
+
+// A slope that fills the corner between two of its sides, a and b (each one of [±1, 0, 0], [0, ±1, 0], [0, 0, ±1])
+export const wedgeTo = (a, b) => ({ shape: SHAPE.roof, ...orient(SHAPE.roof, `to${a}|${b}`, (x, y, z) => x * (a[0] + b[0]) + y * (a[1] + b[1]) + z * (a[2] + b[2]) > 0, true) });
