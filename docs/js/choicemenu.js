@@ -31,8 +31,8 @@ export const PLAN = [
   part('pyrIn', 'Pyramid: inside', 'pyramidRooms pyramidGallery hiddenChamber lightSlot pyramidShafts relievingChambers tombDetails sarcophagus serdab', { on: ['pyramid', 'necropolis'] }),
   part('tomb', 'Tomb', 'tombEntrance tombDescent tombAxis tombWell cryptHalls tombDetails sarcophagus serdab tombLevels', { on: ['tomb'] }),
   part('necro', 'Necropolis', 'enclosure avenue causeway sacredLake mastabas necroPlace necroDecor necroSats', { on: ['necropolis'] }),
-  part('factory', 'Factory', 'frameSpacing machineRows galleries loadingDock', { on: ['factory'] }),
-  part('hall', 'Factory: outside', 'hallRoof hallTrusses hallPiers chimneys', { on: ['factory'] }),
+  part('factory', 'Factory', 'frameSpacing machineRows galleries hallWalks hallPits loadingDock', { on: ['factory'] }),
+  part('hall', 'Factory: hall and outside', 'hallRoof hallTrusses hallPiers chimneys hallCrane grandFeature', { on: ['factory'] }),
   part('pav', 'Pavilions', 'skybridge floatBridges hall'),
   part('paths', 'Paths and doors', 'corridor door entrances'),
 ];

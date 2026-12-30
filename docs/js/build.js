@@ -13,6 +13,7 @@ import { glassOn } from './vaults.js';
 import { layMonument, monumentTop } from './monuments.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { hallLook, hallRoofOf, chimneysOf, layHallRoof, hangTrusses, layChimney, layPiers } from './halls.js';
+import { craneLevels, cranesAt, featureOf, layCrane, layRings, layStar, ringsAt, ringsOf, starOf } from './hallworks.js';
 import { shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 const TILES_HEAVY = 500000;                       // more tiles than this get a warning (DETAIL-PLAN.md section 18 has the frame rates)
@@ -270,7 +271,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     capped ? Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2 - (N - 1) * pyrBody.inset) + 2 : 0);   // a capstone over the top floor
   // (a factory's hall under a raised roof, and its chimneys)
   const HL = lay.factory ? hallLook(cfg) : null, HR = HL && hallRoofOf(HL.roof, lay.factory), HC2 = HL && chimneysOf(HL, lay.factory, HR.rise, boilerOf(lays));
-  const H = Math.max(storeys[N - 1].y + maxTop + 4 + Math.max(maxRise, HR ? HR.rise : 0, HC2 ? HC2.high : 0),   // walls, roof, parapet and a merlon above it
+  // (and its grand feature)
+  const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(lay.factory, HR.rise, HC2) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory, rise) : null;
+  const H = Math.max(storeys[N - 1].y + maxTop + 4 + Math.max(maxRise, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -425,6 +428,7 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   // A factory's hall (factory.js), set out from its corner: cell(u, v) is u along it from the back and v across it
   const FC = lay.factory || null, bayBox = FC && spaces.find(s => s.highBay).box, cell = (u, v) => FC.across ? [bayBox.x0 + u, bayBox.z0 + v] : [bayBox.x0 + v, bayBox.z0 + u], uvOf = (x, z) => FC.across ? [x - bayBox.x0, z - bayBox.z0] : [z - bayBox.z0, x - bayBox.x0];
+  let craned = 0;                                  // how many cranes hang in it
   const wallTops = [], barSets = [];
   for (const st of storeys) { curAcc = accs[st.k]; wallTops[st.k] = storey(st); }
   curAcc = accs[0];
@@ -561,6 +565,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
   if (FC) hallPiers();
+  if (ringM) { const b = hallKit(0), us = ringsAt(FC, ringM); layRings(b, FC, ringM, us, F); }
   if (cfg.stairTowerLook === 'glass') glassTowers();
   // (in a city, a suburb and a warehouse district streets lie between the buildings)
   const joined = cfg.districtCauseway && !['city', 'suburb', 'warehouse'].includes(cfg.style) && !spaces.some(s => s.street) && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
@@ -630,6 +635,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     crest, sym: symAxes(cfg, W, L) || [], water, causeway: joined, subY: CY, crypts, wedges: shell ? wedges() : [] };
   const carve = (p, sh) => ref({ ...p, glow: false }, sh);
   // (the bays of glazed tunnels: undefined takes a block away, null cuts the one that is there)
+  if (craned) model.crane = craned;
   model.bays = new Set();
   const putIn = (x, y, z, r, sh) => { if (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H2) return; const i = x + W * (z + L * y); model.vox[i] = r === undefined ? 0 : ref(r, sh); thin.delete(i); };
   for (const s of monuments) layMonument({ model, s, cfg, palette, lights: !noLights, put: putIn });
@@ -890,7 +896,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         else if (cfg.floorLights && onGrid(x, z) && sp.kind === 'hub') f = role('light', s);
         const below = vox[idx(x, Y, z)];
         if (!ground && emits(below)) f = below;          // keeps the ceiling lights of the floor below
-        if (!ground && nearVoid(x, z)) {
+        if (!ground ? nearVoid(x, z) : FC && D4.some(([, dx, dz]) => T(x + dx, z + dz) === VOID)) {
           // the edge of an atrium gallery: a glowing edge and a railing
           const lit = AC && cfg.trim !== false, slim = lit && trimStyle === 'thin';
           set(x, 0, z, lit && !slim ? role('trim') : role('accent', s));
@@ -3953,7 +3959,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function basement() {
     const bh = F - 1, y0 = CY;
     const sub = new Uint8Array(W * L);
-    const isB = (x, z) => { const t = T(x, z); return t === FLOOR || t === WALL || t === DOOR; };
+    const isB = (x, z) => { const t = T(x, z); return t === FLOOR || t === WALL || t === DOOR || FC && t === VOID; };
     const wl = t => t === WALL || t === DOOR;
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
       if (!isB(x, z)) continue;
@@ -4272,7 +4278,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     const top = storeys[N - 1], y1 = top.y + topH({ kind: 'hub' }), hub = spaces.find(s => s.highBay).id, col = role('pillar', hub), beam = role('frame', hub);
     for (const u of FC.frames) {
       for (let v = 0; v < FC.wide; v++) { const [x, z] = cell(u, v), a = Math.min(v, FC.wide - 1 - v), lamp = !noLights && (v - FC.gw) % 4 === 2 && a >= FC.gw || !noLights && (FC.wide - 1 - v - FC.gw) % 4 === 2 && a >= FC.gw; setAbs(x, y1, z, lamp ? role('light', hub) : beam); }
-      for (const v of [FC.gw - 1, FC.wide - FC.gw]) { const [x, z] = cell(u, v); for (let y = F + 1; y < y1; y++) setAbs(x, y, z, col); }
+      for (const v of [FC.gw - 1, FC.wide - FC.gw]) { const [x, z] = cell(u, v), way = FC.walks.includes(u) ? storeys[1].y : y1; for (let y = F + 1; y < y1; y++) if (y <= way) setAbs(x, y, z, col);
+        // (where a walkway sets out across the hall, one each side of it instead)
+        else for (const d of [-2, 2]) { const [a, b] = cell(u + d, v); setAbs(a, y, b, col); } }
     }
     if (!FC.dock) return;
     const docks = lay.entrances.filter(e => e.dock).map(e => uvOf(...e.cells[0])[1]).sort((a, b) => a - b), dh = Math.max(2, Math.min(Math.max(5, cfg.doorH), (N > 1 ? lowH : topH({ kind: 'hub' })) - 1)), y = F + dh + 2;
@@ -4298,20 +4306,35 @@ export function build(layIn, cfg, palette, roomAccent) {
   }
   // what halls.js builds with, y counted from the layer y0
   function hallKit(y0) {
-    const hub = spaces.find(s => s.highBay).id, way = (du, dv) => { const [x, z] = FC.across ? [du, dv] : [dv, du]; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
+    const hub = spaces.find(s => s.highBay).id, glow = noLights ? 'glass' : AC && cfg.trim !== false ? 'trim' : 'light', way = (du, dv) => { const [x, z] = FC.across ? [du, dv] : [dv, du]; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
     const glassR = palette.glass || palette.window, roofR = palette.spire ? 'spire' : 'slope';
     return { ac: AC, lamps: !noLights,
       put(u, v, y, name, q) {
         const [x, z] = cell(u, v);
         if (!inb(x, z)) return;
-        setAbs(x, y0 + y, z, name === 'glass' ? ref(glassR) : name === 'roof' ? shaped(roofR, q ? shallowUp(way(q.du, q.dv), q.run, q.j) : null) : name === 'accent' ? role('accent', hub) : name === 'light' && noLights ? role('base') : role(name));
+        if (name === 'glow') name = glow;
+        setAbs(x, y0 + y, z, name === 'glass' ? ref(glassR) : name === 'roof' ? shaped(roofR, q ? shallowUp(way(q.du, q.dv), q.run, q.j) : null) : name === 'rail' ? ref(palette.rail || palette.glass) : name === 'accent' ? role('accent', hub) : name === 'light' && noLights ? role('base') : role(name));
       },
-      take(u, v, y) { const [x, z] = cell(u, v); if (inb(x, z)) setAbs(x, y0 + y, z, 0); } };
+      take(u, v, y) { const [x, z] = cell(u, v); if (inb(x, z)) setAbs(x, y0 + y, z, 0); },
+      at(u, v, y) { const [x, z] = cell(u, v); return inb(x, z) && y0 + y >= 0 && y0 + y < H ? vox[idx(x, y0 + y, z)] : 0; } };
   }
   // The raised roof over the hall and its trusses, and the chimneys on the roof beside it
   function raiseRoof() {
     const y0 = storeys[N - 1].y + topH({ kind: 'hub' }) + 1, b = hallKit(y0);
-    if (HR.kind === 'flat') hangTrusses(b, FC, HL.trusses, y0 - 1 - F - 1); else layHallRoof(b, FC, HR, HL.trusses);
+    const hung = HR.kind === 'flat' ? hangTrusses(b, FC, HL.trusses, y0 - 1 - F - 1) : (layHallRoof(b, FC, HR, HL.trusses), 0), floorY = storeys[N - 1].y - y0, single = N < 2;
+    if (starM) layStar(b, FC, starM, { rise: HR.rise, floorY, single, hung });
+    const cranes = +cfg.hallCrane || 0;
+    if (cranes) {
+      const lv = craneLevels(hung, floorY, single), us = lv ? cranesAt(FC, cranes, starM && starM.r ? [starM.u, starM.r] : null) : [];
+      if (!lv) warnings.push('The travelling crane was left out: there is no room for it under the hall\'s roof. Raise the hall\'s height.');
+      else if (!us.length) warnings.push('The travelling crane was left out: there is no room between the machines for its bridge.');
+      else craned = us.length;
+      if (us.length) for (const q of layCrane(b, FC, us, lv, F - y0, floorY)) { const [x, z] = cell(q.u, q.v); note(q.kind, x, y0 + q.y, z, { ...q, y: y0 + q.y, across: FC.across }); }
+    }
+    if (FC.noWalk) warnings.push('The walkways across the hall were left out: there is no room for them without two galleries and two bays of machines or more.');
+    if (FC.noPit && cfg.basement) warnings.push('The pits were left out: there is no room for a machine bay in the hall.');
+    if (FC.noPit && !cfg.basement) warnings.push('The pits were left out: they open into the basement, which is off.');
+    if (lays.noRings) warnings.push('The accelerator rings were left out: there is no room for them beside a building this large.');
     if (HL.chimneys && !HC2) warnings.push('The side bays\' roof has no room for a chimney: make the plot longer.');
     if (!HC2) return;
     for (const [u, v] of HC2.at) { const [x, z] = cell(u, v); let y = H - 1; while (y > F && !vox[idx(x, y, z)]) y--; layChimney(b, HC2, u, v, y + 1 - y0); }
@@ -4356,7 +4379,17 @@ export function build(layIn, cfg, palette, roomAccent) {
       const lit = slots.has(u) && (w ? 2 * v >= w[0] + w[1] - 1 && 2 * v <= w[0] + w[1] + 1 : a === 1) || (u === 1 || u === FC.len - 2) && slots.has(v) ;
       put(u, v, lit && cfg.floorLights ? 'light' : w && u >= FC.frames[0] && u <= FC.frames[FC.frames.length - 1] ? FC.frames.includes(u) || v === w[0] || v === w[1] ? 'accent' : 'aisle' : 'floor');
     }
-    for (const [u0, v0] of FC.pads) {
+    // (a pit: hazard stripes round its edge, and its machine bay marked out on the basement's floor under it)
+    for (const i of FC.pits) {
+      const [u0, v0] = FC.pads[i], [x, z] = cell(u0, v0);
+      for (let u = -1; u <= n; u++) for (let v = -1; v <= n; v++) {
+        const eu = u < 0 || u === n, ev = v < 0 || v === n, name = eu && ev ? 'light' : eu || ev ? 'accent' : 'aisle', [a, b] = cell(u0 + u, v0 + v);
+        put(u0 + u, v0 + v, name === 'accent' && (u + v) % 2 ? 'frame' : name);
+        if (sub && sub[at(a, b)]) setAbs(a, CY, b, name === 'light' && !cfg.floorLights ? role('accent', s) : role(name, s));
+      }
+      pads.push({ x, z, w: n, l: n, y: CY, k: 0, space: s, pit: true });
+    }
+    for (const [u0, v0] of FC.pads.filter((_, i) => !FC.pits.includes(i))) {
       for (let u = -1; u <= n; u++) for (let v = -1; v <= n; v++) { const eu = u < 0 || u === n, ev = v < 0 || v === n; put(u0 + u, v0 + v, eu && ev ? 'light' : eu || ev ? 'accent' : 'aisle'); }
       const [x, z] = cell(u0, v0);
       pads.push({ x, z, w: n, l: n, y: F, k: 0, space: s });

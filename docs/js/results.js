@@ -8,6 +8,17 @@ import { materials, needTier, sawTier } from './parts.js';
 // the rooms of a floor's plan (corridors and empty spaces left out)
 export const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area > 0).length;
 
+// how high a machine can be on the pads of a factory's hall: { floor, pit }, the blocks free over every one of them, or null
+export function hallRoom(lays, m) {
+  const hub = lays[0].factory ? lays[0].spaces.find(s => s.highBay) : null, out = {};
+  if (!hub) return null;
+  for (const p of m.pads || []) if (p.k === 0 && p.space === hub.id) for (let z = p.z; z < p.z + p.l; z++) for (let x = p.x; x < p.x + p.w; x++) {
+    let n = 0; while (p.y + 1 + n < m.H && !m.vox[x + m.W * (z + m.L * (p.y + 1 + n))]) n++;
+    const k = p.pit ? 'pit' : 'floor'; out[k] = Math.min(out[k] ?? 999, n);
+  }
+  return out.floor || out.pit ? out : null;
+}
+
 // the notes under the figures, in the page's order
 export function resultNotes(S, cat, r) {
   const m = r.model, st = r.stats, LAYS = r.plan.lays, tn = i => cat.tiers[i] || '?';
@@ -42,6 +53,8 @@ export function resultNotes(S, cat, r) {
   if (got + (LAYS[0].sizeRemoved || []).length < asked) w.push(`Only ${got} of ${asked} rooms fit at this size and style. Make the footprint bigger or the corridors narrower.`);
   if (m.moat && !m.water?.moat) w.push('The moat is dry: fill it with water yourself once the castle is built.');
   if (m.autoLights) w.push(`Added ${m.autoLights} extra floor light${m.autoLights > 1 ? 's' : ''}${m.roofLights ? ` (${m.roofLights} of them on roofs and terraces)` : ''} where the floor would otherwise be dark enough for mobs to spawn. They hide in the floor: the floor block there, glowbrushed, wherever it can be.`);
+  const hall = hallRoom(LAYS, m);
+  if (hall) w.push(`Machines up to ${hall.floor || hall.pit} blocks high fit on the pads ${hall.floor ? 'of the machine hall' : 'in the machine hall\'s pits'}${hall.floor && hall.pit ? `, and up to ${hall.pit} in its pits` : ''}.${m.crane ? ' The crane hangs lower, but only between the pads.' : ''}`);
   const p = progressIndex(S, cat);
   if (p >= 0) {
     const late = materials(m).filter(([b]) => needTier(cat, b) > p);

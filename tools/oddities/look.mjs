@@ -125,10 +125,11 @@ export function look(S, r) {
       const i = x + W * z + N * y, v = vox[i], shutIn = plug[i] || y <= (m.floorY || 0) && !v; if (!v && !shutIn) continue; const q = shutIn ? null : cells(v), o = 4 * x + w * 4 * z + n * 4 * y;
       for (let c = 0; c < 64; c++) if (!q || q[c]) seen4[o + (c & 3) + w * ((c >> 2) & 3) + n * (c >> 4)] = 8;
     }
-    const st = []; for (let i = 0; i < n; i++) { const j = i + n * (h4 - 1); if (!seen4[j]) { seen4[j] = 7; st.push(j); } }
+    // (one round of the air's spread at a time: on a large plot all of it is too long for one list)
+    let st = []; for (let i = 0; i < n; i++) { const j = i + n * (h4 - 1); if (!seen4[j]) { seen4[j] = 7; st.push(j); } }
     for (let y = 0; y < h4; y++) for (let z = 0; z < l4; z++) for (let x = 0; x < w; x += z === 0 || z === l4 - 1 ? 1 : w - 1) { const j = x + w * z + n * y; if (!seen4[j]) { seen4[j] = 7; st.push(j); } }
-    for (let head = 0; head < st.length; head++) { const j = st[head], x = j % w, z = ((j / w) | 0) % l4, y = (j / n) | 0;
-      for (let d = 1; d < 7; d++) { if (d === 1 ? x === w - 1 : d === 2 ? !x : d === 3 ? z === l4 - 1 : d === 4 ? !z : d === 5 ? y === h4 - 1 : !y) continue; const t = j + step[d]; if (!seen4[t]) { seen4[t] = d; st.push(t); } } }
+    for (let next = []; st.length; st = next, next = []) for (const j of st) { const x = j % w, z = ((j / w) | 0) % l4, y = (j / n) | 0;
+      for (let d = 1; d < 7; d++) { if (d === 1 ? x === w - 1 : d === 2 ? !x : d === 3 ? z === l4 - 1 : d === 4 ? !z : d === 5 ? y === h4 - 1 : !y) continue; const t = j + step[d]; if (!seen4[t]) { seen4[t] = d; next.push(t); } } }
     const high = new Int16Array(N).fill(-1); for (let i = 0; i < N; i++) for (let y = H - 1; y >= 0; y--) if (vox[i + N * y]) { high[i] = y; break; }
     for (const { l, k, y: Y } of levels) for (const s of l.spaces) {
       if (!s.box || !s.area || s.street || s.outside || s.kind === 'yard') continue; let hit = -1;
@@ -147,7 +148,7 @@ export function look(S, r) {
     const comp = new Uint8Array(W * L * H), st = [], N = W * L, near = (j, f) => { const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W; for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy, Z = z + dz; if (X >= 0 && Y >= 0 && Z >= 0 && X < W && Y < H && Z < L) f(X + W * (Z + L * Y)); } };
     const fill = i => { st.push(i); comp[i] = 1; const cells = []; while (st.length) { const j = st.pop(); cells.push(j); near(j, t => { if (vox[t] && !comp[t]) { comp[t] = 1; st.push(t); } }); } return cells; };
     for (let j = 0; j < N * Math.min(H, (m.floorY || 0) + 2); j++) if (vox[j] && !comp[j]) fill(j);      // (what stands on the ground, which is as high as the ground floor)
-    for (let j = 0; j < vox.length; j++) if (vox[j] && !comp[j]) { const cells = fill(j), ls = cells.map(c => name(pal[vox[c]])); if (!ls.every(q => FREE.test(q))) flag('Floating in the air', [...new Set(ls)].slice(0, 2).join(' and '), [j % W, (j / N) | 0, ((j % N) / W) | 0], null); }
+    for (let j = 0; j < vox.length; j++) if (vox[j] && !comp[j]) { const cells = fill(j); if (S.grandFeature === 'star' && lays[0].factory && ((j / N) | 0) > m.storeys[m.storeys.length - 1].y + S.hubH + 4) continue;      /* (a captive star's shell and ring hang round its core) */ const ls = cells.map(c => name(pal[vox[c]])); if (!ls.every(q => FREE.test(q))) flag('Floating in the air', [...new Set(ls)].slice(0, 2).join(' and '), [j % W, (j / N) | 0, ((j % N) / W) | 0], null); }
     const D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     for (let j = 0; j < vox.length; j++) { const p = pal[vox[j]]; if (!p?.detail) continue; const q = info(p); if (!q.parts || q.parts.length < 1) continue; const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W;
       for (const e of q.parts) if (!e.sides.some(s => at(x + D[s][0], y + D[s][1], z + D[s][2])) && !(y === (m.floorY || 0) + 1 && e.sides.includes(3))) { flag('A piece touching nothing', name(p), [x, y, z], null); break; } }

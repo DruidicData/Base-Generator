@@ -11,6 +11,9 @@ import { mixOf } from '../tools/oddities/mix.mjs';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { HALL_ROOFS, hallLook, hallRoofOf } from '../docs/js/halls.js';
+import { FEATURES } from '../docs/js/hallworks.js';
+import { hallRoom, resultNotes } from '../docs/js/results.js';
+import { darkRoof } from './ratchet-metrics.mjs';
 import { furnitureFor } from '../docs/js/furniture.js';
 import { WORKS_FURNITURE } from '../docs/js/furniture-works.js';
 import { DETAIL_BLOCKS } from '../docs/js/detail.js';
@@ -33,14 +36,17 @@ const pick = (r, a) => a[Math.floor(r() * a.length)], int = (r, a, b) => a + Mat
 const some = (r, n) => factory({ width: int(r, 48, 110), length: int(r, 64, 110), floors: 1 + n % 4, rooms: int(r, 3, 16), seed: int(r, 1, 99999), oddRooms: n % 3 === 0, mirror: n % 5 === 1,
   padSize: pick(r, ['auto', '5', '7', '9', '15']), frameSpacing: pick(r, ['auto', '7', '9', '11']), machineRows: pick(r, ['auto', '1', '2']), galleries: pick(r, ['both', 'one', 'round']), loadingDock: r() < 0.8,
   storeyH: int(r, 4, 7), basement: r() < 0.3, service: r() < 0.2, fineDetail: r() < 0.5 ? 'tiles' : 'off', preset: pick(r, ['Modern factory', 'Brick foundry', 'White lab']),
-  hallRoof: pick(r, ['theme', ...HALL_ROOFS]), hallTrusses: pick(r, ['theme', 'off', 'plain', 'arched']), hallPiers: pick(r, ['theme', 'flat', 'buttress', 'fins', 'corners']), chimneys: pick(r, ['theme', '0', '1', '2', '3', '4']), chimneyLook: pick(r, ['theme', 'square', 'round', 'fluted']) });
+  hallRoof: pick(r, ['theme', ...HALL_ROOFS]), hallTrusses: pick(r, ['theme', 'off', 'plain', 'arched']), hallPiers: pick(r, ['theme', 'flat', 'buttress', 'fins', 'corners']), chimneys: pick(r, ['theme', '0', '1', '2', '3', '4']), chimneyLook: pick(r, ['theme', 'square', 'round', 'fluted']),
+  hallWalks: pick(r, ['off', 'one', 'few']), hallPits: pick(r, ['off', 'half', 'all']), hallCrane: pick(r, ['0', '1', '2']), grandFeature: pick(r, ['off', 'off', ...FEATURES]) });
+// (what the planner says of a walkway, a pit or a crane that has no place)
+const faults = list => list.filter(w => !/^The (walkways|pits|travelling crane).* left out/.test(w));
 
 test('factory: random factories pass every in-app check, by stairs, with nothing standing on a machine pad up to the hall\'s roof', () => {
   const r = seeded(5);
   const list = [factory({ width: 48, length: 64, floors: 4 }), factory({ width: 48, length: 64, floors: 1 }), factory({ symmetric: true }), factory({ symmetric: true, mirror: true, floors: 3 }), ...Array.from({ length: 16 }, (_, n) => some(r, n))];
   for (const S of list) {
     const what = JSON.stringify([S.seed, S.width, S.length, S.floors, S.galleries]), { plan, model: m, stats } = compute(S, cat);
-    assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), [], what);
+    assert.deepEqual(faults(problems(plan.lays, m, stats, [0, 64, 0], S)), [], what);
     const lay = plan.lays[0], h = hall(lay), pads = m.pads.filter(p => p.k === 0 && p.space === h.id), look = hallLook(S), high = S.floors > 1 ? S.floors * (S.storeyH + 1) : S.hubH;
     // (trusses under a flat roof take the top 2 layers)
     const top = m.floorY + high - (hallRoofOf(look.roof, lay.factory).kind === 'flat' && look.trusses !== 'off' ? 3 : 1);
@@ -236,4 +242,86 @@ test('factory sash, rust panels and riveted steel caps: built when picked, on an
   const none = make({}), rust = make({ wallPanels: 'rust' }), caps = make({ pillarCarve: 'rivets' });
   assert.equal(labelled(none, /rust panel/), 0); assert.ok(labelled(rust, /rust panel/) > 20); assert.ok(painted(rust, /rust panel/, DETAIL_BLOCKS.copper.color) > 20);
   assert.ok(painted(caps, /carving/, DETAIL_BLOCKS.iron.color) > 10);
+});
+
+test('factory: walkways across the hall join the galleries on every floor above, 3 clear between railings, and cross no machine pad', () => {
+  const none = floorLays(factory()).lays[0].factory;
+  for (const o of [{ hallWalks: 'one' }, { hallWalks: 'few', length: 112 }, { hallWalks: 'one', floors: 4, frameSpacing: '7' }, { hallWalks: 'few', symmetric: true, length: 112 }, { hallWalks: 'few', width: 112, length: 72, oddRooms: true }]) {
+    const S = factory({ padSize: '7', ...o }), what = JSON.stringify(o), { plan, model: m, stats } = compute(S, cat), lay = plan.lays[0], f = lay.factory;
+    assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), [], what);
+    assert.ok(o.hallWalks === 'one' ? f.walks.length === 1 : f.walks.length > 1, `${what}: ${f.walks.length} walkways`);
+    for (const u of f.walks) {
+      for (const [p] of f.pads) assert.ok(p + f.pad - 1 < u - 2 || p > u + 2, `${what}: the walkway at ${u} is clear of the pad at ${p}`);
+      for (let k = 1; k < S.floors; k++) for (let v = 0; v < f.wide; v++) for (const d of [-1, 0, 1]) {
+        const [x, z] = cellOf(lay, u + d, v), y = m.storeys[k].y, at = h => m.vox[x + m.W * (z + m.L * (y + h))];
+        assert.ok(plan.lays[k].type[x + m.W * z] === FLOOR && at(0) && !at(1) && !at(2), `${what}: floor ${k + 1} can be walked at ${u + d}, ${v}`);
+      }
+    }
+  }
+  assert.deepEqual([none.walks, none.pits], [[], []]);
+  assert.ok(compute(factory({ hallWalks: 'one', galleries: 'one' }), cat).model.warnings.some(w => /^The walkways .* left out/.test(w)));
+});
+
+test('factory: pits open the machine bays down to a lit basement, with a railing all round, and need the basement', () => {
+  for (const o of [{ hallPits: 'half' }, { hallPits: 'all' }, { hallPits: 'all', floors: 1, padSize: '5' }, { hallPits: 'half', symmetric: true }, { hallPits: 'all', width: 100, length: 72 }]) {
+    const S = factory({ basement: true, ...o }), what = JSON.stringify(o), { plan, model: m, stats } = compute(S, cat), lay = plan.lays[0], f = lay.factory;
+    assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), [], what);
+    assert.ok(f.pits.length && (o.hallPits === 'all') === (f.pits.length === f.pads.length), `${what}: ${f.pits.length} of ${f.pads.length}`);
+    assert.equal(m.pads.filter(p => p.pit).length, f.pits.length);
+    const at = (u, v, y) => { const [x, z] = cellOf(lay, u, v); return m.vox[x + m.W * (z + m.L * y)]; };
+    for (const i of f.pits) {
+      const [u0, v0] = f.pads[i];
+      for (let a = 0; a < f.pad; a++) {
+        for (let b = 0; b < f.pad; b++) { assert.ok(at(u0 + a, v0 + b, m.subY), `${what}: a floor under the pit`); for (let y = m.subY + 1; y <= m.floorY + 3; y++) assert.equal(at(u0 + a, v0 + b, y), 0, `${what}: the pit is open`); }
+        for (const [u, v] of [[u0 + a, v0 - 1], [u0 + a, v0 + f.pad], [u0 - 1, v0 + a], [u0 + f.pad, v0 + a]]) assert.ok(at(u, v, m.floorY) && at(u, v, m.floorY + 1), `${what}: a railing at ${u}, ${v}`);
+      }
+    }
+    const room = hallRoom(plan.lays, m);
+    if (room.floor) assert.equal(room.pit, room.floor + m.floorY - m.subY, `${what}: a machine in a pit can be taller`);
+  }
+  assert.ok(compute(factory({ hallPits: 'all' }), cat).model.warnings.some(w => /^The pits .* left out/.test(w)));
+});
+
+test('factory: the travelling crane hangs under the roof between the machines, with its hook and cab in tiles, and the notes say how high a machine fits', () => {
+  for (const o of [{}, { floors: 1, hubH: 12 }, { symmetric: true }, { hallRoof: 'flat', hallTrusses: 'plain', hubH: 10 }]) for (const hallCrane of ['1', '2']) {
+    const S = factory({ fineDetail: 'tiles', padSize: '7', ...o, hallCrane }), what = JSON.stringify([o, hallCrane]), a = compute({ ...S, hallCrane: '0' }, cat), b = compute(S, cat);
+    assert.ok(o.symmetric ? b.model.crane > 0 : b.model.crane === +hallCrane, `${what}: ${b.model.crane} cranes`);
+    assert.deepEqual(hallRoom(b.plan.lays, b.model), hallRoom(a.plan.lays, a.model), `${what}: as much room over the pads`);
+    const labels = b.model.pal.filter(Boolean).map(p => p.label).join('|');
+    assert.match(labels, /Crane hook/i, what); assert.match(labels, /Crane cab/i, what);
+    const n = hallRoom(b.plan.lays, b.model).floor;
+    assert.ok(resultNotes(S, cat, b).some(w => w.startsWith(`Machines up to ${n} blocks high fit`)), `${what}: the note`);
+  }
+  assert.ok(compute(factory({ hallCrane: '1', hubH: 5, hallRoof: 'flat' }), cat).model.warnings.some(w => /^The travelling crane .* left out/.test(w)));
+});
+
+test('factory: the grand features stand clear of the pads and the doorways, light their own tops, and only the rings make the plot larger', () => {
+  for (const preset of ['Brick foundry', 'Modern factory']) for (const o of [{}, { floors: 1, width: 48, length: 64 }, { symmetric: true, floors: 3 }, { width: 110, length: 80 }]) {
+    const S = factory({ preset, ...o }), base = compute(S, cat), b0 = hall(base.plan.lays[0]).box;
+    for (const grandFeature of FEATURES) {
+      const what = JSON.stringify([preset, o, grandFeature]), T = { ...S, grandFeature }, r = compute(T, cat), { plan, model: m } = r, d = (m.W - base.model.W) / 2;
+      assert.deepEqual(problems(plan.lays, m, r.stats, [0, 64, 0], T), [], what);
+      assert.equal(darkRoof(plan.lays, m), 0, `${what}: no dark spot on it`);
+      assert.ok(m.H > base.model.H + 5, `${what}: it stands over the roof`);
+      assert.deepEqual(hallRoom(plan.lays, m), hallRoom(base.plan.lays, base.model), `${what}: as much room over the pads`);
+      assert.ok(grandFeature === 'rings' ? d >= 6 && (m.L - base.model.L) / 2 === d : !d, `${what}: ${d} more ground`);
+      assert.deepEqual(hall(plan.lays[0]).box, { x0: b0.x0 + d, z0: b0.z0 + d, x1: b0.x1 + d, z1: b0.z1 + d }, `${what}: the same plan`);
+      const bad = preset === 'Brick foundry' ? [] : look(T, r).filter(f => ['Room open to the outside', 'Floating in the air', 'Blocked doorway', 'Front door with no way out'].includes(f.kind));
+      assert.deepEqual(bad.map(f => `${f.kind}, ${f.what} at ${f.at}`), [], what);
+    }
+  }
+  // (a monument out in front, and the second one of a large plot, stand clear of the rings' feet)
+  for (const o of [{ width: 103, length: 75, seed: 90589, floors: 4, storeyH: 6 }, { width: 120, length: 90 }, { width: 64, length: 100, floors: 1 }]) {
+    const S = factory({ fineDetail: 'tiles', monument: 'theme', grandFeature: 'rings', ...o }), { model: m, plan } = compute(S, cat), what = JSON.stringify(o), alone = compute({ ...S, monument: 'off' }, cat).model;
+    assert.ok(m.monuments?.length, `${what}: a monument`);
+    const count = q => q.vox.reduce((n, v, i) => n + (v && ((i / q.W / q.L) | 0) > q.floorY + 40 ? 1 : 0), 0);
+    assert.equal(count(m), count(alone), `${what}: the rings are whole`);
+    assert.deepEqual(look(S, { model: m, plan }).filter(f => f.kind === 'Floating in the air'), [], what);
+  }
+  // (the rings go over the chimneys: a chimney is as it is without them)
+  { const S = factory({ preset: 'Brick foundry', chimneys: '3' }), a = compute(S, cat).model, b = compute({ ...S, grandFeature: 'rings' }, cat).model, d = (b.W - a.W) / 2; let n = 0;
+    for (let i = 0; i < a.vox.length; i++) if (a.vox[i]) { const x = i % a.W, z = ((i / a.W) | 0) % a.L, y = (i / a.W / a.L) | 0, q = b.pal[b.vox[x + d + b.W * (z + d + b.L * y)]]; if (y > a.H - 12 && q?.id !== a.pal[a.vox[i]].id) n++; }
+    assert.equal(n, 0); }
+  // (on the largest plot the rings have no ground to stand in)
+  assert.equal(floorLays(factory({ width: 380, length: 390, grandFeature: 'rings' })).lays.noRings, true);
 });

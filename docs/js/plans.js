@@ -9,6 +9,7 @@ import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 import { pierDepth } from './halls.js';
+import { featureOf, ringsOf } from './hallworks.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
 export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
@@ -319,9 +320,13 @@ function detailMargin(S, { lays, rise }) {
   const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall && !STYLES[S.style]?.necropolis;
   // (a pair of obelisks before each door stands 2 out from the wall)
   const pairs = S.obelisks === 'pairs' && !district;
-  const piers = STYLES[S.style]?.factory ? pierDepth(S) : 0;
+  // (an accelerator's rings stand in the ground on both sides of a factory; past the largest plot they are left out)
+  const FC = STYLES[S.style]?.factory ? lays[0].factory : null, ring = FC && featureOf(S) === 'rings' ? ringsOf(S, FC, floorToFloor(S)) : null, about = ring ? ring.margin : 0;
+  const rings = about && Math.max(lays[0].W, lays[0].L) + 2 * about + (wall ? 8 : 0) <= MAX_PLOT ? about : 0;
+  if (about) { if (rings) lays.rings = ring; else lays.noRings = true; }
+  const piers = Math.max(FC ? pierDepth(S) : 0, rings);
   if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || S.taludTablero || grand || wall || pairs || piers)) return { lays, rise };
-  const need = wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : Math.max(1, piers);
+  const need = rings ? rings + (wall ? 4 : 0) : wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : Math.max(1, piers);
   let m = need;
   for (const l of new Set(lays)) for (let i = 0; i < l.W * l.L; i++) if (l.type[i] !== OUT) {
     const x = i % l.W, z = (i / l.W) | 0;

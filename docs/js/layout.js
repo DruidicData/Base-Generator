@@ -2062,6 +2062,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
   }
   // (the well of a factory's hall: what its galleries leave of it)
   for (const r of plan.voids || []) for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (type[at(x, z)] !== FLOOR) type[at(x, z)] = VOID;
+  // (and the pits in its floor)
+  for (const r of plan.pits || []) for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (type[at(x, z)] === FLOOR) { plan.spaces[sid[at(x, z)]].area--; type[at(x, z)] = VOID; sid[at(x, z)] = -1; }
   if (mask) { clipCleanup(); grow(); clipCleanup(); mergeSmall(); }
   if (atrium) {
     const g = paintAtrium();

@@ -20,6 +20,7 @@ import { GRAND_I } from './figures-grand-i.js';
 import { GRAND_J } from './figures-grand-j.js';
 import { emblemGrand } from './emblem-grand.js';
 import { inBlock, inks, paintedPlain } from './standing.js';
+import { ringsAt } from './hallworks.js';
 import { ownPiece, ownSculpture, isOwn } from './ownpieces.js';
 
 const { abs, hypot, max, min, floor, ceil, round } = Math;
@@ -68,7 +69,13 @@ export function withMonument(S, lays, rise) {
 // one: the first of two, which this is to stand clear of
 function place(S, lays, rise, name, one) {
   const style = STYLES[S.style] || {}, g = lays[0], { W, L } = g, mine = ownPiece(S, name), least = mine ? holds(mine) : LEAST, want = monumentSize(S), sym = symAxes(S, W, L) || [];
-  const clear = (x, z) => !one || x < one.x - one.court - 1 || z < one.z - one.court - 1 || x > one.x + one.n + one.court || z > one.z + one.n + one.court;
+  // (an accelerator's rings round a factory: the ground from the first ring's feet to the last's)
+  const feet = lays.rings && (() => {
+    const FC = g.factory, { x0, z0 } = g.spaces.find(s => s.highBay).box, r = lays.rings, us = ringsAt(FC, r), v = FC.wide - 1, out = ceil(r.A + r.th + 3 - v / 2);
+    const [u0, u1, v0, v1] = [us[0] - r.w - 2, us[us.length - 1] + r.w + 2, -out, v + out];
+    return FC.across ? { x0: x0 + u0, x1: x0 + u1, z0: z0 + v0, z1: z0 + v1 } : { x0: x0 + v0, x1: x0 + v1, z0: z0 + u0, z1: z0 + u1 };
+  })();
+  const clear = (x, z) => !(feet && x >= feet.x0 && x <= feet.x1 && z >= feet.z0 && z <= feet.z1) && (!one || x < one.x - one.court - 1 || z < one.z - one.court - 1 || x > one.x + one.n + one.court || z > one.z + one.n + one.court);
   const open = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lays.every(l => { const t = l.type[x + z * W]; return t === OUT || t === COURT; });
   const keep = out => Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
   // the widest clear square with the building on three sides of it or more

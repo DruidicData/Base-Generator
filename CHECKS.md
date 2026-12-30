@@ -751,6 +751,16 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory: each hall roof covers the hall without a hole, open to it below, with glass and no open slope ends; by ArchitectureCraft or whole blocks -->
 <!-- test: factory: trusses, piers and chimneys come as asked, chimneys are hollow, and "To suit the theme" gives each factory theme its own -->
 <!-- test: factory: a stair tower stands on its front with a door on every floor, and glass stair towers have more glass on any layout -->
+<!-- test: factory: walkways across the hall join the galleries on every floor above, 3 clear between railings, and cross no machine pad -->
+<!-- test: factory: pits open the machine bays down to a lit basement, with a railing all round, and need the basement -->
+<!-- test: factory: the travelling crane hangs under the roof between the machines, with its hook and cab in tiles, and the notes say how high a machine fits -->
+<!-- test: factory: the grand features stand clear of the pads and the doorways, light their own tops, and only the rings make the plot larger -->
+<!-- check: The travelling crane was left out: there is no room for it under the hall's roof. Raise the hall's height. -->
+<!-- check: The travelling crane was left out: there is no room between the machines for its bridge. -->
+<!-- check: The walkways across the hall were left out: there is no room for them without two galleries and two bays of machines or more. -->
+<!-- check: The pits were left out: there is no room for a machine bay in the hall. -->
+<!-- check: The pits were left out: they open into the basement, which is off. -->
+<!-- check: The accelerator rings were left out: there is no room for them beside a building this large. -->
 <!-- check: The side bays' roof has no room for a chimney: make the plot longer. -->
 <!-- check: Only ${HC2.at.length} chimney${HC2.at.length > 1 ? 's fit' : ' fits'} along the side bays' roof: make the plot longer for more. -->
 <!-- test: factory themes: furniture, doors, lanterns, signs and rails of their own, and what a room is for picks its furniture -->
@@ -770,6 +780,11 @@ Run them with `npm test` (Node 20 or newer).
 - Trusses, each kind of pier and 1 or 3 chimneys of each look are built when asked for. Every chimney is hollow and stands well above the roof. The plot grows for buttresses. Brick foundry and Modern factory have a different roof, trusses, piers and chimneys.
 - A stair tower stands on the factory's front, on every floor. Glass stair towers have more glass, on a factory and on a ring.
 - **Warnings** say when there is no room for a chimney, or for as many as were asked.
+- A fine-detail monument out in front stands clear of the feet of the accelerator rings.
+- Walkways across the hall are floor from side to side on every upper floor, with 3 blocks to walk between their railings, and pass no closer than the edge of a machine bay. The pits are open from the basement's floor up, with a railing on every side, in half the bays or all of them; a machine in one can be taller by the basement's height.
+- One or two cranes hang in the hall as asked, with a finely drawn hook and cab in Tiles. The room over the machine bays is the same with and without them, and the note under the results gives it.
+- The captive star and the accelerator rings, in both factory themes, on four bases: nothing over a machine bay, no blocked door, no spot on them dark enough for mobs, and the same floor plan as without. Only the rings make the plot larger, by the same on every side.
+- **Warnings** say when walkways, pits, a crane or the rings have no room and were left out, and that pits need the basement.
 - Brick foundry and Modern factory each have five pieces of furniture, a door, lanterns, signs and railings of their own, and a room's name picks what stands in it (casting moulds in a foundry, a control cabinet in a control room).
 - Each of the two has three centrepieces and three grand monuments of its own among those its theme picks. A monument fits its base, and a factory's centrepiece stands in the lobby, not in the hall.
 - A factory's Control Room has a control desk with a hazard foot in any theme; a foundry's other desks are workbenches.

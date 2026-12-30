@@ -2,6 +2,7 @@
 // statues and streets; a castle's battlements, portcullis and drawbridge; lit niches, the sarcophagus and glass roofs. The build notes where it
 // puts each (note, in build.js) and carving.js calls planFeatures first, so the rest keeps clear of them. Each stands in the blocks it stood in.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { cabTile, hookTile } from './hallworks.js';
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
 import { planPools, paneRail } from './pools.js';
@@ -302,6 +303,12 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     }
   }
 
+  // a factory's travelling crane: its hook on two cables, and the driver's cab
+  for (const n of of('cranehook')) if (still(n)) for (let b = 0; b < n.h; b++) put('inside', 'Crane hook', n.x, n.y + b, n.z, `hook|${b < 2 ? b : 2}|${n.across}`, (x, y, z) => { const [q, t] = n.across ? [z, x] : [x, z]; return hookTile(q - 7.5, 16 * b + y + 0.5, t - 7.5); }, accentOf(), D.black, null, { outside: false });
+  for (const n of of('cranecab')) if (still(n)) for (let d = -1; d <= 1; d++) for (let i = 0; i < 2; i++) for (let b = 0; b < 2; b++) {
+    const c = i * n.dv, [x, z] = n.across ? [n.x + d, n.z + c] : [n.x + c, n.z + d];
+    put('inside', 'Crane cab', x, n.y + b, z, `cab|${d}|${c}|${b}|${n.across}`, (e, f, g) => { const [q, t] = n.across ? [e, g] : [g, e]; return cabTile(16 * d + q - 7.5, 16 * b + f + 0.5, 16 * i + (n.dv > 0 ? t : 15 - t) + 0.5); }, accentOf(), D.black, null, { outside: false });
+  }
   if (cfg.insideTiles) {
     const kinds = SHELF[kind];
     for (const n of of('niche')) if (still(n) && !(has(n.x, n.y, n.z) && thin.get(idx(n.x, n.y, n.z)).grp)) {
