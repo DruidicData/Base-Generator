@@ -94,9 +94,9 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The outside piers were left out: no outside wall has a straight stretch with room for them. -->
 <!-- check: The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there. -->
 <!-- check: The yard pieces were left out: no yard has room for them. -->
-<!-- check: The planted canopy was left out: it would make the plot larger than it can be. -->
+<!-- check: What runs round the plot was left out: it would make the plot larger than it can be. -->
 <!-- check: The roof sign was left out: no stretch of roof edge over a way in is long enough for the name. Try a shorter one. -->
-- Walkways, raised roofs, chimneys, outside piers, yard pieces, the planted canopy and the roof sign each say when they found no place and were left out, and why. The walkways also give way when one of their doors would take the place of the stairs.
+- Walkways, raised roofs, chimneys, outside piers, yard pieces, what runs round the plot and the roof sign each say when they found no place and were left out, and why. The walkways also give way when one of their doors would take the place of the stairs.
 - Randomize drops a part that found no place and keeps the base, unless that setting is locked.
 
 ### Lighting
@@ -821,7 +821,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory parts: a walkway never costs a house its stairs -->
 <!-- test: factory parts: raised roofs stand over the core and the largest rooms, chimneys on a roof beside them, piers on the walls -->
 <!-- test: factory parts: the yard pieces stand on a paved yard of their own beside the building, and in the yards of an industrial zone -->
-<!-- test: factory parts: the planted canopy runs round the plot, open at every way in, and grows it; not with a perimeter wall or without fine detail -->
+<!-- test: factory parts: arc pylons, an ore railway or a coolant canal run round the plot, open at every way in, and grow it; not with a perimeter wall -->
+<!-- test: factory parts: the canal is held in on every side and below, and the pylons and their arcs are alike from both ends of a side -->
 <!-- test: factory parts: the roof sign spells the base's name on the edge of a roof, in smaller letters where a long name needs it -->
 <!-- test: factory parts: Randomize drops a part that finds no place and keeps the base, but not one that is locked -->
 <!-- test: factory parts: a setting shows only where it does something, and Randomize gives them to the themes and layouts they suit -->
@@ -830,7 +831,8 @@ Run them with `npm test` (Node 20 or newer).
 - Walkways are 3 wide, have a doorway at each end and open ground below, are never on the ground floor, and never join two buildings that a bridge joins already. Where one would cost a house its stairs, the stairs win.
 - Every raised roof stands above the flat one; more chimneys asked for give more; both kinds of pier fit a Cross and make the plot grow.
 - Each yard piece stands on a paved yard of its own beside a single building, or in the storage yards of an industrial zone without making it larger.
-- The planted canopy has ribs and plants all round, and every way in stays clear through it. A perimeter wall or no fine detail leaves it out.
+- Arc pylons, the ore railway and the coolant canal go right round the plot, with and without fine detail, and every way in stays clear and has a floor. A perimeter wall leaves them out.
+- Every block of the canal's water has water or a solid block on each side and below it, so none spills. Pylons and arcs mirror from one end of a side to the other.
 - The roof sign stands on the roof, has letters up to 5 high, and smaller ones for a long name.
 - Randomize drops a part that finds no place and keeps the base. A locked one is kept as asked.
 - Each setting is hidden where it does nothing. Randomize uses every choice of all seven, never on a castle, pyramid or tomb.

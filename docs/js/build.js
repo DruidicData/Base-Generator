@@ -7,8 +7,9 @@ import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE }
 import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
-import { YARD_TOP, canopyOn, canopyFits, layYard, ringAt, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
-import { signSize } from './canopy.js';
+import { YARD_TOP, surroundOn, layYard, ringAt, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
+import { signSize } from './roofsign.js';
+import { SURROUND_TOP, laySurround } from './surrounds.js';
 import { partsLook, pierSpots, piersOn, raisedSites, roofsOn, stackSites, stacksOn, walkwaysOn } from './factoryparts.js';
 import { tunnelsOn, isTunnel, tunnelHigh, layBays } from './tunnels.js';
 import { layCrossings, crossingsPossible } from './crossings.js';
@@ -215,7 +216,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (and a necropolis's sacred lake, pyramid phase 5)
   const yardIs = lay.yards ? yardLook(cfg) : null;   // courtyards with a way in (yards.js)
   const squares = STYLES[cfg.style]?.castle ? castleSquares(cfg, lay, GROUND, lays.monuments) : [];      // (a castle's paved square)
-  const WD = squares.some(q => q.look === 'water') || (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake || yardIs === 'water' || lay.yards?.some(y => y.look === 'water') ? 2 : 0;
+  const WD = lays.surround?.kind === 'canal' || squares.some(q => q.look === 'water') || (cfg.water && (lay.ground || (lay.courts || []).length)) || lay.necro?.lake || yardIs === 'water' || lay.yards?.some(y => y.look === 'water') ? 2 : 0;
   // a pyramid's hidden chamber (pyramid phase 2): 4 high under the core, below the ground floor's floor
   const HC = cfg.hiddenChamber && pyrBody && !cfg.basement && !CN ? 5 : 0;
   const F = Math.max(BF + CY, MD, WD, HC);                                  // layers below the ground floor
@@ -284,7 +285,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
-  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : canopyOn(cfg) ? 7 : 0), storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
+  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -584,7 +585,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (lay.necro) necropolisGrounds();
   if (FC) eachHall(hallPiers);
   if (piersOn(cfg)) wallPiers();
-  if (canopyOn(cfg)) canopyBed();
+  if (surroundOn(cfg)) surroundings();
   if (ringM) within(lay.factory.whole || lay.factory, f => layRings(hallKit(0), f, ringM, ringsAt(f, ringM), F));
   if (cfg.stairTowerLook === 'glass') glassTowers();
   // (in a city, a suburb and a warehouse district streets lie between the buildings)
@@ -657,7 +658,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const monuments = fine && lays.monuments ? lays.monuments.map(m => m.kind === 'hall' ? { ...m, y: F, high: N > 1 ? lowH : topH(lays[0].spaces[m.space]), roof: hallRoof(m), open: (x, z) => lays[0].type[x + W * z] === FLOOR && lays[0].sid[x + W * z] === m.space } : { ...m, y: F0, open: (x, z) => open(x + W * z) }) : [];
   if (fine && lays.noHall) warnings.push('A grand hall does not fit this base, so the monument stands outside. Castles and wizard towers have none; elsewhere, try a smaller monument, a larger plot, or a separate plan for each upper floor.');
   if (fine && lays.noMonument) warnings.push('There is no room for a monument, in a courtyard or before the main entrance, so it was left out.');
-  const tall = Math.min(H, topY + (fine && (hasVents(cfg) || tunnelsOn(cfg)) ? 2 : 1)), H2 = Math.max(tall, ...notes.map(n => n.kind === 'roofsign' ? n.y + n.high + 1 : n.kind === 'canopy' ? F + 8 : 0), glassOn(cfg) ? topY + 4 : 0, ...monuments.map(m => monumentTop(m, m.roof)));      // (room for a vent on the highest roof)
+  const tall = Math.min(H, topY + (fine && (hasVents(cfg) || tunnelsOn(cfg)) ? 2 : 1)), H2 = Math.max(tall, ...notes.map(n => n.kind === 'roofsign' ? n.y + n.high + 1 : 0), lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, glassOn(cfg) ? topY + 4 : 0, ...monuments.map(m => monumentTop(m, m.roof)));      // (room for a vent on the highest roof)
   const grown = H2 > H ? new Uint16Array(W * L * H2) : null; if (grown) grown.set(vox);
   const model = { W, L, H: H2, vox: grown || (H2 === H ? vox : vox.slice(0, W * L * H2)), monuments, pal, floorY: tomb ? storeys[N - 1].y : F, tomb: tomb && { levels: N - 1, hall: tomb.hall, entrance: tomb.entrance }, storeys, panes, services, sub, warnings, ladders, unjoined, pads, supports, pillarSpots, earth, moat: moat && { y: moat.y, bed: moat.bed, depth: MD },
     stairs: stairKinds, outdoor: outdoor && outdoor.paved, poles: outdoor ? outdoor.poles : 0, poleSpots: outdoor ? outdoor.poleSpots : [], groundLights: outdoor ? outdoor.groundLights : 0,
@@ -4490,24 +4491,15 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!n && lays.noYard) warnings.push('The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there.');
     else if (!n) warnings.push('The yard pieces were left out: no yard has room for them.');
   }
-  // The bed of a planted canopy round the plot: two kerbs with lamps in them, grass and flowers between, open where a way crosses it
-  function canopyBed() {
-    const c = lays.canopy;
-    if (!c) { warnings.push('The planted canopy was left out: it would make the plot larger than it can be.'); return; }
-    const spots = new Set();
-    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      const q = ringAt(c, W, L, x, z); if (!q) continue;
-      spots.add(at(x, z)); for (let y = F + 1; y <= F + 6; y++) setAbs(x, y, z, 0);
-      if (outdoor?.paved) outdoor.paved[at(x, z)] = 0;
-      const kerb = q.d === 0 || q.d === 4, n = Math.floor(Math.abs(q.t - ((q.side === 'N' || q.side === 'S' ? W : L) - 1) / 2));
-      if (q.gate) { if (!vox[idx(x, F, z)] || !STYLES[cfg.style]?.district) setAbs(x, F, z, role(kerb && n % 4 === 1 && !noLights ? 'light' : 'path')); continue; }
-      // (the ends of the bed beside a way are kerb too)
-      const end = [-1, 1].some(d => { const [a, b] = q.side === 'N' || q.side === 'S' ? [x + d, z] : [x, z + d]; return inb(a, b) && ringAt(c, W, L, a, b)?.gate; });
-      if (kerb || end) { setAbs(x, F, z, role('base')); setAbs(x, F + 1, z, !noLights && (n % 6 === 3 || end && q.d === 2 || q.d === 4 && [x, W - 1 - x].includes(4) && [z, L - 1 - z].includes(4)) ? role('light') : role('base')); }
-      else { setAbs(x, F, z, ref(palette.fillGrass || SOIL.grass)); if ((alongX(x) * 2 + alongZ(z) * 3) % 5 < 3) note('sown', x, F + 1, z, { what: 'flowers', which: Math.floor(n / 6) }); }
-    }
+  // What runs round the plot: pylons, a railway or a canal (surrounds.js)
+  function surroundings() {
+    const c = lays.surround, spots = new Set();
+    if (!c) { warnings.push('What runs round the plot was left out: it would make the plot larger than it can be.'); return; }
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (ringAt(c, W, L, x, z)) { spots.add(at(x, z)); for (let y = F + 1; y <= F + SURROUND_TOP[c.kind]; y++) setAbs(x, y, z, 0); if (outdoor?.paved) outdoor.paved[at(x, z)] = 0; }
     if (outdoor?.poles) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !spots.has(at(x, z))); outdoor.poles = outdoor.poleSpots.length; }
-    notes.push({ kind: 'canopy', x: 0, y: F, z: 0, c });
+    const q = laySurround({ W, L, F, c, axes: symAxes(cfg, W, L) || [], lamps: !noLights, fine, seed: cfg.seed | 0,
+      put: (x, y, z, name) => { if (inb(x, z)) setAbs(x, y, z, name === 'air' ? 0 : name === 'water' ? ref(WATER) : name === 'glow' ? noLights ? ref(palette.glass) : role('bar') : name === 'glass' || name === 'rail' ? ref(palette[name] || palette.glass) : name === 'light' ? ref(palette.light) : role(name)); } });
+    notes.push({ kind: 'surround', x: 0, y: F, z: 0, c, q });
   }
   // The building's sign in large letters on the edge of its roof: over the front, or the side with a way in that has the best place for it
   function roofSign() {

@@ -21,7 +21,7 @@ export const DETAILS = [
   part('roof', 'Roof', 'pyramidRoof roofCombs raisedRoofs roofChimneys roofSlope parapet crenels machicolations bartizans', { tiles: ['outside', 'Roof vents, monuments'] }),
   part('outer', 'Outer walls, doors', 'grandEntrance talus taludTablero wallPiers', { tiles: ['outside', 'Patterns, carved bands'] }),
   part('yards', 'Courtyards', 'courtyard yards walkways', { tiles: ['plants', 'Flowers, moss, benches'] }),
-  part('grounds', 'Grounds', 'obelisks yardPieces perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, glazed tunnels'] }),
+  part('grounds', 'Grounds', 'obelisks yardPieces surround perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, glazed tunnels'] }),
 ];
 // Plan: the parts of its list. on: the styles that show it (a setting may be in two parts that never show together)
 export const PLAN = [

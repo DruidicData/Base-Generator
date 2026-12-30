@@ -10,7 +10,7 @@ import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 import { pierDepth } from './halls.js';
 import { featureOf, ringsOf } from './hallworks.js';
-import { canopyRing, keepAxis, yardStrip } from './yardworks.js';
+import { keepAxis, surroundRing, yardStrip } from './yardworks.js';
 import { addWalkways, piersOn } from './factoryparts.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -109,11 +109,11 @@ function layFloors(S, bump) {
 
 // The margin round the plans, with a yard of storage tanks on one side (inside a perimeter wall, where there is one)
 const withStrip = (S, r) => S.perimeterWall ? detailMargin(S, yardStrip(S, r)) : yardStrip(S, detailMargin(S, r));
-// a monument, walkways between the upper floors, and the ground of a canopy round it all
+// a monument, walkways between the upper floors, and the ground of what runs round it all
 function finish(S, r, works = false) {
   const m = withMonument(S, r.lays, r.rise);
   closeSlots(m.lays);
-  return canopyRing(S, { lays: works ? m.lays : addWalkways(S, m.lays), rise: m.rise });
+  return surroundRing(S, { lays: works ? m.lays : addWalkways(S, m.lays), rise: m.rise });
 }
 
 // A tomb (tomb phase 3): its levels below ground, deepest first (floor 1), and the building on the surface as

@@ -21,7 +21,7 @@ Status: phases 1 to 4 are built, not released (29 December 2026). A new layout a
 | **3. Terraced offices** | Four floors stepping back, pale bands between dark glass, paired fins up the front, thin teal and warm lines under each band, blossom trees by the door. | The **Stepped works** plan, paired fins, lines under the bands |
 | **4. Twin brick foundry** | Two long brick halls with a small double-gabled house between them. Clerestory windows under dark roofs, brick piers, arched windows, round gable windows, square chimneys, corner towers, brass studs. | The **Twin halls** plan, clerestory roof, chimneys, round windows, brass |
 | **5. Foundry inside** | Brick piers with steel and brass caps carrying riveted beams, steel roof trusses, white caged lanterns on chains, dark brick to shoulder height, machine bays marked on the floor. | **Trusses**, riveted beams, caged lantern, wainscot, **marked bays** |
-| **6. White campus** | A glass hall with four rows of roof lights beside a taller block with a glass lift tower. Thick white corner piers with a dark band. A white-ribbed, planted canopy with cyan light runs round the plot. | Big glass bays, **roof lights**, lift tower, **planted canopy** round the plot |
+| **6. White campus** | A glass hall with four rows of roof lights beside a taller block with a glass lift tower. Thick white corner piers with a dark band. A white-ribbed, planted canopy with cyan light runs round the plot. | Big glass bays, **roof lights**, lift tower; the canopy only as the idea of something that runs round the plot |
 
 Pictures 1, 2, 3 and 6 belong together (white outside, dark concrete inside, one bright accent). Pictures 4 and 5 are the other family. That is why there are two themes. The company name and logo in picture 3 are not copied; the building sign takes your own text.
 
@@ -117,7 +117,7 @@ Whole blocks and ArchitectureCraft unless marked **(T)**, which needs LittleTile
 | **Loading dock** | Canopy, raised dock with steps, marked lanes, garage doors **(T)** |
 | **Yard pieces** | Storage tanks, silos, water tower, headframe, pipe bridge |
 | **Conveyor bridge** | Twin halls only: joins the two upstairs |
-| **Planted canopy** | White or steel ribs over a planted, lit channel round the plot. Grows from the *Glazed tunnels* code **(T)** |
+| **Round the plot** | *Arc pylons*, an *ore railway* or a *coolant canal*, one at a time. Our own designs, in place of the planted canopy, which was too close to picture 6. Whole blocks, with thin arcs, rails and falls in Tiles |
 | **Roof sign** | The building sign's text in letters 3 to 5 high, standing on the roof edge **(T)** |
 
 **Inside the hall**
@@ -206,7 +206,7 @@ New designs are in **bold**; the rest exist. About five per theme, as you asked 
 
 **Plan → Factory** (shown only for this layout): *Factory plan* (Picked from the seed, Long hall, Twin halls, Saw-tooth works, Stepped works) · *Frame spacing* (Auto, 7, 9, 11) · *Machine rows* (Auto, 1, 2) · *Galleries* · *Walkways across* · *Pits* · *Loading dock*.
 
-**Details → Factory:** *Hall roof* · *Chimneys* and *Chimney look* · *Grand feature* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Planted canopy* and *Roof sign* go in Tiles.
+**Details → Factory:** *Hall roof* · *Chimneys* and *Chimney look* · *Grand feature* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Round the plot* goes in Grounds, *Roof sign* in Tiles.
 
 These existing settings work as they are: Width, Length, Rooms (counts side bays), Floors, heights, Machine pads, Basement, Odd room sizes, Mirror one axis, Entrances, Per-room colours, Gradients. These are hidden for a factory: Massing (Stepped works has its own), Overhang, Atrium (the hall is one), Pyramid roof.
 
@@ -252,7 +252,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **5** (done 30 Dec 2026) | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
 | **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
 | **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
-| **8** (done 30 Dec 2026) | Yard pieces, planted canopy, roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
+| **8** (done 30 Dec 2026) | Yard pieces, what runs round the plot (arc pylons, ore railway, coolant canal), roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
 | **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
 
 Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` until you say so.
@@ -286,7 +286,8 @@ Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` u
 ## 13. Saved for later
 
 Options not picked are kept here and leave the list when they are built.
-- **Factory campus:** a district with a hall, an office block, a power house and a tank yard inside the planted canopy (picture 6).
+- **Factory campus:** a district with a hall, an office block, a power house and a tank yard inside one of the rings round the plot.
+- **Pipe trench** round the plot: an open trench of coloured pipes, valves and gauges, lit from below, with steel grating at each way in.
 - **Rail siding** into the loading dock, with a platform.
 - **Catwalks and Modern Markings blocks** in place of the planner's own galleries and floor marks.
 - **Launch rail:** a third grand feature, a track along the hall's ridge that sweeps up over the front through ring coils (drawn in the mockup).

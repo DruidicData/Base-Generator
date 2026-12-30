@@ -1,5 +1,5 @@
 // What stands on the open ground beside a base: a yard of storage tanks, silos, a water tower, a mine's headframe or a pipe bridge, and the
-// ground a planted canopy (canopy.js) takes round the plot. The plans grow to make room for them here (plans.js), and the builder
+// ground that pylons, a railway or a canal (surrounds.js) take round the plot. The plans grow to make room for them here (plans.js), and the builder
 // (build.js) hands in what puts a block down. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { OUT, GROUND, MAX_PLOT, STYLES, offsetLay, symAxes } from './layout.js';
 import { featureOf } from './hallworks.js';
@@ -9,12 +9,13 @@ export const YARD_PIECES = ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mi
 // not where the grounds are laid out a way of their own; in a district, on the yards beside its halls
 const plain = S => { const s = STYLES[S.style] || {}; return !s.castle && !s.tomb && !s.pyramid && !s.necropolis; };
 export const yardFits = S => plain(S) && (!STYLES[S.style]?.district || ['industrial', 'warehouse'].includes(S.style));
-export const canopyFits = S => plain(S) && !S.perimeterWall;
+export const SURROUNDS = ['pylons', 'railway', 'canal'], WIDE = { pylons: 5, railway: 7, canal: 7 };   // (how wide each is)
+export const surroundFits = S => plain(S) && !S.perimeterWall;
 export const yardOn = S => yardFits(S) && YARD_PIECES.includes(S.yardPieces);
-export const canopyOn = S => canopyFits(S) && S.fineDetail === 'tiles' && ['theme', 'white', 'steel'].includes(S.canopy);
+export const surroundOn = S => surroundFits(S) && SURROUNDS.includes(S.surround) ? S.surround : null;
 // A plan that mirrors one way keeps the way it had before the plot grew (which goes by its longer side)
-export const keepAxis = S => S.mirror && !S.symmetric && !S.mirrorAxis && !STYLES[S.style]?.factory && (yardOn(S) || canopyOn(S)) ? { ...S, mirrorAxis: (symAxes(S) || [])[0] } : S;
-export const STRIP = 11, CANOPY = 5;                    // how deep the yard is, and how wide the canopy
+export const keepAxis = S => S.mirror && !S.symmetric && !S.mirrorAxis && !STYLES[S.style]?.factory && (yardOn(S) || surroundOn(S)) ? { ...S, mirrorAxis: (symAxes(S) || [])[0] } : S;
+export const STRIP = 11;                                // how deep the yard is
 
 // The plans on a plot larger by so much on each side, with all that is counted from the plot's corner
 export function growPlot(lays, rise, { w = 0, e = 0, n = 0, s = 0 }) {
@@ -148,31 +149,40 @@ export function layYard(kind, n, w, seed, sym, put) {
 }
 export const YARD_TOP = 27;                             // (the highest any of them stands over the ground)
 
-// ---- the ground a planted canopy takes, all round the plot: lays.canopy, { gates: { N, S, W, E: [[from, to]] } }, the ways through it
-export function canopyRing(S, { lays, rise }) {
-  if (!canopyOn(S)) return { lays, rise };
-  const g0 = lays[0], district = !!STYLES[S.style]?.district, gap = district ? 0 : 2, axes = symAxes(S, g0.W, g0.L) || [];
-  const b = usedBox(lays, (lays.monuments || []).filter(m => m.kind !== 'hall').flatMap(m => [[m.x - m.court, m.z - m.court], [m.x + m.n + m.court - 1, m.z + m.n + m.court - 1]])), need = CANOPY + gap;
+// ---- the ground a surround takes: lays.surround, { kind, wide, gates: { N, S, W, E: [[from, to]] } }, the ways through it
+export function surroundRing(S, { lays, rise }) {
+  const kind = surroundOn(S), wide = WIDE[kind];
+  if (!kind) return { lays, rise };
+  const g0 = lays[0], district = !!STYLES[S.style]?.district, gap = district ? 1 : 2, axes = symAxes(S, g0.W, g0.L) || [];
+  const b = usedBox(lays, (lays.monuments || []).filter(m => m.kind !== 'hall').flatMap(m => [[m.x - m.court, m.z - m.court], [m.x + m.n + m.court - 1, m.z + m.n + m.court - 1]])), need = wide + gap;
   const add = { w: need - b.x0, e: need - (g0.W - 1 - b.x1), n: need - b.z0, s: need - (g0.L - 1 - b.z1) };
   for (const k in add) add[k] = max(0, add[k]);
   if (axes.includes('x')) add.w = add.e = max(add.w, add.e);
   if (axes.includes('z')) add.n = add.s = max(add.n, add.s);
-  if (g0.W + add.w + add.e > MAX_PLOT || g0.L + add.n + add.s > MAX_PLOT) { lays.noCanopy = true; return { lays, rise }; }
+  if (g0.W + add.w + add.e > MAX_PLOT || g0.L + add.n + add.s > MAX_PLOT) return { lays, rise };
   const got = growPlot(lays, rise, add), g = got.lays[0], { W, L } = g, gates = { N: [], S: [], W: [], E: [] }, WAY = [GROUND.ROAD, GROUND.LINE, GROUND.WALK, GROUND.PATH];
   const from = (s, t, d) => s === 'N' ? [t, d] : s === 'S' ? [t, L - 1 - d] : s === 'W' ? [d, t] : [W - 1 - d, t], far = s => s === 'N' || s === 'S' ? W : L, deep = s => s === 'N' || s === 'S' ? L : W;
-  const way = (s, lo, hi) => { const n = far(s); lo = max(CANOPY + 2, lo); hi = min(n - CANOPY - 3, hi); if (hi - lo >= 2) gates[s].push([lo, hi]); };
+  const way = (s, lo, hi) => { const n = far(s); lo = max(wide + 2, lo); hi = min(n - wide - 3, hi); if (hi - lo >= 2) gates[s].push([lo, hi]); };
+  // (in a district a verge a block wide, for the footings of houses at its edge: the streets and lawns beside it go on over it)
+  if (district && g.ground) {
+    const was = g.ground, more = g.ground = was.slice(), clamp = (t, n) => max(wide + 1, min(n - wide - 2, t));
+    for (let z = wide; z < L - wide; z++) for (let x = wide; x < W - wide; x++) { const i = x + W * z, j = clamp(x, W) + W * clamp(z, L); if (i !== j && !was[i] && g.type[i] === OUT && g.type[j] === OUT) more[i] = was[j]; }
+  }
   if (district && g.ground) for (const s of 'NSWE') {
     // (a street that leads on in, not one along the edge)
-    const on = t => { for (let d = CANOPY; d < min(CANOPY + 14, deep(s)); d++) { const [x, z] = from(s, t, d); if (!WAY.includes(g.ground[x + W * z])) return false; } return true; };
+    const on = t => { for (let d = wide + gap; d < min(wide + 14, deep(s)); d++) { const [x, z] = from(s, t, d); if (!WAY.includes(g.ground[x + W * z])) return false; } return true; };
     for (let t = 0, a = -1; t <= far(s); t++) { const q = t < far(s) && on(t); if (q && a < 0) a = t; if (!q && a >= 0) { if (t - a <= 20) way(s, a, t - 1); a = -1; } }
   } else for (const e of g.entrances) if (gates[e.side] && e.cells.length) { const at = e.cells.map(q => q[e.side === 'N' || e.side === 'S' ? 0 : 1]); way(e.side, min(...at) - 1, max(...at) + 1); }
   if (!Object.values(gates).some(q => q.length)) for (const s of axes.includes('z') ? 'SN' : 'S') { const n = far(s); way(s, ceil(n / 2) - 3, floor(n / 2) + 2); }
+  // (a mirrored plan's doors can be listed a block off its middle: each way counts on both sides of the line)
+  const twin = { N: 'S', S: 'N', W: 'E', E: 'W' }, add2 = f => { for (const [s, a, b] of Object.entries(gates).flatMap(([s, q]) => q.map(([a, b]) => f(s, a, b)))) gates[s].push([a, b]); };
+  for (const ax of axes) add2((s, a, b) => (s === 'N' || s === 'S') === (ax === 'x') ? [s, far(s) - 1 - b, far(s) - 1 - a] : [twin[s], a, b]);
   for (const s in gates) gates[s] = gates[s].sort((p, q) => p[0] - q[0]).reduce((a, q) => { const o = a[a.length - 1]; if (o && q[0] <= o[1] + 6) o[1] = max(o[1], q[1]); else a.push(q.slice()); return a; }, []);
-  got.lays.canopy = { gates };
+  got.lays.surround = { kind, wide: WIDE[kind], gates };
   return got;
 }
 // where a cell of the ring is: { side, d: how far in from the plot's edge, t: along that side, gate }, or null inside it
 export function ringAt(c, W, L, x, z) {
   const q = [['N', z, x], ['S', L - 1 - z, x], ['W', x, z], ['E', W - 1 - x, z]].reduce((a, b) => b[1] < a[1] ? b : a);
-  return q[1] >= CANOPY ? null : { side: q[0], d: q[1], t: q[2], gate: c.gates[q[0]].some(([a, b]) => q[2] >= a && q[2] <= b) };
+  return q[1] >= c.wide ? null : { side: q[0], d: q[1], t: q[2], gate: c.gates[q[0]].some(([a, b]) => q[2] >= a && q[2] <= b) };
 }

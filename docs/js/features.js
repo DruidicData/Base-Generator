@@ -3,7 +3,8 @@
 // puts each (note, in build.js) and carving.js calls planFeatures first, so the rest keeps clear of them. Each stands in the blocks it stood in.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { cabTile, hookTile } from './hallworks.js';
-import { canopyLook, planCanopy, roofSignAt } from './canopy.js';
+import { roofSignAt } from './roofsign.js';
+import { planSurround } from './surrounds.js';
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
 import { planPools, paneRail } from './pools.js';
@@ -304,11 +305,9 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     }
   }
 
-  // the planted canopy round the plot, and the building's sign on the edge of its roof
-  for (const n of of('canopy')) {
-    const look = canopyLook(cfg), pale = [palette.base, palette.slope, palette.wall, palette.frame].filter(dull).find(q => parseInt((q.color || '000000').slice(2, 4), 16) > 175), mat = look === 'white' ? pale || D.white : pick(palette.frame, palette.pillar) || D.gray;
-    planCanopy({ model, c: n.c, F: n.y, look, put: (...a) => { put(...a); return true; }, mat, ink: other(mat, palette.pillar, D.black) });
-  }
+  // the thin parts of what runs round the plot (surrounds.js), and the building's sign on the edge of its roof
+  const steel = D?.ash || palette.frame || palette.pillar, dark = D?.black || palette.pillar || palette.frame;
+  for (const n of of('surround')) planSurround({ q: n.q, c: n.c, W: model.W, L: model.L, F: n.y, draw: (what, x, y, z, key, at) => { if (!has(x, y, z) && !v(x, y, z)) put('outside', what, x, y, z, `around|${key}`, at, what === 'Rail' ? steel : D?.white || steel, dark); } });
   for (const n of of('roofsign')) n.cells.forEach(([x, z], i) => { for (let b = 0; b < n.high; b++) if (!v(x, n.y + b, z) && !has(x, n.y + b, z)) {
     const glow = cfg.roofSign === 'lit' && lit;
     put('outside', 'Roof sign', x, n.y + b, z, `roofsign|${n.q.s}|${n.q.size}|${n.side}|${i}|${b}|${glow}`, (e, f, g) => roofSignAt(n.q, 16 * i + (n.side === 'S' ? e : n.side === 'N' ? 15 - e : n.side === 'E' ? 15 - g : g), 16 * b + f, n.side === 'S' ? 15 - g : n.side === 'N' ? g : n.side === 'E' ? 15 - e : e, glow), D.white, D.black);

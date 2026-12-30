@@ -9,7 +9,7 @@ import { DESIGN_KEYS } from './floors.js';
 import { STYLES } from './layout.js';
 import { crossingsPossible } from './crossings.js';
 import { FACTORY_PLANS, planFits } from './factory.js';
-import { canopyFits, yardFits } from './yardworks.js';
+import { surroundFits, yardFits } from './yardworks.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
@@ -274,8 +274,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   now('roofChimneys', plain, works ? 30 : 3, ['1', '2', '2', '3', '4'], '0');
   now('wallPiers', plain, works ? 25 : 8, ['buttress', 'fins'], 'off');
   now('yardPieces', factory ? out.grandFeature !== 'rings' : plain && works && yardFits(out), factory ? 40 : 25, ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'], 'off');
+  now('surround', surroundFits(out), works || factory || ['White lab', 'Neo lab', 'Research lab', 'Space station', 'Cityscape', 'Cyberpunk', 'Modern factory'].includes(out.preset) ? 15 : 3, factory || works ? ['pylons', 'railway', 'railway', 'canal'] : ['pylons', 'canal'], 'off');
   if (opts.details) {
-    now('canopy', canopyFits({ ...inAll, fineDetail: 'theme' }), ['White lab', 'Neo lab', 'Research lab', 'Utopia', 'Space station', 'Cityscape', 'Modern factory'].includes(out.preset) ? 20 : 3, ['theme', 'theme', 'white', 'steel'], 'off');
     now('roofSign', plain || factory, works || factory ? 15 : 3, ['white', 'lit'], 'off');
   }
   // with fine detail that matches the theme (themesets.js): now and then a monument, and round crossings where corridors can have them

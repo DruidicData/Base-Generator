@@ -1,5 +1,5 @@
-// The parts of a factory for every layout (docs/js/factoryparts.js, yardworks.js, canopy.js): walkways, raised roofs, chimneys, piers,
-// yard pieces, the planted canopy and the roof sign.
+// The parts of a factory for every layout (docs/js/factoryparts.js, yardworks.js, surrounds.js, roofsign.js): walkways, raised roofs, chimneys, piers,
+// yard pieces, what runs round the plot and the roof sign.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,15 +10,16 @@ import { floorLays } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { DOOR, FLOOR, GROUND, OUT } from '../docs/js/layout.js';
-import { YARD_PIECES } from '../docs/js/yardworks.js';
-import { signSize, signText } from '../docs/js/canopy.js';
+import { YARD_PIECES, ringAt } from '../docs/js/yardworks.js';
+import { arcAt, pylonsOn } from '../docs/js/surrounds.js';
+import { signSize, signText } from '../docs/js/roofsign.js';
 import { darkRoof } from './ratchet-metrics.mjs';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const base = (o = {}) => { const S = { ...DEFAULT(), width: 72, length: 80, rooms: 8, preset: 'Industrial', ...o }; S.palette = { ...themes[S.preset] }; return S; };
 const pick = (r, a) => a[Math.floor(r() * a.length)], int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
-const PARTS = { walkways: ['off', 'one', 'few'], raisedRoofs: ['off', 'theme', 'gable', 'sawtooth', 'monitor', 'barrel'], roofChimneys: ['0', '1', '2', '3', '4'], wallPiers: ['off', 'buttress', 'fins'], yardPieces: ['off', ...YARD_PIECES], canopy: ['off', 'theme', 'white', 'steel'], roofSign: ['off', 'white', 'lit'] };
+const PARTS = { walkways: ['off', 'one', 'few'], raisedRoofs: ['off', 'theme', 'gable', 'sawtooth', 'monitor', 'barrel'], roofChimneys: ['0', '1', '2', '3', '4'], wallPiers: ['off', 'buttress', 'fins'], yardPieces: ['off', ...YARD_PIECES], surround: ['off', 'pylons', 'railway', 'canal'], roofSign: ['off', 'white', 'lit'] };
 const OFF = Object.fromEntries(Object.entries(PARTS).map(([k, v]) => [k, v[0]]));
 const some = (r, n) => base({ style: ['cross', 'ring', 'spine', 'grid', 'pavilion', 'village', 'town', 'suburb', 'city', 'warehouse', 'industrial', 'factory'][n % 12], width: int(r, 52, 92), length: int(r, 52, 92), rooms: int(r, 5, 12), floors: 1 + n % 3, seed: int(r, 1, 99999), mirror: n % 5 === 1, fineDetail: n % 4 ? 'tiles' : 'off',
   preset: pick(r, ['Industrial', 'Brick foundry', 'White lab', 'Castle', 'Modern factory']), signText: pick(r, ['', 'Works', 'A']), ...Object.fromEntries(Object.entries(PARTS).map(([k, v]) => [k, pick(r, v)])) });
@@ -88,13 +89,27 @@ test('factory parts: the yard pieces stand on a paved yard of their own beside t
   assert.equal(b.W, a.W); assert.ok(n(b) > n(a) + 60);
 });
 
-test('factory parts: the planted canopy runs round the plot, open at every way in, and grows it; not with a perimeter wall or without fine detail', () => {
-  const S = base({ fineDetail: 'tiles', canopy: 'white', preset: 'White lab' }), plain = compute({ ...S, canopy: 'off' }, cat).model, { plan, model: m } = compute(S, cat), F = m.floorY; let ribs = 0, plants = 0;
-  assert.ok(m.W >= plain.W + 8 && m.L >= plain.L + 8);
-  for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) for (let y = F; y < F + 8; y++) { if (/canopy/i.test(label(m, x, y, z))) ribs++; if (/flower|grass|poppy|dandelion|tulip/i.test(label(m, x, y, z))) plants++; }
-  assert.ok(ribs > 60 && plants > 60, `${ribs} ribs, ${plants} plants`);
-  for (const e of plan.lays[0].entrances) for (const [x, z] of e.cells) { const [dx, dz] = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] }[e.side]; for (let d = 1, a = x + dx, b = z + dz; a >= 0 && b >= 0 && a < m.W && b < m.L; d++, a += dx, b += dz) for (const h of [F + 1, F + 2]) assert.ok(!m.pal[at(m, a, h, b)] || !(m.pal[at(m, a, h, b)].flags & 1) || m.pal[at(m, a, h, b)].shape != null, `the way in is clear, ${d} out`); }
-  for (const o of [{ perimeterWall: true }, { fineDetail: 'off' }]) { const a = compute({ ...S, ...o }, cat).model, b = compute({ ...S, ...o, canopy: 'off' }, cat).model; assert.deepEqual([a.W, a.L], [b.W, b.L]); }
+test('factory parts: arc pylons, an ore railway or a coolant canal run round the plot, open at every way in, and grow it; not with a perimeter wall', () => {
+  for (const [n, surround] of ['pylons', 'railway', 'canal'].entries()) for (const fineDetail of ['tiles', 'off']) {
+    const S = base({ fineDetail, surround, preset: n % 2 ? 'Industrial' : 'White lab' }), plain = compute({ ...S, surround: 'off' }, cat).model, { plan, model: m } = compute(S, cat), F = m.floorY, c = plan.lays.surround, seen = {};
+    assert.ok(m.W >= plain.W + 10 && m.L >= plain.L + 10, surround);
+    for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) for (let y = 0; y < m.H; y++) { const l = label(m, x, y, z); if (l && ringAt(c, m.W, m.L, x, z)) { seen[l] = (seen[l] | 0) + 1; if (y > F) seen.up = (seen.up | 0) + 1; } }
+    assert.ok(seen.up > 60, `${surround}: ${seen.up}`);
+    if (surround === 'canal') assert.ok(seen.Water > 200, `${seen.Water} water`);
+    if (fineDetail === 'tiles') assert.ok(seen[{ pylons: 'Arc', railway: 'Rail', canal: 'Coolant fall' }[surround]] > 5, surround);
+    for (const e of plan.lays[0].entrances) for (const [x, z] of e.cells) { const [dx, dz] = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] }[e.side]; for (let d = 1, a = x + dx, b = z + dz; a >= 0 && b >= 0 && a < m.W && b < m.L; d++, a += dx, b += dz) { for (const h of [F + 1, F + 2]) assert.ok(!at(m, a, h, b), `${surround}: the way in is clear, ${d} out`); if (ringAt(c, m.W, m.L, a, b)) assert.ok(at(m, a, F, b), `${surround}: and has a floor`); } }
+  }
+  const S = base({ surround: 'canal', perimeterWall: true }), a = compute(S, cat).model, b = compute({ ...S, surround: 'off' }, cat).model; assert.deepEqual([a.W, a.L], [b.W, b.L]);
+});
+
+test('factory parts: the canal is held in on every side and below, and the pylons and their arcs are alike from both ends of a side', () => {
+  for (const o of [{ seed: 5 }, { style: 'village', seed: 8, width: 96, length: 80 }, { symmetric: true, floors: 2 }, { style: 'pavilion', lights: 'none', seed: 3 }]) {
+    const m = compute(base({ surround: 'canal', ...o }), cat).model; let wet = 0;
+    for (let y = 0; y < m.H; y++) for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) if (label(m, x, y, z) === 'Water') { wet++; for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) { assert.ok(x + a >= 0 && x + a < m.W && z + c >= 0 && z + c < m.L && y + b >= 0 && at(m, x + a, y + b, z + c), `${JSON.stringify(o)}: ${[x, y, z]}`); } }
+    assert.ok(wet > 200);
+  }
+  for (const n of [40, 61, 88, 131]) { const lo = Math.ceil(n / 2) - 3, gates = [[lo, n - 1 - lo]], p = pylonsOn(n, gates); assert.deepEqual(p.map(t => n - 1 - t).reverse(), p); assert.ok(p.every(t => t < lo - 1 || t > n - lo)); }
+  for (const n of [9, 14, 15.5]) for (let s = 0; s <= n; s += 0.5) assert.deepEqual(arcAt(s, n), arcAt(n - s, n));
 });
 
 test('factory parts: the roof sign spells the base\'s name on the edge of a roof, in smaller letters where a long name needs it', () => {
@@ -110,7 +125,7 @@ test('factory parts: the roof sign spells the base\'s name on the edge of a roof
 
 test('factory parts: Randomize drops a part that finds no place and keeps the base, but not one that is locked', () => {
   let on = 0;
-  for (let i = 0; i < 16; i++) { const { S, result } = randomBase(base({ fineDetail: 'tiles', detailSet: 'theme' }), cat, seeded(300 + i)); assert.ok(S && !result.model.warnings.some(w => /^The (walkways|raised roofs|chimneys|outside piers|yard pieces|planted canopy|roof sign) (was|were) left out/.test(w)), `${i}`); for (const k of Object.keys(PARTS)) on += S[k] !== OFF[k]; }
+  for (let i = 0; i < 16; i++) { const { S, result } = randomBase(base({ fineDetail: 'tiles', detailSet: 'theme' }), cat, seeded(300 + i)); assert.ok(S && !result.model.warnings.some(w => /^The (walkways|raised roofs|chimneys|outside piers|yard pieces|roof sign) (was|were) left out|^What runs round/.test(w)), `${i}`); for (const k of Object.keys(PARTS)) on += S[k] !== OFF[k]; }
   assert.ok(on > 2, `${on} parts`);
   const long = 'THE LONGEST NAME ANYONE EVER GAVE A BASE', { S, tried } = randomBase(base({ fineDetail: 'tiles', roofSign: 'lit', signText: long, style: 'cross', width: 56, length: 56, locks: ['roofSign', 'style', 'width', 'length'] }), cat, seeded(4));
   assert.equal(S.roofSign, 'lit'); assert.ok(tried < 10);
@@ -118,7 +133,7 @@ test('factory parts: Randomize drops a part that finds no place and keeps the ba
 
 test('factory parts: a setting shows only where it does something, and Randomize gives them to the themes and layouts they suit', () => {
   const hid = o => formState(base({ fineDetail: 'tiles', ...o })).hidden;
-  for (const [o, gone] of [[{ floors: 2 }, []], [{ floors: 1 }, ['walkwaysF']], [{ style: 'factory', floors: 2 }, ['walkwaysF', 'raisedRoofsF', 'roofChimneysF', 'wallPiersF']], [{ style: 'castle', floors: 2 }, ['walkwaysF', 'raisedRoofsF', 'roofChimneysF', 'wallPiersF', 'yardPiecesF', 'canopyF']], [{ style: 'town', floors: 2 }, ['yardPiecesF']], [{ floors: 2, perimeterWall: true }, ['canopyF']], [{ floors: 2, fineDetail: 'off' }, ['canopyF', 'roofSignF']]])
+  for (const [o, gone] of [[{ floors: 2 }, []], [{ floors: 1 }, ['walkwaysF']], [{ style: 'factory', floors: 2 }, ['walkwaysF', 'raisedRoofsF', 'roofChimneysF', 'wallPiersF']], [{ style: 'castle', floors: 2 }, ['walkwaysF', 'raisedRoofsF', 'roofChimneysF', 'wallPiersF', 'yardPiecesF', 'surroundF']], [{ style: 'town', floors: 2 }, ['yardPiecesF']], [{ floors: 2, perimeterWall: true }, ['surroundF']], [{ floors: 2, fineDetail: 'off' }, ['roofSignF']]])
     for (const k of Object.keys(PARTS)) assert.equal(!!hid(o)[k + 'F'], gone.includes(k + 'F'), `${JSON.stringify(o)}: ${k}`);
   assert.ok(!hid({ buildingSign: 'off', roofSign: 'white' }).signTextF && hid({ buildingSign: 'off', roofSign: 'off' }).signTextF);
   const r = seeded(9), seen = Object.fromEntries(Object.keys(PARTS).map(k => [k, new Set()]));
