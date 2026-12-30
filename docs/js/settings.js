@@ -243,7 +243,7 @@ export const PANELS = [
       { type: "check", key: "parapetLamps", label: "Lamps in roof parapets", help: "A lamp in the roof parapet (or battlements) every light spacing, so the roof and terraces are lit from their edge and no lamp stands where you walk. Needs a roof parapet, battlements or machicolations; where the roof's edge is cut at 45° there is no parapet to hold them." },
       { type: "check", key: "domeGlow", label: "Glowpainted lights in domes" },
       { type: "check", key: "streetLamps", label: "Light poles in districts (off: lights hidden in the paving)" },
-      { type: "check", key: "autoLight", label: "Add floor lights at any dark spots", help: "Glowbrushes a block wherever mobs could spawn: on every floor, outdoor ground, and the roofs and terraces (the tops of parapets and merlons, glass and slopes aside). Outdoor ground and roofs get a grid of lights first, then the darkest spots are filled in." },
+      { type: "check", key: "autoLight", label: "Add floor lights at any dark spots", help: "Glowbrushes a block wherever mobs could spawn: on every floor, outdoor ground, and the roofs, terraces and parapets (glass and slopes aside). Outdoor ground and roofs get a grid of lights first, then the darkest spots are filled in." },
     ] },
     { label: "Grid", items: [
       { type: "range", key: "lightSpacing", label: "Light and bar spacing", slider: [3, 9], min: 2, max: 12 },

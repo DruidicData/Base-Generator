@@ -4801,7 +4801,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
   }
   // Roofs and terraces: the top block of each column over the building (see roofTops), lit after the floors'
   // dark spots on a tie. A roof light goes in at its mirror images too, so a mirrored plan stays mirrored.
-  const roof = roofTops(model, lay);
+  const roof = roofTops(model, lay), tops = roofTops(model, lay, true);
   model.roofLights = 0;
   for (let c = 0; c < WL; c++) if (roof[c] >= 0 && !bad(roof[c])) dark.push(roof[c]);
   // the column c's mirror images on the plan's mirror lines (none, one or three)
@@ -4813,7 +4813,7 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     }
     return set.slice(1);
   };
-  const lightRoof = (f, mirrored) => {
+  const lightRoof = (f, mirrored, on = roof) => {
     const g = glowOf(vox[f], f), put = g || li;
     model.counts[vox[f]]--; model.counts[put]++;
     vox[f] = put;
@@ -4821,9 +4821,9 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     let n = 1;
     // the same block at each mirror image, if it is roof there too and not lit by a light of its own yet
     if (mirrored) for (const o of images(f % WL)) {
-      const f2 = roof[o];
+      const f2 = on[o];
       if (f2 < 0 || (f2 / WL | 0) !== (f / WL | 0) || model.pal[vox[f2]]?.glow || model.pal[vox[f2]]?.light) continue;
-      n += lightRoof(f2, false);
+      n += lightRoof(f2, false, on);
     }
     return n;
   };
@@ -4856,6 +4856,15 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
     const a = Math.min(x, W - 1 - x) % GROUND_GRID, b = Math.min(z, L - 1 - z) % GROUND_GRID;
     if (a !== b || (a && a !== GROUND_GRID / 2) || bad(f) || !canGlow(model.pal[vox[f]])) continue;
     const n = lightRoof(f, true); added += n; model.roofLights += n;   // and at its images: the grid mirrors, but the lamps already there may not
+  }
+  // The tops of parapets, merlons and bartizans: a mob can spawn on a full block there too (sloped ones are safe).
+  // Each light goes where it reaches the most dark spots round the darkest one.
+  const apart = (a, b) => Math.abs(a % W - b % W) + Math.abs(((a / W) | 0) % L - ((b / W) | 0) % L) + Math.abs(((a / WL) | 0) - ((b / WL) | 0));
+  let rim = []; for (let c = 0; c < WL; c++) if (tops[c] >= 0 && !bad(tops[c])) rim.push(tops[c]);
+  while (added < maxAdd && (rim = rim.filter(f => !bad(f))).length) {
+    const low = rim.reduce((a, f) => light[f + WL] < light[a + WL] ? f : a), near = rim.filter(f => apart(f, low) <= 14); let at = low, best = -1;
+    for (const f of near) if (apart(f, low) <= 7) { let n = 0; for (const o of near) if (apart(f, o) <= 7) n++; if (n > best) { best = n; at = f; } }
+    const n = lightRoof(at, true, tops); added += n; model.roofLights += n;
   }
   for (let pass = added; pass < maxAdd; pass++) {
     let worst = -1, wl = 8, n = 0;
@@ -4929,9 +4938,9 @@ export function fixDarkSpots(model, lay, lightRef, maxAdd = AUTO_LIGHT_MAX) {
 // Roofs and terraces (the open tops of the building, the roofs of lower parts too): for each column over a
 // cell any floor builds on, the index of its top block, or -1 where that is no roof to walk on: glass, a
 // slope or other shape, a light or fixed block, the top of a parapet, merlon or bartizan, or anything no
-// higher than the ground floor's headroom. (The light above the model's top layer is in model.light: see
+// higher than the ground floor's headroom. crests: the tops of the parapets, merlons and bartizans instead. (The light above the model's top layer is in model.light: see
 // LIGHT_HEADROOM.)
-export function roofTops(model, lay) {
+export function roofTops(model, lay, crests = false) {
   const { W, L, H, vox, pal } = model, WL = W * L;
   // (a tomb's roof is its building's on the surface: its levels lie under the earth)
   const floors = model.tomb ? model.storeys.slice(-1) : model.storeys || [{ y: model.floorY | 0, lay }];
@@ -4939,7 +4948,7 @@ export function roofTops(model, lay) {
   const y0 = (floors[0].y | 0) + 3;
   const out = new Int32Array(WL).fill(-1);
   for (let c = 0; c < WL; c++) {
-    if (model.crest?.[c] || !types.some(t => t[c] !== OUT)) continue;
+    if (!!model.crest?.[c] !== crests || !types.some(t => t[c] !== OUT)) continue;
     let y = H - 1;
     while (y >= y0 && !vox[c + WL * y]) y--;
     if (y < y0) continue;

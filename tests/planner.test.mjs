@@ -2084,7 +2084,7 @@ for (const [style, w, l, floors, shape, extra] of [['cross', 72, 72, 2, 'octagon
   });
 }
 
-test('lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources', () => {
+test('lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer automatic lights on roofs and terraces, none without a parapet or with no light sources', () => {
   let dark0 = 0, dark1 = 0;
   const lamps = m => { const li = new Set(m.pal.map((p, i) => p && p.id === palette.light.id ? i : -1).filter(i => i >= 0)); let n = 0; for (const v of m.vox) if (li.has(v)) n++; return n; };
   for (const [style, extra] of [['spine', {}], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1' }], ['warehouse', { machicolations: true }]]) {
@@ -2096,10 +2096,10 @@ test('lamps in parapets: a lamp in the parapet every light spacing (in the merlo
     const added = lamps(on.m) - lamps(off.m);
     assert.ok(S.crenels ? added > 0 : added > per * 0.5, `${style}: ${added} lamps added (a ring of about ${Math.round(per)})`);
     const d0 = darkRoof(off.lays, off.m), d1 = darkRoof(on.lays, on.m);
-    assert.ok(d1 <= d0, `${style}: no more dark roof spots (${d0} -> ${d1})`);
-    dark0 += d0; dark1 += d1;
+    assert.deepEqual([d0, d1], [0, 0], `${style}: no dark roof spots, with or without them`);
+    dark0 += off.m.roofLights; dark1 += on.m.roofLights;
   }
-  assert.ok(dark1 < dark0 * 0.9, `fewer dark roof spots in all (${dark0} -> ${dark1})`);
+  assert.ok(dark1 < dark0 * 0.9, `fewer automatic roof lights in all (${dark0} -> ${dark1})`);
   const S = detailOf({ style: 'spine', width: 88, length: 72, floors: 2, parapetLamps: true });
   assert.equal(lamps(candidate({ ...S, parapet: false }).m), lamps(candidate({ ...S, parapet: false, parapetLamps: false }).m), 'none without a parapet');
   assert.equal(lamps(candidate({ ...S, noLights: true }).m), 0, 'none with no light sources');
@@ -2124,7 +2124,7 @@ test('eight-sided rooms and lamps in parapets start off (old plans build as befo
 
 // auto-lighting on roofs and terraces
 import { roofTops, LIGHT_HEADROOM } from '../docs/js/build.js';
-test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan', () => {
+test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, parapets and merlons too, mirrored on a mirrored plan', () => {
   let before = 0, after = 0;
   for (const [style, extra] of [['spine', { parapet: false }], ['grid', { massing: 'stepped', floors: 3 }], ['cross', { crenels: '2-1', parapetLamps: true }],
     ['castle', { castlePlan: 'keep' }], ['grid', { symmetric: true, parapet: false }], ['spine', { mirror: true, width: 104, length: 80 }]]) {
@@ -2140,8 +2140,8 @@ test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowb
     assert.ok(d0 > 50, `${name}: dark roof before (${d0})`);
     assert.ok(m.roofLights > 0 && m.roofLights <= n, `${name}: ${m.roofLights} of ${n} lights on roofs`);
     assert.deepEqual(problems(lays, m, lightStats(m, lays[0]), S.origin), [], `${name}: passes the in-app checks`);
-    // every roof spot is lit; roof lights are glowbrushed roof blocks; parapet and merlon tops are left as they were
-    const rt = roofTops(m, lays[0]);
+    // every roof spot is lit; roof lights are glowbrushed roof blocks; so are those in parapets and merlons
+    const rt = roofTops(m, lays[0]), top = roofTops(m, lays[0], true);
     let grid = 0;
     const lit = [];
     for (let c = 0; c < WL; c++) {
@@ -2159,7 +2159,9 @@ test('auto-lighting lights roofs and terraces: every roof spot ends lit by glowb
     for (let c = 0; c < WL; c++) if (m.crest[c]) {
       let y = m.H - 1;
       while (y > 0 && !old[c + WL * y]) y--;
-      assert.equal(m.vox[c + WL * y], old[c + WL * y], `${name}: no light on a parapet or merlon top`);
+      const f = c + WL * y, p = m.pal[m.vox[f]], q = m.pal[old[f]];
+      if (m.vox[f] !== old[f]) assert.ok(p.glow && p.shape == null && p.id === q.id && p.meta === q.meta, `${name}: a parapet's light is its own block, glowbrushed`);
+      if (top[c] >= 0) assert.ok(m.light[top[c] + WL] >= 8, `${name}: parapet top ${c % W},${(c / W) | 0} lit`);
       crests++;
     }
     if (extra.crenels || style === 'castle') assert.ok(crests > 0, `${name}: has battlements`);

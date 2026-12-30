@@ -547,13 +547,13 @@ Run them with `npm test` (Node 20 or newer).
 
 ### Eight-sided rooms and lamps in parapets
 <!-- test: eight-sided rooms (${style}, ${w}x${l}, ${floors} floors, ${shape}${parts}): rooms 7 or more across lose their corners at 45°, a mix keeps some rectangular, no domes, all reached and lit, no slope seams -->
-<!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer dark spots on roofs and terraces, none without a parapet or with no light sources -->
+<!-- test: lamps in parapets: a lamp in the parapet every light spacing (in the merlons with battlements), fewer automatic lights on roofs and terraces, none without a parapet or with no light sources -->
 <!-- test: eight-sided rooms and lamps in parapets start off (old plans build as before), and Randomize gives about one base in eight eight-sided rooms and one in three lamps -->
 *Cross, ring, spine, campus grid, pavilion and city district; 1 to 3 floors; every room eight-sided or a mix; also mirrored both ways and one way.*
 - The base passes the in-app checks and has no slope seams.
 - Rooms 7 or more across lose their corners: the four corner cells of the room's box are not its floor, the middle of each side is. With every room eight-sided, most such rooms are. No room is circular, so none gets a dome.
 - Mirrored both ways or one way, every floor is still mirrored.
-- Lamps in parapets, on a spine, a campus grid with stepped massing, a cross with battlements and a warehouse with machicolations: a ring of lamps is added along the parapet (with battlements, closer than every third merlon), and the roofs have no more dark spots on any of them and fewer in all. None without a parapet, none with No light sources.
+- Lamps in parapets, on a spine, a campus grid with stepped massing, a cross with battlements and a warehouse with machicolations: a ring of lamps is added along the parapet (with battlements, closer than every third merlon), the roofs have no dark spots with or without them, and they need fewer automatic lights. None without a parapet, none with No light sources.
 - Off by default: a plan builds the same as with rectangular rooms and no lamps. Randomize gives eight-sided rooms to about 5% to 20% of bases (never wizard towers) and lamps to about 20% to 45%, and keeps a locked choice.
 
 ### Pyramid roofs
@@ -908,11 +908,11 @@ Run them with `npm test` (Node 20 or newer).
 **Auto-lighting**
 <!-- test: auto-lighting has no low cap: large bases that need hundreds of lights (a ring, a warehouse, a castle) end with no dark spot -->
 <!-- test: auto-lighting outdoors starts from a grid: open ground gets lights on a diagonal grid counted from the plot's nearest edges, so a mirrored plan gets mirrored ones -->
-<!-- test: auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, none on parapets or merlons, mirrored on a mirrored plan -->
+<!-- test: auto-lighting lights roofs and terraces: every roof spot ends lit by glowbrushed roof blocks, some on the grid, parapets and merlons too, mirrored on a mirrored plan -->
 - Large bases (a 144×144 ring of 3 floors, a 136×144 warehouse, a 144×144 castle) end with no dark spot, though at least one needs more than 400 lights (the old limit).
 - Outdoors, open ground first gets lights on a diagonal grid 12 apart, counted from the plot's nearest edges, so the grid is the same seen from either side (a mirrored plan gets mirrored lights). Most outdoor auto-lights on a big castle sit on the grid.
 - A dark spot on a stair step (which can't take a light) is lit from the nearest floor block within 3 that can.
-- Roofs and terraces (*a spine with no parapet, a stepped campus grid of 3 floors, a cross with battlements and parapet lamps, a castle, a grid mirrored both ways and a spine mirrored one way; no ceiling lights*): each has dark roof before auto-lighting, and after it every roof spot (the top of a full block over the building, not glass, a slope or the top of a parapet, merlon or bartizan) is at light 8 or more, and dark roof spots fall to under 5% in all. Each roof light is the roof block itself, glowbrushed; some sit on the 12-apart grid; the tops of parapets and merlons are left as they were. On a mirrored plan every roof light has its mirror image where the roof there is the same. The bases pass the in-app checks, and light is worked out for the two layers of air above the top block.
+- Roofs and terraces (*a spine with no parapet, a stepped campus grid of 3 floors, a cross with battlements and parapet lamps, a castle, a grid mirrored both ways and a spine mirrored one way; no ceiling lights*): each has dark roof before auto-lighting, and after it every roof spot (the top of a full block over the building, not glass or a slope; the tops of parapets, merlons and bartizans too) is at light 8 or more, and dark roof spots fall to under 5% in all. Each roof light is the roof block itself, or the parapet's, glowbrushed; some sit on the 12-apart grid. On a mirrored plan every roof light has its mirror image where the roof there is the same. The bases pass the in-app checks, and light is worked out for the two layers of air above the top block.
 - Indoors, a dark spot is fixed by glowbrushing the floor block, never by adding a light block.
 - Outdoors in districts, no light block is placed on the ground. A grass path that can't be glowbrushed takes the commonest neighbour that can, or the nearest paving within 3 blocks.
 - With "Light poles in districts" off, there are no poles. The paving where each pole would have stood is glowbrushed instead, and nothing outside is dark.
