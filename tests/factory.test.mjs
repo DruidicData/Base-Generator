@@ -11,6 +11,14 @@ import { mixOf } from '../tools/oddities/mix.mjs';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { HALL_ROOFS, hallLook, hallRoofOf } from '../docs/js/halls.js';
+import { furnitureFor } from '../docs/js/furniture.js';
+import { WORKS_FURNITURE } from '../docs/js/furniture-works.js';
+import { DETAIL_BLOCKS } from '../docs/js/detail.js';
+import { deskFor } from '../docs/js/desks.js';
+import { doorFor } from '../docs/js/works.js';
+import { railStyle } from '../docs/js/railings.js';
+import { signsFor } from '../docs/js/hangings.js';
+import { lanternsFor } from '../docs/js/lanterns.js';
 import { FLOOR, OUT, STYLES, VOID, WALL, symAxes, usable } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
@@ -182,4 +190,36 @@ test('factory: its settings show for it only, those it has no use for are hidden
   assert.ok(formState(factory({ floors: 1 })).hidden.galleriesF && formState(factory({ symmetric: true })).hidden.loadingDockC);
   const r = seeded(3);
   for (let n = 0; n < 1500; n++) assert.notEqual(randomSettings(r, Object.keys(themes), {}).style, 'factory');
+});
+
+// how many tiles of a colour there are in the blocks whose label matches
+const painted = (m, re, color) => m.pal.reduce((n, p, i) => n + (p?.detail && m.counts[i] && re.test(p.label || '') ? m.counts[i] * p.detail.filter(d => d.block.color === color).length : 0), 0);
+const labelled = (m, re) => m.pal.reduce((n, p, i) => n + (p && m.counts[i] && re.test(p.label || '') ? m.counts[i] : 0), 0);
+
+test('factory themes: furniture, doors, lanterns, signs and rails of their own, and what a room is for picks its furniture', () => {
+  const B = 'Brick foundry', M = 'Modern factory', kits = [B, M].map(t => furnitureFor(t, 'factory', 'Room 1'));
+  for (const kit of kits) assert.ok(kit.filter(k => WORKS_FURNITURE[k]).length >= 5, String(kit));
+  assert.ok(!kits[0].some(k => kits[1].includes(k)));
+  assert.equal(furnitureFor(B, 'factory', 'Foundry')[0], 'moulds'); assert.equal(furnitureFor(M, 'factory', 'Control Room')[0], 'cabinet'); assert.equal(furnitureFor(B, 'factory', 'Boiler Room')[0], 'coal');
+  assert.notEqual(doorFor(B, 'factory'), doorFor(M, 'factory')); assert.equal(railStyle(M, 'factory'), 'striped'); assert.equal(railStyle(B, 'factory'), 'pipe');
+  for (const f of [t => signsFor(t, 'factory').banners, t => signsFor(t, 'factory').ends, t => lanternsFor(t, 'factory').walls, t => lanternsFor(t, 'factory').hanging]) assert.notEqual(f(B)[0], f(M)[0]);
+});
+
+test('factory: its Control Room has a control desk in any theme, where a foundry\'s other rooms keep the workbench', () => {
+  assert.equal(deskFor('Brick foundry', 'factory'), 'bench'); assert.equal(deskFor('Modern factory', 'ring'), 'control');
+  for (const preset of ['Brick foundry', 'Modern factory', 'White lab']) {
+    const { model: m, plan } = compute(factory({ preset, fineDetail: 'tiles', detailLimit: 0, desks: 'hub' }), cat), k = plan.lays.findIndex(l => l.spaces.some(s => s && /control room/i.test(s.name || ''))), lay = plan.lays[k], room = lay?.spaces.findIndex(s => s && /control room/i.test(s.name || '')), found = [], from = m.W * m.L * m.storeys[Math.max(0, k)].y;
+    assert.ok(k >= 0, preset);
+    m.vox.forEach((v, i) => { const p = m.pal[v], c = i % (m.W * m.L); if (v && p.label === 'Desk' && lay.type[c] === FLOOR && lay.sid[c] === room && i > from && i < from + m.W * m.L * 4) found.push(p); });
+    assert.ok(found.length > 1, `${preset}: no desk`); assert.ok(found.some(p => p.detail.some(d => d.block.color === DETAIL_BLOCKS.yellow.color)), `${preset}: no hazard foot`);
+  }
+});
+
+test('factory sash, rust panels and riveted steel caps: built when picked, on any layout, and the arch leaves out the corners', () => {
+  const make = o => compute({ ...factory({ style: 'ring', width: 64, length: 64, floors: 1, rooms: 8, windows: 'tall', fineDetail: 'tiles', detailLimit: 0, preset: 'White lab', ...o }) }, cat).model, frames = m => m.pal.reduce((n, p, i) => n + (p?.detail && / with a frame$/.test(p.label) ? m.counts[i] * p.detail.length : 0), 0);
+  const [plain, sash, arch] = ['plain', 'sash', 'sasharch'].map(windowFrames => make({ windowFrames }));
+  assert.ok(frames(sash) > 2 * frames(plain), 'small panes'); assert.notEqual(JSON.stringify(sash.pal), JSON.stringify(arch.pal));
+  const none = make({}), rust = make({ wallPanels: 'rust' }), caps = make({ pillarCarve: 'rivets' });
+  assert.equal(labelled(none, /rust panel/), 0); assert.ok(labelled(rust, /rust panel/) > 20); assert.ok(painted(rust, /rust panel/, DETAIL_BLOCKS.copper.color) > 20);
+  assert.ok(painted(caps, /carving/, DETAIL_BLOCKS.iron.color) > 10);
 });

@@ -10,6 +10,7 @@ export function deskFor(theme, style) {
   if (/castle|keep|timber|nether|end city|arcane|alchemist|tidecaller/i.test(theme || '')) return /alchemist|arcane/i.test(theme) ? 'potions' : 'writing';
   if (/tomb|pyramid|necropolis/.test(style || '')) return 'scribe';
   if (style === 'castle') return 'writing';
+  if (/modern factory/i.test(theme || '')) return 'control';
   return /steam|brass|warehouse|brick foundry/i.test(theme || '') ? 'bench' : 'office';
 }
 // Is a room with this name one people sit and work in (2), one they don't (0), or could it be either (1)?
@@ -111,5 +112,36 @@ function bench(u, y, d, n) {
 }
 const cosine = (x, z) => Math.cos(8 * Math.atan2(z, x));
 
-export const DESKS = { office, scribe, writing: (u, y, d, n) => writing(u, y, d, n), potions: (u, y, d, n) => writing(u, y, d, n, true), bench };
+// ---------------------------------------------------------------- a control desk: a sloped panel of lit buttons, dials and levers, on a closed foot with a hazard edge
+function control(u, y, d, n, screens) {
+  const W = 16 * n, e = min(u, W - 1 - u), c = (W - 1) / 2, v = abs(u - c);
+  if (y < 1) return e > 1 && d < 10 ? 'dark' : null;
+  if (y < 10) {
+    if (y < 3) return d < 11 ? d === 10 ? (u + y) % 6 < 3 ? 'yellow' : 'dark' : 'gray' : null;
+    if (e < 2) return d < 13 ? 'ash' : null;
+    return d < 10 ? 'ash' : d === 10 && v % 14 > 2 && v % 14 < 12 && y > 3 && y < 9 ? y === 7 && v % 14 > 5 && v % 14 < 9 ? 'iron' : 'gray' : null;       // (doors for the knees' sake set back)
+  }
+  // the slope, from 11 at its front edge to 17 at the back
+  const top = d > 13 ? 11 : 11 + floor((14 - d) * 0.5), t = y - top;
+  if (d > 14 || t > 2) return screens && d < 4 ? board(u, y, d, W, e) : null;
+  if (t < 0) return y === 10 && d === 14 ? 'accent' : e < 1 ? 'pale' : 'ash';
+  if (t === 0) return e < 1 || d === 14 ? 'pale' : 'gray';
+  if (e < 2 || d < 3 || d > 12) return null;
+  // on it: in the middle two dials and keys, then lit buttons, and a lever at each end
+  if (e > 3 && e < 6 && d > 5 && d < 10) return t === 1 ? d === 6 || d === 9 || e !== 4 ? 'dark' : 'iron' : d === 7 && e === 4 ? 'red' : null;
+  if (t > 1) return null;
+  if (v < 8) { const q = hypot(v - 4, d - 5.5); return d < 9 ? q < 2.9 ? q > 2 ? 'gold' : v > 3.6 && d < 6 && v < 4.8 ? 'red' : 'pale' : null : floor(v) % 2 && d % 2 ? 'pale' : null; }
+  const a = floor((v - 8) / 3), b = floor((d - 3) / 3); return e > 7 && (v - 8) % 3 < 2 && (d - 3) % 3 < 2 ? ['greenlight', 'pale', 'amberlight', 'bluelight', 'pale', 'redlight'][(a * 2 + b * 3 + 1) % 6] : null;
+}
+// the upright behind it: a wide screen with a plan of the works, and a row of lamps
+function board(u, y, d, W, e) {
+  if (y > 30 || e < 1) return null;
+  if (d < 2) return e < 3 || y > 28 ? 'pale' : 'ash';
+  if (d > 2 || y < 19 || y > 28 || e < 4) return null;
+  if (y > 26) return u % 4 < 2 && y === 28 ? ['greenlight', 'greenlight', 'amberlight', 'greenlight', 'redlight'][floor(u / 4) % 5] : null;
+  if (e < 5 || y === 19 || y === 26) return 'dark';
+  const x = u % 12; return y === 22 || x === 5 && y > 20 ? 'line' : x > 7 && x < 11 && y > 22 && y < 25 ? 'accent' : x > 0 && x < 4 && y === 24 ? 'pale' : 'dark';
+}
+
+export const DESKS = { control, office, scribe, writing: (u, y, d, n) => writing(u, y, d, n), potions: (u, y, d, n) => writing(u, y, d, n, true), bench };
 export const desk = (u, y, d, n, screens, kind = 'office') => DESKS[kind](u, y, d, n, screens);

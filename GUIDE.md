@@ -551,7 +551,7 @@ Gradients only change each part's own plain blocks. Stripes, light bars, trim, c
 | Tomb world | Black metal and obsidian, green light |
 | Jungle temple | Limestone, mossy stone brick, jungle wood, gold |
 | Brick foundry | Red brick, black stone, brass, steel, amber light |
-| Modern factory | White concrete, red bands, dark concrete floors, teal light |
+| Modern factory | White concrete, safety-orange bands, dark concrete floors, teal light |
 
 With **Each room gets its own accent colour** on (off at first), each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
 
@@ -631,7 +631,7 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
   - **Direction signs:** where corridors meet, a thin board hung across each, with arrows to the nearest rooms each way. The corridor needs to be 3 blocks wide and 4 high, or 5 high for four names.
   - **Building sign:** the name you type, in large letters over the ways in, on the outside wall where there is room.
 - **Doors and seats that work** (each off at first):
-  - **Doors that open:** outside doorways, inside ones, or all of them. Click one and it swings open; click again and it shuts. Ten designs that follow the theme. Doorways 3 or more blocks wide and high can have a **garage door**, which tips up under the ceiling, or a **round vault door**. They need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner), which tells LittleTiles where each hinge is.
+  - **Doors that open:** outside doorways, inside ones, or all of them. Click one and it swings open; click again and it shuts. Twelve designs that follow the theme. Doorways 3 or more blocks wide and high can have a **garage door**, which tips up under the ceiling, or a **round vault door**. They need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner), which tells LittleTiles where each hinge is.
   - **Chairs you can sit on**, **beds you can sleep in** and **detailed ladders** need only LittleTiles.
 - **Standing pieces** (each off at first; for looks only):
   - **Centrepiece:** a sculpture in the middle of the core, or of every room big enough. There are over 60 in five families: technology, space, statues, nature and water, gems and art. Pick one, a mix from a family, or **To suit the theme**, which also goes by the room's name. A room can have its own in **Rooms**.
@@ -646,7 +646,7 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
   - **Tunnels in place of streets:** the same tunnels in the Cityscape, Village, Town square, Suburb, Warehouse and Industrial layouts. One runs down the main street, or round the square, and others lead from it to the front doors. A front door may move to another side of its building so that a tunnel can reach it. A note says how many buildings none could reach. The roads become lawn.
 - **Furniture, flowers and benches** (each off at first; for looks only):
   - **Furniture along the walls:** **A piece or two** in most rooms, or **As much as fits**. Pieces are 2 or 3 blocks wide against plain wall, clear of doors, lights, windows and signs, with room to walk before them. Each theme has 5 or 6, and a room's name can choose: a library gets bookcases, a workshop a workbench, a kitchen a counter.
-  - **Furniture style:** the look of the furniture, desks, chairs and beds. It suits the theme at first; pick another of the 15 styles to have, say, Tomb world furniture in a sandstone pyramid.
+  - **Furniture style:** the look of the furniture, desks, chairs and beds. It suits the theme at first; pick another of the 17 styles to have, say, Tomb world furniture in a sandstone pyramid.
   - **Window boxes, planters and hanging gardens:** flowers under the outside windows and along railings. Where an upper floor is open to the one below, leaves hang over the edge. Not in tombs, the Nether or the End.
   - **Giant flowers:** 4 and 5 blocks high, in lawns and planted courtyards, well apart.
   - **Moss and fallen leaves:** moss in the chips of **Worn stone**, so set that too, and leaves under trees.
@@ -658,13 +658,13 @@ Off by default. It makes the **neon trim** and the **wall light bars** thinner t
 - **Carved detail** (each off at first), level with the wall or floor or cut into it, except the railings and vents:
   - **Room signs:** each room's name on a dark board with cut corners, in white or lit letters, with a small emblem and lines in the room's colour. It is two blocks high with large letters where there is space, else one. In large letters, North-West may be shortened to NW. It goes on the wall outside the room's door, beside it if there is space, else over it. A room without space gets none. Long names are cut short. Rename a room and its sign follows.
   - **Floor borders in rooms:** a thick and a thin line, **Hazard stripes**, or **Circuit lines** that can glow, round each room, with a square in the corners.
-  - **Window frames:** plain, with glazing bars, with pointed tops, as round arches, or with stone tracery, on every window: outside, onto courtyards and inside.
+  - **Window frames:** plain, with glazing bars, with pointed tops, as round arches, with stone tracery, or as **Factory sash** (many small panes, square or arched), on every window: outside, onto courtyards and inside.
   - **Stained glass:** one picture over each whole outside window. 14 designs, picked by the theme or by you, mostly clear or in full colour.
   - **Corridor ceilings:** **Vaulted** curves the ceiling up from both walls, with ribs, lines of light along the walls and the top, and a round light where corridors cross. **Glass under open sky** puts a curved glass roof on top of the building over the corridors with nothing above them, and vaults the others. The look follows the theme. Corridors need to be 2 to 11 blocks wide and 4 or more high, with room above their doorways; any other stays flat. The vault hides the ceiling lights and has its own.
   - **Ribs across corridors:** round or pointed arches or tech frames under the ceiling, about every 5 blocks, clear of lights and doorways.
   - **Arches between pillars:** the same three styles, in pillared halls and under floors that stand on pillars.
-  - **Pillar carving:** **Tech strips** (a channel of light between angled plates, linked circuit loops, rising arrowheads, or small emblems, by room), a dark groove, flutes, or flutes with bands. It takes the place of the lit lines down the pillars.
-  - **Wall panels:** **Tech frames** (five designs, a room at a time), empty, **with emblems** (rings, hexagons, sights, a triangle, an orbit, dials), **with circuits**, or with **a mix inside**, which adds bar graphs. Small panels stay empty. Or **Plain mouldings**.
+  - **Pillar carving:** **Tech strips** (a channel of light between angled plates, linked circuit loops, rising arrowheads, or small emblems, by room), a dark groove, flutes, flutes with bands, or **Riveted steel caps** (a plate round the top and the foot). It takes the place of the lit lines down the pillars.
+  - **Wall panels:** **Tech frames** (five designs, a room at a time), empty, **with emblems** (rings, hexagons, sights, a triangle, an orbit, dials), **with circuits**, or with **a mix inside**, which adds bar graphs. Small panels stay empty. Or **Plain mouldings**, or **Rust panels**: ribbed rusty sheets in riveted frames.
   - **Pattern in the accent bands:** circuit lines, angled plates, hazard stripes, chevrons, gauges, a mix of them by room, loading bars with their number, knotwork, or a Greek key. Each kind has 3 to 6 designs, which take turns along a wall. A stretch one block long gets a small emblem. Needs **Accent bands** (Details).
   - **Ceiling pattern:** coffers (sunken squares), or lines or circuit lines round the edge, in the flat ceilings of rooms and clear of the lights.
   - **Pattern along the outside:** one row along the top of the outer walls, in place of the lines over the windows. It needs a plain row over the windows, so walls under 10 blocks high may have no room for it.

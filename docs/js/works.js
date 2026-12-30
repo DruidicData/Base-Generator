@@ -113,6 +113,26 @@ function garage(a, y, f, W, H) {
   if (y < 3) return (a + y) % 6 < 3 ? 'yellow' : 'dark';
   return e < 1.6 ? 'gray' : row === 3 && t > 3.4 && t < 6.6 && f ? 'accent' : 'ash';
 }
+// an iron door with an arched panel, rivets round its brass edge, straps across it and a barred fanlight in the arch
+function riveted(a, y, f, W, H) {
+  const c = W / 2, R = c - 1.6, k = H - 2 - R, q = y > k ? hypot(a - c, y - k) : abs(a - c), foot = y < 3, along = y > k ? atan2(y - k, a - c) * R : y;
+  if (f > 1) { const g = hypot(a - W + 6, y - 19); return g > 1.6 && g < 3 && y < 20 ? 'gold' : hypot(a - W + 6, y - 21) < 1.2 ? 'gold' : y > k - 13 && y < k - 11.4 && q < R - 2 ? 'dark' : null; }
+  if (q > R || foot) return bolt(a, y, W, H, 1.6) ? 'gold' : 'dark';
+  if (q > R - 1.8) return f && ((along % 4) + 4) % 4 < 1.2 ? 'dark' : 'gold';
+  if (y > k + 1 && q < R - 2.4) return abs(a - c) % 3 < 0.7 ? 'dark' : f ? null : 'glass';
+  if (y > k - 1.2 && y < k + 1) return 'gold';
+  for (const b of [9, k - 12]) if (abs(y - b) < 1.8) return f && abs(y - b) < 0.7 && a % 4 > 1.4 && a % 4 < 2.8 ? 'gold' : 'dark';
+  return f && abs(a - c) < 0.6 ? null : 'gray';
+}
+// a glass panel in a steel frame, with a bar to push and a hazard-striped foot
+function striped(a, y, f, W, H) {
+  const e = min(a, W - a, H - y);
+  if (f > 1) return y > 18.4 && y < 20 && a > 3 && a < W - 2 ? 'iron' : null;
+  if (y < 9) return y > 8 || y < 1 ? 'gray' : f ? (a + y) % 6 < 3 ? 'yellow' : 'dark' : 'gray';
+  if (e < 2) return 'gray';
+  if (abs(y - 19) < 2) return f ? abs(y - 19) < 1 ? 'gray' : 'accent' : 'gray';
+  return f ? null : 'glass';
+}
 // A round vault door D blocks across, in a square of its own: r and g from its middle, z from 0, its back, to 16, the front it opens to.
 // 'ring' fixed: the frame round it. It turns about a pin at the front of its edge
 function vault(a, y, z, D) {
@@ -132,16 +152,16 @@ function vault(a, y, z, D) {
   })();
   return ink && { leaf: 0, ink };
 }
-export const DOORS = { lab, blast, pane, planks, slab, brass, grate, star, hatch, ribs };
+export const DOORS = { lab, blast, pane, planks, slab, brass, grate, star, hatch, ribs, riveted, striped };
 // the large ones, in one piece, and what stands in for each where the opening is under 3 blocks wide or high
 export const BIG = { garage: 'ribs', vault: 'blast' };
-export const DOOR_NAMES = [['theme', 'To suit the theme'], ['lab', 'White panels'], ['blast', 'Blast door'], ['pane', 'Glass'], ['planks', 'Planks and iron'], ['slab', 'Carved stone and gold'], ['brass', 'Brass porthole'], ['grate', 'Bars and fire'], ['star', 'Star window'], ['hatch', "Ship's hatch"], ['ribs', 'Ribbed metal'], ['garage', 'Garage door, tips up'], ['vault', 'Round vault door']];
+export const DOOR_NAMES = [['theme', 'To suit the theme'], ['lab', 'White panels'], ['blast', 'Blast door'], ['pane', 'Glass'], ['planks', 'Planks and iron'], ['slab', 'Carved stone and gold'], ['brass', 'Brass porthole'], ['grate', 'Bars and fire'], ['star', 'Star window'], ['hatch', "Ship's hatch"], ['ribs', 'Ribbed metal'], ['garage', 'Garage door, tips up'], ['vault', 'Round vault door'], ['riveted', 'Riveted iron, arched'], ['striped', 'Glass with a hazard foot']];
 const OF = [
   [/tomb$|temple/i, 'slab', 'scribe', 'gilded', 'rope'], [/nether/i, 'grate', 'bones', 'dark', 'dark'], [/end city/i, 'star', 'crystal', 'star', 'lit'], [/arcane|alchemist/i, 'star', 'witch', 'star', 'wood'],
   [/castle|keep|timber/i, 'planks', 'carved', 'poster', 'wood'], [/brass|steam/i, 'brass', 'leather', 'brass', 'brass'], [/tidecaller/i, 'hatch', 'shell', 'bunk', 'rope'],
   [/warehouse/i, 'ribs', 'stool', 'bunk', 'iron'], [/industrial|bunker/i, 'blast', 'stool', 'bunk', 'iron'], [/station/i, 'blast', 'pilot', 'pod', 'lit'], [/cityscape|utopia/i, 'pane', 'office', 'modern', 'lit'],
   [/tomb world/i, 'blast', 'pilot', 'pod', 'lit'],
-  [/brick foundry/i, 'brass', 'stool', 'bunk', 'iron'], [/modern factory/i, 'pane', 'stool', 'bunk', 'iron'],
+  [/brick foundry/i, 'riveted', 'stool', 'bunk', 'iron'], [/modern factory/i, 'striped', 'stool', 'bunk', 'iron'],
   [/(?:)/, 'lab', 'office', 'modern', 'lit'],
 ];
 const suits = (theme, style) => { const q = OF.find(r => r[0].test(theme || '')); return q !== OF[OF.length - 1] ? q : /tomb|pyramid|necropolis/.test(style || '') ? OF[0] : style === 'castle' ? OF[4] : q; };
@@ -182,7 +202,7 @@ export function doorPart(kind, n, high, u, y, d) {
   const over = Y > H, e = min(U, 16 * n - U, 16 * high - Y, over ? Y - H : 99, at < 0 ? -at : at > q.W ? at - q.W : 99), bar = min(U % 16, 16 - U % 16), [stone, trim] = SOLID[kind] || [];
   if (stone) return { ink: f && (e > 2 && e < 3.2) ? trim : stone };
   if (over && Y - H < 2.2 && at > 0 && at < q.W && Y - H > 1 && f) return { ink: 'line' };
-  return e < 2.2 || bar < 0.8 ? { ink: kind === 'planks' ? 'brown' : kind === 'brass' ? 'gold' : 'ink' } : f ? null : { ink: 'glass' };
+  return e < 2.2 || bar < 0.8 ? { ink: kind === 'planks' ? 'brown' : kind === 'brass' ? 'gold' : kind === 'riveted' ? 'dark' : kind === 'striped' ? 'gray' : 'ink' } : f ? null : { ink: 'glass' };
 }
 
 // ---------------------------------------------------------------- chairs: x across, y up, z from the back (0) to the front, one block, facing the desk

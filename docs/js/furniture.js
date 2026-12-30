@@ -1,6 +1,8 @@
 // Furniture in LittleTiles detail (DETAIL-PLAN.md, section 32): what stands along the walls of rooms, the benches outside, and what
 // suits which theme and room. Each piece has its back to a wall: u along it from the left as you look at it, y up, d out from the
 // wall, all in sixteenths. standing.js and plants.js put them up. Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { WORKS_FURNITURE, WORKS_ROOMS } from './furniture-works.js';
+
 const { abs, hypot, max, min, floor, sin, cos, atan2, PI } = Math;
 const chance = (x, y, z) => { let n = floor(x) * 374761393 + floor(y) * 668265263 + floor(z) * 1274126177 | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 // a round thing: its middle, the radius at height t
@@ -607,6 +609,7 @@ export const FURNITURE = {
   tubes: [3, 3, tubes], glyphs: [3, 2, glyphs], powercore: [3, 2, powercore], pylon: [2, 3, pylon], crystal: [3, 3, crystal],
   sunstone: [3, 3, sunstone], serpents: [3, 2, serpents], drums: [3, 2, drums], masks: [2, 3, masks], harvest: [3, 2, harvest],
   shells: [2, 2, shells], wings: [2, 3, wings], radio: [3, 2, radio], rations: [2, 3, rations],
+  ...WORKS_FURNITURE,
   tools: [3, 2, tools], suits: [2, 3, suits], vending: [2, 2, vending], kitchen: [3, 2, kitchen],
 };
 
@@ -626,21 +629,23 @@ export const KITS = [                                                  // (5 or 
   [/cityscape|utopia/i, ['sofa', 'kitchen', 'garden', 'vending', 'books', 'aquarium']],
   [/tomb world/i, ['glyphs', 'crystal', 'powercore', 'pylon', 'tubes']],
   [/temple/i, ['sunstone', 'masks', 'serpents', 'drums', 'harvest']],
-  [/brick foundry/i, ['forge', 'tools', 'boiler', 'gauges', 'crates', 'gears']],
-  [/modern factory/i, ['tools', 'rack', 'vats', 'lockers', 'vending', 'crates']],
+  [/brick foundry/i, ['moulds', 'anvil', 'patterns', 'coal', 'valves', 'forge']],
+  [/modern factory/i, ['cabinet', 'conveyor', 'trolley', 'bottles', 'manifold', 'lockers']],
   [/(?:)/, ['vats', 'rack', 'garden', 'lockers', 'vending', 'sofa']],
 ];
 const OLD = /tomb|temple|nether|end city|arcane|alchemist|castle|keep|timber|tidecaller/i;
 // (new: only where there are machines; old: only where there are none)
 const ROOMS = [[/server|computer/i, ['rack'], ['books']], [/librar|archive|study|scriptorium/i, ['books'], ['books', 'scrolls']], [/armou?r|guard|barrack|security/i, ['lockers'], ['arms']], [/vault|treasur/i, ['chest'], ['coffer', 'chest']], [/stor|warehouse|loading/i, ['crates'], ['crates', 'chest']], [/lounge|lobby|reception|quarters|living/i, ['sofa', 'aquarium', 'vending'], ['hearth', 'books']], [/kitchen|canteen|mess|dining/i, ['kitchen', 'vending'], ['hearth', 'crates']], [/workshop|repair|assembl|machine/i, ['tools'], ['crates']], [/lab|chem|fluid|process/i, ['vats', 'garden', 'rack'], ['flasks', 'books']]];
 // The looks to pick from in place of the theme's own, for furniture, desks, chairs and beds: [choice, name, a theme with that look]
-export const FURNITURE_LOOKS = [['lab', 'Laboratory', 'White lab'], ['station', 'Space station', 'Space station'], ['home', 'Modern home', 'Cityscape'], ['workshop', 'Workshop', 'Dark industrial'], ['bunker', 'Bunker', 'Deep bunker'], ['steam', 'Steam', 'Steam era'], ['brass', 'Brass and clockwork', 'Brass'],
+export const FURNITURE_LOOKS = [['lab', 'Laboratory', 'White lab'], ['station', 'Space station', 'Space station'], ['home', 'Modern home', 'Cityscape'], ['workshop', 'Workshop', 'Dark industrial'], ['bunker', 'Bunker', 'Deep bunker'], ['foundry', 'Foundry', 'Brick foundry'], ['works', 'Modern factory', 'Modern factory'], ['steam', 'Steam', 'Steam era'], ['brass', 'Brass and clockwork', 'Brass'],
   ['castle', 'Castle', 'Castle'], ['magic', 'Magic', 'Arcane'], ['nether', 'Nether', 'Nether fortress'], ['end', 'The End', 'End city'], ['sea', 'Under the sea', 'Tidecaller'], ['desert', 'Desert tomb', 'Desert tomb'], ['world', 'Tomb world', 'Tomb world'], ['jungle', 'Jungle temple', 'Jungle temple']];
 // the theme and layout a plan's furniture is made to suit: with a look of its own, that one's, whatever the layout
 export const furnishedAs = cfg => { const q = FURNITURE_LOOKS.find(l => l[0] === cfg.furnitureLook); return q ? [q[2], ''] : [cfg.preset, cfg.style]; };
 export function furnitureFor(theme, style, name) {
   const tomb = /tomb|pyramid|necropolis/.test(style || ''), key = theme || '', plain = !KITS.slice(0, -1).some(q => q[0].test(key));
   const kit = plain && tomb ? KITS[0][1] : plain && style === 'castle' ? KITS[4][1] : KITS.find(q => q[0].test(key))[1], old = OLD.test(key) || plain && (tomb || style === 'castle');
+  const works = tomb ? 0 : /brick foundry/i.test(key) ? 1 : /modern factory/i.test(key) ? 2 : 0, shop = works && WORKS_ROOMS.find(q => q[0].test(name || ''));
+  if (shop) return [...new Set([...shop[works], ...kit])];
   const own = /tomb|temple/i.test(key) || tomb ? null : ROOMS.find(q => q[0].test(name || ''));
   return own ? [...new Set([...own[old ? 2 : 1], ...kit])] : kit;
 }

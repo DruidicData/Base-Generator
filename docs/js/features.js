@@ -159,7 +159,7 @@ const merlon = (open, loop, m) => (x, y, z) => {
 // ---------------------------------------------------------------- where they go
 // c: what planCarving works with, and notes: what the build has put where: { kind, x, y, z, id (of its first block), ... }
 export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, add, has, inside, idx, notes, noLights, fits }) {
-  const { W, L } = model, lit = !noLights, D = palette.detail, kind = deskFor(cfg.preset, cfg.style), old = kind !== 'office', modern = kind === 'office';
+  const { W, L } = model, lit = !noLights, D = palette.detail, kind = deskFor(cfg.preset, cfg.style), modern = ['office', 'control'].includes(kind), old = !modern;
   const signs = signsFor(cfg.preset, cfg.style).banners;
   const pick = (...list) => list.find(dull);
   const other = (mat, ...list) => list.find(q => dull(q) && !is(q, mat)) || D.ash;

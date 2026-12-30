@@ -81,7 +81,7 @@ const PICKS = [
   ['furniture', 'export const KITS', LAB], ['furniture', 'export const benchFor', ['Timber hall', ...WORKS, 'Steam era', 'Brass observatory', "Alchemist's tower", 'Brick foundry']],
   ['pieces', 'const THEMES', [...LAB, 'Utopia']], ['monuments', 'const SUITS', [...LAB, 'Utopia']],
   ['monuments', 'const classical', [...LAB, ...WORKS, ...CITY, 'Nether fortress', 'End city', 'Space station', 'Modern factory']],
-  ['hangings', 'const THEMES', LAB], ['lanterns', 'const THEMES', LAB], ['desks', 'export function deskFor', [...LAB, ...CITY, 'Dark industrial', 'Industrial', 'Deep bunker', 'Space station', 'Modern factory']],
+  ['hangings', 'const THEMES', LAB], ['lanterns', 'const THEMES', LAB], ['desks', 'export function deskFor', [...LAB, ...CITY, 'Dark industrial', 'Industrial', 'Deep bunker', 'Space station']],
   ['works', 'const OF', LAB], ['works', 'export const gateFor', [...LAB, ...CITY, ...CLASSIC, ...MAGIC, 'Nether fortress', 'End city', 'Brass observatory', 'Tidecaller', 'Space station', 'Steam era', 'Desert tomb', 'Tomb world', 'Jungle temple']],
   ['plants', 'export const KITS', LAB], ['stained', 'const THEMES', LAB], ['tunnels', 'export const tunnelLook', [...LAB, ...CITY, 'Space station']],
   ['yards', 'export function yardLook', ['White lab', 'Research lab', 'Cityscape', 'Jungle temple', ...CLASSIC, ...MAGIC]], ['yards', 'const TREES', ['Timber hall', 'Nether fortress', 'End city', ...MAGIC, 'Brass observatory', 'Industrial', 'Dark industrial', 'Steam era', 'Cityscape', 'Warehouse', 'Brick foundry']],

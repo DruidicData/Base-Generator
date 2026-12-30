@@ -7,20 +7,20 @@ import { deskFor } from './desks.js';
 
 const { abs, max, floor } = Math;
 const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
-export const railStyle = (theme, style) => /modern factory/i.test(theme || '') ? 'pipe' : ({ scribe: 'stone', writing: 'turned', potions: 'turned', bench: 'pipe' })[deskFor(theme, style)] || 'glass';
+export const railStyle = (theme, style) => /modern factory/i.test(theme || '') ? 'striped' : ({ scribe: 'stone', writing: 'turned', potions: 'turned', bench: 'pipe' })[deskFor(theme, style)] || 'glass';
 // The railing's cross-section: t along it (0 to 15), o from its middle (0.5, 1.5 ... either way), q up from the floor or the steps' edges.
 // Below 2 it is the kerb, which on a staircase goes down past the steps' ends
 function section(kind, t, o, q) {
   o = abs(o);
   if (q > 15 || o > 2) return null;
-  if (q < 2) return 'body';
+  if (q < 2) return kind === 'striped' && (abs(t - 7.5) + q + 63.5) % 8 < 4 ? 'ink' : 'body';     // (hazard stripes, meeting in the middle of each block)
   if (kind === 'turned') {                             // turned balusters under a rounded handrail
     if (q > 12) return q < 15 || o < 1 ? 'body' : null;
     const a = abs(t % 8 - 3.5), r = q === 2 || q === 12 || q > 4 && q < 8 ? 2 : 1;
     return a < r && o < r ? 'ink' : null;
   }
   if (kind === 'stone') return q > 12 ? 'ink' : o < 1 ? q > 3 && q < 11 && t > 1 && t < 14 ? 'accent' : 'body' : q > 4 && q < 10 && t > 2 && t < 13 ? null : 'body';   // a parapet with a coloured panel
-  if (kind === 'pipe') return q > 12 && q < 15 || o < 1 && (abs(t - 7.5) < 1 || q === 5 || q === 6 || q === 9 || q === 10) ? q > 12 ? 'ink' : 'body' : null;           // three pipes
+  if (kind === 'pipe' || kind === 'striped') return q > 12 && q < 15 || o < 1 && (abs(t - 7.5) < 1 || q === 5 || q === 6 || q === 9 || q === 10) ? q > 12 ? 'ink' : 'body' : null;           // three pipes
   if (q > 13) return 'body';                           // a clear pane under a slim handrail with a line of light
   if (o > 1) return null;
   return q === 13 ? 'line' : t < 1 || t > 14 ? 'ink' : 'glass';
@@ -54,7 +54,7 @@ export function planRailings({ cfg, palette, plans, storeys, roleBlock, noLights
   // (a glass railing's frame is dark or pale where the theme's own would be lost against its steps; balusters stand out from their handrail)
   const bright = q => { const n = parseInt(q?.color || '808080', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); }, back = bright(palette.stairs || palette.wall);
   const own = pick(palette.frame, palette.pillar), plain = own && (kind === 'turned' || abs(bright(own) - back) > 45) ? own : back > 90 ? D.gray : /tomb world/i.test(cfg.preset || '') ? D.sand : D.white;      // (steel in a tomb world)
-  const mat = kind === 'stone' ? sandy ? D.sand : D.ash : kind === 'pipe' ? D.gray : plain, ink = kind === 'pipe' ? steam ? D.copper : D.yellow : [palette.pillar, palette.trim, palette.frame, palette.base, D.ash].find(q => dull(q) && !is(q, mat) && (kind !== 'turned' || abs(bright(q) - bright(mat)) > 45)) || D.ash;
+  const pipes = kind === 'pipe' || kind === 'striped', mat = kind === 'stone' ? sandy ? D.sand : D.ash : pipes ? D.gray : plain, ink = pipes ? steam ? D.copper : D.yellow : [palette.pillar, palette.trim, palette.frame, palette.base, D.ash].find(q => dull(q) && !is(q, mat) && (kind !== 'turned' || abs(bright(q) - bright(mat)) > 45)) || D.ash;
   const accent = kind === 'stone' ? sandy ? D.blue : D.gold : pick(roleBlock('accent'), palette.accent) || D.gold, line = roleBlock('trim') || roleBlock('bar') || accent, rail = palette.rail;
   const put = (x, y, z, what, key, at) => add(x, y, z, 'rails', what, `${kind}|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, accent], line, any: true, outside: true });
 

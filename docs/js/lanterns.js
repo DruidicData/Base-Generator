@@ -12,6 +12,29 @@ const flame = (a, q, k, w) => k < 0 || q > w * (1 - k * k * 0.9) + 0.2 ? null : 
 // a: across from the middle (0.5 to 7.5), y up (0 to 15), D: off the wall (0.5 to 8)
 const back = (a, y, D, w, y0, y1, k = 'body') => D < 1 && a < w && y >= y0 && y <= y1 ? k : null;
 const WALLS = {
+  // ---- factories
+  bracket(a, y, D) {                                   // a caged lamp under a copper shade, on an iron arm
+    const q = hypot(a, D - 4.5);
+    if (y > 13) return a < 1 && D < 5.5 ? 'dark' : back(a, y, D, 2, 10, 15, 'dark');
+    if (y > 10) return q < [4, 3, 1.4][y - 11] ? 'copper' : back(a, y, D, 2, 10, 15, 'dark') || (a < 1 && D < 3 - (13 - y) ? 'dark' : null);
+    if (y === 10 && a < 2 && D < 1) return 'dark';
+    if (y > 3) return q < 2.2 ? 'light' : q < 3.7 && q > 2.4 && (q > 2.9 && abs(a - abs(D - 4.5)) < 0.6 || y === 6) ? 'dark' : null;
+    return y === 3 && q < 2.4 ? 'dark' : null;
+  },
+  bulkhead(a, y, D) {                                  // an oval lamp flat on the wall, behind two bars
+    const e = hypot(a / 5.4, (y - 7.5) / 6.8);
+    if (D < 1) return e < 1.06 ? 'gray' : null;
+    if (D < 3) return e < 1 ? e > 0.76 ? 'iron' : 'light' : null;
+    if (D < 4) return e < 0.62 ? 'light' : e < 1 && (e > 0.76 || a < 1 || abs(y - 7.5) < 1) ? 'iron' : null;
+    return D < 5 && e < 0.86 && (a < 1 || abs(y - 7.5) < 1) ? 'iron' : null;
+  },
+  tube(a, y, D) {                                      // a tube in a wire guard, on a pale back
+    const q = hypot(a, D - 3);
+    if (D < 1) return a < 3 ? y === 0 || y === 15 ? 'gray' : 'pale' : null;
+    if (y < 2 || y > 13) return q < 2.6 ? 'gray' : null;
+    if (q < 1.7) return 'light';
+    return q > 2.2 && q < 3.6 && (y % 4 === 3 || a < 1 && D > 4) ? 'dark' : null;
+  },
   // ---- halls and castles
   cage(a, y, D) {
     const m = max(a, abs(D - 4.5)), arm = a < 1 && (y === 14 && D < 6 || D < 4 && abs(y - 10 - D) < 1);
@@ -309,6 +332,9 @@ const WALLS = {
 // ---------------------------------------------------------------- hung from the ceiling
 // [how tall, what is at x, z off its middle, y up from its foot]; above it a rod or a chain
 const HANGING = {
+  pendant: [13, (a, b, y) => { const q = hypot(a, b); if (y > 7) return q < [4.8, 3.6, 2.4, 1.3, 1.3][y - 8] ? 'copper' : null; if (y < 1) return q < 2.6 ? 'dark' : null; return q < 2.3 ? 'light' : q > 2.5 && q < 3.8 && (abs(a - b) < 0.6 || y === 4) ? 'dark' : null; }, 'chain'],
+  highbay: [13, (a, b, y) => { const m = max(a, b); if (y < 4) return m < 7 ? y > 0 && y < 3 || m > 5.6 ? y === 3 || m > 5.6 ? 'gray' : 'light' : y ? 'gray' : null : null; if (y < 5) return m < 5 ? 'gray' : null; if (y > 11) return m < 1.6 ? 'iron' : null; const s = 4.5 - floor((y - 5) * 0.62); return abs(a - s) < 1.1 && abs(b - s) < 1.1 ? 'iron' : null; }, 'rod'],
+  tubes: [9, (a, b, y) => { if (a > 7.6) return null; if (y < 3) { const q = hypot(abs(b - 2.5), y - 1); return q < 1.2 ? a > 6.6 ? 'gray' : 'light' : a > 6.6 && b < 4 && y > 0 ? 'gray' : null; } if (y < 5) return a < 7.6 && b < (y < 4 ? 4.6 : 3) ? 'pale' : null; return y < 8 ? a > 4 && a < 5 && b < 1 || y === 7 && a < 5 && b < 1 ? 'iron' : null : max(a, b) < 1 ? 'iron' : null; }, 'rod'],
   cage: [11, (a, b, y) => { const m = max(a, b); return y === 0 ? m < 1 ? 'dark' : null : y === 1 || y === 8 ? m < 3.6 ? 'dark' : null : y > 8 ? m < 3.4 - (y - 8) * 1.1 ? 'dark' : null : m < 2.4 ? 'light' : m < 3.4 && (min(a, b) > 2.4 || y === 5) ? 'dark' : null; }, 'chain'],
   wheel: [10, (a, b, y) => { const q = hypot(a, b), c = min(hypot(a - 6, b), hypot(a, b - 6), hypot(a - 4.4, b - 4.4)); return y < 3 ? q < 6.9 && q > 5.2 || y === 1 && (q < 6 && min(a, b) < 1 || q < 1.7) || y === 2 && q < 0.9 ? y === 1 ? 'dark' : 'wood' : null : y < 7 && c < 0.95 ? y < 5 ? 'pale' : 'light' : q < 0.9 && y > 1 ? 'dark' : null; }, 'chain'],
   bowl: [12, (a, b, y) => { const q = hypot(a, b), r = 2 + y * 1.05; if (y < 5) return q < r ? y === 4 && q < r - 1.3 ? 'orangelight' : y === 4 ? 'gold' : 'body' : null; const f = flame(min(a, b), q, (y - 5) / 6, 3.3); if (f) return f; const s = 5.6 - (y - 5) * 0.8; return abs(max(a, b) - s) < 0.6 && min(a, b) < 0.6 ? 'dark' : null; }, 'chain'],
@@ -353,8 +379,8 @@ const THEMES = [
   [/industrial|warehouse/i, 'amber', ['work', 'beacon', 'bulb', 'hood', 'grate'], ['hood', 'bulb', 'gear']],
   [/cityscape/i, 'amber', ['globe', 'gaslamp', 'hood', 'blade', 'ring'], ['globe', 'hood', 'gas']],
   [/utopia/i, 'shineWhite', ['lotus', 'globe', 'drop', 'ring', 'blade'], ['lotus', 'globe', 'halo']],
-  [/brick foundry/i, 'amber', ['gaslamp', 'cage', 'hood', 'valve', 'work'], ['cage', 'hood', 'bulb']],
-  [/modern factory/i, 'shineWhite', ['grate', 'blade', 'slats', 'beacon', 'work'], ['hood', 'capsule', 'halo']],
+  [/brick foundry/i, 'amber', ['bracket', 'gaslamp', 'hood', 'valve', 'work'], ['pendant', 'hood', 'bulb']],
+  [/modern factory/i, 'shineWhite', ['bulkhead', 'tube', 'blade', 'slats', 'beacon'], ['highbay', 'tubes', 'hood']],
   [/./, 'shineWhite', ['blade', 'capsule', 'ring', 'hex', 'slats'], ['halo', 'capsule', 'globe']],
 ];
 export const WALL_LANTERNS = Object.keys(WALLS), HANGING_LANTERNS = Object.keys(HANGING);

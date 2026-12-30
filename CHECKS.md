@@ -753,6 +753,9 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory: a stair tower stands on its front with a door on every floor, and glass stair towers have more glass on any layout -->
 <!-- check: The side bays' roof has no room for a chimney: make the plot longer. -->
 <!-- check: Only ${HC2.at.length} chimney${HC2.at.length > 1 ? 's fit' : ' fits'} along the side bays' roof: make the plot longer for more. -->
+<!-- test: factory themes: furniture, doors, lanterns, signs and rails of their own, and what a room is for picks its furniture -->
+<!-- test: factory: its Control Room has a control desk in any theme, where a foundry's other rooms keep the workbench -->
+<!-- test: factory sash, rust panels and riveted steel caps: built when picked, on any layout, and the arch leaves out the corners -->
 <!-- test: factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet -->
 *20 whole factories of 1 to 4 floors in three themes, 150 floor plans from 48 × 64 up, and 1500 random bases.*
 - The base passes the in-app checks: every side bay, gallery and office reached by stairs, and lit.
@@ -766,6 +769,9 @@ Run them with `npm test` (Node 20 or newer).
 - Trusses, each kind of pier and 1 or 3 chimneys of each look are built when asked for. Every chimney is hollow and stands well above the roof. The plot grows for buttresses. Brick foundry and Modern factory have a different roof, trusses, piers and chimneys.
 - A stair tower stands on the factory's front, on every floor. Glass stair towers have more glass, on a factory and on a ring.
 - **Warnings** say when there is no room for a chimney, or for as many as were asked.
+- Brick foundry and Modern factory each have five pieces of furniture, a door, lanterns, signs and railings of their own, and a room's name picks what stands in it (casting moulds in a foundry, a control cabinet in a control room).
+- A factory's Control Room has a control desk with a hazard foot in any theme; a foundry's other desks are workbenches.
+- Factory sash windows have many small panes and an arched kind, rust panels have rust in them, and steel caps are on the pillars, on any layout.
 - The Factory settings show only for this layout; overhangs, atrium, a style for upper floors, room shape and pyramid roofs are hidden for it.
 
 ### Atrium

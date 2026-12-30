@@ -88,6 +88,21 @@ function border(walls, m, style, flip) {
 }
 // a pillar cut on the faces in `sides`. end: -1 at its foot, 1 at its head, 2 both
 function pillar(style, sides, end, m) {
+  if (style === 'rivets') {                              // a steel shoe and cap: a plate with a rim at each edge and two rows of rivets
+    const plate = m.block('ash'), rivet = m.block('iron'), dark = m.block('black');
+    return (x, y, z) => {
+      const h = end === 1 || end === 2 && y > 7 ? 15 - y : end ? y : 99, high = end === -1 ? 9 : end === 2 ? 7 : 13;
+      if (h > high) return m.body;
+      for (const s of sides) {
+        const d = depth(s, x, z), u = s === 'E' || s === 'W' ? z : x;
+        if (d > 1) continue;
+        if (h === high || h === 2) return d ? dark : null;
+        if (d) continue;
+        return h < 2 ? rivet : (h === 4 || h === high - 2) && [2, 3, 7, 8, 12, 13].includes(u) ? rivet : plate;
+      }
+      return m.body;
+    };
+  }
   return (x, y, z) => {
     for (const s of sides) {
       const d = depth(s, x, z), u = s === 'E' || s === 'W' ? z : x;
@@ -120,6 +135,7 @@ function frame(axis, near, style, head, m, pic, arch) {
     if (thick && arch && !opening(arch, u, y)) return m.frame;
     if (d < 6 || d > 9) return null;
     if (style === 'cross' && !pic && (u === 7 || u === 8 || y === 7 || y === 8)) return m.frame;
+    if (style === 'sash' && !pic && (u === 4 || u === 11 || y % 8 === 7)) return m.frame;                     // (small panes)
     if (pic && (d === 7 || d === 8)) { const q = pic(u, y); if (q === 'lead') return m.block('black'); if (q !== 'clear') return m.block(`tint${q[0].toUpperCase()}${q.slice(1)}`); }
     return d === 7 || d === 8 ? isClear(m.body) ? m.block('glass') : m.body : null;
   };
@@ -148,6 +164,21 @@ function panel(faces, m) {
       if (d > 1) continue;
       const D = Math.min(99, ...near.map(([a, b]) => Math.max(a < 0 ? u : a > 0 ? 15 - u : 0, b < 0 ? y : b > 0 ? 15 - y : 0)));
       if (D === 3 || D === 4) return d ? m.frame : null;
+    }
+    return m.body;
+  };
+}
+// a sheet of rusted iron in a dark frame, with ribs down it and rivets round it, 2 in from the edge of its bay
+function rusted(faces, m) {
+  const rust = m.block('copper'), dark = m.block('black'), steel = m.block('iron');
+  return (x, y, z) => {
+    for (const [s, near] of faces) {
+      const d = depth(s, x, z), u = s === 'E' || s === 'W' ? z : x;
+      if (d > 1) continue;
+      const D = Math.min(99, ...near.map(([a, b]) => Math.max(a < 0 ? u : a > 0 ? 15 - u : 0, b < 0 ? y : b > 0 ? 15 - y : 0)));
+      if (D < 2) continue;
+      if (D < 5) return d ? m.body : (D === 3 && (D === y || D === 15 - y ? u % 5 === 2 || u % 5 === 3 && u > 8 : y % 5 === 2)) ? steel : dark;
+      return u % 4 === 1 || u % 4 === 2 ? d ? dark : null : d ? m.body : rust;
     }
     return m.body;
   };
@@ -700,7 +731,7 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
 
     place();
     // ---- window frames, and stained glass in them: one picture over each window
-    const framed = ['plain', 'cross', 'pointed', 'round', 'tracery'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
+    const arched = cfg.windowFrames === 'sasharch', framed = arched ? 'sash' : ['plain', 'cross', 'pointed', 'round', 'tracery', 'sash'].includes(cfg.windowFrames) ? cfg.windowFrames : '', glassKind = glassDesign;
     if (framed || glassKind) {
       const indoors = new Set(); for (const i of model.panes || []) if (i >= Y * W * L && i <= top * W * L + W * L) indoors.add(i % (W * L));
       const panes = [], groups = new Map(), // (which way it runs, and its glass: a window outside, one onto a courtyard, or one inside)
@@ -738,13 +769,13 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
         }
         // (over the window's top rows, if they are all as wide)
         let arch = null;
-        if (framed === 'round' || framed === 'tracery') {
+        if (arched || framed === 'round' || framed === 'tracery') {
           const ends = h => { let l = 0, r = 0; while (l < 12 && win(-l - 1, h)) l++; while (r < 12 && win(r + 1, h)) r++; return [l, r]; };
           let up = 0; while (win(0, y + up + 1)) up++;
           let down = 0; while (win(0, y - down - 1)) down++;
-          const [l, r] = ends(y + up), n = l + r + 1, tall = up + down + 1, rise = framed === 'round' ? 8 * n - 2 : (8 * n - 2) * 1.73, rows = Math.min(Math.ceil((rise + 2 + (framed === 'tracery' ? 3 : 0)) / 16), Math.max(1, tall - 1));
+          const [l, r] = ends(y + up), n = l + r + 1, tall = up + down + 1, rise = arched || framed === 'round' ? 8 * n - 2 : (8 * n - 2) * 1.73, rows = Math.min(Math.ceil((rise + 2 + (framed === 'tracery' ? 3 : 0)) / 16), Math.max(1, tall - 1));
           const same = Array.from({ length: Math.min(rows, tall) }, (_, i) => ends(y + up - i)).every(q => q[0] === l && q[1] === r);
-          if (same && tall > 1) arch = up < rows ? { style: framed, n, i: l, rows, r: up } : framed === 'tracery' ? { style: 'mullions', n, i: l, rows, r: up } : null;
+          if (same && tall > 1) arch = up < rows ? { style: arched ? 'round' : framed, n, i: l, rows, r: up } : framed === 'tracery' ? { style: 'mullions', n, i: l, rows, r: up } : null;
         }
         let pic = null, key = '';
         if (g) {
@@ -757,8 +788,8 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
     }
 
     // ---- wall panels: on the plain wall inside, from above the skirting to under the bands
-    if (['plain', 'tech', 'rings', 'circuits', 'mix', 'glyphs', 'own'].includes(cfg.wallPanels)) {
-      const glyphs = cfg.wallPanels === 'glyphs', frameOf = r => glyphs ? PANEL_COUNT : design(r) % PANEL_COUNT;
+    if (['plain', 'rust', 'tech', 'rings', 'circuits', 'mix', 'glyphs', 'own'].includes(cfg.wallPanels)) {
+      const rust = cfg.wallPanels === 'rust', plainly = rust || cfg.wallPanels === 'plain', glyphs = cfg.wallPanels === 'glyphs', frameOf = r => glyphs ? PANEL_COUNT : design(r) % PANEL_COUNT;
       const not = ['skirting', 'pillar', 'base', 'frame', 'accent', 'trim', 'support'], faces = new Map();
       const plain = (x, y, z) => T(x, z) === WALL && solid(x, y, z) && !has(x, y, z) && !partOf(x, y, z, not);
       const lantern = (x, z) => { for (let y = Y + 1; y <= top; y++) if (has(x, y, z) && !v(x, y, z)) return true; return false; };     // (in the open cell (x, z))
@@ -770,7 +801,7 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
         if (!ok(lo)) lo++;
         if (!ok(lo)) return null;
         let hi = lo; while (ok(hi + 1)) hi++;
-        return hi - lo > (cfg.wallPanels === 'plain' ? 1 : 0) ? [lo, hi, r].join() : null;
+        return hi - lo > (plainly ? 1 : 0) ? [lo, hi, r].join() : null;
       };
       // what is in the frame: a mix goes from emblem to circuits to bar graph (nothing in a small one, which would look crowded)
       const fillOf = (n, rows, i) => {
@@ -780,7 +811,7 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
         return f && (n > 2 || f === 'circuit') ? [f, f === 'emblem' ? i % RING_COUNT : Math.floor(i / 3) % 6] : null;
       };
       // one design for each wall, by its size: a panel or a few, joined by lines that pass behind the lights, and plain wall round them
-      if (cfg.wallPanels !== 'plain' && spread !== 'all') walls((s, list, r, dx, dz) => {
+      if (!plainly && spread !== 'all') walls((s, list, r, dx, dz) => {
         const n = list.length, cols = list.map(([x, z]) => column(x, z, dx, dz)), tall = q => q ? q.split(',')[1] - q.split(',')[0] + 1 : 0, rows = Math.max(...cols.map(tall));
         if (rows < 2) return;
         const main = cols.find(q => tall(q) === rows), [lo, hi] = main.split(',').map(Number);
@@ -803,7 +834,8 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
       });
       else bays(column, 4, (s, list, t) => {
         const [lo, hi, r] = t.split(',').map(Number), n = list.length;
-        if (cfg.wallPanels !== 'plain') {
+        if (rust && n < 2) return;
+        if (!plainly) {
           if (n < 2 && hi - lo < 2) return;
           const rows = hi - lo + 1, fill = fillOf(n, rows, design(r) + placeOf(s, list).far);
           draw('panels', 'a tech panel', s, list, hi, rows, `panel:${frameOf(r)}${fill ? ':' + fill.join(':') : ''}`, r);
@@ -812,13 +844,13 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
         list.forEach(([x, z], c) => {
           for (let y = lo; y <= hi; y++) {
             const u = s === 'S' || s === 'W' ? c : n - 1 - c, near = near8.filter(([a, b]) => u + a < 0 || u + a >= n || y + b < lo || y + b > hi), k = `${x},${y},${z}`;
-            if (!near.length) continue;
+            if (!near.length && !rust) continue;
             if (!faces.has(k)) faces.set(k, { x, y, z, faces: [] });
             faces.get(k).faces.push([s, near]);
           }
         });
       });
-      for (const e of faces.values()) if (!made.has(`${e.x},${e.y},${e.z}`)) add(e.x, e.y, e.z, 'panels', 'a panel moulding', e.faces.map(f => f.join(':')).join('|'), m => ({ at: panel(e.faces, m) }));
+      for (const e of faces.values()) if (!made.has(`${e.x},${e.y},${e.z}`)) add(e.x, e.y, e.z, 'panels', rust ? 'a rust panel' : 'a panel moulding', (rust ? 'rust|' : '') + e.faces.map(f => f.join(':')).join('|'), m => ({ at: (rust ? rusted : panel)(e.faces, m) }));
       place();
     }
 
@@ -905,7 +937,7 @@ export function planCarving({ was, model, thin, cfg, palette, plans, roleBlock, 
     };
     // (tech strips are for rooms: none on the outside of a wall)
     const carvedSides = (x, y, z) => openSides(x, y, z).filter(s => { if (cfg.pillarCarve !== 'tech' || T(x, z) !== WALL) return true; const [, dx, dz] = SIDES.find(q => q[0] === s); return sid(x + dx, z + dz) >= 0; });
-    if (['groove', 'flutes', 'bands', 'tech'].includes(cfg.pillarCarve)) cells((x, z) => {
+    if (['groove', 'flutes', 'bands', 'tech', 'rivets'].includes(cfg.pillarCarve)) cells((x, z) => {
       const carvable = y => pillarish(was(x, y, z)) && solid(x, y, z) && !has(x, y, z) && !corbels.has(idx(x, y, z)) && carvedSides(x, y, z).length > 0 && (!stepped(x, y, z) || middle(x, y, z));
       for (let y = Y + 1; y <= top; y++) {
         if (!carvable(y)) continue;

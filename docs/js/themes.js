@@ -269,10 +269,10 @@ function themes(byLabel) {
       road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('chisel:brutalism', 1), yard: B('chisel:brutalism', 0), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('chisel:brutalism', 9), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('chisel:lantern', 1),
       spire: B('etfuturum:deepslate_bricks', 2), worn: B('chisel:brickCustom', 5),
     },
-    // a white factory with red bands, bare concrete inside and teal light (FACTORY-PLAN.md)
+    // a white factory with safety-orange bands, bare concrete inside and teal light (FACTORY-PLAN.md)
     'Modern factory': {
       wall: B('etfuturum:concrete', 0), base: B('chisel:nucrete', 3), pillar: B('etfuturum:concrete', 8), skirting: B('chisel:nucrete', 1),
-      accent: B('etfuturum:concrete', 14), frame: B('etfuturum:concrete', 15), floor: B('chisel:nucrete', 11),
+      accent: B('etfuturum:concrete', 1), frame: B('etfuturum:concrete', 15), floor: B('chisel:nucrete', 11),
       aisle: B('chisel:nucrete', 4), ceiling: B('chisel:nucrete', 3), light: B('chisel:froglight', 0),
       bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
       subFloor: B('chisel:nucrete', 4), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
@@ -314,7 +314,7 @@ export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'palet
 // A share link leaves out what a plan has as it first was: a setting at its first default, a block its theme first had (forLink). So those are
 // what a plan that doesn't say gets, and must never change. When a default or a theme's block does change, what it was goes in here (a
 // test says so, tests/links.test.mjs): settings: { name: value }, themes: { name: { part: block } }, a whole theme if it is taken out.
-export const FIRST = { settings: { perRoom: true }, themes: {} };
+export const FIRST = { settings: { perRoom: true }, themes: { 'Modern factory': { accent: { id: 'etfuturum:concrete', meta: 14, glow: false } } } };
 export const firstSettings = () => ({ ...DEFAULT(), ...FIRST.settings });
 export const firstThemes = cat => { const all = presets(cat), out = {}; for (const n of new Set([...Object.keys(all), ...Object.keys(FIRST.themes)])) out[n] = { ...all[n], ...FIRST.themes[n] }; return out; };
 const themeUnder = (all, S) => all[S.preset] || all['White lab'];

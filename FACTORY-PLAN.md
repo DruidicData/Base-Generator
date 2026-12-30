@@ -1,6 +1,6 @@
 # Plan: a Factory layout, with two themes
 
-Status: phases 1 to 3 are built, not released (29 December 2026). A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
+Status: phases 1 to 4 are built, not released (29 December 2026). A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
 
 **In short**
 - One new layout, **Factory**: a single building round one tall machine hall, with galleries, side bays on every floor, an office front and a loading dock. Four plans to choose from.
@@ -146,7 +146,7 @@ Every block below is in the pack's catalogue and has a texture where one is need
 | Base, roof edge | Deepslate bricks | Dark smooth concrete (`nucrete` 3) |
 | Corner pillars | Polished deepslate | Light gray concrete |
 | Skirting | Deepslate bricks | Dark concrete panel (`nucrete` 1) |
-| Accent | Smooth nether brass | Red concrete |
+| Accent | Smooth nether brass | Orange concrete (was red, too close to picture 1) |
 | Door frames | Chiseled deepslate | Black concrete |
 | Room floors | Weathered cement (`brutalism` 9) | Light smooth concrete (`nucrete` 11) |
 | Aisles, corridors | Deepslate tiles | Dark concrete tiles (`nucrete` 4) |
@@ -182,7 +182,7 @@ New designs are in **bold**; the rest exist. About five per theme, as you asked 
 | **Doors** | **Riveted iron, arched**; garage door outside | **Glass panel with a hazard foot**; garage door outside |
 | **Chairs, beds, ladders** | Stool, bunk, iron | Stool, bunk, iron |
 | **Window frames** | **Factory sash** (small panes), arched top | **Factory sash**, square |
-| **Stained glass** | Gears, in round gable windows | None |
+| **Stained glass** | None to begin with (gears would hide the sash's panes); still a choice | None |
 | **Railings** | Pipe | Pipe, with a hazard-striped foot |
 | **Wall panels** | Plain mouldings | **Rust panels** between the piers |
 | **Accent bands** | Gauges | Hazard stripes |
@@ -248,7 +248,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **1** (done 29 Dec 2026) | The parity test; both palettes and detail sets using designs that exist | Two new themes on all 16 layouts |
 | **2** (done 29 Dec 2026) | **Factory layout**, Long hall: high bay, side bays, galleries, head house, dock, frames, marked bays, flat roof with roof lights | A factory you can build and use |
 | **3** (done 29 Dec 2026) | Hall roofs, trusses, chimneys, piers, stair tower | It looks like a factory from outside |
-| **4** | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
+| **4** (done 29 Dec 2026) | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
 | **5** | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
 | **6** | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
 | **7** | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
@@ -281,7 +281,7 @@ Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` u
 
 1. **Themes:** both, as planned? I recommend both. If only one, Modern factory covers four of your six pictures.
 2. **Names:** *Brick foundry* and *Modern factory*, or others?
-3. **Accent of Modern factory:** red bands with teal light (pictures 1 and 6), or teal only (picture 3)?
+3. **Accent of Modern factory:** red bands with teal light (pictures 1 and 6), or teal only (picture 3)? **Settled: safety-orange bands with teal light; red was too close to picture 1.**
 
 ## 13. Saved for later
 

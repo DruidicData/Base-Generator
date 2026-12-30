@@ -13,6 +13,8 @@ export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s =
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
 const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook']);
+// (and choices added since to older selects, the same)
+const LATER = { windowFrames: ['sash', 'sasharch'], pillarCarve: ['rivets'], wallPanels: ['rust'], doorLook: ['riveted', 'striped'] };
 export const ITEMS = PANELS.flatMap(p => p.groups.flatMap(g => (g.items || []).map(i => ({ ...i, panel: p.key })))).filter(i => i.key && !LEAVE.has(i.key) && ['select', 'check', 'range'].includes(i.type) && (i.type !== 'select' || i.options));
 
 // Press number n of the Randomize button itself, with the fine detail switch on; one in four with a monument in a grand hall. Full size
@@ -39,6 +41,7 @@ export function mixOf(n, cat, only = {}) {
     if (rand() > (i.panel === 'tiles' ? 0.4 : 0.15)) continue;
     if (i.type === 'check') S[i.key] = rand() < 0.6;
     else if (i.type === 'range') S[i.key] = i.min + Math.floor(rand() ** 1.5 * (i.max - i.min + 1));
+    else if (LATER[i.key]) { const more = LATER[i.key], own = rng(n * 37 + i.key.length); S[i.key] = pick(i.options.filter(o => !more.includes(o[0])))[0]; if (own() < 0.2) S[i.key] = more[Math.floor(own() * more.length)]; }
     else S[i.key] = typeof D[i.key] === 'number' ? +pick(i.options)[0] : pick(i.options)[0];
   }
   S.fineDetail = rand() < 0.85 ? 'tiles' : 'off'; S.detailLimit = 0; S.noLights = false; S.autoLight = true;

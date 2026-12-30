@@ -21,6 +21,10 @@ const SIGNS = {
   anchor: ['......## .....##. ......## .......# ...ooooo ......## ......## .#....## ##....## ###...## .##...## .###..## ..###### ....#### ......##', '...## ...#. ...## ..ooo ....# #...# ##..# .#### ...##'],
   leaf: ['.......# ......## .....### ....###o ...####o ..#####o ..###o#o ..####oo ..###o#o ..####oo ...####o ....###o ......#o .......o .......o', '....# ...## ..##o .###o .##oo .###o ..##o ....o ....o'],
   gem: ['...##### ..#o###o .##o##o# oooooooo .###o### .###o### ..##o### ...##o## ....#o## .....#o# ......#o .......#', '..### .#o#o ooooo .#o## ..#o# ...#o ....#'],
+  tongs: ['...##### ..###### ..###### ...##### .o....## .oo...## ..oo..## ...oo.## ....oo## .....ooo ....oo## ...oo.## ...o..## ...oo.## ....o.##', '..### .#### .#### o...# .oo.# ..ooo .oo.# .o..# .oo.#'],
+  anvil: ['.......o ....o..o .....o.o ........ .####### ######## .####### ...##### .....### .....### .....### ....#### ..###### ..###### ..oooooo', '..o.o ...oo ##### .#### ..### ...## ...## ..### .####'],
+  mill: ['....oo.. .....ooo ......## ......## ......## #...#.## ##..#### ###.#### ######## ######## #oo#oo## #oo#oo## ######## ########', '...oo ....# ....# #.#.# ##### ##### #o#o# ##### #####'],
+  bolt: ['...##### ..###### ..###### ..###### ...##### ....oooo .....### .....### ....oooo .....### ....oooo .....### ....oooo .....### ......##', '..### .#### .#### ..ooo ...## ..ooo ...## ..ooo ...##'],
   chip: ['...#.#.# ...#.#.# ..###### ###..... ..#..... ###..ooo ..#..ooo ###..ooo =', '..#.# .#### ##... .#.oo ##.oo ='],
 };
 const whole = (rows, wide) => {
@@ -42,8 +46,8 @@ const THEMES = [
   [/station/i, ['planet', 'star', 'moon'], ['planet', 'star', 'moon', 'ball']],
   [/industrial|warehouse|bunker/i, ['gear', 'chip', 'flame'], ['hook', 'gear', 'ball', 'lantern']],
   [/cityscape|utopia/i, ['leaf', 'star', 'drop'], ['leaf', 'lantern', 'star', 'drop']],
-  [/brick foundry/i, ['flame', 'gear', 'shield'], ['hook', 'lantern', 'gear', 'cage']],
-  [/modern factory/i, ['gear', 'chip', 'star'], ['hook', 'ball', 'gear', 'chip']],
+  [/brick foundry/i, ['tongs', 'anvil', 'flame'], ['ladle', 'hook', 'lantern', 'gear']],
+  [/modern factory/i, ['mill', 'bolt', 'gear'], ['pulley', 'hook', 'ball', 'gear']],
   [/./, ['chip', 'planet', 'gear'], ['chip', 'ball', 'gem', 'gear']],
 ];
 // (a plain theme built as a tomb or a castle has that shape's signs)
@@ -79,6 +83,8 @@ const ENDS = {
   lantern: [10, (a, b, y) => { const m = max(a, b); return y > 8 ? m < 1.6 ? 'ink' : null : y > 6 ? m < (y > 7 ? 2.6 : 3.6) ? 'ink' : null : y < 1 ? m < 3.6 ? 'ink' : null : m < 3.6 && min(a, b) > 1.6 && m > 2.4 ? 'ink' : m < 2.6 ? 'amberlight' : null; }],
   bell: [9, (a, b, y) => { const q = hypot(a, b), r = y > 6 ? 1.6 : y > 4 ? 2.6 : y > 2 ? 3.2 : 4.2; return y < 1 ? q < 1.2 ? 'ink' : null : q < r && (y > 5 || q > r - 1.2 || q < 0.8) ? y === 2 ? 'accent' : 'gold' : null; }],
   crystal: [11, (a, b, y) => { const r = y > 8 ? 1.6 : y > 6 ? 2.6 : 0.6 + y * 0.36; return a + b < r * 1.45 && max(a, b) < r ? y > 8 ? 'gold' : a > b ? 'glow' : 'accent' : null; }],
+  ladle: [13, (a, b, y) => { const q = hypot(a, b), r = 2.6 + y * 0.22; if (y < 8) return q < r ? y > 5 && q < r - 1.2 ? y > 6 ? null : 'orangelight' : y === 7 || y === 3 ? 'iron' : 'ink' : a < 6 && a > 3 && b < 1 && y === 6 ? 'iron' : null; return b < 1 && (y > 11 ? a < 1 : abs(a - (12 - y) - 0.5) < 0.9) ? 'iron' : null; }],
+  pulley: [14, (a, b, y, x) => { if (y > 5) { const q = hypot(a, y - 9); return y > 12 ? max(a, b) < 1 ? 'iron' : null : b > 1 && b < 2 ? q < 3.8 ? q < 1.2 ? 'gold' : 'accent' : null : b < 1 ? q < 3.2 && q > 2 ? 'dark' : q < 2 || a < 1 ? 'iron' : null : b < 3 && q < 1 ? 'gold' : null; } if (b > 1) return null; const q = hypot(x, y - 2); return a < 1 && y > 3 ? 'iron' : q < 2.9 && q > 1.4 && !(x > 0 && y > 2) ? 'iron' : null; }],
   hook: [10, (a, b, y, x) => { if (b > 1) return null; if (y > 5) return a < 1 ? 'iron' : null; const q = hypot(x, y + 0.5 - 3); return q < 3.2 && q > 1.6 && !(x > 0 && y > 3) ? 'iron' : x < 0 && a > 1 && a < 3 && y > 2 && y < 5 ? 'iron' : null; }],
   cage: [11, (a, b, y) => { const m = max(a, b); return y > 9 ? m < 1.6 ? 'ink' : null : y > 7 || y < 1 ? m < 4 ? 'ink' : null : m > 3 && m < 4 && (a > 3 ? floor(b) : floor(a)) % 3 === 0 ? 'ink' : m < 1.7 && y < 5 ? y < 3 ? 'orangelight' : m < 1 ? 'amberlight' : null : null; }],
 };

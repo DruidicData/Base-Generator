@@ -2,7 +2,7 @@
 // and worn stone. carving.js calls planStanding for each floor, last of all, so nothing here covers another detail.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { CHAIRS, BEDS, chairFor, bedFor, whole1, wholeOf } from './works.js';
-import { FLOOR, WALL, DOOR, OUT } from './layout.js';
+import { FLOOR, WALL, DOOR, OUT, STYLES } from './layout.js';
 import { SIDES, depth, whole, wholeOrLamp, dull, flatOf, inksFrom, inksOf } from './detail.js';
 import { signAt, SIGN_COUNT } from './hud.js';
 import { figureAt, LOOKS, pieceFor } from './pieces.js';
@@ -180,8 +180,9 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
 
   // ---- desks: under the room's screen, or on its longest free wall. In about one room in three: first where people sit and work, by the room's
   // name, then the largest, and not in two next to each other (rooms that mirror each other both have one or neither)
-  const kind = deskFor(asTheme, asStyle), modern = kind === 'office';
+  const suited = deskFor(asTheme, asStyle), works = /brick foundry|modern factory/i.test(asTheme || '') || !!STYLES[cfg.style]?.factory, runs = sp => works && /control room/i.test(sp.name || '');
   const seat = ({ r, sp }) => {
+    const kind = runs(sp) ? 'control' : suited, modern = ['office', 'control'].includes(kind);   // (a factory is run from a control desk)
     const under = modern && screens.get(r) || [], tries = [];
     const fits = (s, cells, own) => { const [, dx, dz] = SIDES.find(q => q[0] === s); return cells.every(([x, z]) => T(x, z) === WALL && free(r, x + dx, z + dz, Y + 1, Y + (own ? 3 : 2)) && ground(x + dx, z + dz) && !doorBy(x + dx, z + dz, 2) && !stairWay(x + dx, z + dz, Y) && free(r, x + 2 * dx, z + 2 * dz, Y + 1, Y + 2) && free(r, x + 3 * dx, z + 3 * dz, Y + 1, Y + 2)); };
     for (const { s, cells } of under) for (const n of [3, 2]) { const a = (cells.length - n) / 2; if (a >= 0 && a === floor(a) && fits(s, cells.slice(a, a + n), false)) { tries.push({ s, cells: cells.slice(a, a + n), own: false, rank: 100 }); break; } }
@@ -214,7 +215,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
     }
     return any;
   };
-  if (cfg.desks === 'hub') rooms.filter(({ sp }) => core(sp)).forEach(seat);
+  if (cfg.desks === 'hub') rooms.filter(({ sp }) => core(sp) || runs(sp)).forEach(seat);
   if (cfg.desks === 'rooms') {
     const groups = new Map(); for (const q of rooms) { const n = numberOf(q.sp), k = `${n}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
     const beside = (a, b) => max(a.x0 - b.x1, b.x0 - a.x1) < 4 && max(a.z0 - b.z1, b.z0 - a.z1) < 4, sat = [];
