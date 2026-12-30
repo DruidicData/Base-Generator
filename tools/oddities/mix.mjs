@@ -12,7 +12,7 @@ export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s =
 // (left to Randomize: sizes that belong together, and what only matters to the block list)
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
-const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook', 'hallWalks', 'hallPits', 'hallCrane', 'grandFeature']);
+const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook', 'hallWalks', 'hallPits', 'hallCrane', 'grandFeature', 'factoryPlan', 'conveyorBridge']);
 // (and choices added since to older selects, the same)
 const LATER = { windowFrames: ['sash', 'sasharch'], pillarCarve: ['rivets'], wallPanels: ['rust'], doorLook: ['riveted', 'striped'],
   centerpiece: ['mix-works', 'ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'], monument: ['ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'] };

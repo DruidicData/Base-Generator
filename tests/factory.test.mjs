@@ -12,6 +12,7 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
 import { HALL_ROOFS, hallLook, hallRoofOf } from '../docs/js/halls.js';
 import { FEATURES } from '../docs/js/hallworks.js';
+import { FACTORY_PLANS, planFits } from '../docs/js/factory.js';
 import { hallRoom, resultNotes } from '../docs/js/results.js';
 import { darkRoof } from './ratchet-metrics.mjs';
 import { furnitureFor } from '../docs/js/furniture.js';
@@ -187,7 +188,7 @@ test('factory: a stair tower stands on its front with a door on every floor, and
   }
 });
 
-test('factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet', () => {
+test('factory: its settings show for it only, and those it or its plan has no use for are hidden', () => {
   const own = ['factoryF', 'hallsF'], not = ['overhangF', 'atriumF', 'upperF', 'roomShapeF', 'pyramidRoofF', 'roofCombsC'];
   for (const style of Object.keys(STYLES)) assert.equal(formState({ ...DEFAULT(), style, floors: 3 }).hidden.factoryF, style !== 'factory', style);
   for (const [chimneys, off] of [['0', true], ['2', false], ['theme', true]]) assert.equal(formState(factory({ chimneys })).hidden.chimneyLookF, off, `chimney look with ${chimneys}`);
@@ -196,8 +197,91 @@ test('factory: its settings show for it only, those it has no use for are hidden
   for (const k of not) assert.ok(h[k], `${k} hidden`);
   for (const k of [...own, 'galleriesF', 'loadingDockC', 'padSizeF']) assert.ok(!h[k], `${k} shown`);
   assert.ok(formState(factory({ floors: 1 })).hidden.galleriesF && formState(factory({ symmetric: true })).hidden.loadingDockC);
-  const r = seeded(3);
-  for (let n = 0; n < 1500; n++) assert.notEqual(randomSettings(r, Object.keys(themes), {}).style, 'factory');
+  for (const [factoryPlan, gone] of [['long', ['conveyorBridgeC']], ['twin', []], ['sawtooth', ['conveyorBridgeC', 'galleriesF', 'hallWalksF']], ['stepped', ['conveyorBridgeC', 'galleriesF', 'hallWalksF', 'hallRoofF', 'hallTrussesF']]]) {
+    const hid = formState(factory({ floors: 3, factoryPlan })).hidden;
+    for (const k of ['conveyorBridgeC', 'galleriesF', 'hallWalksF', 'hallRoofF', 'hallTrussesF', 'hallCraneF', 'factoryPlanF']) assert.equal(!!hid[k], gone.includes(k), `${factoryPlan}: ${k}`);
+  }
+  assert.equal(DEFAULT().factoryPlan, 'long');
+});
+
+test('Randomize picks factories about as often as each other style, of every plan, on plots their plan fits, and locks hold', () => {
+  const r = seeded(3), plans = {}, d = DEFAULT(); let n = 0;
+  for (let i = 0; i < 4000; i++) {
+    const S = randomSettings(r, ['White lab']);
+    if (S.style !== 'factory') { for (const k of ['factoryPlan', 'hallRoof', 'hallCrane', 'grandFeature', 'conveyorBridge', 'loadingDock', 'chimneys']) assert.equal(S[k], d[k], `${S.style}: ${k}`); continue; }
+    n++; plans[S.factoryPlan] = (plans[S.factoryPlan] || 0) + 1;
+    assert.ok(planFits(S, S.factoryPlan) && !S.overhang && S.massing === 'none' && S.atrium === 1 && S.floorPlans.length === S.floors - 1, JSON.stringify([S.seed, S.factoryPlan]));
+  }
+  assert.ok(n > 4000 / 17 * 0.6 && n < 4000 / 17 * 1.5, `${n} of 4000`);
+  for (const p of FACTORY_PLANS) assert.ok(plans[p] >= 10, `${p}: ${plans[p]}`);
+  for (let i = 0; i < 60; i++) {
+    const fixed = { style: 'factory', factoryPlan: 'sawtooth', hallCrane: '2', floors: 1 }, S = randomSettings(r, ['White lab'], fixed, { symmetric: i % 2 > 0 });
+    for (const [k, v] of Object.entries(fixed)) assert.equal(S[k], v, k);
+    if (i % 2) assert.equal(randomSettings(r, ['White lab'], { style: 'factory' }, { symmetric: true }).factoryPlan, 'long');
+  }
+});
+
+// (one of the three other plans, on a plot with room for it)
+const NEW = ['twin', 'sawtooth', 'stepped'], other = (r, n) => ({ ...some(r, n), factoryPlan: NEW[n % 3], width: int(r, 72, 112), length: int(r, 80, 112), floors: 2 + n % 3, padSize: pick(r, ['auto', '5', '7', '9']), conveyorBridge: true });
+
+test('factory: Twin halls, Saw-tooth works and Stepped works: every floor reached and usable, odd sizes and mirrored plans kept, and the seed picks a plan that fits', () => {
+  const r = seeded(19), got = {};
+  for (let n = 0; n < 150; n++) {
+    const S = other(r, n), { lays } = floorLays(S), f = lays[0].factory, what = JSON.stringify([S.factoryPlan, S.seed, S.width, S.length, S.floors, S.padSize]);
+    got[f.plan] = (got[f.plan] || 0) + 1;
+    assert.ok(f.plan === S.factoryPlan || f.fell && f.plan === 'long', what);
+    for (const [k, l] of lays.entries()) {
+      assert.deepEqual([l.unreachable, l.W, l.L], [[], lays[0].W, lays[0].L], what);
+      for (const s of l.spaces) if (s.area && s.kind !== 'corridor') {
+        assert.ok(usable(l, s), `${what}: ${s.name} is usable`);
+        if (S.oddRooms && s.kind === 'room') for (const w of [s.box.x1 - s.box.x0 + 1, s.box.z1 - s.box.z0 + 1]) assert.equal(w % 2, 1, `${what}: ${s.name} is odd`);
+      }
+      for (const a of symAxes(S, l.W, l.L) || []) assert.ok(isMirrored(l, a), `${what}: mirrored`);
+      // (two halls, on every floor; one, on the ground only, under the floors over a low hall)
+      const halls = l.spaces.filter(s => s.highBay && s.area).length;
+      if (f.plan === 'twin' && !k) assert.equal(halls, 2, what);
+      if (f.low && k) assert.equal(halls, 0, `${what}: no hall upstairs`);
+    }
+  }
+  for (const p of NEW) assert.ok(got[p] >= 30, JSON.stringify(got));
+  for (const o of [{ symmetric: true }, { width: 48, length: 64, factoryPlan: 'twin' }, { floors: 1, factoryPlan: 'stepped' }]) assert.equal(floorLays(factory({ factoryPlan: 'twin', ...o })).lays[0].factory.fell, true, JSON.stringify(o));
+  const seen = new Set(); for (let seed = 1; seed < 40; seed++) { const f = floorLays(factory({ width: 88, length: 88, factoryPlan: 'random', seed })).lays[0].factory; assert.ok(!f.fell); seen.add(f.plan); }
+  assert.equal(seen.size, 4);
+  // (an even plot too, with odd room sizes: it comes out a block larger)
+  for (const oddRooms of [false, true]) assert.ok(!floorLays(factory({ width: 88, length: 96, factoryPlan: 'twin', oddRooms })).lays[0].factory.fell, `odd room sizes ${oddRooms}`);
+  for (const symmetric of [true, false]) { const f = floorLays(factory({ width: 50, length: 64, factoryPlan: 'random', symmetric, floors: 1 })).lays[0].factory; assert.ok(!f.fell); }
+});
+
+test('factory: the three other plans pass every in-app check, their machine pads are clear up to the hall\'s roof, and no roof of theirs is open or dark', () => {
+  const r = seeded(23), built = {};
+  for (let n = 0; n < 12; n++) {
+    const S = other(r, n), res = compute(S, cat), { plan, model: m, stats } = res, f = plan.lays[0].factory, what = JSON.stringify([S.factoryPlan, S.seed, S.width, S.length, S.floors]);
+    built[f.plan] = (built[f.plan] || 0) + 1;
+    assert.deepEqual(faults(problems(plan.lays, m, stats, [0, 64, 0], S)).filter(w => !/^The conveyor bridge was left out|chimneys? fits? |room for a chimney|laid out as a Long hall/.test(w)), [], what);
+    assert.deepEqual(m.seams, [], what);
+    assert.ok(darkRoof(plan.lays, m) <= 2, `${what}: ${darkRoof(plan.lays, m)} dark spots on the roofs`);
+    assert.deepEqual(look(S, res).filter(q => /hole|Floating|Blocked/i.test(q.kind)).map(q => q.kind + ' ' + q.at), [], what);
+    const halls = plan.lays[0].spaces.filter(s => s.highBay).map(s => s.id), pads = m.pads.filter(p => p.k === 0 && !p.pit && halls.includes(p.space)), top = m.floorY + (f.low ? 1 : S.floors) * (S.storeyH + 1) - 4;
+    assert.ok(pads.length || m.pads.some(p => p.pit), what);
+    for (const p of pads) for (let z = p.z; z < p.z + p.l; z++) for (let x = p.x; x < p.x + p.w; x++) for (let y = p.y + 1; y <= top; y++) assert.equal(m.vox[x + m.W * (z + m.L * y)], 0, `${what}: ${x} ${y} ${z} over a pad is clear`);
+  }
+  for (const p of NEW) assert.ok(built[p] >= 2, JSON.stringify(built));
+});
+
+test('factory: the conveyor bridge joins the upstairs of Twin halls over the court, up a floor where there are three, and nowhere else', () => {
+  for (const [o, to] of [[{ floors: 3 }, 2], [{ floors: 2 }, 1], [{ floors: 3, mirror: true }, 1], [{ floors: 4, width: 96, length: 80, fineDetail: 'tiles' }, 2]]) {
+    const S = factory({ width: 88, length: 88, factoryPlan: 'twin', conveyorBridge: true, ...o }), res = compute(S, cat), { model: m, plan } = res, what = JSON.stringify(o);
+    assert.deepEqual([m.conveyor?.from, m.conveyor?.to], [1, to], what);
+    assert.deepEqual(problems(plan.lays, m, res.stats, [0, 64, 0], S), [], what);
+    // (3 across and 3 high inside, from hall to hall: a way on foot, a step at a time)
+    const without = compute({ ...S, conveyorBridge: false }, cat).model, f = plan.lays[0].factory, [v0, v1] = f.whole.court, box = plan.lays[0].spaces.filter(s => s.highBay && s.area).map(s => s.box);
+    assert.ok(!without.conveyor && f.halls.length === 2 && box.length === 2, what);
+    const across = f.across, x0 = Math.min(...box.map(b => b.x0)), z0 = Math.min(...box.map(b => b.z0)), solid = (u, v, y) => { const [x, z] = across ? [x0 + u, z0 + v] : [x0 + v, z0 + u], p = m.pal[m.vox[x + m.W * (z + m.L * y)]]; return !!m.vox[x + m.W * (z + m.L * y)] && !/torch|lamp/i.test(p.label || ''); };
+    let y = m.storeys[1].y;
+    for (let v = v0; v <= v1; v++) { if (solid(m.conveyor.u, v, y + 1)) y++; for (let d = -1; d <= 1; d++) { assert.ok(solid(m.conveyor.u + d, v, y), `${what}: floor at ${v}`); for (let q = 1; q <= 3; q++) assert.ok(!solid(m.conveyor.u + d, v, y + q) || q === 3 && solid(m.conveyor.u + d, v + 1, y + 1), `${what}: clear at ${v}, ${q} up`); } }
+    assert.equal(y, m.storeys[to].y, `${what}: comes out on floor ${to}`);
+  }
+  for (const factoryPlan of ['long', 'sawtooth', 'stepped']) assert.ok(!compute(factory({ width: 80, length: 80, factoryPlan, conveyorBridge: true }), cat).model.conveyor, factoryPlan);
 });
 
 // how many tiles of a colour there are in the blocks whose label matches

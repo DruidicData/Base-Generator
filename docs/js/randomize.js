@@ -8,6 +8,7 @@ import { DESIGN_KEYS } from './floors.js';
 // corridors at least as wide, a locked core height gets rooms no taller, a locked atrium enough floors.
 import { STYLES } from './layout.js';
 import { crossingsPossible } from './crossings.js';
+import { FACTORY_PLANS, planFits } from './factory.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
@@ -22,7 +23,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const has = k => fixed[k] !== undefined;
   const v = (k, gen) => has(k) ? fixed[k] : gen();
 
-  // (castles, pyramids, tombs and necropolises are picked from the seed below, so the random picks of every other
+  // (castles, pyramids, tombs, necropolises and factories are picked from the seed below, so the random picks of every other
   // base stay as they were)
   const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && !STYLES[k].pyramid && !STYLES[k].tomb && !STYLES[k].factory && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
   const district = !!(STYLES[style] && STYLES[style].district);
@@ -110,10 +111,19 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const roll = (k, n) => { let x = Math.imul(out.seed | 0, 2654435761) >>> 0; for (const c of k) x = Math.imul(x ^ c.charCodeAt(0), 16777619) >>> 0; return ((x ^ (x >>> 15)) >>> 0) % n; };
   const some = (k, on, p) => { out[k] = has(k) ? fixed[k] : !!on && roll(k, 100) < p; };
   const oneOf = (k, on, list, d) => { out[k] = has(k) ? fixed[k] : on ? list[roll(k, list.length)] : d; };
+  // a factory, about as often as each other style, from a hash of its own. Its hall stands open to the roof and every floor
+  // is laid out with it, so no overhang, massing, atrium or room shapes of its own. (its options: below, once the rest is known)
+  if (!has('style') && !tower && !pyr && !tomb && out.style !== 'castle' && big('width', 48) && big('length', 48) && roll('factory', 14) === 0) out.style = 'factory';
+  const factory = out.style === 'factory';
+  if (factory) {
+    Object.assign(out, { overhang: 0, atrium: 1, massing: 'none', center: 'hub', roomShape: 'rect', width: Math.max(56, out.width), length: Math.max(56, out.length) });
+    if (out.floors < 2 && !has('floors') && roll('factory floors', 100) < 60) out.floors = 2;
+    out.floorPlans = Array.from({ length: Math.max(0, (has('floors') ? fixed.floors : out.floors) - 1) }, () => ({}));
+  }
   // (their own themes, on about two in five of them, and now and then on another base)
   if (!has('preset') && opts.later?.length && roll('theme', 100) < (pyr || tomb ? 40 : 4)) out.preset = opts.later[roll('which theme', opts.later.length)];
   // (the factory themes, as often as the others, from a hash of their own: every other base stays as it was)
-  else if (!has('preset') && opts.works?.length && !pyr && !tomb && roll('works theme', 100) < 8) out.preset = opts.works[roll('which works', opts.works.length)];
+  else if (!has('preset') && opts.works?.length && !pyr && !tomb && roll('works theme', 100) < (factory ? 60 : 8)) out.preset = opts.works[roll('which works', opts.works.length)];
   // (a Nubian or tomb-world pyramid is twice as steep: only where it stays about as tall as the others get)
   const across = necro ? 0 : Math.min(out.width, out.length);
   oneOf('pyramidPlan', pyr, ['true', 'step', 'temple', 'ziggurat', ...(across <= 112 ? ['nubian', 'tombworld'] : [])], 'random');
@@ -234,6 +244,27 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   some('panelledWall', out.perimeterWall, 40);
   some('districtCauseway', out.style === 'village' || out.style === 'town', 12);
   out.cryptLevels = has('cryptLevels') ? fixed.cryptLevels : !tomb && !out.hiddenChamber && roll('cryptLevels', 100) < (tw ? 70 : own ? 15 : 6) ? 1 + roll('crypt depth', 3) : 0;
+  // a factory's plan (of those that fit), roof, crane and the rest; every other style keeps the defaults. What suits a castle
+  // or a temple stays off it
+  if (factory) for (const [k, off] of [['pyramidRoof', 'off'], ['crenels', 'auto'], ['obelisks', 'off'], ['machicolations', false], ['talus', false], ['taludTablero', false], ['corbelCeilings', false], ['wallNiches', false]]) if (!has(k)) out[k] = off;
+  const inAll = { ...out, ...fixed, symmetric: opts.symmetric, mirror: opts.mirror }, multi = inAll.floors > 1;
+  const fits = factory ? FACTORY_PLANS.filter(p => [true, false].every(oddRooms => planFits({ ...inAll, oddRooms }, p))) : [];     // (with odd room sizes and without: they change no other pick)
+  oneOf('factoryPlan', factory, fits, 'long');
+  const hall = out.factoryPlan, lowHall = hall === 'sawtooth' || hall === 'stepped';
+  oneOf('frameSpacing', factory, ['auto', 'auto', 'auto', '7', '9', '11'], 'auto');
+  out.machineRows = has('machineRows') ? fixed.machineRows : 'auto';
+  oneOf('galleries', factory && multi && !lowHall, ['both', 'both', 'both', 'round', 'one'], 'both');
+  out.loadingDock = has('loadingDock') ? fixed.loadingDock : !factory || roll('loadingDock', 100) < 80;
+  oneOf('hallWalks', factory && multi && !lowHall && out.galleries !== 'one', ['off', 'one', 'few'], 'off');
+  oneOf('hallPits', factory && !!inAll.basement, ['off', 'half', 'all'], 'off');
+  oneOf('hallRoof', factory && hall !== 'stepped', ['theme', 'theme', 'flat', 'monitor', 'sawtooth', 'gable', 'barrel'], 'theme');
+  oneOf('hallTrusses', factory && hall !== 'stepped', ['theme', 'theme', 'plain', 'arched'], 'theme');
+  oneOf('hallPiers', factory, ['theme', 'theme', 'buttress', 'fins', 'corners'], 'theme');
+  oneOf('chimneys', factory && hall !== 'stepped', ['theme', 'theme', '0', '1', '2', '3', '4'], 'theme');
+  oneOf('chimneyLook', factory, ['theme', 'theme', 'square', 'round', 'fluted'], 'theme');
+  oneOf('hallCrane', factory && !lowHall, ['0', '1', '1', '2'], '0');
+  oneOf('grandFeature', factory, ['off', 'off', 'off', 'star', 'rings'], 'off');
+  some('conveyorBridge', factory && multi && hall === 'twin' && !opts.symmetric, 60);
   // with fine detail that matches the theme (themesets.js): now and then a monument, and round crossings where corridors can have them
   if (opts.details) {
     out.monument = has('monument') ? fixed.monument : roll('monument', 100) < 15 ? 'theme' : 'off';

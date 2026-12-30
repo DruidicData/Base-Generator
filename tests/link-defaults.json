@@ -40,6 +40,8 @@
 "padSize": "auto",
 "massing": "none",
 "stairTowers": "0",
+"factoryPlan": "long",
+"conveyorBridge": false,
 "frameSpacing": "auto",
 "machineRows": "auto",
 "galleries": "both",

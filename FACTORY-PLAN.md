@@ -84,12 +84,12 @@ Seen as search thumbnails only; I did not open each post, so this is what the pi
 
 ### Four plans
 
-| Plan | Shape | Smallest plot (to confirm) | From |
+| Plan | Shape | Smallest plot (confirmed, small machine pads) | From |
 |---|---|---|---|
 | **Long hall** | One high bay, side bays, head house | 48 × 64 | 1, 2, AEG |
-| **Twin halls** | Two high bays side by side with an open court between, a small gabled house at its front, a passage across the back | 80 × 72 | 4 |
+| **Twin halls** | Two high bays side by side with an open court between, a small gabled house at its front, a passage across the back | 64 × 64 | 4 |
 | **Saw-tooth works** | One wide low hall on rows of pillars, no galleries: the best for many small machines | 48 × 48 | Kahn, brick mills |
-| **Stepped works** | Offices and labs in floors that step back over a hall on the ground floor | 56 × 56 | 3, 6 |
+| **Stepped works** | Offices and labs in floors that step back over a hall on the ground floor | 48 × 48 | 3, 6 |
 
 ### Sizes for GregTech
 From the planner's own list of 329 multiblocks (MASSING-PLAN.md): half fit a 5 × 5 pad, 88% fit 15 × 15, and 90% are 15 high or less.
@@ -251,7 +251,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **4** (done 29 Dec 2026) | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
 | **5** (done 30 Dec 2026) | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
 | **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
-| **7** | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
+| **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
 | **8** | Yard pieces, planted canopy, roof sign; trusses, roofs and chimneys for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
 | **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
 

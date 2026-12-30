@@ -10,9 +10,9 @@ export const roomsOf = l => l.spaces.filter(s => s.kind !== 'corridor' && s.area
 
 // how high a machine can be on the pads of a factory's hall: { floor, pit }, the blocks free over every one of them, or null
 export function hallRoom(lays, m) {
-  const hub = lays[0].factory ? lays[0].spaces.find(s => s.highBay) : null, out = {};
-  if (!hub) return null;
-  for (const p of m.pads || []) if (p.k === 0 && p.space === hub.id) for (let z = p.z; z < p.z + p.l; z++) for (let x = p.x; x < p.x + p.w; x++) {
+  const hall = s => lays[0].spaces[s]?.highBay, out = {};
+  if (!lays[0].factory) return null;
+  for (const p of m.pads || []) if (p.k === 0 && hall(p.space)) for (let z = p.z; z < p.z + p.l; z++) for (let x = p.x; x < p.x + p.w; x++) {
     let n = 0; while (p.y + 1 + n < m.H && !m.vox[x + m.W * (z + m.L * (p.y + 1 + n))]) n++;
     const k = p.pit ? 'pit' : 'floor'; out[k] = Math.min(out[k] ?? 999, n);
   }

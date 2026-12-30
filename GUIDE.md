@@ -220,21 +220,29 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 - The **machine hall** runs along the plot's longer side and is open through every floor, up to a flat roof with roof lights. Its floor is marked out in bays for machines, with walks between them; nothing stands on a bay or hangs over it. **Machine pad size** sets how large the bays are (**Auto** follows My progress).
 - **Side bays** cut into rooms stand on both sides, on every floor. Upstairs they open onto railed **galleries** along the hall: **both sides**, **one side** or **all round**.
 - The front (the south end, or the east end on a plot wider than long) has the lobby, the stairs and offices, with a **control room** upstairs behind a window onto the hall.
+- **Factory plan**:
+  - **Long hall** (the start setting): one tall hall with side bays and galleries, as above. From 48 × 64.
+  - **Twin halls**: two of them side by side with an open court between, a low house with the lobby at the court's front and a passage across its back on every floor. Each hall has side bays on its outer side, and a crane of its own if you ask for one. A courtyard monument can stand in the court. From about 64 × 64.
+  - **Saw-tooth works**: a wide hall one floor high on rows of pillars, for many small machines, with the floors above over its front only. From about 48 × 48.
+  - **Stepped works**: offices and labs in floors that step back over a hall on the ground floor. Needs two floors or more. From about 48 × 48.
+  - **Picked from the seed**: one of those that fit the plot.
+  - A plan that does not fit (large machine pads need a larger plot) is laid out as a Long hall, and a warning says so. So is any plan with both mirror axes on.
 - **Frame spacing**: 7, 9 or 11 clear blocks between the hall's columns. The walls between the side bays stand on the same lines on every floor. **Auto** picks what suits the bays.
 - **Rows of machines**: one, two or as many as fit.
 - **Walkways across the hall**: bridges from gallery to gallery on every floor above the ground, **one in the middle** or **one every few machines**. They cross between two machines, never over one, and need galleries on both sides.
 - **Machine pits**: **every other bay** or **every bay** opens down to the basement, with a striped edge and a railing. A machine in a pit stands on the basement's floor, so it can be taller by the basement's height. Needs **Basement**.
 - A note under the results says how high a machine fits on the pads, and in the pits.
-- **Details → Factory: hall and outside** (the first four start as **To suit the theme**, the last two are off until you pick them):
+- **Details → Factory: hall and outside** (the first four start as **To suit the theme**, the last three are off until you pick them):
   - **Hall roof**: flat with roof lights, a **monitor** (a raised strip with glass sides), **saw-tooth** (glass-backed teeth, one for each bay between frames), a **gable** over a row of high windows, or a round **barrel** vault. A raised roof is open to the hall below, and a very wide hall gets several side by side. The rest of the building keeps its flat roof. With ArchitectureCraft slopes off it is built from whole blocks.
   - **Roof trusses**: none, plain or arched, one on every frame. Under a flat roof they hang 2 blocks below the girders, and only where a machine 7 high still fits; a raised roof holds them above the girders, so they take no height.
   - **Outside piers**: buttresses, paired fins or thick corner piers. The plot grows by 1 or 2 blocks each side for them.
   - **Chimneys**: 1 to 4 in a row beside the hall, over the Boiler House where there is one, hollow, and **square with bands**, **round** or **fluted**. A plan mirrored both ways has half on each side.
   - **Travelling crane**: one or two, on rails along both sides of the hall right under its roof, each with a bridge, a trolley, a hook and a driver's cab. It stands between two machines, so it takes no height from them. In Tiles the hook and the cab are drawn finely.
   - **Grand feature**: a **Captive star** is a glowing core in a split shell, held over the hall by four claws on the roof, with a beam down through the roof into a collector where there is room between the machines. **Accelerator rings** are three giant rings standing in the ground, with the building running through them and pipes of light from ring to ring. The rings make the plot larger on every side (about 12 blocks for a 64 × 88 factory, more for a tall or wide one). Both take the theme's colours, and light themselves so nothing spawns on them.
+  - **Conveyor bridge** (Twin halls, two floors or more): a closed passage over the court from one hall's galleries to the other's. It slopes up a floor in a factory of three floors or more; with two, or on a mirrored plan, it is level.
 - **Loading dock** (on by default): large doorways at the back under a canopy, onto a paved yard inside the plot. Small plots have none, nor plans mirrored both ways, which get a front at each end instead.
 - The plot may come out a block larger one way, so the hall has a middle line. From about 48 × 64 everything fits; a smaller or narrow plot has one gallery or none, and a warning says so.
-- No massing, overhangs, atrium setting, round rooms or set room sizes in a factory, and its upper floors have no style of their own. Randomize does not pick it yet. The **Modern factory** and **Brick foundry** themes suit it.
+- No massing, overhangs, atrium setting, round rooms or set room sizes in a factory, and its upper floors have no style of their own. Randomize picks it about as often as any other layout, more often than not in one of its two themes. The **Modern factory** and **Brick foundry** themes suit it.
 - Its centrepiece stands in the lobby, as the hall is kept for machines. The **Industry** group has six made for it: a ladle, a steam hammer, a blast furnace, a turbine, a forging press and a distillation column.
 
 **Pyramid**

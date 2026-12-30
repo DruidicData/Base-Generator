@@ -3,6 +3,7 @@
 // for it, or else in a forecourt added to the plot in front of the main entrance; never on a roof. The base is whole blocks and
 // ArchitectureCraft shapes (rounds.js), the sculpture LittleTiles. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { OUT, FLOOR, VOID, COURT, GROUND, STYLES, symAxes, offsetLay } from './layout.js';
+import { hallBox } from './factory.js';
 import { dull, whole } from './detail.js';
 import { SHAPE, matrix } from './shapes.js';
 import { roundPlan, roundCut } from './rounds.js';
@@ -71,7 +72,7 @@ function place(S, lays, rise, name, one) {
   const style = STYLES[S.style] || {}, g = lays[0], { W, L } = g, mine = ownPiece(S, name), least = mine ? holds(mine) : LEAST, want = monumentSize(S), sym = symAxes(S, W, L) || [];
   // (an accelerator's rings round a factory: the ground from the first ring's feet to the last's)
   const feet = lays.rings && (() => {
-    const FC = g.factory, { x0, z0 } = g.spaces.find(s => s.highBay).box, r = lays.rings, us = ringsAt(FC, r), v = FC.wide - 1, out = ceil(r.A + r.th + 3 - v / 2);
+    const FC = g.factory.whole || g.factory, { x0, z0 } = hallBox(g), r = lays.rings, us = ringsAt(FC, r), v = FC.wide - 1, out = ceil(r.A + r.th + 3 - v / 2);
     const [u0, u1, v0, v1] = [us[0] - r.w - 2, us[us.length - 1] + r.w + 2, -out, v + out];
     return FC.across ? { x0: x0 + u0, x1: x0 + u1, z0: z0 + v0, z1: z0 + v1 } : { x0: x0 + v0, x1: x0 + v1, z0: z0 + u0, z1: z0 + u1 };
   })();

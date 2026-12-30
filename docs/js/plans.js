@@ -321,7 +321,7 @@ function detailMargin(S, { lays, rise }) {
   // (a pair of obelisks before each door stands 2 out from the wall)
   const pairs = S.obelisks === 'pairs' && !district;
   // (an accelerator's rings stand in the ground on both sides of a factory; past the largest plot they are left out)
-  const FC = STYLES[S.style]?.factory ? lays[0].factory : null, ring = FC && featureOf(S) === 'rings' ? ringsOf(S, FC, floorToFloor(S)) : null, about = ring ? ring.margin : 0;
+  const FC = STYLES[S.style]?.factory ? lays[0].factory.whole || lays[0].factory : null, ring = FC && featureOf(S) === 'rings' ? ringsOf(S, FC, floorToFloor(S)) : null, about = ring ? ring.margin : 0;
   const rings = about && Math.max(lays[0].W, lays[0].L) + 2 * about + (wall ? 8 : 0) <= MAX_PLOT ? about : 0;
   if (about) { if (rings) lays.rings = ring; else lays.noRings = true; }
   const piers = Math.max(FC ? pierDepth(S) : 0, rings);

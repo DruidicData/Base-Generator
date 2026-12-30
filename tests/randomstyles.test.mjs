@@ -17,7 +17,7 @@ const NEW = ['pyramid', 'tomb', 'necropolis'];
 test('Randomize picks pyramids, tombs and necropolises about as often as each other style; mirrored bases get no tombs', () => {
   const count = opts => { const rand = seeded(5), c = {}; for (let i = 0; i < 6000; i++) { const s = randomSettings(rand, ['White lab'], {}, opts).style; c[s] = (c[s] || 0) + 1; } return c; };
   const c = count({}), mean = 6000 / Object.keys(c).length;
-  assert.equal(Object.keys(c).length, 16);
+  assert.equal(Object.keys(c).length, 17);
   for (const k of NEW) assert.ok(c[k] > mean * 0.7 && c[k] < mean * 1.4, `${k}: ${c[k]}, an even share is ${Math.round(mean)}`);
   const m = count({ symmetric: true });
   assert.ok(m.pyramid && m.necropolis && !m.tomb, JSON.stringify(m));
@@ -76,7 +76,7 @@ test('Randomize: the factory themes come up on other bases than tombs and pyrami
     if (RANDOM_WORKS.includes(b.preset)) { n[b.preset] = (n[b.preset] || 0) + 1; assert.ok(!STYLES[b.style].pyramid && !STYLES[b.style].tomb); assert.ok(!RANDOM_TOMBS.includes(a.preset)); a.preset = b.preset; }
     assert.deepEqual(a, b);
   }
-  for (const t of RANDOM_WORKS) assert.ok(n[t] > 25 && n[t] < 110, `${t}: ${n[t]} of 1500`);
+  for (const t of RANDOM_WORKS) assert.ok(n[t] > 25 && n[t] < 140, `${t}: ${n[t]} of 1500`);
 });
 
 test('tomb stair halls have stairs on every level, whatever the room shape and plan shape', () => {

@@ -767,8 +767,19 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory: its Control Room has a control desk in any theme, where a foundry's other rooms keep the workbench -->
 <!-- test: factory themes: six centrepieces of their own, each with a grand monument, and a factory's stands in its lobby -->
 <!-- test: factory sash, rust panels and riveted steel caps: built when picked, on any layout, and the arch leaves out the corners -->
-<!-- test: factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet -->
-*20 whole factories of 1 to 4 floors in three themes, 150 floor plans from 48 × 64 up, and 1500 random bases.*
+<!-- test: factory: its settings show for it only, and those it or its plan has no use for are hidden -->
+<!-- test: Randomize picks factories about as often as each other style, of every plan, on plots their plan fits, and locks hold -->
+<!-- test: factory: Twin halls, Saw-tooth works and Stepped works: every floor reached and usable, odd sizes and mirrored plans kept, and the seed picks a plan that fits -->
+<!-- test: factory: the three other plans pass every in-app check, their machine pads are clear up to the hall's roof, and no roof of theirs is open or dark -->
+<!-- test: factory: the conveyor bridge joins the upstairs of Twin halls over the court, up a floor where there are three, and nowhere else -->
+<!-- check: The factory was laid out as a Long hall. Twin halls, Saw-tooth works and Stepped works need a larger plot, and can't be mirrored both ways; Stepped works needs two floors or more. -->
+<!-- check: The conveyor bridge was left out: it needs a second floor, and halls wide enough for galleries on both sides. -->
+<!-- check: The conveyor bridge was left out: there is no room for it over the court. -->
+*20 whole factories of 1 to 4 floors in three themes, 150 floor plans from 48 × 64 up, and 4000 random picks.*
+- Twin halls, Saw-tooth works and Stepped works: 150 floor plans and 12 whole factories of 2 to 4 floors. Every room is reached and usable, odd room sizes and mirrored plans are kept, the machine pads are clear up to the hall's roof, and no roof has a hole or more than 2 dark spots. A plan that does not fit comes out as a Long hall, and a plan picked from the seed always fits.
+- The conveyor bridge is a clear way on foot from one of the Twin halls to the other, coming out a floor higher in a factory of three floors or more. The other plans never have one.
+- Randomize picks a factory about as often as any other style, all four plans among them, each on a plot it fits. Every other base keeps the factory settings as they start. Locked settings hold.
+- **Warnings** say when a plan did not fit and a Long hall was built, and when the conveyor bridge has no room.
 - The base passes the in-app checks: every side bay, gallery and office reached by stairs, and lit.
 - Every machine pad is marked on the hall's floor and clear above, up to the hall's roof: no column, light or walkway stands on or over it (trusses under a flat roof take the top 2 layers).
 - Every room is usable. With odd room sizes on, every room is odd both ways (except mirrored both ways). A mirrored plan stays mirrored.

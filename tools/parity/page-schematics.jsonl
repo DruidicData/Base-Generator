@@ -16,7 +16,7 @@
 {"i":15,"style":"tomb","seed":83682,"theme":"Warehouse","facing":3,"progress":null,"nbtBytes":842306,"sha256":"d9ff349ae358fa1ecc206cb75bf1b2b80d6480f83fa45118b287b59268912b1c","errors":[]}
 {"i":16,"style":"industrial","seed":89572,"theme":"Castle","facing":0,"progress":"MV","nbtBytes":826390,"sha256":"f94adfc4ede62c2956cdd4b9a743aeeafc53125c42983e5bae40468e58cadb5a","errors":[]}
 {"i":17,"style":"pyramid","seed":10269,"theme":"Research lab","facing":1,"progress":"UHV+","nbtBytes":5841088,"sha256":"600ea4f57cda6fa570d854282f60d84ee2d7cdb7cb4397e409744236fd9ae88d","errors":[]}
-{"i":18,"style":"warehouse","seed":74862,"theme":"Neo lab","facing":2,"progress":null,"nbtBytes":973467,"sha256":"235a5675511b19ca2400593f4b225dc54bfae972c1a9407907dcffab5f978b11","errors":[]}
+{"i":18,"style":"warehouse","seed":74862,"theme":"Neo lab","facing":2,"progress":null,"nbtBytes":1043544,"sha256":"1abb9ef3ab50a74f1ecbb55ccb709f48896ea7fcfd205465e852f91b1b4e7e5a","errors":[]}
 {"i":19,"style":"cross","seed":13127,"theme":"Space station","facing":3,"progress":"EV","nbtBytes":836909,"sha256":"41fb4252318e16a09fe1608cb55ee91a5f52de76673a98140e1bbba7dbd0bef6","errors":[]}
 {"i":20,"style":"grid","seed":66486,"theme":"Space station","facing":0,"progress":"ZPM","nbtBytes":457990,"sha256":"ec00d7d0f527807204e5e2f7a54f0c6a365f7f7b7007b9f9ca23802e923f71de","errors":[]}
 {"i":21,"style":"warehouse","seed":37883,"theme":"Research lab","facing":1,"progress":null,"nbtBytes":507934,"sha256":"0a100af35216eca8d64019345ff5b854967e871f5ffee7416084116953992a1d","errors":[]}

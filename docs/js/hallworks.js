@@ -55,7 +55,7 @@ export function layCrane(b, FC, us, { beam, rail, bracket }, ground, floorY) {
 // across; u: where its beam comes down; r: how wide the collector under the roof can be without standing over a pad (0: none)
 export function starOf(FC, rise, chimneys) {
   const mid = (FC.wide - 1) / 2, half = FC.wide / 2 + 1 + FC.d, L1 = FC.len - 1, uc = FC.both ? L1 / 2 : round(L1 / 2);
-  const free = u => { let r = 0; for (let q = 1; q <= 4; q++) { if (q > mid - FC.gw - 2 || FC.pads.some(([p, w]) => { for (let a = p; a < p + FC.pad; a++) for (let c = w; c < w + FC.pad; c++) if (hypot(a - u, c - mid) <= q + 0.4) return true; return false; })) break; r = q; } return r; };
+  const free = u => { if (FC.shut) return 0; let r = 0; for (let q = 1; q <= 4; q++) { if (q > mid - FC.gw - 2 || FC.pads.some(([p, w]) => { for (let a = p; a < p + FC.pad; a++) for (let c = w; c < w + FC.pad; c++) if (hypot(a - u, c - mid) <= q + 0.4) return true; return false; })) break; r = q; } return r; };
   let u = uc, r = free(uc);
   if (!FC.both) { let best = -99; for (let q = -FC.c - 1; q <= FC.c + 1; q++) if (uc + q > FC.a && uc + q < L1 - FC.a) { const f = free(uc + q), rank = f * 3 - abs(q) * 0.5 - (FC.frames.includes(uc + q) ? 1 : 0); if (rank > best + 1e-9) { best = rank; u = uc + q; r = f; } } }
   const across = FC.wide / 2 + 1 + FC.d / 2, k = clamp(across / 21, 0.55, 1.7), [e0, e1] = FC.ends, room = min(u - e0, e1 - u) - 3;
@@ -64,7 +64,8 @@ export function starOf(FC, rise, chimneys) {
   const cy = round(max(30 * k, rise + 7 + 13 * k));
   return { u, r, k, cy, foot: [along, across], half, top: cy + ceil(15 * k) + 3 };
 }
-export function layStar(b, FC, st, { rise, floorY, single, hung }) {
+// (base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
+export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
   const { u: U, r, k, cy, foot, half } = st, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
   // ---- the claws: from the roof beside the hall, out, up and in over the star
   const [fu, fv] = foot, w0 = 2.4 * k, most = max(fv, (half - w0 - 1.5 - 0.25 * fv - 2.4 * k) / 0.5), bow = min(1.5 * fv, most), bu = fu * bow / fv, tip = 8.5 * k;
@@ -87,8 +88,14 @@ export function layStar(b, FC, st, { rise, floorY, single, hung }) {
   }
   // ---- the beam, the collar where it goes through the roof, and the collector under it
   const beam = hypot, inBeam = (u, v) => beam(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0;
+  if (FC.court) {
+    if (base == null) return true;
+    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) { const d = hypot(u, v - mid); for (let q = 0; q < 3; q++) if (d <= R2 + 0.3 - q * 0.8) b.put(U + u, v, base + q, inBeam(u, v) ? 'glow' : q === 1 ? 'accent' : b.lamps && !q && d > R2 - 1 && (u === 0 || abs(v - mid) < 1) ? 'light' : 'base'); }
+    for (let y = base + 3; y <= cy - ceil(rc) + 1; y++) for (let u = -1; u <= 1; u++) for (const v of vs(1)) if (inBeam(u, v)) b.put(U + u, v, y, 'glow');
+    return true;
+  }
   for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) { const d = hypot(u, v - mid); if (d <= R2 + 0.3) for (let y = 0; y <= rise + 3; y++) if (y >= rise + 1 - (d > R2 - 1 ? 1 : 0) || y === 0 && !rise) { const q = y - rise; if (q > 0 && d > R2 + 0.3 - q * 0.6) continue; b.put(U + u, v, y, y === 0 ? 'roof' : q === 2 ? 'accent' : b.lamps && q === 1 && d > R2 - 1 && (u === 0 || abs(v - mid) < 1) ? 'light' : 'base'); } }
-  const top = cy - ceil(rc) + 1, bot = r && -2 - low >= 1 ? low + 1 : -1;
+  const top = cy - ceil(rc) + 1, bot = r && -2 - low >= 1 ? low + 1 : FC.shut ? 0 : -1;
   for (let y = bot; y <= top; y++) for (let u = -1; u <= 1; u++) for (const v of vs(1)) if (inBeam(u, v)) b.put(U + u, v, y, 'glow');
   if (bot < -1 || r && low < -1) {
     // a funnel, open at the top, with a glowing foot
@@ -104,7 +111,7 @@ export function layStar(b, FC, st, { rise, floorY, single, hung }) {
 // deep; margin: how much ground they need beside the building. hf: from the ground to the hall's flat roof
 const roofHigh = (S, floorToFloor) => (max(1, S.floors | 0) - 1) * floorToFloor + max(S.hubH | 0, S.roomH | 0, S.corrH | 0, 3) + 1;
 export function ringsOf(S, FC, floorToFloor) {
-  const hf = roofHigh(S, floorToFloor), roof = hallRoofOf(hallLook(S).roof, FC).rise, hw = FC.wide / 2 + 1 + FC.d + 1, y0 = max(3, round(hf * 0.3)), CAP = 140;
+  const hf = roofHigh(S, floorToFloor), f0 = FC.halls ? FC.halls[0] : FC, under = FC.low ? (max(1, S.floors | 0) - 1) * floorToFloor : 0, roof = max(0, hallRoofOf(FC.plan === 'stepped' ? 'flat' : hallLook(S, FC.plan).roof, f0).rise - under), hw = FC.wide / 2 + 1 + FC.d + 1, y0 = max(3, round(hf * 0.3)), CAP = 140;
   const pts = [[hw + 1, hf + 3 - y0], [FC.wide / 2, hf + roof + 2 - y0], [hw + 4, y0]];
   // (and room under them for the chimneys, on the roof beside the hall)
   if (hallLook(S).chimneys) pts.push([FC.wide / 2 + 5 + FC.d / 2, hf + max(14, roof + 8) + 5 - y0]);

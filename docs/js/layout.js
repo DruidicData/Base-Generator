@@ -2594,7 +2594,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
   }
   // a factory's dock: large doorways onto the yard behind it
-  for (const d of plan.docks || []) { for (const c of d.cells) type[at(...c)] = DOOR; entrances.push({ ...d, dock: true, space: plan.spaces.find(s => s.highBay).id }); }
+  for (const d of plan.docks || []) { for (const c of d.cells) type[at(...c)] = DOOR; const { dx, dz } = { N: { dx: 0, dz: 1 }, S: { dx: 0, dz: -1 }, W: { dx: 1, dz: 0 }, E: { dx: -1, dz: 0 } }[d.side]; entrances.push({ ...d, dock: true, space: sid[at(d.cells[0][0] + dx, d.cells[0][1] + dz)] }); }
   if (o.sym) symDoors();
   // reachability from the hub (or the first space)
   const live = plan.spaces.filter(s => s.area > 0);

@@ -11,11 +11,11 @@ const LOOKS = {                                   // what "Match the theme" give
   modern: { roof: 'monitor', trusses: 'plain', piers: 'fins', chimneys: 0, chimney: 'fluted' },
 };
 const familyOf = cfg => { const n = cfg.preset || cfg.paletteFrom || ''; return /modern factory/i.test(n) ? 'modern' : /industrial|warehouse|nether/i.test(n) ? 'steel' : /brick|foundry|brass|steam|timber|castle|keep|alchem|arcane|temple|tomb|desert/i.test(n) ? 'brick' : 'modern'; };
-export function hallLook(cfg) {
+export function hallLook(cfg, plan = null) {
   const t = LOOKS[familyOf(cfg)], own = (k, list) => list.includes(cfg[k]) ? cfg[k] : null;
   const n = own('chimneys', ['0', '1', '2', '3', '4']);
-  return { roof: own('hallRoof', HALL_ROOFS) || t.roof, trusses: own('hallTrusses', ['off', 'plain', 'arched']) || t.trusses,
-    piers: own('hallPiers', ['flat', 'buttress', 'fins', 'corners']) || t.piers, chimneys: n == null ? t.chimneys : +n, chimney: own('chimneyLook', ['square', 'round', 'fluted']) || t.chimney };
+  return { roof: own('hallRoof', HALL_ROOFS) || (plan === 'sawtooth' ? plan : t.roof), trusses: own('hallTrusses', ['off', 'plain', 'arched']) || t.trusses,
+    piers: own('hallPiers', ['flat', 'buttress', 'fins', 'corners']) || t.piers, chimneys: n == null ? t.chimneys : +n, asked: n != null, chimney: own('chimneyLook', ['square', 'round', 'fluted']) || t.chimney };
 }
 // how far the piers stand out from the walls (plans.js detailMargin)
 export const pierDepth = cfg => ({ buttress: 2, fins: 1, corners: 1 })[hallLook(cfg).piers] || 0;
@@ -88,16 +88,16 @@ export function hallRoofOf(kind, FC) {
 }
 
 // what the chimneys are: how far across, how high over the hall's flat roof, and where: [u, v] of their middles. boiler: [u0, u1, side]
-// of the boiler house, which they stand over if there is one
-export function chimneysOf(look, FC, rise, boiler) {
-  if (!look.chimneys) return null;
+// of the boiler house, which they stand over if there is one. count and sides: how many, and over which side bays, where that isn't all of them
+export function chimneysOf(look, FC, rise, boiler, count = look.chimneys, sides = null) {
+  if (!count) return null;
   const D = FC.d >= 11 ? 7 : FC.d >= 7 ? 5 : 3, step = (FC.c + 1) * Math.ceil((D + 3) / (FC.c + 1)), [e0, e1] = FC.ends, r = D >> 1;
-  const lo = Math.max(e0, -1) + r + 2, hi = e1 - r - 3, per = FC.mirrored ? Math.ceil(look.chimneys / 2) : look.chimneys, n = Math.min(per, Math.floor((hi - lo) / step) + 1);
+  const lo = Math.max(e0, -1) + r + 2, hi = e1 - r - 3, per = FC.mirrored && !sides ? Math.ceil(count / 2) : count, n = Math.min(per, Math.floor((hi - lo) / step) + 1);
   if (n < 1) return null;
   const mid = FC.both ? (e0 + e1) / 2 : boiler ? (boiler[0] + boiler[1]) / 2 : lo + (hi - lo) * 0.4, wide = (n - 1) * step;
   const first = Math.max(lo, Math.min(hi - wide, Math.floor(mid - wide / 2))), us = Array.from({ length: n }, (_, i) => first + i * step);
   if (FC.both) for (let i = 0; i < n; i++) if (i >= n / 2) us[i] = e0 + e1 - us[n - 1 - i];
-  const v0 = -2 - ((FC.d + 1) >> 1) + (FC.d % 2 ? 0 : 1), side = FC.mirrored ? [0, 1] : [boiler ? boiler[2] : 1];
+  const v0 = -2 - ((FC.d + 1) >> 1) + (FC.d % 2 ? 0 : 1), side = sides ? sides : FC.mirrored ? [0, 1] : [boiler ? boiler[2] : 1];
   return { D, look: look.chimney, high: Math.max(14, rise + 8) + (D >> 1), at: side.flatMap(q => us.map(u => [u, q ? FC.wide - 1 - v0 : v0])), short: n < per };
 }
 
@@ -115,7 +115,7 @@ export function layHallRoof(b, FC, roof, trusses) {
         const [u, v] = cell(t, q), c = s.at[t], side = t === 0 || !s.tooth && t === last, dt = Math.abs(t - tc), dq = Math.abs(along ? 0 : q - mid);
         // the surface: glass over the middle of a barrel between two frames, with lamps along ridges and flat tops
         const ribbon = roof.kind === 'barrel' && !c.run && !rib && !end && !side;
-        const lamp = !c.run && !ribbon && b.lamps && (s.tooth ? t === 0 && Math.round(dq) % 6 === 3 : roof.kind === 'monitor' ? (t === 1 || t === last - 1) && (q - a) % 6 === 3 || dt < 1 && (q - a) % 6 === 0 : (q - a) % 8 === 4);
+        const lamp = !c.run && !ribbon && b.lamps && (s.tooth ? t === 0 && Math.round(dq) % 6 === 3 : roof.kind === 'barrel' ? (rib || end) && dt >= 1 && dt < 2 : roof.kind === 'monitor' ? (t === 1 || t === last - 1) && (q - a) % 6 === 3 || dt < 1 && (q - a) % 6 === 0 : (q - a) % 8 === 4);
         b.put(u, v, c.y, ribbon ? 'glass' : lamp ? 'light' : rib && !c.run ? 'frame' : 'roof', piece(c));
         for (let y = side ? 1 : 0; y < c.y; y++) {
           if (end) {
@@ -135,6 +135,10 @@ export function layHallRoof(b, FC, roof, trusses) {
     }
     if (s.over) for (let t = -1; t <= s.w; t++) for (const q of [a - 1, e + 1]) { const [u, v] = cell(t, q); b.put(u, v, s.wall + 1, 'roof'); }
   }
+  // lamps in the flat strips beside and between vaults, gables or monitors, which stand in their shade
+  if (!b.lamps || !roof.units.length || !roof.units[0].along) return;
+  const w = roof.units[0].s.w, at = roof.units.map(q => q.t0).sort((p, q) => p - q), gaps = [[0, at[0] - 1], ...at.map((t, i) => [t + w, i + 1 < at.length ? at[i + 1] - 1 : FC.wide - 1])];
+  for (const [p, q] of gaps) if (q >= p && q - p < 4) for (let u = 1; u < FC.len - 1; u++) if (Math.floor(Math.abs(u - (FC.len - 1) / 2)) % 8 === 4) for (const v of new Set([(p + q) >> 1, (p + q + 1) >> 1])) if (!frames.has(u)) b.put(u, v, 0, 'light');
 }
 
 // Under a flat roof the trusses hang below the girders, between the columns: a lower chord and webs. Only where clear (the blocks between
@@ -168,7 +172,7 @@ export function layChimney(b, { D, look, high }, u0, v0, foot) {
 // ends at; open(u, v): whether the ground there is free, clear of doorways; ground: the lowest layer they stand on
 export function layPiers(b, FC, kind, { top, open, ground }) {
   if (kind === 'flat') return 0;
-  const step = FC.c + 1, [e0, e1] = FC.ends, lines = FC.frames.slice(), V = [[-2 - FC.d, -1], [FC.wide + 1 + FC.d, 1]];
+  const step = FC.c + 1, [e0, e1] = FC.ends, lines = FC.frames.slice(), [d0, d1] = FC.ds || [FC.d, FC.d], V = [[-2 - d0, -1], [FC.wide + 1 + d1, 1]];
   let n = 0;
   for (let u = lines[0] - step; u >= e0 + 3; u -= step) lines.push(u);
   for (let u = FC.frames[FC.frames.length - 1] + step; u <= e1 - 3; u += step) lines.push(u);
