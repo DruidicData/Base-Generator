@@ -44,6 +44,8 @@ const SETS = {
   'Tomb world': { windowLines: true, fasciaLines: true, openLines: 'doors', pillarLines: true, wayFinding: 'lit', screens: 'hub', ceilStyle: 'slots', lanterns: 'both', windowFrames: 'tracery', stainedGlass: 'theme', ribs: 'pointed', pillarArches: 'pointed', pillarCarve: 'tech',
     bandPattern: 'circuit', wallAmount: 'some', medallions: '5', desks: 'hub', banners: 'hub', chains: true, insideTiles: true },
   'Jungle temple': { ...TOMB, medallions: '4', wear: 'many', moss: true, wallPlants: true, potPlants: true, groundPlants: true, insideTiles: true },
+  'Brick foundry': { ...BRASS, lanterns: 'both', ceilStyle: 'slats', ribs: 'round', floorBorder: 'hazard', medallions: '1', bandPattern: 'gauge', wallAmount: 'some', wallPanels: 'plain', stainedGlass: 'gears', chains: true, wear: 'some', roofVents: true, banners: 'hub', wallPlants: true },
+  'Modern factory': { ...TECH, lanterns: 'both', ceilStyle: 'slots', ribs: 'tech', pillarArches: 'tech', pillarCarve: 'tech', floorBorder: 'hazard', medallions: '3', bandPattern: 'hatch', wallAmount: 'some', chains: true, desks: 'hub', banners: 'hub', potPlants: true, groundPlants: true, benches: true, outsideTiles: true },
 };
 export const SET_THEMES = Object.keys(SETS);
 

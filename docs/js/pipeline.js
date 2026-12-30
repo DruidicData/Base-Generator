@@ -17,7 +17,7 @@ import { yardTree, HALLS } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
-import { presets, presetTier, adaptToTier, RANDOM_LATER } from './themes.js';
+import { presets, presetTier, adaptToTier, RANDOM_LATER, RANDOM_TOMBS, RANDOM_WORKS } from './themes.js';
 
 // ---------------------------------------------------------------- catalogue
 export const blockKey = (id, meta) => `${id}|${meta | 0}`;
@@ -232,12 +232,12 @@ export function randomBase(before, cat, rand) {
   const all = Object.keys(presets(cat)).filter(n => !RANDOM_LATER.includes(n)), p = progressIndex(before, cat);
   setProgress(p);
   const fit = p < 0 ? all : all.filter(n => presetTier(cat, n) <= p);
-  const names = fit.length ? fit : all, later = RANDOM_LATER.filter(n => presets(cat)[n] && (p < 0 || presetTier(cat, n) <= p));
+  const names = fit.length ? fit : all, [later, works] = [RANDOM_TOMBS, RANDOM_WORKS].map(l => l.filter(n => presets(cat)[n] && (p < 0 || presetTier(cat, n) <= p)));
   let tried = 0, found = null, last = [], S = null, near = null;
   const lock = before.locks || [], hall = before.fineDetail === 'tiles' && before.monumentAt === 'hall' && !lock.includes('style') && (!matching(before) || lock.includes('monument')) && monumentName(before);
   for (; tried < 15 && !found; tried++) {
     const fixed = lockedValues(before); if (hall) fixed.style = HALL_STYLES[Math.floor(rand() * HALL_STYLES.length)];
-    S = { ...clone(before), ...randomSettings(rand, names, fixed, { symmetric: before.symmetric, mirror: before.mirror, later, details: matching(before) }) };
+    S = { ...clone(before), ...randomSettings(rand, names, fixed, { symmetric: before.symmetric, mirror: before.mirror, later, works, details: matching(before) }) };
     // a new theme starts without gradients (they were made from the old theme's blocks)
     if (!(before.locks || []).includes('preset')) {
       S.palette = { ...presets(cat)[S.preset] }; S.gradients = {}; S.paletteFrom = null;

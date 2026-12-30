@@ -7,7 +7,7 @@ import { deskFor } from './desks.js';
 
 const { abs, max, floor } = Math;
 const OPP = { E: 'W', W: 'E', N: 'S', S: 'N' };
-export const railStyle = (theme, style) => ({ scribe: 'stone', writing: 'turned', potions: 'turned', bench: 'pipe' })[deskFor(theme, style)] || 'glass';
+export const railStyle = (theme, style) => /modern factory/i.test(theme || '') ? 'pipe' : ({ scribe: 'stone', writing: 'turned', potions: 'turned', bench: 'pipe' })[deskFor(theme, style)] || 'glass';
 // The railing's cross-section: t along it (0 to 15), o from its middle (0.5, 1.5 ... either way), q up from the floor or the steps' edges.
 // Below 2 it is the kerb, which on a staircase goes down past the steps' ends
 function section(kind, t, o, q) {
@@ -50,7 +50,7 @@ function level(kind, arms, x, y, z) {
 export function planRailings({ cfg, palette, plans, storeys, roleBlock, noLights, v, p, is, isHung, add, has, inside, notes, W, L, WALL }) {
   const kind = railStyle(cfg.preset, cfg.style), lit = !noLights, D = palette.detail, pick = (...list) => list.find(dull);
   // (flat colours for a parapet and for pipes: a patterned block would hide their shape)
-  const steam = /steam|brass/i.test(cfg.preset || ''), sandy = !/jungle/i.test(cfg.preset || '');
+  const steam = /steam|brass|brick foundry/i.test(cfg.preset || ''), sandy = !/jungle/i.test(cfg.preset || '');
   // (a glass railing's frame is dark or pale where the theme's own would be lost against its steps; balusters stand out from their handrail)
   const bright = q => { const n = parseInt(q?.color || '808080', 16); return 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); }, back = bright(palette.stairs || palette.wall);
   const own = pick(palette.frame, palette.pillar), plain = own && (kind === 'turned' || abs(bright(own) - back) > 45) ? own : back > 90 ? D.gray : /tomb world/i.test(cfg.preset || '') ? D.sand : D.white;      // (steel in a tomb world)

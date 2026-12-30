@@ -258,12 +258,35 @@ function themes(byLabel) {
       road: B('minecraft:cobblestone', 0), roadLine: B('chisel:limestone', 14), sidewalk: B('minecraft:stonebrick', 0), yard: B('minecraft:gravel', 0), green: B('minecraft:grass', 0), path: B('etfuturum:grass_path', 0), plaza: B('chisel:limestone', 13), lampPost: B('minecraft:cobblestone_wall', 0), streetLight: B('minecraft:glowstone', 0),
       worn: B('chisel:moss', 0),
     },
+    // red brick on black stone, with brass bands, steel columns and amber light (FACTORY-PLAN.md)
+    'Brick foundry': {
+      wall: B('minecraft:brick_block', 0), base: B('etfuturum:deepslate_bricks', 0), pillar: B('etfuturum:polished_deepslate', 0), skirting: B('etfuturum:deepslate_bricks', 0),
+      accent: B('chisel:nether_brassBlock', 4), frame: B('etfuturum:deepslate_bricks', 4), floor: B('chisel:brutalism', 9),
+      aisle: B('etfuturum:deepslate_bricks', 2), ceiling: B('etfuturum:deepslate_bricks', 2), light: B('chisel:froglight', 4),
+      bar: B('chisel:neonite', 1, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
+      subFloor: B('chisel:nucrete', 4), subWall: B('etfuturum:deepslate_bricks', 0), stairs: B('etfuturum:deepslate_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      slope: B('etfuturum:deepslate_bricks', 2), trim: B('chisel:neonite', 1, true), support: B('chisel:steelblock', 1), supportCap: B('chisel:nether_brassBlock', 1),
+      road: B('minecraft:cobblestone', 0), roadLine: B('minecraft:double_stone_slab', 8), sidewalk: B('chisel:brutalism', 1), yard: B('chisel:brutalism', 0), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('chisel:brutalism', 9), lampPost: B('minecraft:nether_brick_fence', 0), streetLight: B('chisel:lantern', 1),
+      spire: B('etfuturum:deepslate_bricks', 2), worn: B('chisel:brickCustom', 5),
+    },
+    // a white factory with red bands, bare concrete inside and teal light (FACTORY-PLAN.md)
+    'Modern factory': {
+      wall: B('etfuturum:concrete', 0), base: B('chisel:nucrete', 3), pillar: B('etfuturum:concrete', 8), skirting: B('chisel:nucrete', 1),
+      accent: B('etfuturum:concrete', 14), frame: B('etfuturum:concrete', 15), floor: B('chisel:nucrete', 11),
+      aisle: B('chisel:nucrete', 4), ceiling: B('chisel:nucrete', 3), light: B('chisel:froglight', 0),
+      bar: B('chisel:neonite', 6, true), glass: B('ExtraUtilities:decorativeBlock2', 0), window: B('ExtraUtilities:decorativeBlock2', 0),
+      subFloor: B('chisel:nucrete', 4), subWall: B('chisel:nucrete', 0), stairs: B('minecraft:stone_brick_stairs', 0), rail: B('minecraft:iron_bars', 0),
+      slope: B('etfuturum:concrete', 0), trim: B('chisel:neonite', 6, true), support: B('chisel:nucrete', 3), supportCap: B('chisel:factoryblock', 6),
+      road: B('chisel:road', 0), roadLine: B('chisel:road', 9), sidewalk: B('chisel:brutalism', 0), yard: B('chisel:nucrete', 3), green: B('minecraft:grass', 0), path: B('minecraft:gravel', 0), plaza: B('chisel:nucrete', 7), lampPost: B('gregtech:gt.blockfencemetal', 0), streetLight: B('chisel:froglight', 0),
+      spire: B('etfuturum:concrete', 0), worn: B('chisel:nucrete', 8),
+    },
   };
 }
 
 // themes Randomize gives mostly to pyramids, tombs and necropolises, picked from the seed (randomize.js), apart from
-// the themes it picks for every base
-export const RANDOM_LATER = ['Desert tomb', 'Tomb world', 'Jungle temple'];
+// the themes it picks for every base; and the factory themes, picked from the seed the same way, for any other base
+export const RANDOM_TOMBS = ['Desert tomb', 'Tomb world', 'Jungle temple'], RANDOM_WORKS = ['Brick foundry', 'Modern factory'];
+export const RANDOM_LATER = [...RANDOM_TOMBS, ...RANDOM_WORKS];
 
 export const DEFAULT = () => ({
   style: 'cross', width: 64, length: 64, rooms: 9, corridor: 4, door: 4, center: 'hub', entrances: ['N', 'S', 'E', 'W'], seed: 7,

@@ -62,10 +62,10 @@ test('a tomb world is a dark laboratory: nothing Egyptian in what suits it, a li
   }
 });
 
-test('themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End', () => {
-  assert.deepEqual(['Tomb world', 'Jungle temple', 'Nether fortress', 'End city', 'Desert tomb', 'Castle', null].map(inksOf), ['world', 'jungle', 'nether', 'end', '', '', '']);
+test('themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End, no gold or wood in a modern factory', () => {
+  assert.deepEqual(['Tomb world', 'Jungle temple', 'Nether fortress', 'End city', 'Modern factory', 'Desert tomb', 'Castle', null].map(inksOf), ['world', 'jungle', 'nether', 'end', 'works', '', '', '']);
   assert.equal(inksFrom('', 'sand'), 'plain:sand'); assert.equal(inksFrom('world', 'sand'), 'world:sand'); assert.equal(inksFrom('nether', 'sand'), 'plain:sand'); assert.equal(inksFrom('world', 'white'), 'white');
-  for (const [preset, not] of [['Tomb world', ['sand', 'gold', 'wood', 'copper']], ['Jungle temple', ['sand']], ['Nether fortress', ['wood']], ['End city', ['wood']]]) for (const style of ['ring', 'pyramid', 'castle']) {
+  for (const [preset, not] of [['Tomb world', ['sand', 'gold', 'wood', 'copper']], ['Jungle temple', ['sand']], ['Nether fortress', ['wood']], ['End city', ['wood']], ['Modern factory', ['gold', 'wood', 'copper']]]) for (const style of ['ring', 'pyramid', 'castle']) {
     const S = base({ preset, style, width: 72, length: 72, floors: 2, furniture: 'many', desks: 'rooms', chairs: true, beds: true, doors: 'all', lanterns: 'both', banners: 'rooms', chains: true, thinRails: true, centerpiece: 'theme', centerpieceAt: 'rooms', insideTiles: true, fineLadders: true, benches: true }), { model: m } = compute(S, cat);
     // (a room's own colours are its accents, and a block the theme itself is made of may be one of these)
     const own = new Set(Object.values(themes[preset]).map(r => r.id + ':' + r.meta)), bad = not.map(k => DETAIL_BLOCKS[k]).filter(q => q.dye != null || !own.has(q.id + ':' + q.meta)).map(q => q.id + ':' + q.meta + ':' + q.dye);

@@ -47,6 +47,8 @@ const THEMES = [
   [/station/i, ['planet', 'astronaut', 'station', 'hole', 'rocket', 'giant', 'galaxy', 'earth', 'dish', 'moon', 'twins', 'globe', 'orrery', 'lava']],
   [/industrial|warehouse|bunker/i, ['reactor', 'gears', 'arm', 'ore', 'tesla', 'racks', 'plasma']],
   [/cityscape/i, ['fountain', 'tree', 'globe', 'jet', 'knot', 'column', 'emblem', 'cubes', 'bonsai']],
+  [/brick foundry/i, ['engine', 'gears', 'ore', 'tesla', 'globe']],
+  [/modern factory/i, ['arm', 'reactor', 'tesla', 'cubes', 'plasma', 'gears', 'rocket']],
   [/./, ['planet', 'quantum', 'terrarium', 'racks', 'globe', 'bonsai', 'arm', 'earth', 'column', 'reactor', 'plasma', 'galaxy', 'reef', 'cubes', 'geode', 'knot', 'orrery']],
 ];
 export function suited(theme, style, n) {

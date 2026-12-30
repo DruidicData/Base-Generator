@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
-import { DEFAULT, adoptSettings, presets } from '../docs/js/themes.js';
+import { DEFAULT, RANDOM_TOMBS, RANDOM_WORKS, adoptSettings, presets } from '../docs/js/themes.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { STYLES, roomsSizable } from '../docs/js/layout.js';
 import { roomRows } from '../docs/js/rooms.js';
@@ -67,6 +67,16 @@ test('Randomize gives a usable pyramid, tomb or necropolis when the style is loc
     themes.add(g.S.preset);
   }
   assert.ok(['Desert tomb', 'Tomb world', 'Jungle temple'].some(t => themes.has(t)), [...themes].join());
+});
+
+test('Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base', () => {
+  const n = {}, one = seeded(29), two = seeded(29);
+  for (let i = 0; i < 1500; i++) {
+    const a = randomSettings(one, ['White lab', 'Castle'], {}, { later: RANDOM_TOMBS }), b = randomSettings(two, ['White lab', 'Castle'], {}, { later: RANDOM_TOMBS, works: RANDOM_WORKS });
+    if (RANDOM_WORKS.includes(b.preset)) { n[b.preset] = (n[b.preset] || 0) + 1; assert.ok(!STYLES[b.style].pyramid && !STYLES[b.style].tomb); assert.ok(!RANDOM_TOMBS.includes(a.preset)); a.preset = b.preset; }
+    assert.deepEqual(a, b);
+  }
+  for (const t of RANDOM_WORKS) assert.ok(n[t] > 25 && n[t] < 110, `${t}: ${n[t]} of 1500`);
 });
 
 test('tomb stair halls have stairs on every level, whatever the room shape and plan shape', () => {

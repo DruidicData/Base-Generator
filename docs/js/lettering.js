@@ -91,7 +91,7 @@ export const pixel = (s, x, y, h = 5, serif = false) => {
   return false;
 };
 // serifs suit stone, timber and magic; the rest gets plain letters
-export const serifFor = (theme, style) => /tomb$|temple|castle|keep|timber|nether|arcane|alchemist|brass|steam/i.test(theme || '') || /^(castle|pyramid|necropolis)$/.test(style || '');
+export const serifFor = (theme, style) => /tomb$|temple|castle|keep|timber|nether|arcane|alchemist|brass|steam|brick foundry/i.test(theme || '') || /^(castle|pyramid|necropolis)$/.test(style || '');
 
 const compass = s => s.replace(/\b(NORTH|SOUTH)[- ]?(EAST|WEST)\b/g, (_, a, b) => a[0] + b[0]);
 // a name no wider than `most`, five high: whole if it fits, then with NW for NORTH-WEST, then without its last words; only a single long word is cut

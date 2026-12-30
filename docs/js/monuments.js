@@ -28,7 +28,7 @@ const SUITS = [
   [/tomb$/i, ['sphinx', 'pharaoh', 'obelisk', 'scarab', 'jackal']], [/temple/i, ['idol', 'serpent', 'tree', 'lotus', 'world']], [/castle|keep|timber/i, ['dragon', 'griffin', 'knight', 'lion', 'tree']],
   [/nether/i, ['world', 'dragon', 'phoenix', 'forge', 'lava']], [/end city/i, ['gate', 'dragon', 'galaxy', 'world', 'hole']], [/arcane|alchemist/i, ['gate', 'wizard', 'orrery', 'crystals', 'armillary']],
   [/tomb world/i, ['tesla', 'crystals', 'gate', 'hole', 'forge']], [/steam|brass/i, ['engine', 'gears', 'armillary', 'orrery', 'forge']], [/tidecaller/i, ['whale', 'anchor', 'shell', 'serpent', 'gate']], [/station/i, ['galaxy', 'forge', 'hole', 'world', 'rocket']],
-  [/industrial|warehouse|bunker/i, ['forge', 'world', 'gears', 'rocket', 'tesla']], [/cityscape/i, ['galaxy', 'emblem', 'gate', 'planet', 'knot']], [/./, ['galaxy', 'gate', 'forge', 'world', 'dish']],
+  [/industrial|warehouse|bunker/i, ['forge', 'world', 'gears', 'rocket', 'tesla']], [/brick foundry/i, ['forge', 'engine', 'gears', 'ore', 'orrery']], [/modern factory/i, ['forge', 'rocket', 'tesla', 'gears', 'gate']], [/cityscape/i, ['galaxy', 'emblem', 'gate', 'planet', 'knot']], [/./, ['galaxy', 'gate', 'forge', 'world', 'dish']],
 ];
 const suits = cfg => (/tomb world/i.test(cfg.preset || '') ? SUITS.find(([re]) => re.test('tomb world')) : /tomb|pyramid|necropolis/.test(cfg.style || '') ? SUITS[0] : cfg.style === 'castle' ? SUITS[2] : SUITS.find(([re]) => re.test(cfg.preset || 'lab')))[1];
 export function monumentName(cfg) {
@@ -276,7 +276,7 @@ const stepPlan = (s, t) => {
   const w = t ? 0 : pylonWide(s.n); return { A: h, B: h, square: true, out: (x, z) => { x = abs(x); z = abs(z); return max(x - h, z - h, min(x, z) - h + w); } };
 };
 const stepCut = (plan, x, z) => plan.square ? plan.out(x, z) < 0 ? 'full' : null : roundCut(plan, x, z);
-const classical = cfg => !/tomb world/i.test(cfg.preset || '') && (/castle|keep|timber|temple|tomb|arcane|alchem|tidecaller|brass|steam|desert/i.test(cfg.preset || '') || /castle|pyramid/.test(cfg.style || ''));
+const classical = cfg => !/tomb world/i.test(cfg.preset || '') && (/castle|keep|timber|temple|tomb|arcane|alchem|tidecaller|brass|steam|desert|brick foundry/i.test(cfg.preset || '') || /castle|pyramid/.test(cfg.style || ''));
 const blocksOf = palette => {
   const D = palette.detail, all = [palette.wall, palette.base, palette.pillar, palette.frame].filter(q => q && dull(q) && whole(q)).sort((a, b) => bright(b) - bright(a));
   return { pale: all[0] || D.white, dark: all[all.length - 1] || D.gray, accent: [palette.accent, palette.frame].find(q => q && dull(q)) || D.white };

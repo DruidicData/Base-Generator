@@ -626,6 +626,8 @@ export const KITS = [                                                  // (5 or 
   [/cityscape|utopia/i, ['sofa', 'kitchen', 'garden', 'vending', 'books', 'aquarium']],
   [/tomb world/i, ['glyphs', 'crystal', 'powercore', 'pylon', 'tubes']],
   [/temple/i, ['sunstone', 'masks', 'serpents', 'drums', 'harvest']],
+  [/brick foundry/i, ['forge', 'tools', 'boiler', 'gauges', 'crates', 'gears']],
+  [/modern factory/i, ['tools', 'rack', 'vats', 'lockers', 'vending', 'crates']],
   [/(?:)/, ['vats', 'rack', 'garden', 'lockers', 'vending', 'sofa']],
 ];
 const OLD = /tomb|temple|nether|end city|arcane|alchemist|castle|keep|timber|tidecaller/i;
@@ -655,7 +657,7 @@ export function bench(u, y, d, kind) {
   if (e > 1 && e < 3 && y > 11 && y < 12.4 && d > 2 && d < 13 || e > 1 && e < 3 && y < 12 && d > 11 && d < 13) return 'dark';
   return d > 1.4 && d < 3 && (y > 9.4 && y < 11.4 || y > 12.6 && y < 15) ? 'wood' : null;
 }
-export const benchFor = theme => /tomb$|temple|nether|end city|castle|keep|arcane|tidecaller/i.test(theme || '') ? 'stone' : /lab|station|utopia|cityscape|tomb world/i.test(theme || '') ? 'modern' : 'wood';
+export const benchFor = theme => /tomb$|temple|nether|end city|castle|keep|arcane|tidecaller/i.test(theme || '') ? 'stone' : /lab|station|utopia|cityscape|tomb world|modern factory/i.test(theme || '') ? 'modern' : 'wood';
 
 // ---------------------------------------------------------------- flowers in boxes: under a window, hanging on the wall, and along a railing, standing. n blocks long
 const FLOWERS = { any: ['red', 'yellow', 'pink', 'pale'], green: ['lime', 'moss', 'green', 'lime'] };

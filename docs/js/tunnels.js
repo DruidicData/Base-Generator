@@ -17,7 +17,7 @@ export const tunnelsOn = cfg => cfg.fineDetail === 'tiles' && chosen(cfg) !== 'o
 export const isTunnel = (cfg, sp) => !!sp?.bridge && tunnelsOn(cfg) && (cfg.skybridge !== false || !!sp.spoke);
 const outdoors = t => t === OUT || t === COURT;
 export const tunnelLook = (cfg, theme = cfg.preset || '') => TUNNELS.includes(chosen(cfg)) ? chosen(cfg)
-  : /castle|keep|timber|arcane|alchem|steam|brass|temple/i.test(theme) ? 'arcade' : /tidecaller|nether|end city|industrial|warehouse|bunker|tomb/i.test(theme) ? 'tube' : 'shell';
+  : /castle|keep|timber|arcane|alchem|steam|brass|temple|brick foundry/i.test(theme) ? 'arcade' : /modern factory/i.test(theme) ? 'shell' : /tidecaller|nether|end city|industrial|warehouse|bunker|tomb/i.test(theme) ? 'tube' : 'shell';
 // how high a tunnel w blocks wide is inside: no higher than the hallway would be
 export const tunnelHigh = (w, h) => min(h, max(4, min(7, ceil(w / 2) + 3)));
 

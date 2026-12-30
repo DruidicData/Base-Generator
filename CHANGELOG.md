@@ -11,6 +11,10 @@ From 1.0.0 the planner uses [semantic versioning](https://semver.org/): MAJOR.MI
 
 The version shows at the foot of the planner page.
 
+## Not released yet
+
+- **Two factory themes:** **Brick foundry** (red brick, black stone, brass and amber light) and **Modern factory** (white with red bands, bare concrete inside and teal light). Each has its own set for **Match the theme**: furniture, centrepieces, monuments, banners, lanterns, doors, plants and more, from the designs there are. Randomize picks them now and then.
+
 ## 1.38.0 — 2026-12-28
 
 - **Much shorter share links.** A link now holds only what differs from the defaults, and only the pieces of your own that stand in the base: about a fifth as long for most plans. Older links open as before.

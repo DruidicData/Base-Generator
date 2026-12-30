@@ -87,7 +87,7 @@ export const DETAIL_BLOCKS = {
   neon12: b('chisel:neonite', 12, 'Neonite (purple)', '6f2a8f', { flags: 8 }),
 };
 // Some themes have paints of their own in place of those above, so what is drawn once suits them too: a tomb world has steel for sandstone, silver
-// for gold, dead wood, and green light; a jungle temple grey stone and jade; the Nether charred wood, and the End purple. A block's name with the
+// for gold, dead wood, and green light; a jungle temple grey stone and jade; the Nether charred wood, and the End purple; a modern factory steel, grey boards and rust. A block's name with the
 // look's before it is that look's, with "plain:" the usual one (inksFrom): for a piece of one look in a plan of another
 const g = () => DETAIL_BLOCKS.shineGreen;
 const LOOK_INKS = {
@@ -96,8 +96,9 @@ const LOOK_INKS = {
   jungle: { sand: painted('9d9a84'), blue: painted('2a7f5c') },
   nether: { wood: painted('43201f'), brown: painted('2a1013') },
   end: { wood: painted('7d5a8a'), brown: painted('4a3156') },
+  works: { gold: painted('9aa4ac'), copper: painted('8a5a42'), wood: painted('767c80'), brown: painted('3c4043'), sand: painted('a7a9a6') },
 };
-export const inksOf = theme => (/tomb world|jungle|nether|end city/i.exec(theme || '') || [''])[0].toLowerCase().replace('tomb world', 'world').replace('end city', 'end');
+export const inksOf = theme => (/tomb world|jungle|nether|end city|modern factory/i.exec(theme || '') || [''])[0].toLowerCase().replace('tomb world', 'world').replace('end city', 'end').replace('modern factory', 'works');
 export const inksFrom = (look, k) => LOOK_INKS[look]?.[k] ? `${look}:${k}` : Object.values(LOOK_INKS).some(q => q[k]) ? `plain:${k}` : k;
 for (const k of new Set(Object.values(LOOK_INKS).flatMap(Object.keys))) DETAIL_BLOCKS[`plain:${k}`] = DETAIL_BLOCKS[k];
 for (const [look, q] of Object.entries(LOOK_INKS)) for (const k of Object.keys(q)) DETAIL_BLOCKS[`${look}:${k}`] = q[k];

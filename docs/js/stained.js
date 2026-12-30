@@ -73,7 +73,7 @@ const DESIGNS = {
 };
 export const DESIGN_NAMES = Object.keys(DESIGNS);
 // which design suits a theme (and the shape of a building, where its theme is a plain one)
-const THEMES = [[/jungle|timber/i, 'leaves'], [/tomb world/i, 'gothic'], [/tomb/i, 'sun'], [/castle|keep/i, 'church'], [/nether/i, 'flames'], [/end city/i, 'crystals'], [/arcane|alchemist/i, 'stars'], [/steam|brass/i, 'gears'], [/tidecaller/i, 'waves'], [/station/i, 'planets'], [/industrial|warehouse|bunker/i, 'panels'], [/cityscape|utopia/i, 'deco']];
+const THEMES = [[/jungle|timber/i, 'leaves'], [/tomb world/i, 'gothic'], [/tomb/i, 'sun'], [/castle|keep/i, 'church'], [/nether/i, 'flames'], [/end city/i, 'crystals'], [/arcane|alchemist/i, 'stars'], [/steam|brass|brick foundry/i, 'gears'], [/tidecaller/i, 'waves'], [/station/i, 'planets'], [/industrial|warehouse|bunker|modern factory/i, 'panels'], [/cityscape|utopia/i, 'deco']];
 export const designFor = (theme, style) => THEMES.find(([re]) => re.test(theme || ''))?.[1] || (/tomb|pyramid|necropolis/.test(style || '') ? 'sun' : style === 'castle' ? 'church' : 'circuit');
 
 // ---------------------------------------------------------------- the pieces of a window w by h blocks: which is at a from its middle and y up from its foot

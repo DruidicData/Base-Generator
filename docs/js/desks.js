@@ -10,7 +10,7 @@ export function deskFor(theme, style) {
   if (/castle|keep|timber|nether|end city|arcane|alchemist|tidecaller/i.test(theme || '')) return /alchemist|arcane/i.test(theme) ? 'potions' : 'writing';
   if (/tomb|pyramid|necropolis/.test(style || '')) return 'scribe';
   if (style === 'castle') return 'writing';
-  return /steam|brass|warehouse/i.test(theme || '') ? 'bench' : 'office';
+  return /steam|brass|warehouse|brick foundry/i.test(theme || '') ? 'bench' : 'office';
 }
 // Is a room with this name one people sit and work in (2), one they don't (0), or could it be either (1)?
 export const deskWork = name => /\b(offices?|control|command|study|labs?|laborator\w*|research|librar\w*|archives?|server|computer|reception|lobby|scriptorium|map room|bank|town hall|guildhall|workshops?|engineering)\b/i.test(name || '') ? 2

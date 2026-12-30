@@ -353,6 +353,8 @@ const THEMES = [
   [/industrial|warehouse/i, 'amber', ['work', 'beacon', 'bulb', 'hood', 'grate'], ['hood', 'bulb', 'gear']],
   [/cityscape/i, 'amber', ['globe', 'gaslamp', 'hood', 'blade', 'ring'], ['globe', 'hood', 'gas']],
   [/utopia/i, 'shineWhite', ['lotus', 'globe', 'drop', 'ring', 'blade'], ['lotus', 'globe', 'halo']],
+  [/brick foundry/i, 'amber', ['gaslamp', 'cage', 'hood', 'valve', 'work'], ['cage', 'hood', 'bulb']],
+  [/modern factory/i, 'shineWhite', ['grate', 'blade', 'slats', 'beacon', 'work'], ['hood', 'capsule', 'halo']],
   [/./, 'shineWhite', ['blade', 'capsule', 'ring', 'hex', 'slats'], ['halo', 'capsule', 'globe']],
 ];
 export const WALL_LANTERNS = Object.keys(WALLS), HANGING_LANTERNS = Object.keys(HANGING);

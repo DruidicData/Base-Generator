@@ -16,7 +16,7 @@ export function yardLook(cfg) {
   if (k !== 'theme') return ['garden', 'water', 'monument', 'tech'].includes(k) ? k : null;
   if (cfg.water) return 'water';
   const t = cfg.preset || '';
-  return /tidecaller|utopia/i.test(t) ? 'water' : /tomb|nether|end city/i.test(t) ? 'monument' : /neo lab|industrial|station|bunker|warehouse|steam|brass/i.test(t) ? 'tech' : 'garden';
+  return /tidecaller|utopia/i.test(t) ? 'water' : /tomb|nether|end city/i.test(t) ? 'monument' : /neo lab|industrial|station|bunker|warehouse|steam|brass|brick foundry|modern factory/i.test(t) ? 'tech' : 'garden';
 }
 // The paved square in the middle of a castle without a keep: laid out like a courtyard, in the look asked for or the theme's, unless a
 // monument stands on it. Returns [{ cells, box, across, doors, look }]
@@ -57,7 +57,7 @@ function nameYards(yards, W, L) {
 // the courtyards for the Rooms tab: [{ name, look (its own, '' for the building's) }]
 export const yardRows = (S, lay) => (lay?.yards || []).map(y => ({ name: y.name, look: lookOf(S, y.name) }));
 // the tree that suits a theme: its trunk and its leaves (these don't decay)
-const TREES = [[/castle|keep|bunker/i, 1, 5], [/temple|tomb|tidecaller/i, 3, 7], [/lab|utopia|station/i, 2, 6], [/./, 0, 4]];
+const TREES = [[/castle|keep|bunker/i, 1, 5], [/temple|tomb|tidecaller/i, 3, 7], [/lab|utopia|station|modern factory/i, 2, 6], [/./, 0, 4]];
 export function yardTree(theme) { const [, log, leaf] = TREES.find(q => q[0].test(theme || '-')); return { yardLog: { id: 'minecraft:log', meta: log }, yardLeaf: { id: 'minecraft:leaves', meta: leaf } }; }
 
 // ---------------------------------------------------------------- the ways in

@@ -141,12 +141,13 @@ const OF = [
   [/castle|keep|timber/i, 'planks', 'carved', 'poster', 'wood'], [/brass|steam/i, 'brass', 'leather', 'brass', 'brass'], [/tidecaller/i, 'hatch', 'shell', 'bunk', 'rope'],
   [/warehouse/i, 'ribs', 'stool', 'bunk', 'iron'], [/industrial|bunker/i, 'blast', 'stool', 'bunk', 'iron'], [/station/i, 'blast', 'pilot', 'pod', 'lit'], [/cityscape|utopia/i, 'pane', 'office', 'modern', 'lit'],
   [/tomb world/i, 'blast', 'pilot', 'pod', 'lit'],
+  [/brick foundry/i, 'brass', 'stool', 'bunk', 'iron'], [/modern factory/i, 'pane', 'stool', 'bunk', 'iron'],
   [/(?:)/, 'lab', 'office', 'modern', 'lit'],
 ];
 const suits = (theme, style) => { const q = OF.find(r => r[0].test(theme || '')); return q !== OF[OF.length - 1] ? q : /tomb|pyramid|necropolis/.test(style || '') ? OF[0] : style === 'castle' ? OF[4] : q; };
 export const doorFor = (theme, style) => suits(theme, style)[1];
 // what a theme has at its ways in, where they are large enough
-export const gateFor = theme => /warehouse|industrial/i.test(theme || '') ? 'garage' : /bunker/i.test(theme || '') ? 'vault' : null;
+export const gateFor = theme => /warehouse|industrial|brick foundry|modern factory/i.test(theme || '') ? 'garage' : /bunker/i.test(theme || '') ? 'vault' : null;
 export const chairFor = (theme, style) => suits(theme, style)[2];
 export const bedFor = (theme, style) => suits(theme, style)[3];
 export const ladderFor = (theme, style) => suits(theme, style)[4];

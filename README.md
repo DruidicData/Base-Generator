@@ -6,7 +6,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 
 - Its blocks were read from GTNH 2.9.2, and all of them are in 2.9.3 too.
 - Pick a size, a room count and a layout style. The planner lays out connected rooms, corridors and stairs.
-- Choose any of about 12,400 blocks from the pack, or start from one of 23 themes.
+- Choose any of about 12,400 blocks from the pack, or start from one of 25 themes.
 - Add small detail in LittleTiles: lit lines, signs, doors that open, sculptures and monuments.
 - It simulates lighting and checks that no floor is dark enough for mobs and that every room can be reached.
 - Download a `.schematic` for Schematica or WorldEdit.
@@ -29,7 +29,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 |---|---|
 | **Plan** | 16 layouts, each shown as a picture: single buildings (Cross, Ring, Spine, Grid, Wizard towers, Pavilions, Castle, Pyramid, Tomb) and districts (Warehouse, Industrial, City, Village, Town, Suburb, Necropolis). Round, square or mixed rooms; domes and wizard spires. |
 | **Floors** | 1 to 8 floors, each with its own plan if you like, joined by stairs. Optional atrium, overhangs on pillars, service basement and crawl-space service floors. Ceiling and doorway heights. |
-| **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 23 themes; a colour per room; any block can glow. |
+| **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 25 themes; a colour per room; any block can glow. |
 | **Details** | 24 floor designs, windows, courtyards with gardens and pools, battlements and roofs, and ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
 | **Light** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
 | **Tiles** | Small detail in LittleTiles, picked by the theme or by you: thin lit lines, lanterns, room signs, patterns, stained glass, furniture, plants, 64 centrepieces, 66 monuments, glazed tunnels, and doors that open. Your own patterns, builds and 3D models too. Arched doorways and round columns in ArchitectureCraft shapes. |

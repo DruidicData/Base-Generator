@@ -168,7 +168,7 @@ It tries up to 15 times; about nine in ten pass. **Undo** steps back through up 
 
 About one random base in thirteen is a castle, with its plan and towers picked from its seed, and often a gatehouse, a barbican or a moat (most moats with a drawbridge), flanking towers, machicolations, bartizans, a talus, a tower roof, arrow or cross slits, and now and then eight-sided towers. Now and then another building gets battlements; about one in eight gets eight-sided rooms, one in three lamps in its parapets, one in eight machicolations, one in eight bartizans, one in six a talus, and one in ten pyramid roofs (one castle in four).
 
-About one base in sixteen each is a pyramid, a tomb or a necropolis, with its plan and options picked too, and about two in five of those take one of the Desert tomb, Tomb world and Jungle temple themes. The pyramid features for any layout (corbelled ceilings, wall niches, obelisks, talud-tablero, ridge lines, the panelled wall, the causeway and crypt levels) turn up now and then, more often on pyramids and tombs. Roof combs come only on temples. Mirrored bases get pyramids and necropolises but no tombs. A necropolis needs a plot of at least 104 × 120, so a smaller locked width or length rules it out.
+About one base in sixteen each is a pyramid, a tomb or a necropolis, with its plan and options picked too, and about two in five of those take one of the Desert tomb, Tomb world and Jungle temple themes. About one other base in twelve takes Brick foundry or Modern factory. The pyramid features for any layout (corbelled ceilings, wall niches, obelisks, talud-tablero, ridge lines, the panelled wall, the causeway and crypt levels) turn up now and then, more often on pyramids and tombs. Roof combs come only on temples. Mirrored bases get pyramids and necropolises but no tombs. A necropolis needs a plot of at least 104 × 120, so a smaller locked width or length rules it out.
 
 ### Mirror
 Two switches below Randomize. Only one can be on at a time.
@@ -533,6 +533,8 @@ Gradients only change each part's own plain blocks. Stripes, light bars, trim, c
 | Desert tomb | Sandstone, gold trim |
 | Tomb world | Black metal and obsidian, green light |
 | Jungle temple | Limestone, mossy stone brick, jungle wood, gold |
+| Brick foundry | Red brick, black stone, brass, steel, amber light |
+| Modern factory | White concrete, red bands, dark concrete floors, teal light |
 
 With **Each room gets its own accent colour** on, each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
 

@@ -414,7 +414,7 @@ test('fine detail: lines that meet in an inside corner join up, with nothing of 
           const a = dx ? [end(dx), 8] : [8, end(dz)], b = ex ? [end(-ex), 8] : [8, end(-ez)];
           if (boxAt(p, a[0], h, a[1]) || boxAt(q, b[0], h, b[1])) continue;
           const lp = boxAt(p, end(dx + ex), h, end(dz + ez)), lq = boxAt(q, end(-dx - ex), h, end(-dz - ez));
-          for (const [c, l] of [[p, lp], [q, lq]]) assert.ok(l && l.block.id !== boxAt(c, 8, 8, 8).block.id, `${c.label} at ${x} ${y} ${z}`);
+          for (const [c, l] of [[p, lp], [q, lq]]) { const w = boxAt(c, 8, 8, 8).block; assert.ok(l && (l.block.id !== w.id || (l.block.meta | 0) !== (w.meta | 0)), `${c.label} at ${x} ${y} ${z}`); }   // (a line may be planks of another wood than the wall)
           // brought out by a slant, not a step
           assert.ok(lp.foot && lq.foot);
           n++;
@@ -437,8 +437,9 @@ test('fine detail: the added lights keep doorways, walkways and floors clear, an
     for (let i = 0; i < WL * m.H; i++) {
       const p = m.pal[m.vox[i]];
       if (!p || !p.detail) continue;
-      const kind = ['doorway line', 'window line', 'cove light', 'floor line', 'ceiling slot', 'lit edges', 'pillar line', 'Wall lantern', 'Hanging lantern', 'slim light bar'].find(t => p.label.endsWith(t));
+      const kind = ['doorway line', 'window line', 'cove light', 'floor line', 'ceiling slot', 'lit edges', 'pillar line', 'Wall lantern', 'Hanging lantern', 'slim light bar', 'in a frame'].find(t => p.label.endsWith(t));
       assert.ok(kind, p.label);
+      if (kind === 'in a frame') assert.equal(more.ceilStyle, 'slots');       // (a slot too short to run is a framed light instead)
       seen[kind] = (seen[kind] || 0) + 1;
       const q = i < o.vox.length ? o.pal[o.vox[i]] : null, under = [1, 2].map(n => m.vox[i - n * WL]);
       if (/lantern/.test(kind)) { assert.ok(!q, `${kind} in place of ${q && q.label}`); assert.ok((!under[0] || kind === 'Hanging lantern' && m.pal[under[0]].label === kind) && !under[1], `${kind} below head height`); }
@@ -450,7 +451,7 @@ test('fine detail: the added lights keep doorways, walkways and floors clear, an
         for (const e of p.detail.slice(j + 1)) assert.ok(!overlap(d.box, e.box));
       }
       const all = f => { for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) assert.ok(f(a, b), `${p.label} at ${a} ${b}`); };
-      if (kind === 'floor line' || kind === 'ceiling slot') all((a, b) => boxAt(p, a, 15, b));       // level on top
+      if (kind === 'floor line' || kind === 'ceiling slot' || kind === 'in a frame') all((a, b) => boxAt(p, a, 15, b));       // level on top
       if (/line|cove|bar/.test(kind)) for (let y = 0; y < 16; y++) for (let a = 4; a < 12; a++) for (let b = 4; b < 12; b++) assert.ok(boxAt(p, a, y, b));   // a solid core
       if (kind === 'lit edges') { all((a, b) => boxAt(p, a, 7, b)); let n = 0; all((a, b) => { if (boxAt(p, a, 15, b)) n++; return true; }); assert.equal(n, 128); }   // the shape of a stair
     }

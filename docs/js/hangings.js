@@ -42,6 +42,8 @@ const THEMES = [
   [/station/i, ['planet', 'star', 'moon'], ['planet', 'star', 'moon', 'ball']],
   [/industrial|warehouse|bunker/i, ['gear', 'chip', 'flame'], ['hook', 'gear', 'ball', 'lantern']],
   [/cityscape|utopia/i, ['leaf', 'star', 'drop'], ['leaf', 'lantern', 'star', 'drop']],
+  [/brick foundry/i, ['flame', 'gear', 'shield'], ['hook', 'lantern', 'gear', 'cage']],
+  [/modern factory/i, ['gear', 'chip', 'star'], ['hook', 'ball', 'gear', 'chip']],
   [/./, ['chip', 'planet', 'gear'], ['chip', 'ball', 'gem', 'gear']],
 ];
 // (a plain theme built as a tomb or a castle has that shape's signs)

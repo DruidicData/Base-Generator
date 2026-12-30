@@ -73,3 +73,27 @@ test('a centrepiece stands in the core of every theme, whatever its floor and fl
     assert.ok([...m.vox].some(v => m.pal[v]?.detail && /Centrepiece/.test(m.pal[v].label)), preset);
   }
 });
+
+// Where the code picks by a theme's name: [the file, where that table or choice starts, the themes that take its last line on purpose].
+// A theme named nowhere gets the laboratory's things without a word, so a new one must be named in each, or listed here.
+const LAB = ['White lab', 'Neo lab', 'Research lab'], WORKS = ['Dark industrial', 'Industrial', 'Warehouse', 'Deep bunker'], CLASSIC = ['Timber hall', 'Stone keep', 'Castle'], MAGIC = ['Arcane sanctum', "Alchemist's tower"], CITY = ['Cityscape', 'Utopia'];
+const PICKS = [
+  ['furniture', 'export const KITS', LAB], ['furniture', 'export const benchFor', ['Timber hall', ...WORKS, 'Steam era', 'Brass observatory', "Alchemist's tower", 'Brick foundry']],
+  ['pieces', 'const THEMES', [...LAB, 'Utopia']], ['monuments', 'const SUITS', [...LAB, 'Utopia']],
+  ['monuments', 'const classical', [...LAB, ...WORKS, ...CITY, 'Nether fortress', 'End city', 'Space station', 'Modern factory']],
+  ['hangings', 'const THEMES', LAB], ['lanterns', 'const THEMES', LAB], ['desks', 'export function deskFor', [...LAB, ...CITY, 'Dark industrial', 'Industrial', 'Deep bunker', 'Space station', 'Modern factory']],
+  ['works', 'const OF', LAB], ['works', 'export const gateFor', [...LAB, ...CITY, ...CLASSIC, ...MAGIC, 'Nether fortress', 'End city', 'Brass observatory', 'Tidecaller', 'Space station', 'Steam era', 'Desert tomb', 'Tomb world', 'Jungle temple']],
+  ['plants', 'export const KITS', LAB], ['stained', 'const THEMES', LAB], ['tunnels', 'export const tunnelLook', [...LAB, ...CITY, 'Space station']],
+  ['yards', 'export function yardLook', ['White lab', 'Research lab', 'Cityscape', 'Jungle temple', ...CLASSIC, ...MAGIC]], ['yards', 'const TREES', ['Timber hall', 'Nether fortress', 'End city', ...MAGIC, 'Brass observatory', 'Industrial', 'Dark industrial', 'Steam era', 'Cityscape', 'Warehouse', 'Brick foundry']],
+  ['lettering', 'export const serifFor', [...LAB, ...WORKS, ...CITY, 'End city', 'Tidecaller', 'Space station', 'Tomb world', 'Modern factory']],
+];
+test('every theme is named wherever the code picks by theme, or takes the usual choice there on purpose', () => {
+  const wrong = [];
+  for (const [file, start, usual] of PICKS) {
+    const s = readFileSync(new URL(`../docs/js/${file}.js`, import.meta.url), 'utf8'), at = s.indexOf(start); assert.ok(at >= 0 && s.indexOf(start, at + 1) < 0, `${file}: ${start}`);
+    const end = s.slice(at + 1).search(/\n(export|const|function|\/\/)/), names = [...s.slice(at, at + 1 + end).matchAll(/\/((?:[^/\\\n]|\\.)+)\/i\b/g)].map(m => new RegExp(m[1], 'i')).filter(r => !r.exec('?'));
+    assert.ok(names.length, `${file}: ${start}`);
+    for (const theme of Object.keys(presets(cat))) { const named = names.some(r => r.test(theme)); if (named === usual.includes(theme)) wrong.push(`${file}.js, ${start}: ${theme} is ${named ? 'named, and listed as not' : 'not named'}`); }
+  }
+  assert.deepEqual(wrong, []);
+});

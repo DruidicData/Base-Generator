@@ -112,6 +112,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   const oneOf = (k, on, list, d) => { out[k] = has(k) ? fixed[k] : on ? list[roll(k, list.length)] : d; };
   // (their own themes, on about two in five of them, and now and then on another base)
   if (!has('preset') && opts.later?.length && roll('theme', 100) < (pyr || tomb ? 40 : 4)) out.preset = opts.later[roll('which theme', opts.later.length)];
+  // (the factory themes, as often as the others, from a hash of their own: every other base stays as it was)
+  else if (!has('preset') && opts.works?.length && !pyr && !tomb && roll('works theme', 100) < 8) out.preset = opts.works[roll('which works', opts.works.length)];
   // (a Nubian or tomb-world pyramid is twice as steep: only where it stays about as tall as the others get)
   const across = necro ? 0 : Math.min(out.width, out.length);
   oneOf('pyramidPlan', pyr, ['true', 'step', 'temple', 'ziggurat', ...(across <= 112 ? ['nubian', 'tombworld'] : [])], 'random');

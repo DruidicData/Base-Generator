@@ -233,6 +233,8 @@ export const KITS = [
   [/tidecaller/i, { room: ['palm', 'fern', 'broad'], door: ['broad', 'aloe'], wild: ['tall', 'tuft', 'short'], basket: true, beds: true, petal: 'pink' }],
   [/cityscape|utopia/i, { room: ['cherry', 'broad', 'fern', 'balls'], door: ['balls', 'cone', 'aloe'], wild: ['tall', 'tuft', 'short'], ivy: true, basket: true, beds: true, petal: 'pink' }],
   [/station|industrial|warehouse|bunker/i, { room: ['broad', 'aloe'], door: ['balls', 'aloe'], wild: ['tuft', 'short'], tank: true, petal: 'pale' }],
+  [/brick foundry/i, { room: ['fern', 'broad'], door: ['cone', 'broad'], wild: ['tall', 'tuft', 'short'], ivy: true, petal: 'pink' }],
+  [/modern factory/i, { room: ['cherry', 'broad'], door: ['balls', 'cone'], wild: ['tuft', 'short'], tank: true, beds: true, petal: 'pink' }],
   [/./, { room: ['broad', 'fern', 'aloe'], door: ['balls', 'cone'], wild: ['tall', 'tuft', 'short'], tank: true, beds: true, petal: 'pink' }],
 ];
 // (a plain theme built as a tomb or a castle grows what that shape has)

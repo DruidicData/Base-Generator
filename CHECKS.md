@@ -482,13 +482,15 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: Match the theme builds what its set chosen by hand does, and follows the theme -->
 <!-- test: with Match the theme the settings it decides are hidden, and switching to choices by hand starts from its set -->
 <!-- test: Randomize gives a base its new theme's details with Match the theme, and leaves choices by hand alone -->
+<!-- test: every theme is named wherever the code picks by theme, or takes the usual choice there on purpose -->
 <!-- test: a centrepiece stands in the core of every theme, whatever its floor and floor lamps are made of -->
-*All 23 themes, and 4 random bases with and without.*
+*All 25 themes, and 4 random bases with and without.*
 - Each theme has a set, no two alike, and every choice in it is one its control offers.
 - **Match the theme** builds the same blocks as that set chosen by hand. It follows a new theme, and keeps to the old one after a block is changed by hand.
 - The settings a set decides are hidden. Switching to choices by hand starts from the set, or brings back choices made before.
 - Randomize never turns Fine detail on or off, and changes nothing chosen by hand.
 - The core of every theme can hold a centrepiece.
+- Wherever the code picks something by the theme (furniture, benches, centrepieces, monuments, banners, lanterns, desks, doors, plants, stained glass, tunnels, courtyards, letters), each theme is named, or is on a list of those that take the usual choice there on purpose. So a new theme can't get the laboratory's things by mistake.
 
 ### Round crossings
 <!-- test: round crossings: a round space of corridor in a smooth wall, no room lost or left with less floor, on a plot grown to fit -->
@@ -511,7 +513,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: furniture: every theme has five or more pieces, and each stays in its blocks -->
 <!-- test: furniture style: any look in any theme, in its own colours, for desks, chairs and beds too; the theme's own to begin with -->
 <!-- test: a tomb world is a dark laboratory: nothing Egyptian in what suits it, a lit capsule for the mummy and a crystal for the ram -->
-<!-- test: themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End -->
+<!-- test: themes with paints of their own: no desert sandstone or gold in a tomb world, no sandstone in a jungle temple, no spruce in the Nether or the End, no gold or wood in a modern factory -->
 <!-- test: furniture: against walls, on the floor, clear of doors, with room to walk before it -->
 <!-- test: stairs: nothing stands in the 3 blocks before a flight or past its top, and from both ends you can walk to a doorway or about the room -->
 <!-- test: furniture and plants: all off to begin with; on random bases they bring no new problems and mirrored plans stay mirrored -->
@@ -1158,6 +1160,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: Randomize: pyramid and tomb options vary on their own styles, keep the defaults on others, and locks hold -->
 <!-- test: Randomize: the pyramid features for any layout come up now and then, only where they can stand -->
 <!-- test: Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in their own themes -->
+<!-- test: Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base -->
 - Every pick stays in range, and a usable base is found within 15 tries.
 <!-- test: the Rooms list offers no room sizes on pyramids, tombs and necropolises, which keep their own -->
 <!-- test: machine pads in L-shaped rooms keep the walkway clear of the inner corner -->
@@ -1165,6 +1168,7 @@ Run them with `npm test` (Node 20 or newer).
 - On pyramids with L-shaped chambers, at three stages of progress, every machine pad has its border and a walkway 2 wide of plain floor all round it.
 - Over 6,000 random bases, pyramids, tombs and necropolises each come up about as often as any other style. Mirrored bases never get a tomb.
 - Their options vary on their own styles and stay at the defaults on every other; none gets service floors, overhangs, massing, machicolations or a pyramid roof. A necropolis's plot is at least 104 × 120. Locked settings are kept.
+- About one other base in twelve takes a factory theme, never a pyramid or a tomb. Nothing else about any base changes with them.
 - Each pyramid feature for any layout comes up now and then: the panelled wall only with a perimeter wall, crypt levels never on a tomb or with a hidden chamber, a talud-tablero never with a talus or on a castle.
 - With the style locked to each of the three, Randomize finds a usable base every time, some of them in the Desert tomb theme.
 - Locked settings are kept, and the other picks fit around them.
