@@ -317,7 +317,7 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
   for (const n of of('sculpture')) for (const [x, y, z, was, c] of n.cells) {
     if (v(x, y, z) !== was || has(x, y, z)) continue;
     const at = n.swap ? (e, f, g) => c.at(g, f, e) : c.at;
-    add(x, y, z, n.what === 'Star collector' ? 'inside' : 'outside', n.what, `art|${n.what}|${c.key}|${n.swap}|${lit}`, m => { at.half = n.half; return paintedPlain(m, lit, at, () => true, SHINING); }, { air: true, mat: palette.wall, ink: dark, tints: [accentOf(), accentOf()], line: lineOf(), outside: n.what !== 'Star collector' });
+    add(x, y, z, 'grand', n.what, `art|${n.what}|${c.key}|${n.swap}|${lit}`, m => { at.half = n.half; return paintedPlain(m, lit, at, () => true, SHINING); }, { air: true, mat: palette.wall, ink: dark, tints: [accentOf(), accentOf()], line: lineOf(), outside: n.what !== 'Star collector' });
   }
 
   // a factory's travelling crane: its hook on two cables, and the driver's cab

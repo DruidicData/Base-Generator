@@ -252,5 +252,25 @@ export function shapesAlong(alongX, a = 1, b = 1) {
   };
 };
 
-// A slope that fills the corner between two of its sides, a and b (each one of [±1, 0, 0], [0, ±1, 0], [0, 0, ±1])
-export const wedgeTo = (a, b) => ({ shape: SHAPE.roof, ...orient(SHAPE.roof, `to${a}|${b}`, (x, y, z) => x * (a[0] + b[0]) + y * (a[1] + b[1]) + z * (a[2] + b[2]) > 0, true) });
+
+// The shape whose corners are just those corners of a block that are in `bits` (bit x + 2 y + 4 z, each 0 or 1), so what it shows to a neighbour is what
+// the neighbour, cut from the same corners, shows to it: a surface pieced together this way has no gaps and no stray slopes. 'full'; null: nothing;
+// a slope (an edge gone), bevelled corners in and out, or a hip; undefined where no shape has those corners
+const byBits = new Array(256);
+export function cornerShape(bits) {
+  if (bits in byBits) return byBits[bits];
+  const c = b => [b & 1 ? 1 : -1, b & 2 ? 1 : -1, b & 4 ? 1 : -1], inn = [], out = []; for (let b = 0; b < 8; b++) (bits >> b & 1 ? inn : out).push(c(b));
+  const on = (x, y, z) => [x, y, z], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sum = l => l.reduce((a, b) => a.map((q, i) => q + b[i]), [0, 0, 0]), make = (shape, want) => { const o = orient(shape, `bits${bits}`, (x, y, z) => want(on(x, y, z)), true); return o ? { shape, ...o } : undefined; };
+  let r; const n = inn.length;
+  if (n === 8) r = 'full'; else if (n < 4) r = null;
+  else if (n === 7) r = make(SHAPE.bevelInner, p => dt(p, out[0]) < 0.5);
+  else if (n === 6) { if (dt(out[0], out[1]) === 1) { const e = sum(out).map(q => q / 2); r = make(SHAPE.roof, p => dt(p, e) < 0); } }
+  else if (n === 5) { const s3 = sum(out), ax = s3.findIndex(q => Math.abs(q) === 3); if (ax >= 0) { const N = [0, 0, 0]; N[ax] = Math.sign(s3[ax]); const top = inn.find(q => q[ax] === N[ax]), [i, k] = [0, 1, 2].filter(q => q !== ax); r = make(SHAPE.roofOuter, p => N[ax] * p[ax] < Math.min(top[i] * p[i], top[k] * p[k])); } }
+  else { const flat = sum(inn); if (flat.some(q => Math.abs(q) === 4)) r = null; else { const m = inn.find(q => inn.filter(w => dt(q, w) === 1).length === 3); if (m) r = make(SHAPE.bevelOuter, p => dt(p, m) > 0.5); } }
+  return byBits[bits] = r;
+}
+// a shape with the world's x and z changed over
+export const swapped = p => ({ ...p, ...orient(p.shape, `swap${p.side}|${p.turn}`, (x, y, z) => solidAt(p, z, y, x), true) });
+// whether a shape fills half of its block or more: where there are no shapes it is a whole block then, and nothing otherwise
+const share = new Map();
+export function halfFull(p) { if (!share.has(p.shape)) { let n = 0; for (let i = 0; i < 512; i++) if (solidAt(p, ((i & 7) + 0.5) / 8 - 0.5, ((i >> 3 & 7) + 0.47) / 8 - 0.5, ((i >> 6) + 0.53) / 8 - 0.5)) n++; share.set(p.shape, n > 215); } return share.get(p.shape); }

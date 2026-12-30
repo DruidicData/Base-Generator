@@ -118,7 +118,8 @@ export function buildMesh(model, opt = {}) {
     if (faces[v]) {
       for (const fc of faces[v]) {
         const n = fc.n;
-        const k = Math.max(0.45, Math.min(1.05, 0.62 + 0.38 * n[1] + 0.1 * n[0] - 0.06 * n[2]));
+        // (as light as a cube's faces where it looks the same way, so the flat end of a slope does not stand out beside a whole block)
+        const k = n[0] * n[0] * (n[0] > 0 ? 0.82 : 0.68) + n[1] * n[1] * (n[1] > 0 ? 1 : 0.5) + n[2] * n[2] * (n[2] > 0 ? 0.74 : 0.62);
         const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
         const ft = ax === 1 && n[1] > 0 ? tileTop[v] : tile[v];
         const uv = ft >= 0 ? fc.pts.map(q => tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;

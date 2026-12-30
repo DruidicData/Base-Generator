@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
-import { bigBlocks, bigGrid } from '../docs/js/art-grid.js';
+import { bigBlocks, bigGrid, roundBand } from '../docs/js/art-grid.js';
 import { ball, bolt, girder, ram } from '../docs/js/grand-kit.js';
-import { solidAt, wedgeTo } from '../docs/js/shapes.js';
-import { FEATURES } from '../docs/js/hallworks.js';
+import { solidAt } from '../docs/js/shapes.js';
+import { roundPlan } from '../docs/js/rounds.js';
+import { FEATURES, ringsAt } from '../docs/js/hallworks.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const factory = (o = {}) => { const S = { ...DEFAULT(), style: 'factory', width: 72, length: 96, rooms: 10, floors: 2, preset: 'Modern factory', ...o }; S.palette = { ...themes[S.preset] }; return S; };
@@ -22,12 +23,18 @@ test('sculpting: a sculpture worked out on one side and mirrored is the one work
   }
 });
 
-test('sculpting: in whole blocks every slope fills a step between two solid blocks, and fine detail and blocks are kept apart', () => {
-  const parts = () => [ball(0, 0, 0, 90, 90, 90, 'body')], fine = bigGrid('test-ball', parts, { cut: 4 }).cells, { cells } = bigBlocks('test-ball', parts), full = new Set(cells.filter(c => !c.sides).map(at)), slopes = cells.filter(c => c.sides);
-  assert.ok(slopes.length > 50 && full.size > 500); assert.ok(fine.every(c => c.sides === undefined));
-  for (const c of slopes) for (const d of c.sides) { assert.ok(full.has(at({ i: c.i + d[0], j: c.j + d[1], k: c.k + d[2] })), at(c)); assert.ok(d[0] * c.i + d[1] * c.j + d[2] * c.k < 0, `${at(c)}: it leans on the ball`); }
-  // (and the shape is solid on those two sides)
-  for (const c of slopes.slice(0, 40)) { const p = wedgeTo(...c.sides), [a, b] = c.sides, q = [0, 1, 2].map(i => 0.3 * (a[i] + b[i])); assert.ok(solidAt(p, ...q) && !solidAt(p, ...q.map(v => -v)), at(c)); }
+test('sculpting: in whole blocks every shape fits the ones beside it, so a surface has no gaps and no stray slopes', () => {
+  const face = (c, d) => [-0.41, -0.17, 0.08, 0.33].flatMap(a => [-0.37, -0.12, 0.13, 0.38].map(b => { if (!c) return 0; if (!c.shape) return 1; const ax = d.findIndex(Boolean), p = [a, b]; p.splice(ax, 0, d[ax] * 0.4999); return +solidAt(c.shape, ...p); })).join('');
+  const parts = () => [ball(0, 0, 0, 90, 80, 100, 'body')], band = axis => roundBand({ axis, mid: [0, 0, 0], half: 40, a: [30.4, 25.2], inner: [26.1, 21.3], o: [8, 8, 8], ink: () => 'body' });
+  for (const [cells, along] of [[bigBlocks('test-ball', parts).cells, -1], ...[0, 1, 2].map(x => [band(x), x])]) {
+    const all = new Map(cells.map(c => [at(c), c])); let shapes = 0;
+    for (const c of cells) { if (c.shape) shapes++; for (const d of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { if (d[along]) continue; const n = all.get(at({ i: c.i + d[0], j: c.j + d[1], k: c.k + d[2] })), p = face(c, d), q = face(n, d.map(v => -v)); if (p !== q) assert.ok(!/1/.test(p) || !/1/.test(q) || !/0/.test(p) || !/0/.test(q), `${at(c)} ${d}`); if (along >= 0 && p !== q && /0/.test(p) && /1/.test(p)) assert.ok(n && !/0/.test(q), `${at(c)} ${d}: an open end`); } }
+    assert.ok(shapes > 100, `${along}: ${shapes}`);
+  }
+});
+
+test('sculpting: a large ring in shallow slopes stays within a block and a half of the true curve', () => {
+  for (const [A, B] of [[20.5, 20.5], [45.5, 40.5], [104.5, 100], [146.5, 126.5]]) { const p = roundPlan(A, B); for (let g = 0; g <= 90; g++) { const e = p.out(A * Math.cos(g * Math.PI / 180), B * Math.sin(g * Math.PI / 180)); assert.ok(Math.abs(e) < 1.5, `${A} ${B} at ${g}: ${e}`); } }
 });
 
 test('sculpting: the grand features are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have', () => {
@@ -43,4 +50,24 @@ test('sculpting: a girder, a ram and a bolt run from the one end to the other', 
   const on = (list, p) => list.some(q => p.every((v, i) => v >= q.lo[i] && v <= q.hi[i]) && q.at(...p)), a = [0, 0, 0], b = [60, 40, 20], half = t => b.map(v => v * t);
   for (const t of [0.05, 0.3, 0.5, 0.7, 0.95]) { assert.ok(on(girder([a, half(0.5), b], [[6, 6], [5, 5], [4, 4]], [0, 0, 1], 'body'), half(t))); assert.ok(on(ram(a, b, 4), half(t))); }
   assert.ok(on(bolt(a, b, 3, 8, 2, 'whitelight'), a) && on(bolt(a, b, 3, 8, 2, 'whitelight'), b));
+});
+
+test('sculpting: on the largest bases the star keeps its shape, the rings run the length of the hall, and both keep their fine detail', () => {
+  const box = (m, y0) => { let a = 1e9, b = -1; for (let i = m.W * m.L * y0; i < m.vox.length; i++) if (m.vox[i]) { const x = i % m.W; a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
+  for (const [width, length] of [[256, 256], [256, 120]]) for (const grandFeature of FEATURES) {
+    const S = factory({ width, length, rooms: 40, grandFeature, fineDetail: 'tiles' }), { model: m, plan } = compute(S, cat), what = `${grandFeature} ${width} x ${length}`; let tiles = 0;
+    m.pal.forEach((p, v) => { if (/^(Captive star|Star collector|Accelerator ring|Beam pipe)$/.test(p?.label)) tiles += p.detail.length * m.counts[v]; });
+    assert.ok(tiles > 40000 && tiles < 250000, `${what}: ${tiles} tiles`); assert.ok(m.H <= 152, `${what}: ${m.H} high`); assert.ok(!m.warnings.some(w => /in whole blocks/.test(w)), what);
+    if (grandFeature === 'star') { assert.ok(m.H > 100, `${what}: ${m.H} high`); assert.ok(box(m, 45) < 235, `${what}: ${box(m, 45)} across`); }
+    else { const f = plan.lays[0].factory, us = ringsAt(f, plan.lays.rings); assert.ok(us.length >= 5 && us[us.length - 1] - us[0] > f.len * 0.75, `${what}: ${us}`); }
+  }
+});
+
+test('sculpting: a grand feature with no room for its tiles, or left out by Amount, is the whole-block one with its slopes, and a note says so', () => {
+  const slopes = m => { let n = 0; m.pal.forEach((p, v) => { if (p?.cut === 'round') n += m.counts[v]; }); return n; };
+  for (const grandFeature of FEATURES) {
+    const S = factory({ grandFeature }), plain = slopes(compute({ ...S, fineDetail: 'off' }, cat).model), tight = compute({ ...S, fineDetail: 'tiles', detailLimit: '60000' }, cat).model, few = compute({ ...S, fineDetail: 'tiles', detailAmount: 'focal' }, cat).model;
+    assert.ok(tight.warnings.some(w => /^The (captive star is|accelerator rings are) in whole blocks/.test(w)), grandFeature);
+    for (const m of [tight, few]) { assert.equal(slopes(m), plain, grandFeature); assert.ok(!m.pal.some(p => /^(Captive star|Accelerator ring)$/.test(p?.label)), grandFeature); }
+  }
 });

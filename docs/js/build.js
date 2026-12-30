@@ -20,7 +20,7 @@ import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
 import { framesOf, hallBox } from './factory.js';
 import { hallLook, hallRoofOf, chimneysOf, layHallRoof, hangTrusses, layChimney, layPier, layPiers } from './halls.js';
 import { craneLevels, cranesAt, featureOf, layCrane, layRings, layStar, ringsAt, ringsOf, starOf } from './hallworks.js';
-import { wedgeTo, shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
+import { swapped, halfFull, shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 const TILES_HEAVY = 500000;                       // more tiles than this get a warning (DETAIL-PLAN.md section 18 has the frame rates)
 
@@ -288,7 +288,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     : [{ f: FO.top, c: chimneysOf(FO.atop && !HL.asked ? { ...HL, chimneys: 0 } : HL, FO.top, Math.max(HR.rise, HO), FO.atop ? null : boilerOf(lays)) }];
   const HC2 = HCS.some(q => q.c) ? { ...HCS.find(q => q.c).c, at: HCS.flatMap(q => q.c ? q.c.at : []) } : null;
   // (and its grand feature)
-  const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
+  const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
   const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
@@ -704,6 +704,9 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.details = 0;
   const unpainted = i => pal[beforeV && beforeV[i] && model.vox[i] === paintedV[i] ? beforeV[i] : model.vox[i]];
   if (fine) planLights({ model, thin, unpainted, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
+  // (a grand feature that cannot have its fine detail is built again in whole blocks and slopes: what stands in for its tiles is only rough)
+  const inBlocks = () => build(layIn, { ...cfg, plainFeature: true }, palette, roomAccent), isGrand = q => q.grp === 'grand';
+  if (fine && !cfg.plainFeature && [...thin.values()].some(q => isGrand(q) && q.skip)) return inBlocks();
   if (thin.size) {
     // (past the limit it is done again without the kinds that go: only then is it known how many tiles each takes)
     const limit = +cfg.detailLimit || 0, was = limit ? model.vox.slice() : null, blocks = pal.length, out = [];
@@ -715,6 +718,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const [i, q] of thin) { const n = pal[model.vox[i]]?.detail?.length || 0; if (n && !q.skip) { all += n; tiles.set(groupOf(q), (tiles.get(groupOf(q)) || 0) + n); } }
       if (all <= limit) break;
       out.push(...overLimit(thin, tiles, limit));
+      if ([...thin.values()].some(q => isGrand(q) && q.skip)) { const m = inBlocks(), name = FEAT === 'star' ? 'captive star is' : 'accelerator rings are'; m.warnings.push(`The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all.`); return m; }
       model.vox.set(was); pal.length = blocks;
     }
     if (out.length) warnings.push(`Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles).`);
@@ -4354,7 +4358,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function kitAt(cell, y0, hub) {
     const glow = noLights ? 'glass' : AC && cfg.trim !== false ? 'trim' : 'light', way = (du, dv) => { const [a, c] = cell(0, 0), [d, e] = cell(du, dv), x = d - a, z = e - c; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
     const glassR = palette.glass || palette.window, roofR = palette.spire ? 'spire' : 'slope';
-    return { ac: AC, lamps: !noLights, fine,
+    return { ac: AC, lamps: !noLights, fine: fine && !cfg.plainFeature,
       put(u, v, y, name, q) {
         const [x, z] = cell(u, v);
         if (!inb(x, z)) return;
@@ -4364,17 +4368,19 @@ export function build(layIn, cfg, palette, roomAccent) {
       take(u, v, y) { const [x, z] = cell(u, v); if (inb(x, z)) setAbs(x, y0 + y, z, 0); },
       // a large sculpture with its block (0, 0, 0) at [u, y, v]: bigBlocks' blocks and slopes; or with fine detail bigGrid's, each as a plain block for now and
       // noted, so that features.js puts the detail in its place. free(u, v, y): whether it may stand there
+      // (a grid of bigMix has both kinds: its whole blocks say what shape they have)
       sculpt(what, grid, [u0, h0, v0], free) {
         const [ax] = cell(0, 0), swap = cell(1, 0)[0] === ax, cells = [];
         for (const c of grid.cells) {
-          const u = u0 + c.i, v = v0 + c.k, y = h0 + c.j, [x, z] = cell(u, v), Y = y0 + y; if (!inb(x, z) || Y < 0 || Y >= H || !free(u, v, y)) continue;
+          const u = u0 + c.i, v = v0 + c.k, y = h0 + c.j, [x, z] = cell(u, v), Y = y0 + y, fine = c.shape === undefined; if (!inb(x, z) || Y < 0 || Y >= H || !free(u, v, y)) continue;
           if (c.hid) { setAbs(x, Y, z, role('wall')); continue; }
-          const turned = d => swap ? [d[2], d[1], d[0]] : d, sh = fine ? c.n >= 20 ? null : undefined : !c.sides ? null : AC ? wedgeTo(...c.sides.map(turned)) : undefined, name = c.light ? noLights ? 'pale' : 'glow' : ART_BLOCKS[c.ink] || 'wall';
+          const sh = fine ? c.n >= 20 ? null : undefined : !c.shape ? null : AC ? swap ? swapped(c.shape) : c.shape : halfFull(c.shape) ? null : undefined, name = c.light ? noLights ? 'pale' : 'glow' : ART_BLOCKS[c.ink] || 'wall';
           if (sh === undefined && !fine) continue;
-          if (sh !== undefined) { const lamp = c.light && !noLights && c.ink !== 'glow'; setAbs(x, Y, z, lamp ? ref(palette.light) : ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), sh && { ...sh, cut: 'round' })); } else setAbs(x, Y, z, 0);
+          if (sh !== undefined) { const lamp = c.light && !noLights && c.ink !== 'glow'; setAbs(x, Y, z, lamp ? ref(palette.light, sh && { ...sh, cut: 'round' }) : ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), sh && { ...sh, cut: 'round' })); } else setAbs(x, Y, z, 0);
+          if (!fine) continue;
           cells.push([x, Y, z, vox[idx(x, Y, z)], c]);
         }
-        if (fine) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
+        if (cells.length) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
       },
       at(u, v, y) { const [x, z] = cell(u, v); return inb(x, z) && y0 + y >= 0 && y0 + y < H ? vox[idx(x, y0 + y, z)] : 0; } };
   }

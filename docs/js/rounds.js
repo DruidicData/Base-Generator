@@ -10,6 +10,17 @@ const CUTS = [SHAPE.roof, SHAPE.a1, SHAPE.a2, SHAPE.b1, SHAPE.b2, SHAPE.b3, SHAP
 
 // The polygon nearest an ellipse A by B (half its width along x and along z: whole or half numbers), about its middle:
 // { A, B, sides: [[nx, nz, c]] for x, z >= 0, out(x, z): how far outside its edge a point is (below 0 inside), corners }
+// the corners for a large one, where trying every way takes too long: the best way to each point near the ellipse, by the last slope taken
+function longWalk(A, B) {
+  const off = (x, z) => abs(hypot(x / A, z / B) - 1) * Math.min(A, B), rows = new Map(), key = (x, z) => Math.round(x - A % 1 + B - z), seen = new Map(); let best = null;
+  const reach = (x, z, r, cost, from) => { const id = `${x}|${z}|${r}`, had = seen.get(id); if (had) { if (cost < had.cost) { had.cost = cost; had.from = from; } return; } const p = { x, z, r, cost, from }, n = key(x, z); seen.set(id, p); if (!rows.has(n)) rows.set(n, []); rows.get(n).push(p); };
+  for (let x = A % 1; off(x, B) < 3 && x <= A; x++) reach(x, B, 0, off(x, B), null);
+  for (let n = 0; n <= A + B + 1; n++) for (const p of rows.get(n) || []) {
+    if (p.x === A) { if (!best || p.cost < best.cost) best = p; continue; }
+    for (let q = p.r; q < RUNS.length; q++) { const [a, b] = RUNS[q], u = p.x + a, w = p.z - b; if (u > A || w < 0) continue; const c = off(u, w); if (c < 3) reach(u, w, q, max(p.cost, c, off((p.x + u) / 2, (p.z + w) / 2)) + 1e-4, p); }
+  }
+  const pts = []; for (let p = best; p; p = p.from) pts.unshift([p.x, p.z]); return pts.length ? pts : null;
+}
 const made = new Map();
 export function roundPlan(A, B = A) {
   const key = `${A}|${B}`;
@@ -25,11 +36,11 @@ export function roundPlan(A, B = A) {
       walk(u, w, q, [...pts, [u, w]], max(cost, off(u, w), off((x + u) / 2, (z + w) / 2) * 1.2));
     }
   };
-  for (let x = A % 1; x <= A; x++) walk(x, B, 0, [[x, B]], off(x, B));
-  const pts = best ? best.pts : [[A, B]], sides = [[0, 1, B], [1, 0, A]];
+  if (A + B > 70) best = { pts: longWalk(A, B) }; else for (let x = A % 1; x <= A; x++) walk(x, B, 0, [[x, B]], off(x, B));
+  const pts = best?.pts ? best.pts : [[A, B]], sides = [[0, 1, B], [1, 0, A]];
   for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i], n = hypot(b - d, c - a), nx = (b - d) / n, nz = (c - a) / n; sides.push([nx, nz, nx * a + nz * b]); }
   const corners = pts.filter((p, i) => !i || i === pts.length - 1 || (pts[i + 1][0] - p[0]) * (pts[i - 1][1] - p[1]) !== (pts[i - 1][0] - p[0]) * (pts[i + 1][1] - p[1]));
-  const plan = { A, B, sides, corners, out: (x, z) => { x = abs(x); z = abs(z); let m = -1e9; for (const [a, b, c] of sides) { const d = a * x + b * z - c; if (d > m) m = d; } return m; } };
+  const plan = { A, B, sides, corners, out: (x, z) => { x = abs(x); z = abs(z); let m = -1e9; for (let i = 0; i < sides.length; i++) { const q = sides[i], d = q[0] * x + q[1] * z - q[2]; if (d > m) m = d; } return m; } };
   made.set(key, plan);
   return plan;
 }
@@ -40,11 +51,12 @@ const cut = new Map();
 export function roundCut(plan, x, z, hole = false) {
   const key = `${plan.A}|${plan.B}|${x}|${z}|${hole}`;
   if (cut.has(key)) return cut.get(key);
+  const far = plan.out(x, z); if (abs(far) > 0.8) { const r = far < 0 !== hole ? 'full' : null; cut.set(key, r); return r; }
   let all = true, none = true;
   for (let i = 0; i < 64; i++) if (plan.out(x + ((i & 7) + 0.5) / 8 - 0.5, z + ((i >> 3) + 0.5) / 8 - 0.5) < 0) none = false; else all = false;
   let r = all ? hole ? null : 'full' : none ? hole ? 'full' : null : undefined;
   if (r === undefined) {
-    const want = (a, b, c) => plan.out(x + a, z + c) < 0 !== hole;
+    const had = new Map(), want = (a, b, c) => { let v = had.get(a); if (v === undefined) had.set(a, v = plan.out(x + a, z + c) < 0 !== hole); return v; };   // (the points asked about are the same for every shape)
     for (const s of CUTS) { const o = orient(s, `round|${key}`, want, true); if (o) { r = { shape: s, ...o, cut: 'round' }; break; } }
     if (r === undefined) r = plan.out(x, z) < 0 !== hole ? 'full' : null;
   }
