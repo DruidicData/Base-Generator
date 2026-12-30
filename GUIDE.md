@@ -536,7 +536,7 @@ Gradients only change each part's own plain blocks. Stripes, light bars, trim, c
 | Brick foundry | Red brick, black stone, brass, steel, amber light |
 | Modern factory | White concrete, red bands, dark concrete floors, teal light |
 
-With **Each room gets its own accent colour** on, each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
+With **Each room gets its own accent colour** on (off at first), each room takes another colour of the theme's accent block. The four magical themes rotate through amethyst, copper, brass and prismarine.
 
 ---
 

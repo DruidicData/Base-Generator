@@ -303,7 +303,7 @@ export const DEFAULT = () => ({
   openLines: 'doors', coveLights: true, floorLines: false, pillarLines: true, stairLines: true, lanterns: 'off', detailAmount: 'all', detailLimit: '500000',
   noLights: false, autoLight: true, floorLights: true, ceilingLights: true, wallBars: true, bands: true, courtWindows: true, courtLights: true, domeGlow: true, hangTurrets: true, streetLamps: true, parapet: true,
   atrium: 2, overhang: 0, pillarSpacing: 8, shapes: true, chamfer: true, trim: true, bevel: true, roofSlope: true,
-  palette: null, preset: 'White lab', perRoom: true, roomOverrides: {}, roomNames: {}, allRoomSize: null, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,
+  palette: null, preset: 'White lab', perRoom: false, roomOverrides: {}, roomNames: {}, allRoomSize: null, locks: [], roomShape: 'rect', roundRoof: 'dome', oddRooms: false,
   origin: [0, 64, 0], facing: 0, gradients: {}, progress: null,
 });
 
@@ -314,7 +314,7 @@ export const PLAN_KEYS = () => [...Object.keys(DEFAULT()), 'paletteFrom', 'palet
 // A share link leaves out what a plan has as it first was: a setting at its first default, a block its theme first had (forLink). So those are
 // what a plan that doesn't say gets, and must never change. When a default or a theme's block does change, what it was goes in here (a
 // test says so, tests/links.test.mjs): settings: { name: value }, themes: { name: { part: block } }, a whole theme if it is taken out.
-export const FIRST = { settings: {}, themes: {} };
+export const FIRST = { settings: { perRoom: true }, themes: {} };
 export const firstSettings = () => ({ ...DEFAULT(), ...FIRST.settings });
 export const firstThemes = cat => { const all = presets(cat), out = {}; for (const n of new Set([...Object.keys(all), ...Object.keys(FIRST.themes)])) out[n] = { ...all[n], ...FIRST.themes[n] }; return out; };
 const themeUnder = (all, S) => all[S.preset] || all['White lab'];

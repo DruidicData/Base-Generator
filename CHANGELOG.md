@@ -14,6 +14,7 @@ The version shows at the foot of the planner page.
 ## Not released yet
 
 - **Two factory themes:** **Brick foundry** (red brick, black stone, brass and amber light) and **Modern factory** (white with red bands, bare concrete inside and teal light). Each has its own set for **Match the theme**: furniture, centrepieces, monuments, banners, lanterns, doors, plants and more, from the designs there are. Randomize picks them now and then.
+- **One accent colour to begin with:** **Each room gets its own accent colour** is now off in a new plan, so the outside keeps the theme's own bands. Randomize turns it on for about three bases in ten (it was eight). Saved plans and share links keep the colours they have.
 
 ## 1.38.0 — 2026-12-28
 
