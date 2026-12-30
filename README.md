@@ -32,7 +32,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 25 themes; a colour per room; any block can glow. |
 | **Details** | 24 floor designs, windows, courtyards with gardens and pools, battlements and roofs, and ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |
 | **Light** | Block-by-block light simulation, dark-spot markers and auto-lighting hidden in the floor, or a base with no light sources at all. |
-| **Tiles** | Small detail in LittleTiles, picked by the theme or by you: thin lit lines, lanterns, room signs, patterns, stained glass, furniture, plants, 64 centrepieces, 66 monuments, glazed tunnels, and doors that open. Your own patterns, builds and 3D models too. Arched doorways and round columns in ArchitectureCraft shapes. |
+| **Tiles** | Small detail in LittleTiles, picked by the theme or by you: thin lit lines, lanterns, room signs, patterns, stained glass, furniture, plants, 70 centrepieces, 72 monuments, glazed tunnels, and doors that open. Your own patterns, builds and 3D models too. Arched doorways and round columns in ArchitectureCraft shapes. |
 | **Rooms** | Name, size, colours, floor design and centrepiece of each room, picked on a map. Change several at once. |
 | **Randomize** | Random bases that pass every check. **Mirror** makes them symmetrical; padlocks keep the settings you like. |
 | **Export** | `.schematic`, `/setblock` commands, materials CSV, project files and share links. Turn the build to face any way. |

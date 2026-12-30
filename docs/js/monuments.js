@@ -17,6 +17,7 @@ import { GRAND_F } from './figures-grand-f.js';
 import { GRAND_G } from './figures-grand-g.js';
 import { GRAND_H } from './figures-grand-h.js';
 import { GRAND_I } from './figures-grand-i.js';
+import { GRAND_J } from './figures-grand-j.js';
 import { emblemGrand } from './emblem-grand.js';
 import { inBlock, inks, paintedPlain } from './standing.js';
 import { ownPiece, ownSculpture, isOwn } from './ownpieces.js';
@@ -28,7 +29,7 @@ const SUITS = [
   [/tomb$/i, ['sphinx', 'pharaoh', 'obelisk', 'scarab', 'jackal']], [/temple/i, ['idol', 'serpent', 'tree', 'lotus', 'world']], [/castle|keep|timber/i, ['dragon', 'griffin', 'knight', 'lion', 'tree']],
   [/nether/i, ['world', 'dragon', 'phoenix', 'forge', 'lava']], [/end city/i, ['gate', 'dragon', 'galaxy', 'world', 'hole']], [/arcane|alchemist/i, ['gate', 'wizard', 'orrery', 'crystals', 'armillary']],
   [/tomb world/i, ['tesla', 'crystals', 'gate', 'hole', 'forge']], [/steam|brass/i, ['engine', 'gears', 'armillary', 'orrery', 'forge']], [/tidecaller/i, ['whale', 'anchor', 'shell', 'serpent', 'gate']], [/station/i, ['galaxy', 'forge', 'hole', 'world', 'rocket']],
-  [/industrial|warehouse|bunker/i, ['forge', 'world', 'gears', 'rocket', 'tesla']], [/brick foundry/i, ['forge', 'engine', 'gears', 'ore', 'orrery']], [/modern factory/i, ['forge', 'rocket', 'tesla', 'gears', 'gate']], [/cityscape/i, ['galaxy', 'emblem', 'gate', 'planet', 'knot']], [/./, ['galaxy', 'gate', 'forge', 'world', 'dish']],
+  [/industrial|warehouse|bunker/i, ['forge', 'world', 'gears', 'rocket', 'tesla']], [/brick foundry/i, ['ladle', 'hammer', 'furnace', 'forge', 'engine', 'gears']], [/modern factory/i, ['turbine', 'press', 'still', 'forge', 'rocket', 'tesla']], [/cityscape/i, ['galaxy', 'emblem', 'gate', 'planet', 'knot']], [/./, ['galaxy', 'gate', 'forge', 'world', 'dish']],
 ];
 const suits = cfg => (/tomb world/i.test(cfg.preset || '') ? SUITS.find(([re]) => re.test('tomb world')) : /tomb|pyramid|necropolis/.test(cfg.style || '') ? SUITS[0] : cfg.style === 'castle' ? SUITS[2] : SUITS.find(([re]) => re.test(cfg.preset || 'lab')))[1];
 export function monumentName(cfg) {
@@ -198,7 +199,7 @@ const mid = e => { const a = e.cells.map(q => q[/[NS]/.test(e.side) ? 0 : 1]); r
 const PAVED = new Set([GROUND.ROAD, GROUND.LINE, GROUND.WALK, GROUND.PATH, GROUND.PLAZA]);
 
 // ---------------------------------------------------------------- the sculpture
-export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAND_E, ...GRAND_F, ...GRAND_G, ...GRAND_H, ...GRAND_I, emblem: emblemGrand }, drawn = new Map(), NAMES = [null];
+export const REDRAWN = { ...GRAND_A, ...GRAND_B, ...GRAND_C, ...GRAND_D, ...GRAND_E, ...GRAND_F, ...GRAND_G, ...GRAND_H, ...GRAND_I, ...GRAND_J, emblem: emblemGrand }, drawn = new Map(), NAMES = [null];
 // Paints a figure's parts into its grid, the first on top; what is 'none' stays empty. Gives the highest row with anything in it
 const CUT = 255;
 function paint(parts, { a, N, M, layer, unit, mid }) {

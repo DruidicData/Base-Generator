@@ -8,10 +8,11 @@ import { ART } from './figures-art.js';
 import { GROWN } from './figures-grown.js';
 import { NATURE } from './figures-nature.js';
 import { THEMED } from './figures-themes.js';
+import { WORKS } from './figures-works.js';
 import { emblem } from './emblem.js';
 import { isOwn, ownPiece } from './ownpieces.js';
 
-export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, ...GROWN, ...ART, ...THEMED, emblem };
+export const FIGURES = { ...FIRST, ...TECH, ...SPACE, ...STATUES, ...NATURE, ...GROWN, ...ART, ...THEMED, ...WORKS, emblem };
 // [name, family, label]
 const LIST = [
   ['racks', 'tech', 'Server racks'], ['globe', 'tech', 'Hologram globe'], ['reactor', 'tech', 'Reactor core'], ['plasma', 'tech', 'Plasma ring'], ['arm', 'tech', 'Robot arm'],
@@ -24,9 +25,10 @@ const LIST = [
   ['terrarium', 'nature', 'Terrarium'], ['fountain', 'nature', 'Fountain'], ['reef', 'nature', 'Reef tank'], ['column', 'nature', 'Aquarium column'], ['jet', 'nature', 'Basin with a jet'], ['bonsai', 'nature', 'Bonsai'], ['lotus', 'nature', 'Great lotus'], ['tree', 'nature', 'Tree with a bench'], ['shrooms', 'nature', 'Giant mushrooms'], ['anchor', 'nature', 'Anchor'], ['shell', 'nature', 'Shell with a pearl'],
   ['emblem', 'art', 'GTNH emblem'], ['crystals', 'art', 'Crystal cluster'], ['geode', 'art', 'Geode'], ['shards', 'art', 'Floating shards'], ['ore', 'art', 'Ore sample'], ['cubes', 'art', 'Turning cubes'],
   ['knot', 'art', 'Endless knot'], ['gears', 'art', 'Gears'], ['hourglass', 'art', 'Hourglass'], ['book', 'art', 'Open book'], ['chess', 'art', 'Chess piece'],
+  ['ladle', 'works', 'Pouring ladle'], ['hammer', 'works', 'Steam hammer'], ['furnace', 'works', 'Blast furnace'], ['turbine', 'works', 'Turbine'], ['press', 'works', 'Forging press'], ['still', 'works', 'Distillation column'],
 ];
 export const PIECES = LIST.map(q => q[0]);
-export const FAMILIES = [['tech', 'Technology'], ['space', 'Space'], ['statues', 'Statues'], ['nature', 'Nature and water'], ['art', 'Gems and art']];
+export const FAMILIES = [['tech', 'Technology'], ['space', 'Space'], ['statues', 'Statues'], ['nature', 'Nature and water'], ['art', 'Gems and art'], ['works', 'Industry']];
 // the choices of the Centrepiece setting, and of a room's own
 export const PIECE_OPTIONS = [...FAMILIES.map(([k, l]) => [`mix-${k}`, `${l}: a mix`]), ...LIST.map(([k, f, l]) => [k, `${FAMILIES.find(q => q[0] === f)[1]}: ${l}`])];
 export const ROOM_PIECES = [['', 'Centrepiece: as building'], ['none', 'No centrepiece'], ...PIECE_OPTIONS];
@@ -47,8 +49,8 @@ const THEMES = [
   [/station/i, ['planet', 'astronaut', 'station', 'hole', 'rocket', 'giant', 'galaxy', 'earth', 'dish', 'moon', 'twins', 'globe', 'orrery', 'lava']],
   [/industrial|warehouse|bunker/i, ['reactor', 'gears', 'arm', 'ore', 'tesla', 'racks', 'plasma']],
   [/cityscape/i, ['fountain', 'tree', 'globe', 'jet', 'knot', 'column', 'emblem', 'cubes', 'bonsai']],
-  [/brick foundry/i, ['engine', 'gears', 'ore', 'tesla', 'globe']],
-  [/modern factory/i, ['arm', 'reactor', 'tesla', 'cubes', 'plasma', 'gears', 'rocket']],
+  [/brick foundry/i, ['ladle', 'hammer', 'furnace', 'engine', 'gears', 'ore']],
+  [/modern factory/i, ['turbine', 'press', 'still', 'arm', 'reactor', 'tesla']],
   [/./, ['planet', 'quantum', 'terrarium', 'racks', 'globe', 'bonsai', 'arm', 'earth', 'column', 'reactor', 'plasma', 'galaxy', 'reef', 'cubes', 'geode', 'knot', 'orrery']],
 ];
 export function suited(theme, style, n) {

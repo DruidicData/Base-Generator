@@ -14,7 +14,8 @@ const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'cor
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
 const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook']);
 // (and choices added since to older selects, the same)
-const LATER = { windowFrames: ['sash', 'sasharch'], pillarCarve: ['rivets'], wallPanels: ['rust'], doorLook: ['riveted', 'striped'] };
+const LATER = { windowFrames: ['sash', 'sasharch'], pillarCarve: ['rivets'], wallPanels: ['rust'], doorLook: ['riveted', 'striped'],
+  centerpiece: ['mix-works', 'ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'], monument: ['ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'] };
 export const ITEMS = PANELS.flatMap(p => p.groups.flatMap(g => (g.items || []).map(i => ({ ...i, panel: p.key })))).filter(i => i.key && !LEAVE.has(i.key) && ['select', 'check', 'range'].includes(i.type) && (i.type !== 'select' || i.options));
 
 // Press number n of the Randomize button itself, with the fine detail switch on; one in four with a monument in a grand hall. Full size

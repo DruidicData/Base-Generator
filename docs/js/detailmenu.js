@@ -32,7 +32,7 @@ export const SUBS = {
 // a detail's plain choice, where that isn't "off"; and the settings that only colour or place another detail, so never count as one
 export const PLAIN = { pillarCarve: 'plain', columns: 'square', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full' };
 export const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
-export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art', 'Your own'];
+export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art', 'Industry', 'Your own'];
 export const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
 // (the settings no theme's set decides: they follow the plan itself)
 export const OWN = ['doors', 'doorLook', 'beds', 'furnitureLook', 'monument', 'monumentAt', 'monumentSize', 'signText', 'detailAmount', 'detailLimit'];

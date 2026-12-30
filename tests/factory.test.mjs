@@ -17,6 +17,8 @@ import { DETAIL_BLOCKS } from '../docs/js/detail.js';
 import { deskFor } from '../docs/js/desks.js';
 import { doorFor } from '../docs/js/works.js';
 import { railStyle } from '../docs/js/railings.js';
+import { PIECES, suited } from '../docs/js/pieces.js';
+import { REDRAWN, monumentName } from '../docs/js/monuments.js';
 import { signsFor } from '../docs/js/hangings.js';
 import { lanternsFor } from '../docs/js/lanterns.js';
 import { FLOOR, OUT, STYLES, VOID, WALL, symAxes, usable } from '../docs/js/layout.js';
@@ -203,6 +205,18 @@ test('factory themes: furniture, doors, lanterns, signs and rails of their own, 
   assert.equal(furnitureFor(B, 'factory', 'Foundry')[0], 'moulds'); assert.equal(furnitureFor(M, 'factory', 'Control Room')[0], 'cabinet'); assert.equal(furnitureFor(B, 'factory', 'Boiler Room')[0], 'coal');
   assert.notEqual(doorFor(B, 'factory'), doorFor(M, 'factory')); assert.equal(railStyle(M, 'factory'), 'striped'); assert.equal(railStyle(B, 'factory'), 'pipe');
   for (const f of [t => signsFor(t, 'factory').banners, t => signsFor(t, 'factory').ends, t => lanternsFor(t, 'factory').walls, t => lanternsFor(t, 'factory').hanging]) assert.notEqual(f(B)[0], f(M)[0]);
+});
+
+test('factory themes: six centrepieces of their own, each with a grand monument, and a factory\'s stands in its lobby', () => {
+  for (const [preset, own] of [['Brick foundry', ['ladle', 'hammer', 'furnace']], ['Modern factory', ['turbine', 'press', 'still']]]) {
+    const inside = Array.from({ length: 6 }, (_, n) => suited(preset, 'factory', n)), outside = Array.from({ length: 6 }, (_, seed) => monumentName(factory({ preset, seed, fineDetail: 'tiles', monument: 'theme' })));
+    for (const q of own) { assert.ok(PIECES.includes(q) && REDRAWN[q], q); assert.ok(inside.includes(q) && outside.includes(q), `${preset}: ${q}`); }
+    // (nothing of a monument is cut off at the edge of its base)
+    for (const q of own) { let all = 0, over = 0; for (const p of REDRAWN[q].parts()) for (let y = p.lo[1]; y < p.hi[1]; y++) for (let z = p.lo[2]; z < p.hi[2]; z++) for (let x = p.lo[0]; x < p.hi[0]; x++) if (p.at(x, y, z)) { all++; if (Math.max(Math.abs(x), Math.abs(z)) > 24 || y > REDRAWN[q].high) over++; } assert.ok(over < all * 0.01, `${q}: ${over} of ${all}`); }
+    const { model: m, plan } = compute(factory({ preset, fineDetail: 'tiles', detailLimit: 0, centerpiece: 'theme' }), cat), lay = plan.lays[0]; let n = 0;
+    m.vox.forEach((v, i) => { if (m.pal[v]?.label !== 'Centrepiece') return; const c = i % (m.W * m.L); n++; assert.ok(lay.spaces[lay.sid[c]].lobby, preset); });
+    assert.ok(n > 15, `${preset}: ${n}`);
+  }
 });
 
 test('factory: its Control Room has a control desk in any theme, where a foundry\'s other rooms keep the workbench', () => {
