@@ -188,12 +188,13 @@ export function compute(S, cat, light = true) {
   }
   if (best.plan.atriumCut) model.warnings.push('With massing, the atrium stops one floor below where only the core rises on, so the stairs up have floor to stand on.');
   if (best.plan.noWell) model.warnings.push('The ground floor has no room large enough for an atrium. Make the core or largest room bigger.');
-  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.tomb && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
+  else if ((S.atrium | 0) > 1 && S.floors > 1 && !STYLES[S.style]?.castle && !STYLES[S.style]?.tomb && !STYLES[S.style]?.factory && !floorPlan(S, 1).own) model.warnings.push('The atrium needs floor 2 to have its own plan.');
   if (stairTowersOn(S) && !best.plan.lays.stairTowers) model.warnings.push('No stair tower fits: a tower needs a straight stretch of outer wall 9 long, clear of doorways, that the floor above keeps. The stairs are inside the building instead.');
   if (stairTowersOn(S) && (S.overhang | 0) > 0) model.warnings.push('With stair towers, the floors don\'t overhang: the towers stand where an overhang would reach.');
   if (lay.castleFell) model.warnings.push(lay.castleFell === 'concentric'
     ? 'The plot is too small for a concentric castle (two rings of walls need about 96 × 96, more with a moat or barbican), so it has a keep and bailey.'
     : 'The plot is too short for two wards (they need 84 or more along one side and 48 across), so it has a keep and bailey.');
+  if (lay.factory?.fewer && S.floors > 1 && ['both', 'round'].includes(S.galleries)) model.warnings.push('The hall is too narrow for galleries on both sides, so there is one: make the plot wider, or the machine pads smaller.');
   const r = { plan: best.plan, model, pal, stats: null };
   return light ? lightUp(S, r) : r;
 }

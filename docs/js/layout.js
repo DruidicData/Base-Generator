@@ -6,6 +6,7 @@ import { sizeRooms, stretchRooms } from './roomsize.js';
 import { roundCrossings, crossingsPossible } from './crossings.js';
 import { bayPlan, roundIn } from './rounds.js';
 import { streetsOn, freeDoors, layTunnels } from './streets.js';
+import { factoryAcross, factoryGeom, factoryPlot, layFactory } from './factory.js';
 
 export const OUT = 0, FLOOR = 1, WALL = 2, DOOR = 3, COURT = 4, VOID = 5;   // VOID: open to the floor below (an atrium)
 
@@ -28,7 +29,8 @@ class Plan {
     this.spaces.push(s);
     return s;
   }
-  link(a, b, width) { if (a && b) this.links.push({ a: a.id, b: b.id, width }); }
+  // end: a doorway a block in from one end of the wall they share ('lo' or 'hi'), not in its middle
+  link(a, b, width, end) { if (a && b) this.links.push({ a: a.id, b: b.id, width, ...(end ? { end } : {}) }); }
 }
 
 // split a length into k parts separated by 1-cell walls, mirrored so the plan stays symmetric
@@ -1541,6 +1543,8 @@ function genPyramid(W, L, n, o, rand) {
   return p;
 }
 
+function genFactory(W, L, n, o, rand) { const p = new Plan(W, L); layFactory(p, o.factory, o.factoryFloor, n, o, rand); return p; }
+
 export const STYLES = {
   cross: { label: 'Cross (hub with four arms and corner labs)', gen: genCross, sym: true },
   ring: { label: 'Ring (core, ring corridor, rooms around the edge)', gen: genRing, sym: true },
@@ -1558,11 +1562,13 @@ export const STYLES = {
   pyramid: { label: 'Pyramid (floors step in as they rise, under sloped or stepped faces)', gen: genPyramid, sym: true, pyramid: true },
   tomb: { label: 'Tomb (a building on the surface over levels dug into the ground)', gen: genTomb, tomb: true },
   necropolis: { label: 'Necropolis (a pyramid with temples, satellite pyramids and mastabas round it)', gen: genNecropolis, district: true, sym: true, mirrorAxis: 'x', pyramid: true, necropolis: true },
+  factory: { label: 'Factory (a tall machine hall with side bays, galleries and a loading dock)', gen: genFactory, sym: true, repeat: true, factory: true },
 };
 
 // whether a style's rooms can be given sizes: not a pyramid's, a necropolis's or a tomb's, whose floors keep the
 // shape their faces, or the levels above and below, need
-export const roomsSizable = S => !STYLES[S.style]?.pyramid && !STYLES[S.style]?.tomb;
+// (nor a factory's: its walls stand on the frames of the hall)
+export const roomsSizable = S => !STYLES[S.style]?.pyramid && !STYLES[S.style]?.tomb && !STYLES[S.style]?.factory;
 
 // The room styles a pyramid's floors can take (its Floor plan setting): the pyramid chambers, or one of these
 // fitted inside each floor. Each fills its floor's whole square, so the faces stand on walls all round.
@@ -1772,6 +1778,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (a mirrored plan's middle rooms, a ring's core) come out odd too (oddrooms.js)
   // (a pyramid floor keeps its square; a tomb's levels keep the plot, so they line up along its axis)
   if (cfg.oddRooms && !cfg.pyramidFloor && cfg.style !== 'tomb') { W = oddSize(W); L = oddSize(L); }
+  if (STYLES[cfg.style]?.factory) [W, L] = factoryPlot(cfg, W, L);
   const o = { allPieces: !!cfg.allPieces, thinHalls: !!cfg.thinHalls, hallCore: cfg.hallCore, corridor: clamp(cfg.corridor | 0, 2, 9), door: clamp(cfg.door | 0, 1, 9), hall: clamp(cfg.hall | 0 || 6, 1, 40), noHalls: !!cfg.noHalls, tunnel: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && cfg.skybridge !== false, spokes: cfg.fineDetail === 'tiles' && !!cfg.tunnels && cfg.tunnels !== 'off' && /^(ring|cross)$/.test(cfg.style || '') && (cfg.tunnelBays === false ? 'plain' : 'bays'), roomShape: cfg.roomShape || 'rect', seed: cfg.seed | 0, entrances: cfg.entrances || ['N', 'S', 'E', 'W'], center: cfg.center || 'hub', sym: false, hang: cfg.hang | 0 };
   // the wall a flight of stairs needs (its steps and a landing), so district buildings can be sized to fit one
   const up = (cfg.floors | 0) > 1 ? Math.max(3, cfg.storeyH | 0 || 6) + 1 + (cfg.service ? clamp(cfg.serviceH | 0 || 2, 1, 4) : 0) : 0;
@@ -1807,6 +1814,7 @@ export function generate(cfg, mask = null, atrium = null) {
   // (laid out on its own, without its pyramid from plans.js: the pyramid's block is one square hall)
   if (style.necropolis) o.necro = { core: cfg.necro ? cfg.necro.core : null, axes: cfg.necro ? cfg.necro.axes : symAxes(cfg, W, L, style) || [], sats: clamp(cfg.necroSats | 0, 0, 3), decor: !!cfg.necroDecor, back: cfg.necroPlace === 'back', causeway: cfg.causeway !== false, enclosure: cfg.enclosure, avenue: cfg.avenue, lake: !!cfg.sacredLake, mastabas: !!cfg.mastabas, court: cfg.necro?.court | 0 };
   if (style.tomb) { o.tomb = tombGeom(cfg, W, L); o.tombLevel = cfg.tombLevel | 0; o.tombCrypts = !!cfg.cryptHalls; o.tombWell = !!cfg.tombWell; o.sizes = o.all = o.grow = null; }
+  if (style.factory) { o.factory = factoryGeom(cfg, W, L); o.factoryFloor = cfg.factoryFloor | 0; o.roomShape = 'rect'; o.sizes = o.all = o.grow = null; }
   const plan = style.gen(W, L, clamp(cfg.rooms | 0, 1, 40), o, rand);
   const out = rasterize(plan, o, mask, atrium);
   // (now and then the walls a round crossing moves leave part of the plan with no way in: then it goes without)
@@ -1824,6 +1832,7 @@ export const oddSize = n => n % 2 ? n : n < MAX_PLOT ? n + 1 : n - 1;
 export function symAxes(cfg, W = cfg.width | 0, L = cfg.length | 0, style = STYLES[cfg.style] || STYLES.cross) {
   if (cfg.symmetric) return ['x', 'z'];
   if (!cfg.mirror) return null;
+  if (style.factory) return [factoryAcross(cfg) ? 'z' : 'x'];          // (side to side: its front and back differ)
   return [cfg.mirrorAxis || style.mirrorAxis || (W > L ? 'x' : L > W ? 'z' : ((cfg.seed | 0) >> 2) & 1 ? 'z' : 'x')];
 }
 
@@ -2051,6 +2060,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
     s.area = area;
   }
+  // (the well of a factory's hall: what its galleries leave of it)
+  for (const r of plan.voids || []) for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (type[at(x, z)] !== FLOOR) type[at(x, z)] = VOID;
   if (mask) { clipCleanup(); grow(); clipCleanup(); mergeSmall(); }
   if (atrium) {
     const g = paintAtrium();
@@ -2303,7 +2314,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
       sized = { want, names, byAll };
     }
   }
-  if (o.odd) {
+  if (o.odd && !o.factory) {
     const r = oddRooms({ W, L, type, sid, spaces: plan.spaces, mask, sym: o.sym, ground: plan.ground, links: plan.links, pin: sized ? new Set(sized.want.keys()) : null });
     oddLeft = r.even.length; oddMoved = oddMoved || r.changed.size > 0;
     if (r.walls.length) { oddWalls = oddWalls || new Uint8Array(N); for (const i of r.walls) oddWalls[i] = 1; }
@@ -2423,7 +2434,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
     for (let dz = -1; dz <= 1 && !near; dz++) for (let dx = -1; dx <= 1; dx++) {
       if (inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === FLOOR) { near = true; break; }
     }
-    if (near) type[i] = WALL;
+    // (and what touches the well of a factory's hall, where no gallery runs along it)
+    if (near || plan.voids && [-1, 0, 1].some(dz => [-1, 0, 1].some(dx => inb(x + dx, z + dz) && type[at(x + dx, z + dz)] === VOID))) type[i] = WALL;
   }
   if (ringAt) for (const i of ringAt) type[i] = WALL;
   // doors between linked spaces: wall cells with A on one side and B on the opposite side
@@ -2458,9 +2470,9 @@ function rasterize(plan, o, mask = null, atrium = null) {
     }
     if (!best.length && mask) continue;   // clipped apart; reconnect() joins the pieces up again
     if (!best.length) { warnings.push(`No shared wall between ${plan.spaces[lk.a].name} and ${plan.spaces[lk.b].name}`); continue; }
-    const w = fitW(Math.min(lk.width, best.length), best.length);
+    const w = lk.end ? Math.min(lk.width, best.length) : fitW(Math.min(lk.width, best.length), best.length);
     if (w < Math.min(lk.width, 3)) tight++;
-    const st = Math.floor((best.length - w) / 2);
+    const st = lk.end && best.length > w + 2 ? lk.end === 'lo' ? 1 : best.length - w - 1 : Math.floor((best.length - w) / 2);
     for (let j = st; j < st + w; j++) { const [x, z] = best[j]; type[at(x, z)] = DOOR; }
     doors.push({ a: lk.a, b: lk.b, cells: best.slice(st, st + w) });
   }
@@ -2579,6 +2591,8 @@ function rasterize(plan, o, mask = null, atrium = null) {
       break;
     }
   }
+  // a factory's dock: large doorways onto the yard behind it
+  for (const d of plan.docks || []) { for (const c of d.cells) type[at(...c)] = DOOR; entrances.push({ ...d, dock: true, space: plan.spaces.find(s => s.highBay).id }); }
   if (o.sym) symDoors();
   // reachability from the hub (or the first space)
   const live = plan.spaces.filter(s => s.area > 0);
@@ -2619,7 +2633,7 @@ function rasterize(plan, o, mask = null, atrium = null) {
   if (plan.ground) { ground = plan.ground; for (let i = 0; i < N; i++) ground[i] = type[i] !== OUT ? 0 : ground[i] || GROUND.GREEN; }   // lawn wherever nothing else is laid
   // plot: the size the floor was laid out at, before any margin round it (padLay, plans.js detailMargin)
   return { W, L, plot: [W, L], type, sid, ...(rounds?.length ? { rounds } : {}), ...(roundLines?.length ? { roundLines } : {}), spaces: plan.spaces, ...(plan.hallAdd ? { hallAdd: plan.hallAdd } : {}), dropped, doors, entrances, courts, unreachable, warnings, noHalls: !!plan.noHalls, district: !!plan.district, ground, ...(o.odd ? { oddLeft } : {}), ...(mask && tight ? { tight } : {}), ...(sizeShort ? { sizeShort } : {}), ...(grew ? { grew } : {}), ...(sizeTwins ? { sizeTwins } : {}), ...(sizeRemoved ? { sizeRemoved } : {}), ...(bldShort ? { bldShort } : {}), ...(bldTwins ? { bldTwins } : {}),
-    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}) };
+    ...(plan.moat ? { moat: plan.moat, bridge: plan.bridge || null } : {}), ...(plan.castleFell ? { castleFell: plan.castleFell } : {}), ...(plan.necro ? { necro: plan.necro } : {}), ...(plan.factory ? { factory: plan.factory } : {}) };
 
 
   // Circular rooms: a room whose floor is a whole rectangle at least 7 wide becomes the largest circle

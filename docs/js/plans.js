@@ -42,7 +42,8 @@ export function floorPlan(S, k) {
   // a district's buildings always rise as they stand: each floor repeats the one below, so the rooms upstairs
   // stay in their own building and every building's stairs lead to all of them
   if (STYLES[S.style] && (STYLES[S.style].district || STYLES[S.style].repeat)) return { own: false, style: S.style, rooms: S.rooms, seed: S.seed | 0, roomShape: S.roomShape || 'rect' };
-  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
+  // (a factory is a whole building, not one floor of another)
+  return { own: true, style: S.style === 'cross' ? 'grid' : S.style, rooms: pav ? S.rooms : Math.max(3, S.rooms - 2 * k), seed: pav ? S.seed | 0 : (S.seed | 0) + 1000 * k, ...(fp || {}), ...(STYLES[fp?.style]?.factory && { style: 'grid' }), roomShape: (fp && fp.roomShape) || S.roomShape || 'rect' };
 }
 
 // the floor a wizard tower's hanging turret starts on: the second floor from the top or the top floor,
@@ -72,6 +73,10 @@ function layFloors(S, bump) {
     else if (!own.size && Object.values(S.roomNames || {}).every(n => n !== 'Core') && !(S.roomNames || {}).Core) S = { ...S, roomOverrides: { ...S.roomOverrides, Core: { ...own, size: { w, l: w } } } };
   }
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
+  if (STYLES[S.style]?.factory) {
+    const lays = Array.from({ length: Math.max(1, S.floors | 0) }, (_, k) => ({ ...generate({ ...S, factoryFloor: k }), floor: k }));
+    return { lays: closeSlots(withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays), noWell: false, rise: null, atriumCut: false };
+  }
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
     return { lays: closeSlots(withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays), noWell: well === false, rise: null, atriumCut: false };

@@ -207,6 +207,7 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 | **Grid** | A block of rooms on crossing corridors. |
 | **Wizard towers** | A round main tower, with slimmer turrets beside it (one per four rooms). See below. |
 | **Pavilions** | Separate room blocks joined by hallways. See below. |
+| **Factory** | One tall machine hall with side bays, galleries and a loading dock. See below. |
 | **Pyramid** | Floors that step in as they rise, under sloped faces or round open terraces. See below. |
 | **Tomb** | A building on the surface over 1 to 4 levels dug into the ground, with earth all round. See below. |
 
@@ -214,6 +215,16 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 - Every room is circular, every floor repeats the ground floor, and spiral stairs join the floors.
 - Picking it switches dome roofs to wizard tower spires.
 - **Hanging turrets on upper floors** (on by default): a smaller turret juts out from the top floor (or top two). It has no pillars underneath. A pointed corbel ending in a glowing pendant hangs below it instead. With **Fine detail** on it is a smooth carved cone with ribs and rings.
+
+**Factory**
+- The **machine hall** runs along the plot's longer side and is open through every floor, up to a flat roof with roof lights. Its floor is marked out in bays for machines, with walks between them; nothing stands on a bay or hangs over it. **Machine pad size** sets how large the bays are (**Auto** follows My progress).
+- **Side bays** cut into rooms stand on both sides, on every floor. Upstairs they open onto railed **galleries** along the hall: **both sides**, **one side** or **all round**.
+- The front (the south end, or the east end on a plot wider than long) has the lobby, the stairs and offices, with a **control room** upstairs behind a window onto the hall.
+- **Frame spacing**: 7, 9 or 11 clear blocks between the hall's columns. The walls between the side bays stand on the same lines on every floor. **Auto** picks what suits the bays.
+- **Rows of machines**: one, two or as many as fit.
+- **Loading dock** (on by default): large doorways at the back under a canopy, onto a paved yard inside the plot. Small plots have none, nor plans mirrored both ways, which get a front at each end instead.
+- The plot may come out a block larger one way, so the hall has a middle line. From about 48 × 64 everything fits; a smaller or narrow plot has one gallery or none, and a warning says so.
+- No massing, overhangs, atrium setting, round rooms or set room sizes in a factory, and its upper floors have no style of their own. Randomize does not pick it yet. The **Modern factory** and **Brick foundry** themes suit it.
 
 **Pyramid**
 - **Pyramid plan**: a **true pyramid** has 45° faces from the top of the ground floor's walls to a capstone; each floor stands one floor height in from the one below, so the faces just clear its walls. A **step pyramid** has an open terrace round each floor, **Terrace depth** blocks deep. A **temple** is a step pyramid with a **talud-tablero** along the foot of each floor's walls (a sloped course under a framed panel), a stair up the front with a glowing serpent head at the foot of each balustrade, and the top floor one **temple room**, its doorway on the south side. A **ziggurat** is a step pyramid with shallow buttresses along its walls, a **triple stair** (below) and the top floor one room, the **shrine**. A **Nubian** pyramid has faces twice as steep as a true pyramid's: each floor stands only half a floor height in from the one below, so more floors fit on a small plot; at its front doorway (at each doorway with Mirror both axes) is a small chapel behind a **pylon**, two broad towers with the gate between them. A **tomb-world** pyramid is as steep, with glowing channels up its corner ridges and round its faces at each floor, a blade on each corner, a deep **portal** at its front doorway (at each doorway with Mirror both axes) and a glowing crystal on a short neck for a capstone; add **Crypt levels** to put most of it below ground. **Picked from the seed** picks a true or a step pyramid.

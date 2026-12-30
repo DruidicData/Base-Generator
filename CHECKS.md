@@ -178,7 +178,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Districts
 *Warehouse, industrial, city, village, town and suburb; several sizes; 1 to 3 floors; with service floors or a basement.*
 <!-- test: districts (${style} ${w}x${l}, ${floors} floor${floors > 1 ? 's' : ''}${extra.service ? ', service floors' : ''}${extra.basement ? ', basement' : ''}): a door each, stairs in every building, paved and lit outside, light poles along the curbs -->
-<!-- test: only districts have outdoor ground and light poles -->
+<!-- test: only districts have outdoor ground and light poles (and a factory its dock yard) -->
 <!-- test: district roads have no centre line: the only road markings are parking bay lines, runs of four across a lot -->
 <!-- test: districts with round rooms and a basement: no stair flight stands across a doorway (one set in from a round wall checks the strip behind it), so every building can be walked into -->
 <!-- test: districts of three and four floors: a spiral never relies on the floor of an angled room corner to be reached, so every upstairs room can be walked to -->
@@ -740,6 +740,24 @@ Run them with `npm test` (Node 20 or newer).
 - A tower rises at least two floors. Its spiral has steps; where the towers reach the top floor, the rooms have no stairs (a basement's flight aside).
 - Mirrored both ways, every floor, towers included, is still mirrored. With an overhang set, the floors don't overhang.
 - Off by default: the plan is the same as without the setting and the grid stays the footprint. No towers on pavilions, wizard towers, districts, castles or one floor. Randomize gives about one in four of the buildings that suit them towers (and then no overhang), and those bases pass the in-app checks.
+
+### Factory
+<!-- test: factory: random factories pass every in-app check, by stairs, with nothing standing on a machine pad up to the hall's roof -->
+<!-- test: factory: every floor is reached and usable, from 48 × 64 up, with odd room sizes and mirrored plans kept -->
+<!-- test: factory: the walls between side bays stand on the hall's frame lines on every floor, and so do its columns -->
+<!-- test: factory: the hall is open through every floor under a whole roof with roof lights, with galleries as asked -->
+<!-- test: factory: the loading dock opens onto a paved yard, and is left out when switched off or mirrored both ways -->
+<!-- test: factory: odd mixes of settings leave no hole, nothing floating and no blocked doorway; a factory is never one floor of another building -->
+<!-- test: factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet -->
+*20 whole factories of 1 to 4 floors in three themes, 150 floor plans from 48 × 64 up, and 1500 random bases.*
+- The base passes the in-app checks: every side bay, gallery and office reached by stairs, and lit.
+- Every machine pad is marked on the hall's floor and clear above, up to the hall's roof: no column, light or walkway stands on or over it.
+- Every room is usable. With odd room sizes on, every room is odd both ways (except mirrored both ways). A mirrored plan stays mirrored.
+- The frames are evenly spaced, as asked. The walls between side bays stand on them on every floor, and there is a column on each.
+- The hall is open from its floor to a roof with no holes, part of it glass. The galleries are on one side, both sides or all round, as asked.
+- Twelve odd mixes of settings (tools/oddities) leave no hole to the outside, nothing floating and no blocked doorway in a factory, and a factory is never one floor of another building.
+- Each dock door has the hall behind it and at least 5 blocks of open yard before it. There is no dock when it is switched off, or the plan is mirrored both ways.
+- The Factory settings show only for this layout; overhangs, atrium, a style for upper floors, room shape and pyramid roofs are hidden for it.
 
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->

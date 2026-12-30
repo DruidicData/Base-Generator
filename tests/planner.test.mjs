@@ -384,7 +384,9 @@ for (const [style, floors, serviceH, basement, own] of [['cross', 3, 2, false, f
 
 test('upper-floor rooms are a usable size (a 4×4 square and 20 cells at least)', () => {
   let rooms = 0;
-  for (const style of Object.keys(STYLES)) for (const up of Object.keys(STYLES)) for (const seed of [7, 11]) {
+  // (a factory's floors come as one: tests/factory.test.mjs)
+  const styles = Object.keys(STYLES).filter(k => !STYLES[k].factory);
+  for (const style of styles) for (const up of styles) for (const seed of [7, 11]) {
     const { lays } = stack(style, up, 3, { seed, atrium: 3 });
     for (const l of lays.slice(1)) for (const s of l.spaces) {
       if (!s.area || s.kind === 'corridor') continue;
@@ -1478,10 +1480,10 @@ test('district roads have no centre line: the only road markings are parking bay
   }
 });
 
-test('only districts have outdoor ground and light poles', () => {
+test('only districts have outdoor ground and light poles (and a factory its dock yard)', () => {
   for (const style of Object.keys(STYLES)) {
     const g = generate({ ...base, style });
-    assert.equal(!!g.ground, !!STYLES[style].district, style);
+    assert.equal(!!g.ground, !!(STYLES[style].district || STYLES[style].factory), style);
     if (!STYLES[style].district) assert.equal(build(g, base, palette, []).poles, 0);
   }
 });

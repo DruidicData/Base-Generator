@@ -127,6 +127,12 @@ function renderFloorPlans() {
     box.append(p);
     return;
   }
+  if (S.floors > 1 && STYLES[S.style]?.factory) {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.textContent = 'In a factory every floor has the same walls, on the frames of the hall, with rooms of its own round the galleries.';
+    box.append(p);
+    return;
+  }
   for (let k = 1; k < S.floors; k++) {
     const fp = floorPlan(k);
     // keep a floor's room shape only if it set its own: otherwise it goes on following the ground floor
@@ -147,7 +153,7 @@ function renderFloorPlans() {
       const row = (label, el) => { const g = document.createElement('div'); g.className = 'fpg'; const l = document.createElement('label'); l.textContent = label; g.append(l, el); return g; };
       const st = document.createElement('select');
       // a district's streets are on the ground, so upper floors take a district style only to follow the ground floor's
-      for (const key of Object.keys(STYLES)) if (!STYLES[key].district || key === S.style) st.add(new Option(styleName(key), key));
+      for (const key of Object.keys(STYLES)) if (!STYLES[key].district && !STYLES[key].factory || key === S.style) st.add(new Option(styleName(key), key));
       st.value = fp.style; st.setAttribute('aria-label', `Style for floor ${k + 1}`);
       st.addEventListener('change', () => set({ style: st.value }));
       st.style.width = '120px';
@@ -335,7 +341,7 @@ function summarize() {
   const on = (k, t) => S[k] ? [t] : [];
   const style = (STYLES[S.style]?.label || S.style).split(' (')[0];
   const sums = {
-    sumLayout: `${style}, ${footprintText()}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
+    sumLayout: `${style}, ${footprintText()}, ${S.rooms} ${STYLES[S.style]?.district ? 'buildings' : `${{ round: 'round ', mixed: '', hub: '', octagon: 'eight-sided ', octmixed: '' }[STYLES[S.style]?.factory ? '' : S.roomShape] ?? ''}${S.oddRooms ? 'odd-sized ' : ''}rooms`}`,
     sumFloors: [S.floors < 2 ? '1 floor' : `${S.floors} floors`, ...(S.floors > 1 && (S.atrium | 0) > 1 ? [`atrium ×${S.atrium}`] : []), ...(S.floors > 1 && S.overhang && !stairTowersOn(S) ? [`overhang ${S.overhang}`] : []), ...(stairTowersOn(S) ? [`${S.stairTowers} stair tower${S.stairTowers > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.massing && S.massing !== 'none' && !STYLES[S.style]?.district && !STYLES[S.style]?.repeat ? [`massing: ${S.massing === 'hero' ? 'hero tower' : S.massing}`] : []), ...(S.basement ? [`basement ${S.basementH}`] : []), ...(S.cryptLevels > 0 && S.style !== 'tomb' ? [`${S.cryptLevels} crypt level${S.cryptLevels > 1 ? 's' : ''}`] : []), ...(S.floors > 1 && S.service ? ['service floors'] : [])].join(', '),
     sumHeights: `rooms ${S.roomH}, core ${S.hubH}, corridors ${S.corrH}`,
     sumBlocks: (S.preset || (S.paletteFrom ? `${S.paletteFrom}, changed` : 'custom')) + (S.progress ? ` · ${S.progress}` : ''),

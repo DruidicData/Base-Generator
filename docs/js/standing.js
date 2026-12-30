@@ -95,7 +95,7 @@ export function planStanding({ model, cfg, palette, P, Y, roleBlock, heightOf, l
   const { W, L } = model, T = P.T, sid = (x, z) => T(x, z) === FLOOR ? P.SID(x, z) : -1, wide = at => at === 'hub' || at === 'rooms';
   const rooms = P.spaces.map((sp, r) => ({ r, sp })).filter(({ sp }) => sp && sp.box && sp.kind !== 'corridor' && !sp.bridge);
   // the core; in a layout without one (a city, a castle), the largest room of the ground floor
-  const largest = hasCore || Y !== model.storeys[0].y ? null : rooms.reduce((a, q) => !a || (q.sp.area | 0) > (a.sp.area | 0) ? q : a, null), core = sp => sp.kind === 'hub' || sp === largest?.sp;
+  const largest = hasCore || Y !== model.storeys[0].y ? null : rooms.reduce((a, q) => !a || (q.sp.area | 0) > (a.sp.area | 0) ? q : a, null), core = sp => sp.lobby || sp.kind === 'hub' && !sp.highBay || sp === largest?.sp;       // (a factory's is its lobby: machines stand in the hall)
   const taken = new Set(), col = (x, z) => x + W * z;
   const free = (r, x, z, y0, y1) => { if (sid(x, z) !== r || taken.has(col(x, z))) return false; for (let y = y0; y <= y1; y++) if (!inside(x, y, z) || v(x, y, z) || has(x, y, z)) return false; return true; };
   const ground = (x, z) => { const q = p(x, Y, z); return !!q && q.shape == null && !q.detail && (wholeOrLamp(q) || !((q.flags | 0) & 5)); };   // (any full block bears a piece, a floor of planks with a tile entity too)

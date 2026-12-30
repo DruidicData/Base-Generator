@@ -31,7 +31,7 @@ export function roleShown(S, r) {
   if (r.stairs && !below && S.floors < 2) return false;
   if (r.shapes && !S.shapes) return false;
   if (r.overhang && (S.floors < 2 || !S.overhang)) return false;
-  if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key))) return false;
+  if (r.ground && !STYLES[S.style]?.district && !(S.perimeterWall && !STYLES[S.style]?.castle && ['yard', 'sidewalk'].includes(r.key)) && !(STYLES[S.style]?.factory && S.loadingDock !== false && !S.symmetric && r.key === 'yard')) return false;
   if (r.worn) return !!S.decay && !!STYLES[S.style]?.pyramid;
   if (r.spire && !STYLES[S.style]?.pyramid && S.roundRoof !== 'spire' && !S.bartizans && !(S.style === 'castle' && S.towerRoof === 'spire') && !['smooth', 'stepped'].includes(S.pyramidRoof)) return false;
   if (r.castle && !(S.style === 'castle' && S[r.castle] && (r.castle !== 'drawbridge' || S.moat))) return false;

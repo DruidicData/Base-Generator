@@ -31,6 +31,7 @@ export const PLAN = [
   part('pyrIn', 'Pyramid: inside', 'pyramidRooms pyramidGallery hiddenChamber lightSlot pyramidShafts relievingChambers tombDetails sarcophagus serdab', { on: ['pyramid', 'necropolis'] }),
   part('tomb', 'Tomb', 'tombEntrance tombDescent tombAxis tombWell cryptHalls tombDetails sarcophagus serdab tombLevels', { on: ['tomb'] }),
   part('necro', 'Necropolis', 'enclosure avenue causeway sacredLake mastabas necroPlace necroDecor necroSats', { on: ['necropolis'] }),
+  part('factory', 'Factory', 'frameSpacing machineRows galleries loadingDock', { on: ['factory'] }),
   part('pav', 'Pavilions', 'skybridge floatBridges hall'),
   part('paths', 'Paths and doors', 'corridor door entrances'),
 ];
@@ -40,9 +41,9 @@ export const HEAD = ['style', 'width', 'length', 'rooms', 'shapes', 'seed'];
 // the settings that go with another, shown under its choices
 export const SUBS = { floorStyle: ['padSize'], perimeterWall: ['panelledWall', 'bentApproach'], capstoneBlock: ['capstoneSize'], moat: ['moatWater', 'drawbridge'] };
 // the layouts, in the gallery's order
-export const LAYOUTS = [['One building', 'cross ring spine grid pavilion tower'], ['Tombs and pyramids', 'pyramid tomb necropolis'], ['Many buildings', 'castle village town suburb city warehouse industrial']].map(([name, keys]) => [name, keys.split(' ')]);
+export const LAYOUTS = [['One building', 'cross ring spine grid pavilion factory tower'], ['Tombs and pyramids', 'pyramid tomb necropolis'], ['Many buildings', 'castle village town suburb city warehouse industrial']].map(([name, keys]) => [name, keys.split(' ')]);
 // where a new layout's own settings are
-const FIRST = { castle: 'castle', pyramid: 'pyrOut', tomb: 'tomb', necropolis: 'necro', pavilion: 'pav' };
+const FIRST = { castle: 'castle', pyramid: 'pyrOut', tomb: 'tomb', necropolis: 'necro', pavilion: 'pav', factory: 'factory' };
 // choices that add nothing: they don't count as on
 export const NONE = { crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
 

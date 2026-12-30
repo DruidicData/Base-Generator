@@ -172,6 +172,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const noLights = !!cfg.noLights;
   if (noLights) cfg = { ...cfg, floorLights: false, ceilingLights: false, courtLights: false, domeGlow: false, streetLamps: false, autoLight: false,
     corridorEdges: cfg.corridorEdges === 'light' ? 'accent' : cfg.corridorEdges };
+  // (a factory's hall has a roof of its own, and its floors share their walls)
+  if (STYLES[cfg.style]?.factory) cfg = { ...cfg, pyramidRoof: 'off', roofCombs: false, overhang: 0 };
   const N = Math.max(1, Math.min(8, Array.isArray(layIn) ? layIn.length : (cfg.floors | 0 || 1)));   // floors, counting the ground floor
   const lays = Array.isArray(layIn) ? layIn : Array(N).fill(layIn);
   const accs = Array.isArray(layIn) ? (roomAccent || []) : Array(N).fill(roomAccent);
@@ -396,6 +398,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     P.owner = list => list.slice().sort((a, b) => (prio[l.spaces[b].kind] - prio[l.spaces[a].kind]) || (mir && (l.spaces[b].area | 0) - (l.spaces[a].area | 0)) || a - b)[0];
     P.entrance = new Uint8Array(W * L);
     for (const e of l.entrances) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 1;
+    for (const e of l.entrances) if (e.dock) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 3;       // (a factory's loading dock: a large doorway)
     for (const y of l.yards || []) for (const e of y.doors) for (const [x, z] of e.cells) P.entrance[at(x, z)] = 2;   // (a small doorway into a courtyard)
     return P;
   });
@@ -417,6 +420,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const { T, SID } = plans[0];
   const spaces = lay.spaces;
 
+  // A factory's hall (factory.js), set out from its corner: cell(u, v) is u along it from the back and v across it
+  const FC = lay.factory || null, bayBox = FC && spaces.find(s => s.highBay).box, cell = (u, v) => FC.across ? [bayBox.x0 + u, bayBox.z0 + v] : [bayBox.x0 + v, bayBox.z0 + u], uvOf = (x, z) => FC.across ? [x - bayBox.x0, z - bayBox.z0] : [z - bayBox.z0, x - bayBox.x0];
   const wallTops = [], barSets = [];
   for (const st of storeys) { curAcc = accs[st.k]; wallTops[st.k] = storey(st); }
   curAcc = accs[0];
@@ -475,7 +480,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     warnings.push('The hidden chamber has no way down: the core had no room for stairs or a ladder. Make the core larger.');
   const ladders = [];                              // floor pairs joined by a ladder instead of stairs (k, or -1 for the basement)
   const unjoined = [];                             // floor pairs (k) not joined at all
-  if (BF && !flight(CY, F - CY, plans[0], plans[0], () => role('subWall'), sub)) {
+  let climbs = 0;                                  // a factory's flights so far: they take turns at the two ends of its front
+  if (BF && !(FC ? climb(CY, F - CY, plans[0], plans[0], () => role('subWall'), sub) : flight(CY, F - CY, plans[0], plans[0], () => role('subWall'), sub))) {
     if (ladder(CY, F - CY, plans[0], plans[0], sub)) { ladders.push(-1); warnings.push('No room had space for the basement stairs, so a ladder leads down instead. Make rooms larger or lower the basement for stairs.'); }
     else warnings.push('There is no way into the basement. Make rooms larger or lower the basement.');
   }
@@ -509,6 +515,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const sp of towers) if (spiral(storeys[k].y, rise, plans[k], plans[k + 1], sp.id, `tower${sp.stairTower}`)) any = true;
       if (any) continue;
     }
+    if (FC && climb(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
     // wizard towers take the 3 × 3 spiral first, to save room in the round towers
     if (STYLES_SPIRAL.has(cfg.style) && spiral(storeys[k].y, rise, plans[k], plans[k + 1])) continue;
     if (flight(storeys[k].y, rise, plans[k], plans[k + 1], sp => role('wall', sp.id), null)) continue;
@@ -542,6 +549,7 @@ export function build(layIn, cfg, palette, roomAccent) {
 
   const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
+  if (FC) hallFrames();
   const outdoor = lay.ground ? outdoors() : yardIs ? { paved: new Uint8Array(W * L), poles: 0, poleSpots: [], groundLights: 0 } : null;
   const moat = MD ? digMoat() : null;
   if (cfg.taludTablero) taludPlinth(); else if (cfg.talus) talus();
@@ -554,6 +562,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  if (FC) hallFloor();
   if (pyrBody) pyramidInside();
   if (tomb) {
     for (const st of storeys) if (!st.top) {
@@ -580,7 +589,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (roofSlopes.length) fixRoofEdges();
   if (pyrLaid.length) { fixPyramids(); if (roofSlopes.length) fixRoofEdges(); }
   // (with everything that stands against a wall in place)
-  const panes = ['rooms', 'corridors', 'both'].includes(cfg.roomWindows) && !tomb && !pyrBody ? roomWindows(cfg.roomWindows) : null;
+  let panes = ['rooms', 'corridors', 'both'].includes(cfg.roomWindows) && !tomb && !pyrBody ? roomWindows(cfg.roomWindows) : null;
+  if (FC && N > 1) panes = lookouts(panes || new Set());
   // (before the gradients, which leave the worn blocks as they are)
   const chips = cfg.decay && pyrBody ? decay() : null;
   dropLines();                                       // (before the gradients, which repaint the walls the lines are cut into)
@@ -847,6 +857,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         // the atrium well: open below; a skylight where nothing covers it from above
         // (as high as the ceiling round it)
         const h = wellH ??= heightRound();
+        if (FC && st.top) { bayRoof(x, z, Y + h + 1, null); continue; }
         if (!up || !isB(up.type[at(x, z)]) && up.type[at(x, z)] !== VOID) { set(x, h + 1, z, cfg.ceilingLights && onGrid(x, z) ? role('light') : ref(palette.glass)); glazed(x, Y + h + 1, z); }
         continue;
       }
@@ -869,7 +880,8 @@ export function build(layIn, cfg, palette, roomAccent) {
           if ((x === b.x0 || x === b.x1) && (z === b.z0 || z === b.z1)) f = role('light', s);
         }
         // rooms get their floor design and their floor lights in the final floor pass (floorDesign)
-        if (cfg.floorLights && onGrid(x, z) && sp.kind === 'hub') f = role('light', s);
+        if (sp.highBay) f = role('floor', s);          // (its machine bays are marked out last: hallFloor)
+        else if (cfg.floorLights && onGrid(x, z) && sp.kind === 'hub') f = role('light', s);
         const below = vox[idx(x, Y, z)];
         if (!ground && emits(below)) f = below;          // keeps the ceiling lights of the floor below
         if (!ground && nearVoid(x, z)) {
@@ -883,6 +895,7 @@ export function build(layIn, cfg, palette, roomAccent) {
         // a skybridge has a glass roof where nothing stands on it (lights set in it on the grid)
         const glassRoof = bridge(sp) && (!up || !isB(up.type[at(x, z)]));
         if (domeOf[at(x, z)] >= 0) dome(x, z, h, s);
+        else if (FC && sp.highBay && st.top) bayRoof(x, z, Y + h + 1, s);
         else if (spireOf[at(x, z)] >= 0) { /* the spire is raised over the whole tower once its walls stand */ }
         else if (!(up && up.type[at(x, z)] === VOID)) {
           const c = cfg.ceilingLights && lightAt(sp, x, z) ? role('light', s) : glassRoof ? ref(palette.glass) : role('ceiling', s);
@@ -903,6 +916,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       // a side wall of a skybridge (it touches no other space): glass between the corner posts
       const glassWall = near.length > 0 && near.every(s => bridge(spaces[s]));
       const hs = near.map(s => spaceH(spaces[s]));
+      // (a wall along the well of a factory's hall goes up as high as the hall)
+      if (FC && nearVoid(x, z)) hs.push(wellH ??= heightRound());
       const h = hs.length ? Math.max(...hs) : spaceH({ kind: 'room' });
       const own = near.length ? owner(near) : null;
       const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => Tk(x + dx, z + dz));
@@ -920,7 +935,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       const topCut = cut && open && !cren && !(!castleStyle && roofEdge && exterior && machi(ownM)) ? cut.top : null;
       if (!castleStyle && cfg.bartizans && roofEdge && exterior && t === WALL) bartCorners.push({ x, z, h, own: ownM });
       if (t === DOOR) {
-        const dh = Math.max(2, Math.min(cfg.doorH, entrance[at(x, z)] === 2 ? 3 : 99, (hs.length ? Math.min(...hs) : h) - 1));
+        const dh = Math.max(2, Math.min(entrance[at(x, z)] === 3 ? Math.max(5, cfg.doorH) : cfg.doorH, entrance[at(x, z)] === 2 ? 3 : 99, (hs.length ? Math.min(...hs) : h) - 1));
         const corr = near.find(s => spaces[s].kind === 'corridor');
         set(x, 0, z, role(corr != null ? 'aisle' : 'floor', corr ?? own));
         set(x, dh + 1, z, role('frame', own));
@@ -957,7 +972,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       // a cross slit's arms: the plain wall either side of a window column, along the wall
       const crossArm = cfg.windows === 'cross' && !corner && !jamb && !barCell[at(x, z)]
         && (horiz ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).some(([dx, dz]) => inb(x + dx, z + dz) && barCell[at(x + dx, z + dz)] === 2);
-      const dhJ = Math.max(2, Math.min(cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
+      const dhJ = Math.max(2, Math.min(FC && D4.some(([, dx, dz]) => inb(x + dx, z + dz) && entrance[at(x + dx, z + dz)] === 3) ? Math.max(5, cfg.doorH) : cfg.doorH, (hs.length ? Math.min(...hs) : h) - 1));
       const mid = Math.round(h / 2);
       // the corner cut runs down through the floor slab only where nothing is built below it: over the
       // floor below, the slab is that floor's roof and stays whole, so the roof has no notch
@@ -2676,7 +2691,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       // angled corner: only in rooms, with plain wall on both sides (no doorway) and room beyond it
       const dir = d => D4.find(e => e[0] === d);
       // (not in a stair tower: its floor runs all round the spiral, corners too)
-      if (corner && cfg.bevel !== false && sp.kind !== 'corridor' && !sp.stairTower && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
+      // (nor in a corner of a factory's hall that is open to the floor above: it would end in the air)
+      if (corner && cfg.bevel !== false && !(FC && up && up.type[c] === VOID) && sp.kind !== 'corridor' && !sp.stairTower && [a, b].every(d => Tk(x + dir(d)[1], z + dir(d)[2]) === WALL)
         && T(x - dir(a)[1] - dir(b)[1], z - dir(a)[2] - dir(b)[2]) === FLOOR) {
         const sh = wedgeVertical(a, b), v = shaped('slope', sh);
         const wa = idx(x + dir(a)[1], 0, z + dir(a)[2]) - idx(x, 0, z), wb = idx(x + dir(b)[1], 0, z + dir(b)[2]) - idx(x, 0, z);
@@ -3121,7 +3137,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const outward = e => { const [ox, oz] = OUTV[e.side], [x, z] = e.cells[0]; return ox * (x - (W - 1) / 2) + oz * (z - (L - 1) / 2) > 0; };
     const barbican = (lay.entrances || []).some(e => /^Barbican/.test(nameOf(e)));
     const main = e => { const n = nameOf(e); return /^(Keep|Great Hall)\b/.test(n) || /^Inner Gate Passage/.test(n) || (outward(e) && (barbican ? /^Barbican/.test(n) : /^(Outer )?Gate Passage/.test(n))); };
-    const ents = lay.entrances || [];
+    const ents = (lay.entrances || []).filter(e => !e.dock);        // (a factory's dock has its own canopy)
     if (!castleStyle) ents.forEach(place);
     else if (!ents.filter(main).map(place).some(Boolean)) ents.filter(e => !outward(e) && /^(Outer )?Gate Passage/.test(nameOf(e))).forEach(place);
   }
@@ -3460,7 +3476,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     };
     if (kind === 'pairs') {
       const OUTV = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] };
-      for (const e of lay.entrances || []) {
+      for (const e of lay.entrances || []) if (!e.dock) {
         const [ox, oz] = OUTV[e.side], tx = oz ? 1 : 0, tz = ox ? 1 : 0;
         const ts = e.cells.map(([x, z]) => x * tx + z * tz), t0 = Math.min(...ts), t1 = Math.max(...ts), [wx, wz] = e.cells[0];
         const cell = (t, d) => [tx ? t : wx + ox * d, tz ? t : wz + oz * d];
@@ -4219,6 +4235,91 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (lost) for (let c = 0; c < W * L; c++) if (part[c] === part[from] && !got[c] && Q.T(c % W, (c / W) | 0) === DOOR) return false;
       return ways.every(w => !w.some(c => part[c] === part[from]) || w.some(c => got[c]));
     }, { past });
+  }
+
+  // A factory's stairs: in its front only, never on the machine floor. Flights take turns along the outer walls of the two
+  // ends (the lobby's, and the landings' above it), so each comes up clear of the next; a spiral there where none fits
+  function climb(yL, n, P, Up, fill, sub) {
+    const acr = s => FC.across ? s.box.z0 : s.box.x0, alg = s => FC.across ? s.box.x0 : s.box.z0, all = P.spaces.filter(s => s.stairRoom && s.area > 0), front = Math.max(...all.map(alg));
+    const rooms = all.filter(s => alg(s) === front).sort((a, b) => acr(a) - acr(b)), low = FC.across ? 'N' : 'W', high = FC.across ? 'S' : 'E', t = climbs++ % 2;
+    for (const e of [t, 1 - t]) if (flight(yL, n, P, Up, fill, sub, rooms[rooms.length > 1 ? e : 0].id, [e ? high : low])) return true;
+    for (const sp of rooms) if (flight(yL, n, P, Up, fill, sub, sp.id)) return true;
+    if (!sub) for (const sp of rooms) if (spiral(yL, n, P, Up, sp.id, 'factory')) return true;
+    for (const sp of P.spaces) if (sp.kind === 'room' && sp.area && !sp.stairRoom && flight(yL, n, P, Up, fill, sub, sp.id)) return true;
+    if (!sub) for (const sp of P.spaces) if (sp.kind === 'room' && sp.area && !sp.stairRoom && spiral(yL, n, P, Up, sp.id, `bay${sp.id}`)) return true;
+    return false;
+  }
+
+  // The flat roof over the hall: whole blocks, with a row of glass panels across the middle of every frame's bay
+  function bayRoof(x, z, y, s) {
+    const [u, v] = uvOf(x, z), step = FC.c + 1, j = ((u - FC.frames[0]) % step + step) % step, in1 = u > FC.frames[0] && u < FC.frames[FC.frames.length - 1];
+    const a = Math.min(v, FC.wide - 1 - v), mid = (FC.wide - 1) / 2, b = Math.floor(Math.abs(v - mid)), edge = Math.max(2, Math.floor(FC.c / 4) + 1);
+    if (in1 && j >= edge && j <= step - edge && a >= 2 && b % 7 < 6) { setAbs(x, y, z, ref(palette.glass)); glazed(x, y, z); return; }
+    const c = cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
+    setAbs(x, y, z, c);
+    if (c === role('ceiling', s)) mark(x, y, z, 'ceiling', s);
+  }
+
+  // The hall's frames: on every frame line a column at the edge of each service strip, from the floor up through the edges
+  // of the galleries, and a girder across under the roof, with lamps in it. And the dock's canopy, on posts, over its doors
+  function hallFrames() {
+    const top = storeys[N - 1], y1 = top.y + topH({ kind: 'hub' }), hub = spaces.find(s => s.highBay).id, col = role('pillar', hub), beam = role('frame', hub);
+    for (const u of FC.frames) {
+      for (let v = 0; v < FC.wide; v++) { const [x, z] = cell(u, v), a = Math.min(v, FC.wide - 1 - v), lamp = !noLights && (v - FC.gw) % 4 === 2 && a >= FC.gw || !noLights && (FC.wide - 1 - v - FC.gw) % 4 === 2 && a >= FC.gw; setAbs(x, y1, z, lamp ? role('light', hub) : beam); }
+      for (const v of [FC.gw - 1, FC.wide - FC.gw]) { const [x, z] = cell(u, v); for (let y = F + 1; y < y1; y++) setAbs(x, y, z, col); }
+    }
+    if (!FC.dock) return;
+    const docks = lay.entrances.filter(e => e.dock).map(e => uvOf(...e.cells[0])[1]).sort((a, b) => a - b), dh = Math.max(2, Math.min(Math.max(5, cfg.doorH), (N > 1 ? lowH : topH({ kind: 'hub' })) - 1)), y = F + dh + 2;
+    // (one over them all, or, where they stand far apart, one over each)
+    const runs = []; for (const v of docks) { const r = runs[runs.length - 1]; if (r && v - r[1] < 20) r[1] = v + 4; else runs.push([v, v + 4]); }
+    for (const [a, b] of runs) for (let v = a - 2; v <= b + 2; v++) for (let d = 1; d <= 4; d++) {
+      const [x, z] = cell(-1 - d, v), rim = d === 4 || v === a - 2 || v === b + 2, under = !noLights && d === 2 && docks.some(q => v === q + 2);
+      if (!inb(x, z) || vox[idx(x, y, z)]) continue;
+      setAbs(x, y, z, under ? role('light') : rim ? role('frame') : role('ceiling'));
+      const post = d === 4 && (v === a - 2 || v === b + 2 || docks.some((q, i) => i && docks[i - 1] >= a && q <= b && (2 * v === docks[i - 1] + 4 + q || 2 * v === docks[i - 1] + 5 + q || 2 * v === docks[i - 1] + 3 + q)));
+      if (post) for (let h = F + 1; h < y; h++) setAbs(x, h, z, role('pillar'));
+    }
+  }
+
+  // The floor of the hall: each machine's bay a panel of the second floor block in an accent edge, its corners lit, and a banded walk
+  // between the rows. Lights stand in the walks and the service strips only, never under a machine
+  function hallFloor() {
+    const sp = spaces.find(s => s.highBay), s = sp.id, n = FC.pad, slots = new Set(lines(FC.len, S)), put = (u, v, name) => {
+      const [x, z] = cell(u, v), y = F;
+      if (P0.T(x, z) !== FLOOR || P0.SID(x, z) !== s) return;
+      const r = role(name, s); setAbs(x, y, z, name === 'light' && !cfg.floorLights ? role('accent', s) : r); if (name === 'floor') mark(x, y, z, 'floor', s);
+    }, P0 = plans[0];
+    if (curAcc && curAcc[s] && curAcc[s].floor) return;                 // (a design of its own)
+    const strips = [];                                                 // the walks: [first, last] across the hall
+    for (let r = 1; r < FC.rows; r++) { const v = FC.gw + r * (n + 2 + FC.walk); strips.push([v - FC.walk, v - 1]); }
+    for (let u = 0; u < FC.len; u++) for (let v = 0; v < FC.wide; v++) {
+      const w = strips.find(([a, b]) => v >= a && v <= b), a = Math.min(v, FC.wide - 1 - v);
+      const lit = slots.has(u) && (w ? 2 * v >= w[0] + w[1] - 1 && 2 * v <= w[0] + w[1] + 1 : a === 1) || (u === 1 || u === FC.len - 2) && slots.has(v) ;
+      put(u, v, lit && cfg.floorLights ? 'light' : w && u >= FC.frames[0] && u <= FC.frames[FC.frames.length - 1] ? FC.frames.includes(u) || v === w[0] || v === w[1] ? 'accent' : 'aisle' : 'floor');
+    }
+    for (const [u0, v0] of FC.pads) {
+      for (let u = -1; u <= n; u++) for (let v = -1; v <= n; v++) { const eu = u < 0 || u === n, ev = v < 0 || v === n; put(u0 + u, v0 + v, eu && ev ? 'light' : eu || ev ? 'accent' : 'aisle'); }
+      const [x, z] = cell(u0, v0);
+      pads.push({ x, z, w: n, l: n, y: F, k: 0, space: s });
+    }
+  }
+
+  // The rooms in the front of a factory that look out over the hall: glass in the wall to the gallery
+  function lookouts(cells) {
+    const glass = palette.glass || palette.window;
+    for (const st of storeys) if (st.k && glass) {
+      curAcc = accs[st.k];
+      const P = plans[st.k], side = (x, z) => P.T(x, z) === FLOOR ? P.spaces[P.SID(x, z)] : null;
+      for (let z = 1; z < L - 1; z++) for (let x = 1; x < W - 1; x++) if (P.T(x, z) === WALL) for (const [dx, dz] of [[1, 0], [0, 1]]) {
+        const a = side(x + dx, z + dz), b = side(x - dx, z - dz);
+        if (!a || !b || !(a.lookout && b.gallery || b.lookout && a.gallery)) continue;
+        if ([-2, -1, 1, 2].some(e => { const t = P.T(x + e * dz, z + e * dx); return t === DOOR || Math.abs(e) === 1 && [1, -1].some(q => P.T(x + e * dz + q * dx, z + e * dx + q * dz) === WALL); })) continue;
+        const h = Math.min(lowH, ...[a, b].map(s => clearH(st, s))), walls = [a.id, b.id, null].map(s => role('wall', s));
+        for (let y = 2; y <= h - 2; y++) { const i = idx(x, st.y + y, z); if (!walls.includes(vox[i]) || thin.has(i) || vox[idx(x + dx, st.y + y, z + dz)] || vox[idx(x - dx, st.y + y, z - dz)]) continue; vox[i] = ref(glass); cells.add(i); }
+      }
+    }
+    curAcc = accs[0];
+    return cells;
   }
 
   function flight(yL, n, P, Up, fill, sub, only = null, sides = ['W', 'E', 'N', 'S']) {

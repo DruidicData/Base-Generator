@@ -166,7 +166,7 @@ function place(S, lays, rise, name, one) {
   };
   // the widest clear square on the ground floor of a room, open to the sky or to the well of an atrium over all of it
   const hall = () => {
-    if (one || style.tomb || style.pyramid || style.castle || S.style === 'tower') return null;
+    if (one || style.tomb || style.pyramid || style.castle || style.factory || S.style === 'tower') return null;
     let best = null; const square = squareFoot(name, mine);
     for (const sp of g.spaces) {
       if (!sp?.box || !sp.area || sp.round && S.roundRoof === 'spire' || sp.kind === 'corridor' || sp.bridge) continue;

@@ -12,7 +12,7 @@ export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s =
 // (left to Randomize: sizes that belong together, and what only matters to the block list)
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
-const NEWER = new Set(['furnitureLook']);
+const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock']);
 export const ITEMS = PANELS.flatMap(p => p.groups.flatMap(g => (g.items || []).map(i => ({ ...i, panel: p.key })))).filter(i => i.key && !LEAVE.has(i.key) && ['select', 'check', 'range'].includes(i.type) && (i.type !== 'select' || i.options));
 
 // Press number n of the Randomize button itself, with the fine detail switch on; one in four with a monument in a grand hall. Full size
@@ -25,16 +25,17 @@ export function pressOf(n, cat, only = {}) {
   return out ? withDetails(out) : { failed: last };
 }
 
+// (a factory only when asked for, { style: 'factory' }: picking from one more layout would change what every number gives)
 export function mixOf(n, cat, only = {}) {
   const rand = rng(n), pick = l => l[Math.floor(rand() * l.length)], names = Object.keys(presets(cat)), D = DEFAULT();
   const S = { ...D, ...randomSettings(rand, names, {}, {}) };
-  S.style = pick(Object.keys(STYLES)); S.preset = pick(names); S.palette = { ...presets(cat)[S.preset] };
+  S.style = pick(Object.keys(STYLES).filter(k => !STYLES[k].factory)); S.preset = pick(names); S.palette = { ...presets(cat)[S.preset] };
   // (small enough to try many: the faults don't need a large base)
   const most = STYLES[S.style].district || STYLES[S.style].castle || STYLES[S.style].necropolis ? 120 : 100;
   S.width = Math.min(S.width, 60 + Math.floor(rand() * (most - 59))); S.length = Math.min(S.length, 60 + Math.floor(rand() * (most - 59)));
   S.rooms = Math.max(3, Math.min(S.rooms, 4 + Math.round(S.width * S.length / 700))); S.floors = Math.min(S.floors, 3);
   for (const i of ITEMS) {
-    if (NEWER.has(i.key)) { const own = rng(n * 31 + i.key.length); if (own() < 0.4) S[i.key] = i.options[Math.floor(own() * i.options.length)][0]; continue; }
+    if (NEWER.has(i.key)) { const own = rng(n * 31 + i.key.length); if (own() < 0.4) S[i.key] = i.type === 'check' ? own() < 0.6 : i.options[Math.floor(own() * i.options.length)][0]; continue; }
     if (rand() > (i.panel === 'tiles' ? 0.4 : 0.15)) continue;
     if (i.type === 'check') S[i.key] = rand() < 0.6;
     else if (i.type === 'range') S[i.key] = i.min + Math.floor(rand() ** 1.5 * (i.max - i.min + 1));
