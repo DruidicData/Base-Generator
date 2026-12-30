@@ -7,6 +7,7 @@ import { DEFAULT, presets } from '../docs/js/themes.js';
 import { bigBlocks, bigGrid, roundBand } from '../docs/js/art-grid.js';
 import { ball, bolt, girder, ram } from '../docs/js/grand-kit.js';
 import { solidAt } from '../docs/js/shapes.js';
+import { ringBands } from '../docs/js/feature-art.js';
 import { roundPlan } from '../docs/js/rounds.js';
 import { FEATURES, ringsAt } from '../docs/js/hallworks.js';
 
@@ -66,8 +67,20 @@ test('sculpting: on the largest bases the star keeps its shape, the rings run th
 test('sculpting: a grand feature with no room for its tiles, or left out by Amount, is the whole-block one with its slopes, and a note says so', () => {
   const slopes = m => { let n = 0; m.pal.forEach((p, v) => { if (p?.cut === 'round') n += m.counts[v]; }); return n; };
   for (const grandFeature of FEATURES) {
-    const S = factory({ grandFeature }), plain = slopes(compute({ ...S, fineDetail: 'off' }, cat).model), tight = compute({ ...S, fineDetail: 'tiles', detailLimit: '60000' }, cat).model, few = compute({ ...S, fineDetail: 'tiles', detailAmount: 'focal' }, cat).model;
+    // (shapes are kept from one base to the next, and those of a fine one must not turn up here: so the one to compare with is made after they are forgotten)
+    const S = factory({ grandFeature }), tight = compute({ ...S, fineDetail: 'tiles', detailLimit: '60000' }, cat).model, few = compute({ ...S, fineDetail: 'tiles', detailAmount: 'focal' }, cat).model;
+    for (let i = 0; i < 9; i++) bigGrid(`forget ${i}`, () => [ball(0, 0, 0, 8, 8, 8, 'body')]);
+    const plain = slopes(compute({ ...S, fineDetail: 'off' }, cat).model);
     assert.ok(tight.warnings.some(w => /^The (captive star is|accelerator rings are) in whole blocks/.test(w)), grandFeature);
     for (const m of [tight, few]) { assert.equal(slopes(m), plain, grandFeature); assert.ok(!m.pal.some(p => /^(Captive star|Accelerator ring)$/.test(p?.label)), grandFeature); }
+  }
+});
+
+test('sculpting: the light along an accelerator ring lies on whole blocks and shares none with its raised edges, so there is no gap beside it', () => {
+  for (const [A, B, th, w] of [[30, 30, 5, 2], [42, 42, 7, 3], [48, 48, 8, 4], [75, 75, 8, 4], [101, 96, 8, 4], [130, 118, 8, 4], [139, 112, 8, 4]]) for (const ov of [0, 8]) {
+    const cells = ringBands({ A, B, th, w }, -400, [8, 8, ov], 200, false), top = Math.max(...cells.map(c => c.i)), by = i => { const m = new Map(); for (const c of cells) if (c.i === i) { const k = `${c.j},${c.k}`; m.set(k, [...(m.get(k) || []), c]); } return m; }, over = by(top), under = by(top - 1);
+    let light = 0;
+    for (const [k, list] of over) { assert.equal(new Set(list.map(c => c.ink)).size, 1, `${A}, ${B}: two bands want ${k}`); if (list[0].ink !== 'glow') continue; light++; assert.ok(under.has(k) && !under.get(k)[0].shape, `${A}, ${B}: nothing whole under the light at ${k}`); }
+    assert.ok(light > 100);
   }
 });

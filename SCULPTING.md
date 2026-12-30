@@ -41,12 +41,14 @@ Do not leave out this version: it is what is seen with fine detail off. For some
 no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's shapes:
 
 - **Rings, arcs, discs, pipes and hubs: `roundBand`** (`art-grid.js`). It lays a true curve out of the 1:4, 1:3, 1:2 and 1:1 slopes. The curve has to lie flat along two of the
-  axes, so set arms and arches in line with the blocks, not on the diagonal. A line of light along one is a band of its own standing out from the side, never cells picked by colour (they show as steps).
+  axes, so set arms and arches in line with the blocks, not on the diagonal. A line of light along one is a band of its own standing out from the side, never cells picked by colour (they show as steps). Lay it on whole blocks, and keep two bands on one layer
+  at least two blocks apart: a block holds one shape, so where two bands share one, or a band is let into a surface, a gap is left (`shellOf` in `feature-art.js`).
 - **Everything else: `bigBlocks`** (`art-grid.js`), which cuts each block to the corners it shares with its neighbours (`cornerShape`), so nothing points the wrong way. It is good for flat faces
   along (1,0,0), (1,1,0) and (1,1,1); a slanting limb comes out lumpy.
 - **A ball: discs of `roundBand`, one for each layer**, in one colour (spots show as squares), as the star in `starBands`. A gem of flat faces does not read as round.
 - **A large thing with fine detail: `bigMix`**: the smooth body in shapes, which cost no tiles, and LittleTiles only on joints, coils and collars (`starDress`, `ringNear`). Where the two meet, let the
-  fine part fill the rest of its blocks with the body it stands in (`inBand` says where that is), or gaps show.
+  fine part fill the rest of its blocks with the body it stands in (`inBand` says where that is), or gaps show. With `loose` it keeps fine parts wherever no slope stands,
+  so rams and rods can hang off a smooth arm (`smallNear`). At a small size too the slopes look smoother than tiles and cost none: put `strapped` bands round the body, which follow its slopes, so it isn't bare.
 
 **Never pick a shape for each block on its own by what fits it best: the slopes end up pointing every way.** For something small, place the shapes by hand:
 

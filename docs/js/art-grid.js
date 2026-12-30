@@ -82,11 +82,12 @@ export function bigGrid(key, make, { cut = 2, o = [8, 8, 8], twin = '', only } =
 }
 // Both at once, for what is so large that all of it in fine detail would take most of a base's tiles: fine where near(x, y, z) says so of the middle of a
 // block (joints, engines, what is looked at), whole blocks and slopes for the plain stretches between. make(plain): its parts, plain or not. near has to be
-// the same on both sides of whatever is in `twin`
+// the same on both sides of whatever is in `twin`. loose: what is in fine detail is kept wherever no whole block is, too
 export function bigMix(key, make, near, opt = {}) {
   const id = `mix|${key}|${opt.cut}|${opt.o}`; if (giants.has(id)) return giants.get(id);
   const { o = [8, 8, 8] } = opt, on = (i, j, k) => near(i * 16 - o[0] + 8, j * 16 - o[1] + 8, k * 16 - o[2] + 8);
-  const fine = bigGrid(`mix|${key}`, () => make(false), { ...opt, only: on }), plain = bigBlocks(key, () => make(true), opt);
+  const plain = bigBlocks(`mix|${key}` /* (not the same as all of it in whole blocks: its joints are left out) */, () => make(true), opt), at = (i, j, k) => `${i},${j},${k}`, held = opt.loose && new Set(plain.cells.map(c => at(c.i, c.j, c.k)));
+  const fine = bigGrid(`mix|${key}`, () => make(false), { ...opt, only: held ? (i, j, k) => on(i, j, k) || !held.has(at(i, j, k)) : on });
   const s = { cut: fine.cut, cells: noCrumbs([...plain.cells.filter(c => !on(c.i, c.j, c.k)), ...fine.cells]) }; giants.set(id, s); return s;
 }
 // The same in whole blocks and ArchitectureCraft's shapes. Every corner where blocks meet is either in the sculpture or not, and each block is the shape

@@ -841,6 +841,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: sculpting: a sculpture worked out on one side and mirrored is the one worked out whole -->
 <!-- test: sculpting: in whole blocks every shape fits the ones beside it, so a surface has no gaps and no stray slopes -->
 <!-- test: sculpting: a large ring in shallow slopes stays within a block and a half of the true curve -->
+<!-- test: sculpting: the light along an accelerator ring lies on whole blocks and shares none with its raised edges, so there is no gap beside it -->
 <!-- test: sculpting: the grand features are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have -->
 <!-- check: The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all. -->
 <!-- test: sculpting: a girder, a ram and a bolt run from the one end to the other -->
@@ -848,6 +849,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: sculpting: a grand feature with no room for its tiles, or left out by Amount, is the whole-block one with its slopes, and a note says so -->
 - A sculpture that is the same on both sides is worked out for one and mirrored, and comes out block for block as if it were worked out whole.
 - In whole blocks every slope and corner piece meets the one beside it along the same line, so a surface has no gaps and no stray slopes; a large ring of shallow slopes keeps within a block and a half of the true curve.
+- The line of light along an accelerator ring lies on whole blocks and shares none with the edges beside it, so there is no gap next to it.
 - The captive star and the accelerator rings take under 250,000 of the 500,000 tiles a base may have, and turning fine detail on and off again gives the same blocks.
 - Arms, rams and lightning reach from the one end to the other.
 - On the largest bases the captive star grows with the building and its claws stay in proportion, five or seven accelerator rings run along the hall, neither makes the base more than 152 high, and both still fit in fine detail.
