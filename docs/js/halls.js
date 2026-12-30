@@ -185,10 +185,14 @@ export function layPiers(b, FC, kind, { top, open, ground }) {
     }
     return n;
   }
-  for (const [v, o] of V) for (const u of lines) {
+  for (const [v, o] of V) for (const u of lines) if (layPier(b, kind, u, v, o, { top, open, ground })) n++;
+  return n;
+}
+// one pier (a buttress or a pair of fins) on the wall at (u, v), standing out from it towards o
+export function layPier(b, kind, u, v, o, { top, open, ground }) {
+  {
     const t = top(u, v), deep = kind === 'buttress' ? 2 : 1, us = kind === 'buttress' ? [u - 1, u, u + 1] : [u - 1, u + 1];
-    if (t < ground + 4 || ![-2, -1, 0, 1, 2].every(i => { for (let d = 1; d <= deep; d++) if (!open(u + i, v + o * d)) return false; return true; })) continue;
-    n++;
+    if (t < ground + 4 || ![-2, -1, 0, 1, 2].every(i => { for (let d = 1; d <= deep; d++) if (!open(u + i, v + o * d)) return false; return true; })) return false;
     const low = ground + Math.round((t - ground) * 0.55);
     for (const x of us) {
       if (kind === 'fins') { for (let h = ground; h <= t + 1; h++) b.put(x, v + o, h, h === ground || h === t + 1 ? 'base' : 'pillar'); continue; }
@@ -198,5 +202,5 @@ export function layPiers(b, FC, kind, { top, open, ground }) {
       if (b.ac) { b.put(x, v + 2 * o, low, 'roof', cap); b.put(x, v + o, t - 1, 'roof', cap); }
     }
   }
-  return n;
+  return true;
 }

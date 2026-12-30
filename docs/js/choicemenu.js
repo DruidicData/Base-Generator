@@ -18,10 +18,10 @@ export const DETAILS = [
   part('walls', 'Inside walls', 'bands roomWindows bevel', { tiles: ['walls', 'Wall panels, patterns, wear'] }),
   part('ceilings', 'Ceilings', 'chamfer trim corbelCeilings', { tiles: ['ceilings', 'Ribs, vaults, ceiling lights'] }),
   part('windows', 'Windows', 'windows courtWindows', { tiles: ['openings', 'Frames, stained glass, arches'] }),
-  part('roof', 'Roof', 'pyramidRoof roofCombs roofSlope parapet crenels machicolations bartizans', { tiles: ['outside', 'Roof vents, monuments'] }),
-  part('outer', 'Outer walls, doors', 'grandEntrance talus taludTablero', { tiles: ['outside', 'Patterns, carved bands'] }),
-  part('yards', 'Courtyards', 'courtyard yards', { tiles: ['plants', 'Flowers, moss, benches'] }),
-  part('grounds', 'Grounds', 'obelisks perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, glazed tunnels'] }),
+  part('roof', 'Roof', 'pyramidRoof roofCombs raisedRoofs roofChimneys roofSlope parapet crenels machicolations bartizans', { tiles: ['outside', 'Roof vents, monuments'] }),
+  part('outer', 'Outer walls, doors', 'grandEntrance talus taludTablero wallPiers', { tiles: ['outside', 'Patterns, carved bands'] }),
+  part('yards', 'Courtyards', 'courtyard yards walkways', { tiles: ['plants', 'Flowers, moss, benches'] }),
+  part('grounds', 'Grounds', 'obelisks yardPieces perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, glazed tunnels'] }),
 ];
 // Plan: the parts of its list. on: the styles that show it (a setting may be in two parts that never show together)
 export const PLAN = [
@@ -46,7 +46,7 @@ export const LAYOUTS = [['One building', 'cross ring spine grid pavilion factory
 // where a new layout's own settings are
 const FIRST = { castle: 'castle', pyramid: 'pyrOut', tomb: 'tomb', necropolis: 'necro', pavilion: 'pav', factory: 'factory' };
 // choices that add nothing: they don't count as on
-export const NONE = { crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
+export const NONE = { roofChimneys: ['0'], crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
 
 export const isNative = k => !['check', 'select'].includes(ITEMS[k].type);        // (shown as its own control, not as pictures)
 export const choicesOf = k => k === 'style' ? Object.entries(STYLES).map(([v, s]) => [v, s.label]) : ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : ITEMS[k].options;

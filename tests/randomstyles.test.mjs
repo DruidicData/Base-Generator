@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute, randomBase } from '../docs/js/pipeline.js';
 import { DEFAULT, RANDOM_TOMBS, RANDOM_WORKS, adoptSettings, presets } from '../docs/js/themes.js';
 import { randomSettings } from '../docs/js/randomize.js';
+import { PLACED } from '../docs/js/check.js';
 import { STYLES, roomsSizable } from '../docs/js/layout.js';
 import { roomRows } from '../docs/js/rooms.js';
 
@@ -69,11 +70,11 @@ test('Randomize gives a usable pyramid, tomb or necropolis when the style is loc
   assert.ok(['Desert tomb', 'Tomb world', 'Jungle temple'].some(t => themes.has(t)), [...themes].join());
 });
 
-test('Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base', () => {
+test('Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base but the factory parts that suit them', () => {
   const n = {}, one = seeded(29), two = seeded(29);
   for (let i = 0; i < 1500; i++) {
     const a = randomSettings(one, ['White lab', 'Castle'], {}, { later: RANDOM_TOMBS }), b = randomSettings(two, ['White lab', 'Castle'], {}, { later: RANDOM_TOMBS, works: RANDOM_WORKS });
-    if (RANDOM_WORKS.includes(b.preset)) { n[b.preset] = (n[b.preset] || 0) + 1; assert.ok(!STYLES[b.style].pyramid && !STYLES[b.style].tomb); assert.ok(!RANDOM_TOMBS.includes(a.preset)); a.preset = b.preset; }
+    if (RANDOM_WORKS.includes(b.preset)) { n[b.preset] = (n[b.preset] || 0) + 1; assert.ok(!STYLES[b.style].pyramid && !STYLES[b.style].tomb); assert.ok(!RANDOM_TOMBS.includes(a.preset)); a.preset = b.preset; for (const [k] of PLACED) if (k in b) a[k] = b[k]; }   // (the parts of a factory go by the theme)
     assert.deepEqual(a, b);
   }
   for (const t of RANDOM_WORKS) assert.ok(n[t] > 25 && n[t] < 140, `${t}: ${n[t]} of 1500`);

@@ -43,7 +43,7 @@ function glyph(c, h, serif) {
   const key = `${c}${h}${serif}`;
   if (made.has(key)) return made.get(key);
   const dots = h === 10 && TEN[serif ? 1 : 0][c];
-  if (dots) { const rows = dots.split('/'), g = { w: rows[0].length, on: new Set(rows.flatMap((r, y) => [...r].flatMap((q, x) => q === '#' ? [x * 64 + y] : []))) }; made.set(key, g); return g; }
+  if (dots) { const rows = dots.split('/'), g = { w: rows[0].length, on: new Set(rows.flatMap((r, y) => [...r].flatMap((q, x) => q === '#' ? [x * 128 + y] : []))) }; made.set(key, g); return g; }
   const [paths, part = 0.62] = serif && SERIF[c] || STROKES[c], t = max(2, round(h * 0.17)), th = serif ? max(1, round(t * 0.6)) : t, w = part ? max(t + 2, round(h * part)) : t, cut = max(1, round(h * 0.15)), corners = [];
   const e = serif && !NO_FEET.test(c) ? max(1, t >> 1) : 0, on = new Set(), put = (x, y) => { if (y >= 0 && y < h) on.add(`${x},${y}`); };
   const fill = (x0, y0, x1, y1) => { for (let y = round(y0); y < round(y1); y++) for (let x = round(x0); x < round(x1); x++) put(x, y); };
@@ -69,7 +69,7 @@ function glyph(c, h, serif) {
   }
   for (const [x, y, dx, dy] of corners) for (let i = 0; i < cut; i++) for (let j = 0; i + j < cut; j++) on.delete(`${dx > 0 ? x - t / 2 + i : x + t / 2 - 1 - i},${dy > 0 ? y - th / 2 + j : y + th / 2 - 1 - j}`);
   for (const [x, y, dx, dy] of corners) for (let i = 0; i < cut - 1; i++) for (let j = 0; i + j < cut - 1; j++) put(dx > 0 ? x + t / 2 + i : x - t / 2 - 1 - i, dy > 0 ? y + th / 2 + j : y - th / 2 - 1 - j);
-  const cells = [...on].map(q => q.split(',').map(Number)), x0 = min(...cells.map(q => q[0])), x1 = max(...cells.map(q => q[0])), g = { w: x1 - x0 + 1, on: new Set(cells.map(([x, y]) => (x - x0) * 64 + y)) };
+  const cells = [...on].map(q => q.split(',').map(Number)), x0 = min(...cells.map(q => q[0])), x1 = max(...cells.map(q => q[0])), g = { w: x1 - x0 + 1, on: new Set(cells.map(([x, y]) => (x - x0) * 128 + y)) };
   made.set(key, g);
   return g;
 }
@@ -85,7 +85,7 @@ export const pixel = (s, x, y, h = 5, serif = false) => {
   for (const c of s) {
     const w = wide(c, h, serif);
     if (x < 0) return false;
-    if (x < w) return c !== ' ' && (h < 6 ? !!(SMALL[c].rows[y] >> (w - 1 - x) & 1) : glyph(c, h, serif).on.has(x * 64 + y));
+    if (x < w) return c !== ' ' && (h < 6 ? !!(SMALL[c].rows[y] >> (w - 1 - x) & 1) : glyph(c, h, serif).on.has(x * 128 + y));
     x -= w + gap(h, serif);
   }
   return false;

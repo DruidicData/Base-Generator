@@ -87,6 +87,18 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - With Obelisks on, a note says when none could be placed: no outside doorway with room for a pair before it, or no plaza, lawn, yard or open courtyard with open ground 3 across, clear of doorways.
 - With Roof comb on the core room, a note says when no building had a flat roof for one (round rooms and pyramid roofs get none).
 
+### Factory parts on other layouts
+<!-- check: The walkways were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above. -->
+<!-- check: The raised roofs were left out: they need a room 11 by 11 or more, with a flat roof and nothing built over it. -->
+<!-- check: The chimneys were left out: no room beside the core has a flat roof with space for one. -->
+<!-- check: The outside piers were left out: no outside wall has a straight stretch with room for them. -->
+<!-- check: The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there. -->
+<!-- check: The yard pieces were left out: no yard has room for them. -->
+<!-- check: The planted canopy was left out: it would make the plot larger than it can be. -->
+<!-- check: The roof sign was left out: no stretch of roof edge over a way in is long enough for the name. Try a shorter one. -->
+- Walkways, raised roofs, chimneys, outside piers, yard pieces, the planted canopy and the roof sign each say when they found no place and were left out, and why. The walkways also give way when one of their doors would take the place of the stairs.
+- Randomize drops a part that found no place and keeps the base, unless that setting is locked.
+
 ### Lighting
 <!-- check: ${stats.dark} floor spots are dark enough for mobs to spawn -->
 - No floor spot is at light 7 or less, where mobs can spawn.
@@ -802,6 +814,27 @@ Run them with `npm test` (Node 20 or newer).
 - Factory sash windows have many small panes and an arched kind, rust panels have rust in them, and steel caps are on the pillars, on any layout.
 - The Factory settings show only for this layout; overhangs, atrium, a style for upper floors, room shape and pyramid roofs are hidden for it.
 
+### Factory parts on other layouts (tests)
+<!-- test: factory parts: random bases of every layout with them pass every in-app check their plain twins pass, mirrored and lit as before -->
+<!-- test: factory parts: with all of them off a base is built block for block as before -->
+<!-- test: factory parts: walkways join two walls on the floors above the ground, 3 wide with a doorway at each end, over open ground; two houses joined by a bridge get none -->
+<!-- test: factory parts: a walkway never costs a house its stairs -->
+<!-- test: factory parts: raised roofs stand over the core and the largest rooms, chimneys on a roof beside them, piers on the walls -->
+<!-- test: factory parts: the yard pieces stand on a paved yard of their own beside the building, and in the yards of an industrial zone -->
+<!-- test: factory parts: the planted canopy runs round the plot, open at every way in, and grows it; not with a perimeter wall or without fine detail -->
+<!-- test: factory parts: the roof sign spells the base's name on the edge of a roof, in smaller letters where a long name needs it -->
+<!-- test: factory parts: Randomize drops a part that finds no place and keeps the base, but not one that is locked -->
+<!-- test: factory parts: a setting shows only where it does something, and Randomize gives them to the themes and layouts they suit -->
+- Random bases of 12 layouts with a mix of these parts have no problem that the same base without them doesn't have: no blocked door, no open slope, no dark spot on a roof, and mirrored plans stay mirrored.
+- With every part off, a base is the same block for block as before they existed.
+- Walkways are 3 wide, have a doorway at each end and open ground below, are never on the ground floor, and never join two buildings that a bridge joins already. Where one would cost a house its stairs, the stairs win.
+- Every raised roof stands above the flat one; more chimneys asked for give more; both kinds of pier fit a Cross and make the plot grow.
+- Each yard piece stands on a paved yard of its own beside a single building, or in the storage yards of an industrial zone without making it larger.
+- The planted canopy has ribs and plants all round, and every way in stays clear through it. A perimeter wall or no fine detail leaves it out.
+- The roof sign stands on the roof, has letters up to 5 high, and smaller ones for a long name.
+- Randomize drops a part that finds no place and keeps the base. A locked one is kept as asked.
+- Each setting is hidden where it does nothing. Randomize uses every choice of all seven, never on a castle, pyramid or tomb.
+
 ### Atrium
 <!-- test: atrium through 3 floors (${s0}, then ${s1}): open well, railed galleries, reachable and lit -->
 - The well is open from the ground floor up to a skylight.
@@ -1221,7 +1254,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: Randomize: pyramid and tomb options vary on their own styles, keep the defaults on others, and locks hold -->
 <!-- test: Randomize: the pyramid features for any layout come up now and then, only where they can stand -->
 <!-- test: Randomize gives a usable pyramid, tomb or necropolis when the style is locked, some in their own themes -->
-<!-- test: Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base -->
+<!-- test: Randomize: the factory themes come up on other bases than tombs and pyramids, and change nothing else about any base but the factory parts that suit them -->
 - Every pick stays in range, and a usable base is found within 15 tries.
 <!-- test: the Rooms list offers no room sizes on pyramids, tombs and necropolises, which keep their own -->
 <!-- test: machine pads in L-shaped rooms keep the walkway clear of the inner corner -->

@@ -4,7 +4,7 @@
 import { floorLays, floorPlan } from '../docs/js/plans.js';
 import { build, computeLight, fixDarkSpots, lightStats } from '../docs/js/build.js';
 import { randomSettings } from '../docs/js/randomize.js';
-import { problems } from '../docs/js/check.js';
+import { dropUnplaced, problems } from '../docs/js/check.js';
 import { OUT, FLOOR, WALL, DOOR, COURT, STYLES, roomsSizable } from '../docs/js/layout.js';
 import { acrossOf, YARD_LEAST } from '../docs/js/yards.js';
 import { readFileSync } from 'node:fs';
@@ -102,10 +102,13 @@ function uncoveredCells(lays, model, gap) {
   if (model.tomb) return 0;                      // (a tomb's levels stand in earth, so none of them overhangs)
   for (let k = 1; k < lays.length; k++) {
     if (lays[k] === lays[k - 1]) continue;
+    const walks = lays[k].spaces.filter(s => s.walkway).map(s => s.box);
     const T = lays[k].type, B = lays[k - 1].type, sp = model.pillarSpots.filter(p => p.k === k);
     for (let i = 0; i < W * L; i++) {
       if (!built(T[i]) || !(B[i] === OUT || B[i] === COURT)) continue;
       const x = i % W, z = (i / W) | 0;
+      // (a walkway is a bridge carried by the walls at its ends, like the ones between pavilions: no pillars belong under it)
+      if (walks.some(b => x >= b.x0 - 1 && z >= b.z0 - 1 && x <= b.x1 + 1 && z <= b.z1 + 1)) continue;
       let held = sp.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) <= gap - 1);
       for (let dz = -(gap - 1); dz <= gap - 1 && !held; dz++) for (let dx = -(gap - 1); dx <= gap - 1 && !held; dx++) {
         const xx = x + dx, zz = z + dz;
@@ -236,7 +239,8 @@ export function measure({ bases = 60, overhangs = 30, seed = 20261210, each = nu
     if (tweak) tweak(S);
     if (plans.length < 12) plans.push(S);
     let r;
-    try { r = make(S); } catch (e) { throw new Error(`base ${built} (${S.style}, seed ${S.seed}) failed to build: ${e.message}`); }
+    // (a factory part that finds no place is dropped, as Randomize does)
+    try { r = make(S); if (dropUnplaced(S, r.model.warnings)) r = make(S); } catch (e) { throw new Error(`base ${built} (${S.style}, seed ${S.seed}) failed to build: ${e.message}`); }
     built++;
     const p = problems(r.lays, r.model, r.stats, S.origin || [0, 64, 0], { symmetric: S.symmetric, mirror: S.mirror });
     if (!p.length) out.passed++;

@@ -1,0 +1,178 @@
+// What stands on the open ground beside a base: a yard of storage tanks, silos, a water tower, a mine's headframe or a pipe bridge, and the
+// ground a planted canopy (canopy.js) takes round the plot. The plans grow to make room for them here (plans.js), and the builder
+// (build.js) hands in what puts a block down. Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { OUT, GROUND, MAX_PLOT, STYLES, offsetLay, symAxes } from './layout.js';
+import { featureOf } from './hallworks.js';
+
+const { abs, max, min, floor, ceil, round, hypot } = Math;
+export const YARD_PIECES = ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'];
+// not where the grounds are laid out a way of their own; in a district, on the yards beside its halls
+const plain = S => { const s = STYLES[S.style] || {}; return !s.castle && !s.tomb && !s.pyramid && !s.necropolis; };
+export const yardFits = S => plain(S) && (!STYLES[S.style]?.district || ['industrial', 'warehouse'].includes(S.style));
+export const canopyFits = S => plain(S) && !S.perimeterWall;
+export const yardOn = S => yardFits(S) && YARD_PIECES.includes(S.yardPieces);
+export const canopyOn = S => canopyFits(S) && S.fineDetail === 'tiles' && ['theme', 'white', 'steel'].includes(S.canopy);
+// A plan that mirrors one way keeps the way it had before the plot grew (which goes by its longer side)
+export const keepAxis = S => S.mirror && !S.symmetric && !S.mirrorAxis && !STYLES[S.style]?.factory && (yardOn(S) || canopyOn(S)) ? { ...S, mirrorAxis: (symAxes(S) || [])[0] } : S;
+export const STRIP = 11, CANOPY = 5;                    // how deep the yard is, and how wide the canopy
+
+// The plans on a plot larger by so much on each side, with all that is counted from the plot's corner
+export function growPlot(lays, rise, { w = 0, e = 0, n = 0, s = 0 }) {
+  if (!(w || e || n || s)) return { lays, rise };
+  const { W, L } = lays[0], W2 = W + w + e, L2 = L + n + s, moved = new Map();
+  const shift = a => { const out = new Uint8Array(W2 * L2); for (let i = 0; i < a.length; i++) out[i % W + w + ((i / W | 0) + n) * W2] = a[i]; return out; };
+  const out = lays.map(l => { if (!moved.has(l)) moved.set(l, { ...offsetLay(l, W2, L2, w, n), floor: l.floor, ground: l.ground ? shift(l.ground) : null }); return moved.get(l); });
+  Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+  if (lays.monuments) out.monuments = lays.monuments.map(m => ({ ...m, x: m.x + w, z: m.z + n, walk: m.walk.map(([x, z]) => [x + w, z + n]) }));
+  return { lays: out, rise: rise && shift(rise) };
+}
+// the box of all that is built or paved, on any floor
+function usedBox(lays, more = []) {
+  const { W, L } = lays[0]; let x0 = W, z0 = L, x1 = -1, z1 = -1;
+  const take = (x, z) => { x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); };
+  for (const l of new Set(lays)) for (let i = 0; i < W * L; i++) if (l.type[i] !== OUT || l.ground?.[i]) take(i % W, i / W | 0);
+  for (const [x, z] of more) take(x, z);
+  return { x0, z0, x1, z1 };
+}
+
+// A strip of ground along one side of a single building, the one with the fewest ways in (and the side across from it on a mirrored plan)
+export function yardStrip(S, { lays, rise }) {
+  if (!yardOn(S) || STYLES[S.style]?.district) return { lays, rise };
+  const { W, L } = lays[0], b = usedBox(lays), axes = symAxes(S, W, L) || [], gap = 3, need = STRIP + 1 + gap, none = () => { lays.noYard = true; return { lays, rise }; };
+  if (lays.rings || featureOf(S) === 'rings' && STYLES[S.style]?.factory && !lays.noRings) return none();
+  const free = { W: b.x0, E: W - 1 - b.x1, N: b.z0, S: L - 1 - b.z1 }, doors = s => lays[0].entrances.filter(e => e.side === s).length, twin = { W: 'E', E: 'W', N: 'S', S: 'N' }, pair = s => axes.includes(s === 'W' || s === 'E' ? 'x' : 'z') ? [s, twin[s]] : [s];
+  const long = s => s === 'W' || s === 'E' ? b.z1 - b.z0 : b.x1 - b.x0;
+  const side = ['E', 'W', 'N', 'S'].sort((p, q) => pair(p).reduce((a, s) => a + doors(s), 0) / pair(p).length - pair(q).reduce((a, s) => a + doors(s), 0) / pair(q).length || long(q) - long(p))[0];
+  const add = Object.fromEntries(pair(side).map(s => [s.toLowerCase(), max(0, need - free[s])]));
+  if (W + (add.w | 0) + (add.e | 0) > MAX_PLOT || L + (add.n | 0) + (add.s | 0) > MAX_PLOT) return none();
+  const got = growPlot(lays, rise, add), g = got.lays[0], X = add.w | 0, Z = add.n | 0, ground = g.ground = g.ground ? g.ground.slice() : new Uint8Array(g.W * g.L);
+  for (const s of pair(side)) {
+    const ew = s === 'W' || s === 'E', lo = ew ? b.z0 + Z : b.x0 + X, hi = ew ? b.z1 + Z : b.x1 + X, at = { W: b.x0 + X - gap - STRIP, E: b.x1 + X + gap + 1, N: b.z0 + Z - gap - STRIP, S: b.z1 + Z + gap + 1 }[s];
+    for (let t = lo; t <= hi; t++) for (let q = at; q < at + STRIP; q++) { const i = ew ? q + g.W * t : t + g.W * q; if (g.type[i] === OUT) ground[i] = GROUND.WORKS; }
+  }
+  return got;
+}
+
+// Where the pieces stand: rectangles of yard { x0, z0, w, l }, each with its mirror images on a mirrored plan. clear(x, z): free ground
+export function yardSites({ W, L, ground, district, axes, clear }) {
+  const code = district ? GROUND.YARD : GROUND.WORKS, used = new Uint8Array(W * L), out = [], most = district ? 3 : 2;
+  const ok = (x, z) => ground[x + W * z] === code && !used[x + W * z] && clear(x, z);
+  const images = r => { const all = [r]; for (const a of axes) for (const q of all.slice()) all.push(a === 'x' ? { ...q, x0: W - q.x0 - q.w } : { ...q, z0: L - q.z0 - q.l }); return all; };
+  const same = (p, q) => p.x0 === q.x0 && p.z0 === q.z0, apart = (p, q) => p.x0 > q.x0 + q.w || q.x0 > p.x0 + p.w || p.z0 > q.z0 + q.l || q.z0 > p.z0 + p.l;
+  while (out.length < most) {
+    // the largest rectangle left, 7 or more each way (no wider than a row of pieces needs)
+    const up = new Int32Array(W); let best = null;
+    for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
+      up[x] = ok(x, z) ? up[x] + 1 : 0;
+      for (let l = up[x], q = x; q >= 0 && (l = min(l, up[q])) >= 7; q--) {
+        const w = x - q + 1; if (w < 7) continue;
+        const rank = min(max(w, l), 60) * min(min(w, l), 11) - 0.01 * max(w, l);
+        if (best && rank <= best.rank) continue;
+        const r = { rank, x0: q, z0: z - l + 1, w, l }, all = images(r);
+        if (all.every((p, i) => all.every((o, j) => j <= i || same(p, o) || apart(p, o)))) best = r;
+      }
+    }
+    if (!best) break;
+    out.push(best);
+    for (const r of images(best)) for (let z = max(0, r.z0 - 1); z < min(L, r.z0 + r.l + 1); z++) for (let x = max(0, r.x0 - 1); x < min(W, r.x0 + r.w + 1); x++) used[x + W * z] = 1;
+  }
+  return out;
+}
+
+// ---- the pieces, each about its middle: put(u, y, v, part), u along the row and y from 1, the first block over the ground
+const disc = (put, R, y, part) => { for (let u = -R; u <= R; u++) for (let v = -R; v <= R; v++) if (u * u + v * v <= (R + 0.35) ** 2) { const p = typeof part === 'function' ? part(u, v) : part; if (p) put(u, y, v, p); } };
+const shell = (R, side, lamp) => (u, v) => u * u + v * v > (R - 0.65) ** 2 ? side : !u && !v && lamp ? 'light' : null;
+function tank(put, R) {
+  const h = 2 * R + 1;
+  for (let y = 1; y <= h; y++) disc(put, R, y, shell(R, y === 1 ? 'base' : y === h - 1 ? 'accent' : 'wall', y === 1));
+  disc(put, R, h + 1, 'base'); disc(put, R - 1, h + 2, 'frame'); put(0, h + 3, 0, 'light');
+  for (const v of [-R - 1, R + 1]) for (let y = 1; y <= 2; y++) put(0, y, v, y > 1 ? 'pillar' : 'base');
+}
+function silo(put) {
+  const h = 14;
+  for (let y = 1; y <= 3; y++) for (const [a, b] of [[1, 2], [2, 1]]) for (const s of [-1, 1]) for (const t of [-1, 1]) put(s * a, y, t * b, y === 1 ? 'base' : 'pillar');
+  put(0, 1, 0, 'pillar'); put(0, 2, 0, 'pillar'); disc(put, 1, 3, 'frame');
+  for (let y = 4; y <= h; y++) disc(put, 2, y, y === 4 ? (u, v) => !u && !v ? 'light' : 'base' : shell(2, y % 5 === 3 ? 'accent' : 'wall'));
+  disc(put, 2, h + 1, 'base'); disc(put, 1, h + 2, 'frame'); put(0, h + 3, 0, 'light');
+}
+function water(put) {
+  const h = 11;
+  for (let y = 1; y <= h; y++) for (const s of [-3, 3]) for (const t of [-3, 3]) put(s, y, t, y === 1 ? 'base' : 'pillar');
+  for (const y of [4, 8]) for (let i = -2; i <= 2; i++) for (const s of [-3, 3]) { put(i, y, s, i ? 'frame' : 'light'); put(s, y, i, i ? 'frame' : 'light'); }
+  for (let y = 1; y <= h; y++) put(0, y, 0, 'pillar');
+  for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (max(abs(u), abs(v)) === 3 || u * u + v * v <= 11.2) put(u, h + 1, v, 'base');
+  for (let y = h + 2; y <= h + 6; y++) disc(put, 3, y, shell(3, y === h + 4 ? 'accent' : 'wall', y === h + 2));
+  disc(put, 3, h + 7, 'base'); disc(put, 2, h + 8, 'frame'); disc(put, 1, h + 9, 'base'); put(0, h + 10, 0, 'light');
+}
+// the winding tower of a mine: a cabin between four legs, raking struts to both sides, and two wheels
+function headframe(put) {
+  const h = 18;
+  for (let y = 1; y <= h; y++) for (const s of [-2, 2]) for (const t of [-2, 2]) put(s, y, t, y === 1 ? 'base' : 'pillar');
+  for (let y = 1; y <= 15; y++) for (const s of [-1, 1]) for (const t of [-2, 2]) put(s * (2 + ceil((16 - y) * 5 / 15)), y, t, y === 1 ? 'base' : 'frame');
+  for (const y of [9, 13]) for (let i = -1; i <= 1; i++) for (const s of [-2, 2]) { put(i, y, s, 'frame'); put(s, y, i, 'frame'); }
+  for (let y = 1; y <= 4; y++) for (let i = -1; i <= 1; i++) for (const s of [-2, 2]) for (const [u, v] of [[i, s], [s, i]]) put(u, y, v, y === 3 ? 'glass' : y === 1 ? 'base' : 'wall');
+  put(0, 1, 0, 'light');
+  for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { put(u, 5, v, u || v ? 'base' : 'light'); put(u, h, v, abs(u) === 2 && abs(v) === 2 ? 'light' : 'base'); }
+  for (const v of [-1, 1]) for (let u = -3; u <= 3; u++) for (let q = -3; q <= 3; q++) { const r = hypot(u, q); if (r > 2.5 && r < 3.5 || r < 0.5 || !u || !q) put(u, h + 4 + q, v, r < 0.5 ? 'accent' : r > 2.5 ? 'accent' : 'frame'); }
+}
+const SIZE = { tanks: [7, 4], silos: [5, 5], water: [7, 2], headframe: [15, 1], mix: [7, 5] };       // (how long each is, and the most of them)
+
+// One yard of `n` along and `w` across: put(u, y, v, part) from its corner. sym: it stands across a mirror line, so both ends must be
+// alike. Gives how many pieces stand there
+export function layYard(kind, n, w, seed, sym, put) {
+  const mid = floor((w - 1) / 2), across = sym.v && w % 2 === 0;
+  if (across) return 0;
+  if (kind === 'pipes') {
+    if (n < 13) return 0;
+    const legs = max(2, round((n - 3) / 7) + 1), at = Array.from({ length: legs }, (_, i) => { const t = 1 + i * (n - 3) / (legs - 1); return i < legs / 2 ? floor(t) : n - 1 - floor(1 + (legs - 1 - i) * (n - 3) / (legs - 1)); });
+    for (const u of at) { for (const v of [-2, 2]) for (let y = 1; y <= 5; y++) put(u, y, mid + v, y === 1 ? 'base' : 'pillar'); for (let v = -2; v <= 2; v++) put(u, 6, mid + v, 'frame'); }
+    for (const [v, part] of [[-2, 'wall'], [0, 'accent'], [2, 'wall']]) for (let u = 1; u < n - 1; u++) { put(u, 7, mid + v, part); if (u === 1 || u === n - 2) for (let y = 1; y < 7; y++) if (y !== 6) put(u, y, mid + v, y === 1 ? 'base' : part); }
+    for (const u of at) for (const v of [-1, 1]) put(u, 7, mid + v, 'light');
+    return 1;
+  }
+  const tight = w < 9, use = kind === 'water' && tight ? 'tanks' : kind, [size0, most] = SIZE[use], size = tight && size0 === 7 ? 5 : size0, pitch = size + 3;
+  let k = min(most, floor((n - 2 + 3) / pitch));
+  if (sym.u && k % 2 && n % 2 === 0) k--;
+  if (k < 1) return 0;
+  const step = min(pitch + 4, k > 1 ? floor((n - 2 - size) / (k - 1)) : pitch), c = (n - 1) / 2, at = Array.from({ length: k }, (_, i) => floor(c - (k - 1) / 2 * step) + i * step);
+  for (let i = 0; i < k; i++) if (i >= k / 2) at[i] = sym.u || k % 2 === 0 ? n - 1 - at[k - 1 - i] : at[i];
+  const list = kind === 'mix' ? [['tanks', 'silos', 'water'], ['silos', 'water', 'tanks'], ['water', 'tanks', 'silos']][(seed >>> 0) % 3] : [use];
+  at.forEach((u0, i) => {
+    let what = list[min(i, k - 1 - i) % list.length]; if (tight && what === 'water') what = 'tanks';
+    const here = (u, y, v, part) => put(u0 + u, y, mid + v, part);
+    if (what === 'tanks') tank(here, tight ? 2 : 3); else if (what === 'silos') silo(here); else if (what === 'water') water(here); else headframe(here);
+  });
+  // a pipe from each tank to the next, a gangway from silo to silo
+  if (use === 'tanks' || use === 'silos') { const R = use === 'silos' ? 2 : (size - 1) / 2, y = use === 'silos' ? 14 : 2; for (let i = 1; i < k; i++) for (let u = at[i - 1] + R + 1; u < at[i] - R; u++) put(u, y, mid, use === 'silos' ? 'frame' : 'pillar'); }
+  return k;
+}
+export const YARD_TOP = 27;                             // (the highest any of them stands over the ground)
+
+// ---- the ground a planted canopy takes, all round the plot: lays.canopy, { gates: { N, S, W, E: [[from, to]] } }, the ways through it
+export function canopyRing(S, { lays, rise }) {
+  if (!canopyOn(S)) return { lays, rise };
+  const g0 = lays[0], district = !!STYLES[S.style]?.district, gap = district ? 0 : 2, axes = symAxes(S, g0.W, g0.L) || [];
+  const b = usedBox(lays, (lays.monuments || []).filter(m => m.kind !== 'hall').flatMap(m => [[m.x - m.court, m.z - m.court], [m.x + m.n + m.court - 1, m.z + m.n + m.court - 1]])), need = CANOPY + gap;
+  const add = { w: need - b.x0, e: need - (g0.W - 1 - b.x1), n: need - b.z0, s: need - (g0.L - 1 - b.z1) };
+  for (const k in add) add[k] = max(0, add[k]);
+  if (axes.includes('x')) add.w = add.e = max(add.w, add.e);
+  if (axes.includes('z')) add.n = add.s = max(add.n, add.s);
+  if (g0.W + add.w + add.e > MAX_PLOT || g0.L + add.n + add.s > MAX_PLOT) { lays.noCanopy = true; return { lays, rise }; }
+  const got = growPlot(lays, rise, add), g = got.lays[0], { W, L } = g, gates = { N: [], S: [], W: [], E: [] }, WAY = [GROUND.ROAD, GROUND.LINE, GROUND.WALK, GROUND.PATH];
+  const from = (s, t, d) => s === 'N' ? [t, d] : s === 'S' ? [t, L - 1 - d] : s === 'W' ? [d, t] : [W - 1 - d, t], far = s => s === 'N' || s === 'S' ? W : L, deep = s => s === 'N' || s === 'S' ? L : W;
+  const way = (s, lo, hi) => { const n = far(s); lo = max(CANOPY + 2, lo); hi = min(n - CANOPY - 3, hi); if (hi - lo >= 2) gates[s].push([lo, hi]); };
+  if (district && g.ground) for (const s of 'NSWE') {
+    // (a street that leads on in, not one along the edge)
+    const on = t => { for (let d = CANOPY; d < min(CANOPY + 14, deep(s)); d++) { const [x, z] = from(s, t, d); if (!WAY.includes(g.ground[x + W * z])) return false; } return true; };
+    for (let t = 0, a = -1; t <= far(s); t++) { const q = t < far(s) && on(t); if (q && a < 0) a = t; if (!q && a >= 0) { if (t - a <= 20) way(s, a, t - 1); a = -1; } }
+  } else for (const e of g.entrances) if (gates[e.side] && e.cells.length) { const at = e.cells.map(q => q[e.side === 'N' || e.side === 'S' ? 0 : 1]); way(e.side, min(...at) - 1, max(...at) + 1); }
+  if (!Object.values(gates).some(q => q.length)) for (const s of axes.includes('z') ? 'SN' : 'S') { const n = far(s); way(s, ceil(n / 2) - 3, floor(n / 2) + 2); }
+  for (const s in gates) gates[s] = gates[s].sort((p, q) => p[0] - q[0]).reduce((a, q) => { const o = a[a.length - 1]; if (o && q[0] <= o[1] + 6) o[1] = max(o[1], q[1]); else a.push(q.slice()); return a; }, []);
+  got.lays.canopy = { gates };
+  return got;
+}
+// where a cell of the ring is: { side, d: how far in from the plot's edge, t: along that side, gate }, or null inside it
+export function ringAt(c, W, L, x, z) {
+  const q = [['N', z, x], ['S', L - 1 - z, x], ['W', x, z], ['E', W - 1 - x, z]].reduce((a, b) => b[1] < a[1] ? b : a);
+  return q[1] >= CANOPY ? null : { side: q[0], d: q[1], t: q[2], gate: c.gates[q[0]].some(([a, b]) => q[2] >= a && q[2] <= b) };
+}

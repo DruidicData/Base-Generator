@@ -77,7 +77,7 @@ function place(S, lays, rise, name, one) {
     return FC.across ? { x0: x0 + u0, x1: x0 + u1, z0: z0 + v0, z1: z0 + v1 } : { x0: x0 + v0, x1: x0 + v1, z0: z0 + u0, z1: z0 + u1 };
   })();
   const clear = (x, z) => !(feet && x >= feet.x0 && x <= feet.x1 && z >= feet.z0 && z <= feet.z1) && (!one || x < one.x - one.court - 1 || z < one.z - one.court - 1 || x > one.x + one.n + one.court || z > one.z + one.n + one.court);
-  const open = (x, z) => x >= 0 && z >= 0 && x < W && z < L && lays.every(l => { const t = l.type[x + z * W]; return t === OUT || t === COURT; });
+  const open = (x, z) => x >= 0 && z >= 0 && x < W && z < L && g.ground?.[x + z * W] !== GROUND.WORKS && lays.every(l => { const t = l.type[x + z * W]; return t === OUT || t === COURT; });
   const keep = out => Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
   // the widest clear square with the building on three sides of it or more
   const courtyard = () => {

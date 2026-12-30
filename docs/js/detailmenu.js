@@ -19,15 +19,15 @@ export const PLACES = [
   ['openings', 'Doors, windows', 'doors windowFrames stainedGlass openLines windowLines arches doorCrest'],
   ['pillars', 'Pillars, stairs', 'columns pillarCarve pillarArches pillarLines stairLines thinRails fineLadders'],
   ['lights', 'Lights, colours', 'barStyle barTint lineTint lanterns patternTint techLit'],
-  ['signs', 'Signs, screens', 'roomSigns wayFinding directory buildingSign nameplates screens'],
+  ['signs', 'Signs, screens', 'roomSigns wayFinding directory buildingSign roofSign nameplates screens'],
   ['inside', 'Furnishings', 'centerpiece furniture desks chairs beds banners chains potPlants insideTiles'],
-  ['outside', 'Outside', 'monument outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets outsideTiles poolTiles castleTiles turretCorbels'],
+  ['outside', 'Outside', 'monument outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets canopy outsideTiles poolTiles castleTiles turretCorbels'],
   ['plants', 'Plants, garden', 'groundPlants wallPlants windowBoxes giantFlowers moss benches'],
 ].map(([id, name, keys]) => ({ id, name, keys: keys.split(' ') }));
 // the settings that go with a detail, shown under its choices
 export const SUBS = {
   doors: ['doorLook'], wallPanels: ['wallAmount'], bandPattern: ['wallAmount', 'techLit'], outsidePattern: ['wallAmount'], stainedGlass: ['stainedFill'],
-  furniture: ['furnitureLook'], desks: ['furnitureLook'], beds: ['furnitureLook'], centerpiece: ['centerpieceAt'], monument: ['monumentAt', 'monumentSize'], buildingSign: ['signText'], barStyle: ['barTint'],
+  furniture: ['furnitureLook'], desks: ['furnitureLook'], beds: ['furnitureLook'], centerpiece: ['centerpieceAt'], monument: ['monumentAt', 'monumentSize'], buildingSign: ['signText'], roofSign: ['signText'], barStyle: ['barTint'],
 };
 // a detail's plain choice, where that isn't "off"; and the settings that only colour or place another detail, so never count as one
 export const PLAIN = { pillarCarve: 'plain', columns: 'square', trimStyle: 'full', barStyle: 'full', ceilStyle: 'full' };
@@ -35,7 +35,7 @@ export const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
 export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art', 'Industry', 'Your own'];
 export const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
 // (the settings no theme's set decides: they follow the plan itself)
-export const OWN = ['doors', 'doorLook', 'beds', 'furnitureLook', 'monument', 'monumentAt', 'monumentSize', 'signText', 'detailAmount', 'detailLimit'];
+export const OWN = ['doors', 'doorLook', 'beds', 'furnitureLook', 'monument', 'monumentAt', 'monumentSize', 'signText', 'canopy', 'roofSign', 'detailAmount', 'detailLimit'];
 const NATIVE = ['range', 'text'];             // (shown as their own controls, not as pictures)
 
 // (S: the plan, whose own pieces are choices too)

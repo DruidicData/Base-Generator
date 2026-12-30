@@ -9,6 +9,7 @@ import { DESIGN_KEYS } from './floors.js';
 import { STYLES } from './layout.js';
 import { crossingsPossible } from './crossings.js';
 import { FACTORY_PLANS, planFits } from './factory.js';
+import { canopyFits, yardFits } from './yardworks.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
@@ -265,6 +266,18 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   oneOf('hallCrane', factory && !lowHall, ['0', '1', '1', '2'], '0');
   oneOf('grandFeature', factory, ['off', 'off', 'off', 'star', 'rings'], 'off');
   some('conveyorBridge', factory && multi && hall === 'twin' && !opts.symmetric, 60);
+  // the parts of a factory on other layouts, mostly with the themes and districts they suit; no pick above depends on them
+  const works = ['Industrial', 'Dark industrial', 'Warehouse', 'Brick foundry', 'Modern factory', 'Steam era'].includes(out.preset) || out.style === 'industrial' || out.style === 'warehouse', plain = !factory && !pyr && !tomb && !castle;
+  const now = (k, on, p, list, d) => { out[k] = has(k) ? fixed[k] : on && roll(k, 100) < p ? list[roll(k + ' which', list.length)] : d; };
+  now('walkways', plain && multi && out.style !== 'tower', 25, ['one', 'few'], 'off');
+  now('raisedRoofs', plain, works ? 40 : 4, ['theme', 'theme', 'gable', 'sawtooth', 'monitor', 'barrel'], 'off');
+  now('roofChimneys', plain, works ? 30 : 3, ['1', '2', '2', '3', '4'], '0');
+  now('wallPiers', plain, works ? 25 : 8, ['buttress', 'fins'], 'off');
+  now('yardPieces', factory ? out.grandFeature !== 'rings' : plain && works && yardFits(out), factory ? 40 : 25, ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'], 'off');
+  if (opts.details) {
+    now('canopy', canopyFits({ ...inAll, fineDetail: 'theme' }), ['White lab', 'Neo lab', 'Research lab', 'Utopia', 'Space station', 'Cityscape', 'Modern factory'].includes(out.preset) ? 20 : 3, ['theme', 'theme', 'white', 'steel'], 'off');
+    now('roofSign', plain || factory, works || factory ? 15 : 3, ['white', 'lit'], 'off');
+  }
   // with fine detail that matches the theme (themesets.js): now and then a monument, and round crossings where corridors can have them
   if (opts.details) {
     out.monument = has('monument') ? fixed.monument : roll('monument', 100) < 15 ? 'theme' : 'off';

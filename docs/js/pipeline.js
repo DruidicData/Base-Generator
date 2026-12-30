@@ -7,6 +7,7 @@
 // It keeps to plain JavaScript: no DOM, fetch, storage or other browser APIs.
 import { floorLays, floorPlan, roomKey } from './plans.js';
 import { withDetails, matching } from './themesets.js';
+import { keepAxis } from './yardworks.js';
 import { monumentName } from './monuments.js';
 import { build, computeLight, fixDarkSpots, lightStats, ROLES } from './build.js';
 import { STYLES, RANDOM_PLOT } from './layout.js';
@@ -15,7 +16,7 @@ import { stairTowersOn } from './stairtowers.js';
 import { DETAIL_BLOCKS, inksOf, inksFrom } from './detail.js';
 import { yardTree, HALLS } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
-import { problems, isSeamWarning } from './check.js';
+import { PLACED, dropUnplaced, problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
 import { presets, presetTier, adaptToTier, RANDOM_LATER, RANDOM_TOMBS, RANDOM_WORKS } from './themes.js';
 
@@ -161,26 +162,32 @@ export function paletteInfo(S, cat) {
 // build the base for settings S: { plan, model, pal, stats }. light = false leaves the lighting out (stats null),
 // for Randomize to check everything else first; lightUp adds it.
 export function compute(S, cat, light = true) {
-  S = withDetails(S);
+  S = keepAxis(withDetails(S));
   setProgress(progressIndex(S, cat));                     // which blocks the player can make, for the room accents
   const pal = paletteInfo(S, cat);
   // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the
   // upper floor's plan (and the floors above it, which sit inside it) to make room for stairs
-  const bump = new Array(S.floors).fill(0);
-  let best = null;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const plan = makeFloors(S, cat, bump);
-    const model = build(plan.lays, { ...S, gradients: buildGradients(S, cat) }, pal, plan.accInfo);
-    // a pair of floors not joined at all is worse than one joined by a ladder
-    const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
-    if (!best || score < best.score) best = { plan, model, score };
-    if (!score) break;
-    const k = model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0);
-    let f = k + 1;
-    while (f > 0 && !floorPlan(S, f).own) f--;                    // the nearest floor with its own plan
-    if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
-    bump[f] += 1;
-  }
+  const tries = S => {
+    const bump = new Array(S.floors).fill(0);
+    let best = null;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const plan = makeFloors(S, cat, bump);
+      const model = build(plan.lays, { ...S, gradients: buildGradients(S, cat) }, pal, plan.accInfo);
+      // a pair of floors not joined at all is worse than one joined by a ladder
+      const score = model.ladders.filter(k => k >= 0).length + 10 * model.unjoined.length;
+      if (!best || score < best.score) best = { plan, model, score };
+      if (!score) break;
+      const k = model.unjoined.length ? model.unjoined[0] : model.ladders.find(k => k >= 0);
+      let f = k + 1;
+      while (f > 0 && !floorPlan(S, f).own) f--;                    // the nearest floor with its own plan
+      if (f === 0) break;                                             // floors repeating the ground plan: nothing to vary
+      bump[f] += 1;
+    }
+    return best;
+  };
+  let best = tries(S);
+  // (a walkway's door can take the only place for the stairs of a small house: then the stairs come first)
+  if (best.score && best.plan.lays.walkways) { const plain = tries({ ...S, walkways: 'off' }); if (plain.score < best.score) { best = plain; best.model.warnings.push('The walkways were left out: one of their doors would stand where the stairs need to go.'); } }
   const model = best.model, lay = best.plan.lays[0];
   if (S.oddRooms && !STYLES[S.style]?.tomb) {
     const even = [...new Set(best.plan.lays)].reduce((n, l) => n + evenRooms(l).length, 0);
@@ -247,11 +254,13 @@ export function randomBase(before, cat, rand) {
     try {
       // every check but the dark spots first, then the lighting only for a candidate that passes them,
       // so a candidate that fails anyway costs no lighting
-      const r = compute(S, cat, false);
+      let r = compute(S, cat, false);
+      if (dropUnplaced(S, r.model.warnings, lock)) r = compute(S, cat, false);
       const check = () => {
         last = problems(r.plan.lays, r.model, r.stats, S.origin, { symmetric: S.symmetric, mirror: S.mirror, noLights: S.noLights });
         // room sizes kept from before may grow the plot: never past the size Randomize always kept to
         if (r.plan.lays.some(l => l.plot && Math.max(...l.plot) > RANDOM_PLOT)) last.push(`The room sizes set grow the plot past ${RANDOM_PLOT} blocks, the largest Randomize makes.`);
+        last = last.filter(w => !PLACED.some(([k, , said]) => lock.includes(k) && said.test(w)));   // (one that is locked is asked for all the same)
         // slope seams (sloped edges that don't line up) count as a problem unless "Allow slope seams" is on
         if (before.allowSeams) last = last.filter(w => !isSeamWarning(w));
       };

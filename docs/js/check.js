@@ -13,6 +13,15 @@ export function isMirrored(l, ax) {
 export const isSymmetric = l => isMirrored(l, 'x') && isMirrored(l, 'z');
 // opts.symmetric: every floor's plan must be mirrored both ways (Mirror both axes); opts.mirror: at least
 // one way (Mirror one axis); opts.noLights: the base was asked to have no light sources, so dark spots are expected
+// (a part of a factory that finds no place on a random base is dropped from it, and the base kept)
+export const PLACED = [['walkways', 'off', /^The walkways were left out: (no atrium|one of)/], ['raisedRoofs', 'off', /^The raised roofs were left out/], ['roofChimneys', '0', /^The chimneys were left out: no room beside/], ['wallPiers', 'off', /^The outside piers were left out: no outside/], ['yardPieces', 'off', /^The yard pieces were left out/], ['canopy', 'off', /^The planted canopy was left out/], ['roofSign', 'off', /^The roof sign was left out/]];
+// turns the ones that found no place off in S (but not a locked one); true if there were any
+export function dropUnplaced(S, warnings, lock = []) {
+  const gone = PLACED.filter(([k, , said]) => !lock.includes(k) && warnings.some(w => said.test(w)));
+  for (const [k, off] of gone) S[k] = off;
+  return gone.length > 0;
+}
+
 export function problems(lays, model, stats, origin = [0, 64, 0], opts = {}) {
   const out = [];
   lays.forEach((l, k) => {

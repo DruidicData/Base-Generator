@@ -10,6 +10,8 @@ import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 import { pierDepth } from './halls.js';
 import { featureOf, ringsOf } from './hallworks.js';
+import { canopyRing, keepAxis, yardStrip } from './yardworks.js';
+import { addWalkways, piersOn } from './factoryparts.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
 export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
@@ -55,6 +57,7 @@ export const hangFrom = S => Math.max(1, (S.floors | 0) - 1 - (((S.seed | 0) >> 
 // bump[k] picks another variation of floor k's plan. Returns {lays, noWell}; a floor that repeats the
 // one below shares its plan object.
 export function floorLays(S, bump = []) {
+  S = keepAxis(S);
   if (S.monumentAt === 'hall' && monumentName(S)) {
     // (a hall that would take up a whole floor above, cut its rooms off or leave any too small to use, is left out)
     const r = layFloors(S, bump), bad = r.lays.some((l, k) => l.unreachable?.length || k && !l.spaces.some(s => s.area > 0 && s.kind !== 'corridor') || l.spaces.some(s => s.area > 0 && s.kind !== 'corridor' && !usable(l, s)));
@@ -77,7 +80,7 @@ function layFloors(S, bump) {
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.factory) {
     const lays = Array.from({ length: Math.max(1, S.floors | 0) }, (_, k) => ({ ...generate({ ...S, factoryFloor: k }), floor: k }));
-    return { lays: closeSlots(withMonument(S, detailMargin(S, addStairTowers(S, lays)).lays, null).lays), noWell: false, rise: null, atriumCut: false };
+    return { lays: finish(S, withStrip(S, addStairTowers(S, lays)), true).lays, noWell: false, rise: null, atriumCut: false };
   }
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
@@ -99,10 +102,18 @@ function layFloors(S, bump) {
   }
   const { lays, well, rise, atriumCut } = r;
   // projecting stair towers (off unless set): the grid grows round the plan to make room for them
-  const st = detailMargin(S, addStairTowers(S, lays, rise));
-  { const m = withMonument(S, st.lays, st.rise); st.lays = m.lays; st.rise = m.rise; }
-  closeSlots(st.lays); openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
+  const st = finish(S, withStrip(S, addStairTowers(S, lays, rise)));
+  openYards(st.lays, S);                           // (last, as the floors above are laid out on the walls as they were)
   return { lays: st.lays, noWell: well === false, rise: st.rise, atriumCut };
+}
+
+// The margin round the plans, with a yard of storage tanks on one side (inside a perimeter wall, where there is one)
+const withStrip = (S, r) => S.perimeterWall ? detailMargin(S, yardStrip(S, r)) : yardStrip(S, detailMargin(S, r));
+// a monument, walkways between the upper floors, and the ground of a canopy round it all
+function finish(S, r, works = false) {
+  const m = withMonument(S, r.lays, r.rise);
+  closeSlots(m.lays);
+  return canopyRing(S, { lays: works ? m.lays : addWalkways(S, m.lays), rise: m.rise });
 }
 
 // A tomb (tomb phase 3): its levels below ground, deepest first (floor 1), and the building on the surface as
@@ -324,7 +335,7 @@ function detailMargin(S, { lays, rise }) {
   const FC = STYLES[S.style]?.factory ? lays[0].factory.whole || lays[0].factory : null, ring = FC && featureOf(S) === 'rings' ? ringsOf(S, FC, floorToFloor(S)) : null, about = ring ? ring.margin : 0;
   const rings = about && Math.max(lays[0].W, lays[0].L) + 2 * about + (wall ? 8 : 0) <= MAX_PLOT ? about : 0;
   if (about) { if (rings) lays.rings = ring; else lays.noRings = true; }
-  const piers = Math.max(FC ? pierDepth(S) : 0, rings);
+  const piers = Math.max(FC ? pierDepth(S) : 0, rings, { buttress: 2, fins: 1 }[!district && piersOn(S)] || 0);
   if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || S.taludTablero || grand || wall || pairs || piers)) return { lays, rise };
   const need = rings ? rings + (wall ? 4 : 0) : wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : Math.max(1, piers);
   let m = need;

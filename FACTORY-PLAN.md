@@ -252,7 +252,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **5** (done 30 Dec 2026) | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
 | **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
 | **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
-| **8** | Yard pieces, planted canopy, roof sign; trusses, roofs and chimneys for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
+| **8** (done 30 Dec 2026) | Yard pieces, planted canopy, roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
 | **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
 
 Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` until you say so.

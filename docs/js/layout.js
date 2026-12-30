@@ -539,7 +539,7 @@ function genTowers(W, L, n, o, rand) {
 // sidewalks, yards, lawns, paths, plazas) that the builder paves. ground[] holds a GROUND code for each
 // outdoor cell; buildings take their cells back when the plan is rasterized.
 
-export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7, MOAT: 8 };   // MOAT: a dry ditch, dug by the builder
+export const GROUND = { ROAD: 1, LINE: 2, WALK: 3, YARD: 4, GREEN: 5, PATH: 6, PLAZA: 7, MOAT: 8, WORKS: 9 };   // MOAT: a dry ditch, dug by the builder; WORKS: the yard its storage tanks stand on (yardworks.js)
 const G = GROUND;
 // paving: no wall stands on it
 const KEEP_GROUND = new Set([G.ROAD, G.LINE, G.WALK, G.PATH, G.PLAZA, G.MOAT]);

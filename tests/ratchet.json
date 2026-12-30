@@ -5,7 +5,7 @@
     "passed": 86,
     "slopeSeams": 4,
     "ladders": 0,
-    "autoLights": 14977,
+    "autoLights": 14946,
     "uncovered": 65,
     "plainPillars": 15,
     "darkRoof": 18,
@@ -14,6 +14,6 @@
     "growMisses": 0,
     "closedYards": 0,
     "thinLights": 1236,
-    "tileBoxes": 1006
+    "tileBoxes": 1005
   }
 }
