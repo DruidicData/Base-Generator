@@ -96,7 +96,7 @@ test('factory parts: arc pylons, an ore railway or a coolant canal run round the
     for (let z = 0; z < m.L; z++) for (let x = 0; x < m.W; x++) for (let y = 0; y < m.H; y++) { const l = label(m, x, y, z); if (l && ringAt(c, m.W, m.L, x, z)) { seen[l] = (seen[l] | 0) + 1; if (y > F) seen.up = (seen.up | 0) + 1; } }
     assert.ok(seen.up > 60, `${surround}: ${seen.up}`);
     if (surround === 'canal') assert.ok(seen.Water > 200, `${seen.Water} water`);
-    if (fineDetail === 'tiles') assert.ok(seen[{ pylons: 'Arc', railway: 'Rail', canal: 'Coolant fall' }[surround]] > 5, surround);
+    if (fineDetail === 'tiles') assert.ok(seen[{ pylons: 'Arc', railway: 'Rail', canal: 'Sluice gate' }[surround]] > 5, surround);
     for (const e of plan.lays[0].entrances) for (const [x, z] of e.cells) { const [dx, dz] = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] }[e.side]; for (let d = 1, a = x + dx, b = z + dz; a >= 0 && b >= 0 && a < m.W && b < m.L; d++, a += dx, b += dz) { for (const h of [F + 1, F + 2]) assert.ok(!at(m, a, h, b), `${surround}: the way in is clear, ${d} out`); if (ringAt(c, m.W, m.L, a, b)) assert.ok(at(m, a, F, b), `${surround}: and has a floor`); } }
   }
   const S = base({ surround: 'canal', perimeterWall: true }), a = compute(S, cat).model, b = compute({ ...S, surround: 'off' }, cat).model; assert.deepEqual([a.W, a.L], [b.W, b.L]);

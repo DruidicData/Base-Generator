@@ -158,3 +158,23 @@ export const posed = (q, o, X, Y, Z) => { const c = []; for (const x of [q.lo[0]
 export const drum = (c, n, R, h, ink) => hoop(c, n, R / 2, R / 2, h, (g, o, d) => typeof ink === 'function' ? ink(d / R + 0.5, g, o) : ink);
 // parts drawn looking along z, set down at o to look along d, k times as large
 export const look = (list, o, d, k = 1) => { const Z = unit(d), X = unit(cross([0, 1, 0], Z)), Y = cross(Z, X); return list.map(q => posed(scaled(q, k), o, X, Y, Z)); };
+
+// ---- for machines, vehicles and buildings (surround-art.js)
+// warning stripes on the slant, w wide the pair
+export const stripes = (w, a = 'yellow', b = 'dark') => (x, y, z) => wrap((x + y + z) / w) < 0.5 ? a : b;
+// a round pipe or boiler along x. ink(x, turn round it, how far from its middle from 0 to 1)
+export const tube = (x0, x1, cy, cz, r, ink) => ({ lo: [x0, cy - r, cz - r], hi: [x1, cy + r, cz + r], at: (x, y, z) => { const q = hypot(y - cy, z - cz) / r; return x < x0 || x > x1 || q > 1 ? null : typeof ink === 'function' ? ink(x, wrap(atan2(y - cy, z - cz) / (2 * PI)), q) : ink; } });
+// parts and their mirror images across the line z = m
+export const mirrored = (m, list) => list.flatMap(q => [q, { lo: [q.lo[0], q.lo[1], 2 * m - q.hi[2]], hi: [q.hi[0], q.hi[1], 2 * m - q.lo[2]], at: (x, y, z) => q.at(x, y, 2 * m - z) }]);
+// a solid between two rectangles, one over the other: [x0, x1, z0, z1] at y0 and at y1. ink(x, y, z, how far in from its nearest side, whether that is an end)
+export const taper = (y0, y1, a, b, ink) => ({ lo: [min(a[0], b[0]), y0, min(a[2], b[2])], hi: [max(a[1], b[1]), y1, max(a[3], b[3])], at: (x, y, z) => {
+  const t = (y - y0) / (y1 - y0); if (t < 0 || t > 1) return null; const [p, q, r, s] = a.map((v, i) => v + (b[i] - v) * t), e = min(x - p, q - x, z - r, s - z); return e < 0 ? null : typeof ink === 'function' ? ink(x, y, z, e, min(x - p, q - x) < min(z - r, s - z)) : ink; } });
+// a railing from a to b ([x, z]) standing on y, h high, with n gaps between its posts
+export const railing = (a, b, y, h, n, ink = 'gold') => [bar([a[0], y + h, a[1]], [b[0], y + h, b[1]], 1, ink), bar([a[0], y + h / 2, a[1]], [b[0], y + h / 2, b[1]], 1, ink), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; return bar([x, y, z], [x, y + h, z], 1, ink); })];
+
+// a valve's hand wheel round c on the axle n: R wide, its rim r thick
+export const valve = (c, n, R, r = 1.5, ink = 'red') => { n = unit(n); const u = unit(cross(n, abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), v = cross(n, u); return [torus(c, n, R, r, ink), ...[u, v].map(w => bar(add(c, w, -R), add(c, w, R), r * 0.8, ink)), ball(...c, r * 1.4, r * 1.4, r * 1.4, 'gold')]; };
+// a lump of rock
+export const lump = (x, y, z, r, ink) => ball(x, y, z, r, r * 0.8, r * 0.95, ink);
+// loose rock heaped between x0, x1 and z0, z1 on y: about one lump in three is of the ore
+export const heap = (x0, x1, z0, z1, y, h, ore, seed, n, size = 4.4) => { const out = []; for (let i = 0; i < n; i++) { const u = chance(i, 1, seed), w = chance(i, 2, seed), a = 1 - max(abs(2 * u - 1), abs(2 * w - 1)) ** 2, r = size * (0.7 + 0.6 * chance(i, 3, seed)); out.push(lump(x0 + (x1 - x0) * u, y + h * a * (0.55 + 0.5 * chance(i, 5, seed)), z0 + (z1 - z0) * w, r, chance(i, 4, seed) < 0.42 ? ore[i % ore.length] : ['gray', 'ash', 'dark', 'ash'][i % 4])); } return [...out, taper(y - 2, y + h * 0.75, [x0, x1, z0, z1], [x0 + (x1 - x0) * 0.35, x1 - (x1 - x0) * 0.35, z0 + (z1 - z0) * 0.35, z1 - (z1 - z0) * 0.35], 'gray')]; };

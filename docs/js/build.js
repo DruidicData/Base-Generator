@@ -10,6 +10,7 @@ import { hasVents } from './carving.js';
 import { YARD_TOP, surroundOn, layYard, ringAt, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
 import { signSize } from './roofsign.js';
 import { SURROUND_TOP, laySurround } from './surrounds.js';
+import { deskFor } from './desks.js';
 import { partsLook, pierSpots, piersOn, raisedSites, roofsOn, stackSites, stacksOn, walkwaysOn } from './factoryparts.js';
 import { tunnelsOn, isTunnel, tunnelHigh, layBays } from './tunnels.js';
 import { layCrossings, crossingsPossible } from './crossings.js';
@@ -74,6 +75,9 @@ const SOIL = {
 };
 // still water (a source block): light passes it, nothing spawns in it; laid only where it is held in on
 // every side and below, so it stays put when the schematic is pasted
+// what the surrounds are built of beside the palette's own (surrounds.js): steel, coal, rock and ores, and water as it falls
+const plainBlock = (id, meta, label, color, flags = 0) => ({ id, meta, label, color, flags, light: 0, tile: -1 });
+const SURROUND_BLOCKS = { dark: plainBlock('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'), coal: plainBlock('minecraft:coal_block', 0, 'Block of Coal', '121212'), gravel: plainBlock('minecraft:cobblestone', 0, 'Cobblestone', '7a7a7a'), ore0: plainBlock('minecraft:iron_ore', 0, 'Iron Ore', 'b08d75'), ore1: plainBlock('minecraft:gold_ore', 0, 'Gold Ore', 'd8b64a'), ore2: plainBlock('minecraft:redstone_ore', 0, 'Redstone Ore', 'a33a3a'), ore3: plainBlock('minecraft:lapis_ore', 0, 'Lapis Lazuli Ore', '3a5fb0'), steel: plainBlock('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'), foam: plainBlock('minecraft:snow', 0, 'Snow Block', 'f0fbfb'), spill: plainBlock('minecraft:packed_ice', 0, 'Packed Ice', 'a5c4f5') };
 export const WATER = { id: 'minecraft:water', meta: 0, label: 'Water', color: '3f76e4', flags: 1 | 4, light: 0, tile: -1 };
 
 // The cells of a floor that carry a wall light bar. Each straight panel of wall (the run of plain wall between
@@ -4497,8 +4501,8 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (!c) { warnings.push('What runs round the plot was left out: it would make the plot larger than it can be.'); return; }
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (ringAt(c, W, L, x, z)) { spots.add(at(x, z)); for (let y = F + 1; y <= F + SURROUND_TOP[c.kind]; y++) setAbs(x, y, z, 0); if (outdoor?.paved) outdoor.paved[at(x, z)] = 0; }
     if (outdoor?.poles) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !spots.has(at(x, z))); outdoor.poles = outdoor.poleSpots.length; }
-    const q = laySurround({ W, L, F, c, axes: symAxes(cfg, W, L) || [], lamps: !noLights, fine, seed: cfg.seed | 0,
-      put: (x, y, z, name) => { if (inb(x, z)) setAbs(x, y, z, name === 'air' ? 0 : name === 'water' ? ref(WATER) : name === 'glow' ? noLights ? ref(palette.glass) : role('bar') : name === 'glass' || name === 'rail' ? ref(palette[name] || palette.glass) : name === 'light' ? ref(palette.light) : role(name)); } });
+    const q = laySurround({ W, L, F, c, axes: symAxes(cfg, W, L) || [], lamps: !noLights, fine, old: !['office', 'control'].includes(deskFor(cfg.preset, cfg.style)), seed: cfg.seed | 0,
+      put: (x, y, z, name, sh) => { if (inb(x, z)) setAbs(x, y, z, name === 'air' ? 0 : name === 'water' ? ref(WATER) : name === 'glow' ? noLights ? ref(palette.glass) : role('bar') : name === 'glass' || name === 'rail' ? ref(palette[name] || palette.glass) : name === 'light' ? ref(palette.light) : SURROUND_BLOCKS[name] ? ref(SURROUND_BLOCKS[name], sh && AC ? { ...sh, cut: 'round' } : null) : ref(roleBlock(name), sh && AC ? { ...sh, cut: 'round' } : null)); } });
     notes.push({ kind: 'surround', x: 0, y: F, z: 0, c, q });
   }
   // The building's sign in large letters on the edge of its roof: over the front, or the side with a way in that has the best place for it

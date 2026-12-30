@@ -1,0 +1,50 @@
+# Sculpting: what there is to build with
+
+Look here before drawing anything new, large or small. Most of what a design needs is already made, and what is made for one design
+belongs in these shared modules, not in the design's own file, when another could use it. Add a line here when you add one.
+
+## In LittleTiles detail
+
+A sculpture is a list of **parts**, the first on top. A part is `{ lo, hi, at(x, y, z) }`: the box it fits in, and the name of the colour at a
+point, or null. Units are sixteenths of a block. An ink may be a name or a function of the place, which is how plates, rivets, bricks and
+stripes are drawn. `'none'` cuts away what comes after it.
+
+| To make | Use | From |
+|---|---|---|
+| Boxes, balls, limbs and bent pipes, rods | `block`, `ball`, `limb`, `bend`, `bar` | `grand-kit.js` |
+| Anything turned on a lathe: domes, columns, chimneys, insulators (`many`: with flat sides) | `lathe` | `grand-kit.js` |
+| Rings, tubes bent round, drums, boilers along x | `hoop`, `torus`, `drum`, `tube` | `grand-kit.js` |
+| Gears that mesh, spoked wheels, a valve's hand wheel | `cog`, `mesh`, `valve` | `grand-kit.js` |
+| Plates at any angle, hoppers and tubs, thin sheets, blades | `slab`, `taper`, `tri`, `blade` | `grand-kit.js` |
+| Lattice masts, railings, warning stripes | `mast`, `railing`, `stripes` | `grand-kit.js` |
+| Rock, ore in a heap, crystals, coral, trees, scales | `crag`, `lump`, `heap`, `shard`, `fork`, `pine`, `scales` | `grand-kit.js` |
+| Fire, lightning | `tongue` with `fire`, `bolt` | `grand-kit.js` |
+| Copies: both sides, round a circle, moved, turned, scaled, set at an angle | `pair`, `mirrored`, `circle`, `shift`, `spin`, `scaled`, `posed`, `look` | `grand-kit.js` |
+| Uneven colour and places that are the same every time | `noise`, `chance` | `grand-kit.js` |
+| Bricks, hot metal, dials, sparks, steam, a tilted ladle | `brick`, `hot`, `dial`, `spark`, `cloud`, `tipped` | `figures-works.js` |
+
+Colours are names of `inks` (`standing.js`): `body` and `ink` are the plan's own blocks, `accent` its accent, `glow` its light; then `iron`, `gold`,
+`copper`, `dark`, `gray`, `ash`, `pale`, `wood`, `red` … and lights such as `amberlight` and `whitelight`. Themes swap some of them for their own.
+
+**To put one in the world:** `artGrid(key, make, [blocks along, up, in, …, cut])` (`art-grid.js`) paints the parts into blocks once and remembers
+them. Ask `any(i, j, k)` for the blocks that hold something and `at(i, j, k, x, y, z)` for a colour, and hand each block to `put` in `features.js`.
+`planSurround` in `surrounds.js` is the example, with pieces turned to all four sides and mirrored. A cut of 2 is right for most; 1 is for
+what is looked at closely, and costs more tiles. Give the function `half: true` when the cut is 2. A centrepiece or monument needs none of this:
+its parts go in a `figures-*.js` file.
+
+## In whole blocks
+
+| To make | Use | From |
+|---|---|---|
+| Slopes, hanging slopes, hips, pipes and posts any way round, balls, round corners, in a piece written once for all four sides | `shapesAlong` | `shapes.js` |
+| A single slope or corner towards a compass side | `wedgeUp`, `cornerOutUp` … | `shapes.js` |
+| Any shape so that it fills what you say | `orient` | `shapes.js` |
+
+A round thing 3 blocks across is four `quarter`s round a cross of full blocks. Mark a shape that is meant to stand alone with `cut: 'round'`, or
+it counts as a slope that lines up with nothing.
+
+## To look at it
+
+- `tools/detail-pictures/choices.html` (served by `serve.mjs`): `await view([{ label, s: settings, w: { yaw, pitch, at, up, size, k, cut } }], { width })`
+  draws any plans from any place, side by side. Look from close by and from far off, in a steel theme and a brass one, with fine detail on and off.
+- `tools/oddities/look.mjs`: `look(settings, result)` finds pieces that float, touch nothing, or are not mirrored.

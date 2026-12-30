@@ -2,6 +2,8 @@
 
 - After changing any file in `docs/js/` or `docs/index.html`, run `node tools/stamp.mjs`; a test fails otherwise.
 - Run `npm test` before committing.
+- Before drawing anything new (a machine, a monument, a piece of a building), read `SCULPTING.md`: it lists the shared shapes and tools. Put
+  anything another design could use in those modules, and add it to that list.
 - With every user-facing change, add a brief line to `CHANGELOG.md` (newest first). Releases follow semantic versioning as
   CHANGELOG.md's "Version numbers" section defines it: when releasing, add a `## X.Y.Z — YYYY-MM-DD` heading and set the
   same version in `package.json` and the footer of `docs/index.html` (`id="version"`); `tests/version.test.mjs` checks they agree.

@@ -235,3 +235,19 @@ export function solidAt(p, x, y, z) {
   const m = matrix(p.side | 0, p.turn | 0);
   return solid(m[0][0] * x + m[1][0] * y + m[2][0] * z, m[0][1] * x + m[1][1] * y + m[2][1] * z, m[0][2] * x + m[1][2] * y + m[2][2] * z);
 }
+
+// The shapes for a piece built along a wall or a side, turned with it, so it is written once for all four ways round: u runs along it and d in
+// from its front. alongX: whether u runs along the world's x; a, b: 1 or -1, which way u and d run. Each gives { shape, side, turn } for ref (build.js)
+export function shapesAlong(alongX, a = 1, b = 1) {
+  const sh = (shape, name, want) => { const o = orient(shape, `along|${name}|${alongX}|${a}|${b}`, (x, y, z) => want(a * (alongX ? x : z), y, b * (alongX ? z : x)), true); return o && { shape, ...o }; };
+  const flat = { u: (u, y, d) => [y, d], y: (u, y, d) => [u, d], d: (u, y, d) => [u, y] };
+  return {
+    // a slope that is high towards (u, d) and stands on its foot, or hangs (down); the corner of two of them
+    wedge: (i, k, down = false) => sh(SHAPE.roof, `w${i}${k}${down}`, (u, y, d) => (down ? -y : y) < i * u + k * d), hip: (i, k, down = false) => sh(SHAPE.roofOuter, `h${i}${k}${down}`, (u, y, d) => (down ? -y : y) < Math.min(i * u, k * d)),
+    // an upright wedge that fills the side towards (u, d)
+    prism: (i, k) => sh(SHAPE.roof, `p${i}${k}`, (u, y, d) => i * u + k * d > 0),
+    pipe: (axis, r = 0.5) => sh(r > 0.4 ? SHAPE.cylinder : r > 0.2 ? SHAPE.post : SHAPE.pole, axis, (u, y, d) => Math.hypot(...flat[axis](u, y, d)) < r), ball: () => ({ shape: SHAPE.sphere, side: 0, turn: 0 }),
+    // a quarter of a round 2 blocks across, its middle towards (i, k) of the two ways across the axis
+    quarter: (axis, i, k) => sh(SHAPE.roundOuter, `${axis}${i}${k}`, (u, y, d) => { const [p, q] = flat[axis](u, y, d); return Math.hypot(p - i / 2, q - k / 2) < 1; }),
+  };
+};

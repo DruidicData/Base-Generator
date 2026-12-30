@@ -150,7 +150,7 @@ export function look(S, r) {
     for (let j = 0; j < N * Math.min(H, (m.floorY || 0) + 2); j++) if (vox[j] && !comp[j]) fill(j);      // (what stands on the ground, which is as high as the ground floor)
     for (let j = 0; j < vox.length; j++) if (vox[j] && !comp[j]) { const cells = fill(j); if (S.grandFeature === 'star' && lays[0].factory && ((j / N) | 0) > (lays[0].factory.low && lays.length > 1 ? m.storeys[0].y + S.storeyH : m.storeys[m.storeys.length - 1].y + S.hubH) + 4) continue;      /* (a captive star's shell and ring hang round its core) */ const ls = cells.map(c => name(pal[vox[c]])); if (!ls.every(q => FREE.test(q))) flag('Floating in the air', [...new Set(ls)].slice(0, 2).join(' and '), [j % W, (j / N) | 0, ((j % N) / W) | 0], null); }
     const D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-    for (let j = 0; j < vox.length; j++) { const p = pal[vox[j]]; if (!p?.detail) continue; const q = info(p); if (!q.parts || q.parts.length < 1) continue; const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W;
+    for (let j = 0; j < vox.length; j++) { const p = pal[vox[j]]; if (!p?.detail || p.label === 'Arc') continue; /* (lightning may pass from block to block by a corner) */ const q = info(p); if (!q.parts || q.parts.length < 1) continue; const y = (j / N) | 0, z = ((j % N) / W) | 0, x = j % W;
       for (const e of q.parts) if (!e.sides.some(s => at(x + D[s][0], y + D[s][1], z + D[s][2])) && !(y === (m.floorY || 0) + 1 && e.sides.includes(3))) { flag('A piece touching nothing', name(p), [x, y, z], null); break; } }
   }
   // two different blocks cut into the same space: they flicker in the game

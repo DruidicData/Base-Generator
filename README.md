@@ -89,6 +89,7 @@ The `.schematic` works in both Schematica and GTNH's WorldEdit.
 | `docs/js/pieces.js`, `figures*.js` | The centrepieces: which there are, what suits which theme, and their shapes |
 | `docs/js/monuments.js` | Monuments and the grand hall: where they stand, their bases, and what suits which theme |
 | `docs/js/figures-grand*.js`, `grand-kit.js` | The monuments' sculptures, and the shapes they are drawn with |
+| `docs/js/art-grid.js`, `surround-art.js` | Paints a sculpture into blocks of any size; the pylons, trains and sluice gates round the plot. [SCULPTING.md](SCULPTING.md) lists what there is to build with |
 | `docs/js/tunnels.js`, `rounds.js` | Glazed tunnels between pavilions; round plans made of ArchitectureCraft shapes |
 | `docs/js/streets.js` | Tunnels in place of a district's streets |
 | `docs/js/vaults.js` | Vaulted and glass ceilings over corridors |

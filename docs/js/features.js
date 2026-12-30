@@ -307,7 +307,7 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
 
   // the thin parts of what runs round the plot (surrounds.js), and the building's sign on the edge of its roof
   const steel = D?.ash || palette.frame || palette.pillar, dark = D?.black || palette.pillar || palette.frame;
-  for (const n of of('surround')) planSurround({ q: n.q, c: n.c, W: model.W, L: model.L, F: n.y, draw: (what, x, y, z, key, at) => { if (!has(x, y, z) && !v(x, y, z)) put('outside', what, x, y, z, `around|${key}`, at, what === 'Rail' ? steel : D?.white || steel, dark); } });
+  for (const n of of('surround')) planSurround({ q: n.q, c: n.c, W: model.W, L: model.L, F: n.y, draw: (what, x, y, z, key, at) => { if (!has(x, y, z) && !v(x, y, z)) put('outside', what, x, y, z, `around|${key}`, at, what === 'Rail' ? steel : pick(palette.base, palette.pillar, palette.wall) || steel, dark); } });
   for (const n of of('roofsign')) n.cells.forEach(([x, z], i) => { for (let b = 0; b < n.high; b++) if (!v(x, n.y + b, z) && !has(x, n.y + b, z)) {
     const glow = cfg.roofSign === 'lit' && lit;
     put('outside', 'Roof sign', x, n.y + b, z, `roofsign|${n.q.s}|${n.q.size}|${n.side}|${i}|${b}|${glow}`, (e, f, g) => roofSignAt(n.q, 16 * i + (n.side === 'S' ? e : n.side === 'N' ? 15 - e : n.side === 'E' ? 15 - g : g), 16 * b + f, n.side === 'S' ? 15 - g : n.side === 'N' ? g : n.side === 'E' ? 15 - e : e, glow), D.white, D.black);

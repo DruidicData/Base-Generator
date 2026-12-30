@@ -18,3 +18,6 @@ without the detail, the place where the two differ most. `sun` lights a scene fr
 
 The same with <http://127.0.0.1:8773/tools/detail-pictures/choices.html>, which saves to `docs/img/choices`; `tests/choicemenu.test.mjs` checks
 that each choice has one. Its scenes can also show a whole base (`fit`), without its roof, cut in half, or below the ground (`earth`).
+
+To look something over while it is being made, `await view([{ label, s: { preset: 'Brick foundry', … }, w: { yaw: 0.4, pitch: 0.2, at: [0.5, 0.9], up: 4, size: 24, k: 1 } }, …], { width: 480 })`
+draws any plans from any place, side by side, and saves nothing unless `save: 'a-name'` is given: then one sheet of them goes to `mockups/review`. `at` is the place looked at in parts of the plot, `size` how many blocks fit across.

@@ -117,7 +117,7 @@ Whole blocks and ArchitectureCraft unless marked **(T)**, which needs LittleTile
 | **Loading dock** | Canopy, raised dock with steps, marked lanes, garage doors **(T)** |
 | **Yard pieces** | Storage tanks, silos, water tower, headframe, pipe bridge |
 | **Conveyor bridge** | Twin halls only: joins the two upstairs |
-| **Round the plot** | *Arc pylons*, an *ore railway* or a *coolant canal*, one at a time. Our own designs, in place of the planted canopy, which was too close to picture 6. Whole blocks, with thin arcs, rails and falls in Tiles |
+| **Round the plot** | *Arc pylons*, an *ore railway* or a *coolant canal*, one at a time. Our own designs, in place of the planted canopy, which was too close to picture 6. Sculpted with the kit in [SCULPTING.md](SCULPTING.md) in Tiles; blocks and ArchitectureCraft shapes without |
 | **Roof sign** | The building sign's text in letters 3 to 5 high, standing on the roof edge **(T)** |
 
 **Inside the hall**
