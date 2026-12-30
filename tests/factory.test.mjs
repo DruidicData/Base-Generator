@@ -10,6 +10,7 @@ import { look } from '../tools/oddities/look.mjs';
 import { mixOf } from '../tools/oddities/mix.mjs';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
+import { HALL_ROOFS, hallLook, hallRoofOf } from '../docs/js/halls.js';
 import { FLOOR, OUT, STYLES, VOID, WALL, symAxes, usable } from '../docs/js/layout.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
@@ -21,7 +22,8 @@ const cellOf = (lay, u, v) => { const b = hall(lay).box; return lay.factory.acro
 const pick = (r, a) => a[Math.floor(r() * a.length)], int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 const some = (r, n) => factory({ width: int(r, 48, 110), length: int(r, 64, 110), floors: 1 + n % 4, rooms: int(r, 3, 16), seed: int(r, 1, 99999), oddRooms: n % 3 === 0, mirror: n % 5 === 1,
   padSize: pick(r, ['auto', '5', '7', '9', '15']), frameSpacing: pick(r, ['auto', '7', '9', '11']), machineRows: pick(r, ['auto', '1', '2']), galleries: pick(r, ['both', 'one', 'round']), loadingDock: r() < 0.8,
-  storeyH: int(r, 4, 7), basement: r() < 0.3, service: r() < 0.2, fineDetail: r() < 0.5 ? 'tiles' : 'off', preset: pick(r, ['Modern factory', 'Brick foundry', 'White lab']) });
+  storeyH: int(r, 4, 7), basement: r() < 0.3, service: r() < 0.2, fineDetail: r() < 0.5 ? 'tiles' : 'off', preset: pick(r, ['Modern factory', 'Brick foundry', 'White lab']),
+  hallRoof: pick(r, ['theme', ...HALL_ROOFS]), hallTrusses: pick(r, ['theme', 'off', 'plain', 'arched']), hallPiers: pick(r, ['theme', 'flat', 'buttress', 'fins', 'corners']), chimneys: pick(r, ['theme', '0', '1', '2', '3', '4']), chimneyLook: pick(r, ['theme', 'square', 'round', 'fluted']) });
 
 test('factory: random factories pass every in-app check, by stairs, with nothing standing on a machine pad up to the hall\'s roof', () => {
   const r = seeded(5);
@@ -29,7 +31,10 @@ test('factory: random factories pass every in-app check, by stairs, with nothing
   for (const S of list) {
     const what = JSON.stringify([S.seed, S.width, S.length, S.floors, S.galleries]), { plan, model: m, stats } = compute(S, cat);
     assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), [], what);
-    const lay = plan.lays[0], h = hall(lay), pads = m.pads.filter(p => p.k === 0 && p.space === h.id), top = m.floorY + (S.floors > 1 ? S.floors * (S.storeyH + 1) : S.hubH) - 1;
+    const lay = plan.lays[0], h = hall(lay), pads = m.pads.filter(p => p.k === 0 && p.space === h.id), look = hallLook(S), high = S.floors > 1 ? S.floors * (S.storeyH + 1) : S.hubH;
+    // (trusses under a flat roof take the top 2 layers)
+    const top = m.floorY + high - (hallRoofOf(look.roof, lay.factory).kind === 'flat' && look.trusses !== 'off' ? 3 : 1);
+    assert.deepEqual(m.seams, [], `${what}: no open ends on slopes`);
     assert.equal(pads.length, lay.factory.pads.length, `${what}: every bay is marked`);
     assert.ok(pads.length, `${what}: has pads`);
     for (const p of pads) for (let z = p.z; z < p.z + p.l; z++) for (let x = p.x; x < p.x + p.w; x++) {
@@ -74,7 +79,7 @@ test('factory: the walls between side bays stand on the hall\'s frame lines on e
 
 test('factory: the hall is open through every floor under a whole roof with roof lights, with galleries as asked', () => {
   for (const galleries of ['both', 'one', 'round']) {
-    const S = factory({ galleries, floors: 3, width: 72, length: 96 }), { plan, model: m } = compute(S, cat), [g, up] = plan.lays, h = hall(g);
+    const S = factory({ galleries, hallRoof: 'flat', floors: 3, width: 72, length: 96 }), { plan, model: m } = compute(S, cat), [g, up] = plan.lays, h = hall(g);
     let open = 0, glass = 0;
     for (let z = h.box.z0; z <= h.box.z1; z++) for (let x = h.box.x0; x <= h.box.x1; x++) {
       if (up.type[x + up.W * z] !== VOID) continue;
@@ -109,9 +114,68 @@ test('factory: odd mixes of settings leave no hole, nothing floating and no bloc
   assert.equal(floorPlan({ ...DEFAULT(), style: 'ring', floors: 2, floorPlans: [{ style: 'factory' }] }, 1).style, 'grid');
 });
 
+// how the model's blocks stand over the hall: the highest in each cell of it, from the flat roof up
+const tops = (S, r) => {
+  const { plan, model: m } = r, lay = plan.lays[0], f = lay.factory, y0 = m.storeys.at(-1).y, out = [];
+  for (let u = 0; u < f.len; u++) { out.push([]); for (let v = 0; v < f.wide; v++) { const [x, z] = cellOf(lay, u, v); let y = m.H - 1; while (y > y0 && !m.vox[x + m.W * (z + m.L * y)]) y--; out[u].push(y); } }
+  return { out, f, m, lay };
+};
+
+test('factory: each hall roof covers the hall without a hole, open to it below, with glass and no open slope ends; by ArchitectureCraft or whole blocks', () => {
+  for (const width of [48, 64, 96]) for (const shapes of [true, false]) for (const hallRoof of HALL_ROOFS) {
+    const S = factory({ width, length: 100, hallRoof, chimneys: '0', shapes }), r = compute(S, cat), { out, f, m, lay } = tops(S, r), what = `${hallRoof} ${width} ${shapes}`;
+    const flat = out[0][1], raised = out.flat().filter(y => y > flat).length;
+    assert.deepEqual([problems(r.plan.lays, m, r.stats, [0, 64, 0], S), m.seams], [[], []], what);
+    assert.ok(out.flat().every(y => y >= flat - 1), `${what}: a whole roof`);
+    if (hallRoof === 'flat') { assert.equal(raised, 0); continue; }
+    assert.ok(raised > f.len * f.wide * 0.25, `${what}: raised over ${raised}`);
+    let glass = 0, open = 0;
+    for (let u = 1; u < f.len - 1; u++) for (let v = 1; v < f.wide - 1; v++) {
+      const [x, z] = cellOf(lay, u, v), at = y => m.vox[x + m.W * (z + m.L * y)];
+      for (let y = flat + 1; y <= out[u][v]; y++) if (at(y) && m.pal[at(y)].flags & 1) glass++;
+      if (out[u][v] > flat + 1 && !at(flat) && !at(flat + 1)) open++;
+    }
+    assert.ok(glass > 8 && open > raised * 0.3, `${what}: ${glass} glass, ${open} open`);
+  }
+});
+
+test('factory: trusses, piers and chimneys come as asked, chimneys are hollow, and "To suit the theme" gives each factory theme its own', () => {
+  const solid = o => { const r = compute(factory({ chimneys: '0', hallPiers: 'flat', hallTrusses: 'off', hallRoof: 'flat', ...o }), cat); return { r, n: r.model.vox.reduce((a, b) => a + !!b, 0) }; };
+  const none = solid({});
+  for (const o of [{ hallTrusses: 'plain' }, { hallTrusses: 'arched' }, { hallPiers: 'buttress' }, { hallPiers: 'fins' }, { hallPiers: 'corners' }]) assert.ok(solid(o).n > none.n + 30, JSON.stringify(o));
+  assert.equal(solid({ hallPiers: 'buttress' }).r.model.W, none.r.model.W + 4, 'room for the buttresses');
+  for (const chimneyLook of ['square', 'round', 'fluted']) for (const n of [1, 3]) {
+    const { r: { model: m, plan } } = solid({ chimneys: String(n), chimneyLook }), W = m.W, y = m.H - 1 - [...Array(m.H).keys()].findIndex(k => m.vox.slice(W * m.L * (m.H - 1 - k), W * m.L * (m.H - k)).some(Boolean));
+    // the holes in the top layer: cells of air with a rim all round
+    const seen = new Uint8Array(W * m.L), full = i => m.vox[i + W * m.L * y]; let rings = 0;
+    const flood = i => { const q = [i]; let edge = false; seen[i] = 1; while (q.length) { const c = q.pop(), x = c % W, z = (c - x) / W; if (!x || !z || x === W - 1 || z === m.L - 1) edge = true; for (const [d, ok] of [[1, x < W - 1], [-1, x], [W, z < m.L - 1], [-W, z]]) if (ok && !seen[c + d] && !full(c + d)) { seen[c + d] = 1; q.push(c + d); } } return edge; };
+    for (let i = 0; i < W * m.L; i++) if (!seen[i] && !full(i) && !flood(i)) rings++;
+    assert.equal(rings, n, `${chimneyLook}: ${n} flues`);
+    assert.ok(y > m.storeys.at(-1).y + 12, 'well above the roof');
+    assert.ok(plan.lays.length);
+  }
+  const a = hallLook({ preset: 'Brick foundry' }), b = hallLook({ preset: 'Modern factory' });
+  for (const k of ['roof', 'trusses', 'piers', 'chimneys', 'chimney']) assert.notEqual(a[k], b[k], k);
+  assert.equal(hallLook({ preset: 'Brick foundry', hallRoof: 'barrel' }).roof, 'barrel');
+});
+
+test('factory: a stair tower stands on its front with a door on every floor, and glass stair towers have more glass on any layout', () => {
+  for (const o of [{}, { width: 100, length: 80 }, { style: 'ring', width: 72, length: 64 }]) {
+    const count = look => { const S = factory({ floors: 3, stairTowers: '1', stairTowerLook: look, ...o }), { plan, model: m, stats } = compute(S, cat); assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), []);
+      const l = plan.lays[0], t = l.spaces.find(s => s.stairTower && s.area); assert.ok(t, 'a tower'); let g = 0;
+      for (let y = m.floorY; y < m.H; y++) for (let z = t.box.z0 - 1; z <= t.box.z1 + 1; z++) for (let x = t.box.x0 - 1; x <= t.box.x1 + 1; x++) { const i = m.vox[x + m.W * (z + m.L * y)]; if (i && m.pal[i].flags & 1) g++; }
+      if (l.factory) { const h = hall(l).box; assert.ok(l.factory.across ? t.box.x0 > h.x1 : t.box.z0 > h.z1, 'at the front'); assert.ok(plan.lays.every(q => q.spaces.some(s => s.stairTower && s.area)), 'on every floor'); }
+      return g; };
+    const [a, b] = [count('solid'), count('glass')];
+    assert.ok(b > a + 60, `${a} to ${b}`);
+  }
+});
+
 test('factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet', () => {
-  const own = ['factoryF'], not = ['overhangF', 'atriumF', 'upperF', 'roomShapeF', 'pyramidRoofF', 'roofCombsC'];
+  const own = ['factoryF', 'hallsF'], not = ['overhangF', 'atriumF', 'upperF', 'roomShapeF', 'pyramidRoofF', 'roofCombsC'];
   for (const style of Object.keys(STYLES)) assert.equal(formState({ ...DEFAULT(), style, floors: 3 }).hidden.factoryF, style !== 'factory', style);
+  for (const [chimneys, off] of [['0', true], ['2', false], ['theme', true]]) assert.equal(formState(factory({ chimneys })).hidden.chimneyLookF, off, `chimney look with ${chimneys}`);
+  assert.ok(formState(factory({ stairTowers: '0' })).hidden.stairTowerLookF && !formState(factory({ stairTowers: '1' })).hidden.stairTowerLookF);
   const h = formState(factory({ floors: 3 })).hidden;
   for (const k of not) assert.ok(h[k], `${k} hidden`);
   for (const k of [...own, 'galleriesF', 'loadingDockC', 'padSizeF']) assert.ok(!h[k], `${k} shown`);

@@ -12,7 +12,7 @@ export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s =
 // (left to Randomize: sizes that belong together, and what only matters to the block list)
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
-const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock']);
+const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook']);
 export const ITEMS = PANELS.flatMap(p => p.groups.flatMap(g => (g.items || []).map(i => ({ ...i, panel: p.key })))).filter(i => i.key && !LEAVE.has(i.key) && ['select', 'check', 'range'].includes(i.type) && (i.type !== 'select' || i.options));
 
 // Press number n of the Randomize button itself, with the fine detail switch on; one in four with a monument in a grand hall. Full size

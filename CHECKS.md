@@ -733,7 +733,7 @@ Run them with `npm test` (Node 20 or newer).
 
 ### Stair towers
 <!-- test: stair towers (${style}, ${w}x${l}, ${floors} floors, ${n} asked${parts}): towers 7 × 7 inside stand out from the outer walls with a doorway on each floor, a spiral in each joins every floor, no stairs in the rooms, all reached and lit -->
-<!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those -->
+<!-- test: stair towers start off (old plans build as before), only suit cross, ring, spine, grid and factory of 2 floors or more, and Randomize gives them to about one in four of those -->
 *Cross, ring, spine and grid; 2 to 4 floors; 1, 2 or 4 towers; also mirrored both ways or one way, with a basement and service floors, and with an overhang set.*
 - The base passes the in-app checks: every space reached, stairs (no ladders) everywhere, lit.
 - Each tower is 7 × 7 inside, walled round, with one doorway 3 wide and floor behind it in the building.
@@ -748,15 +748,24 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory: the hall is open through every floor under a whole roof with roof lights, with galleries as asked -->
 <!-- test: factory: the loading dock opens onto a paved yard, and is left out when switched off or mirrored both ways -->
 <!-- test: factory: odd mixes of settings leave no hole, nothing floating and no blocked doorway; a factory is never one floor of another building -->
+<!-- test: factory: each hall roof covers the hall without a hole, open to it below, with glass and no open slope ends; by ArchitectureCraft or whole blocks -->
+<!-- test: factory: trusses, piers and chimneys come as asked, chimneys are hollow, and "To suit the theme" gives each factory theme its own -->
+<!-- test: factory: a stair tower stands on its front with a door on every floor, and glass stair towers have more glass on any layout -->
+<!-- check: The side bays' roof has no room for a chimney: make the plot longer. -->
+<!-- check: Only ${HC2.at.length} chimney${HC2.at.length > 1 ? 's fit' : ' fits'} along the side bays' roof: make the plot longer for more. -->
 <!-- test: factory: its settings show for it only, those it has no use for are hidden, and Randomize never picks it yet -->
 *20 whole factories of 1 to 4 floors in three themes, 150 floor plans from 48 × 64 up, and 1500 random bases.*
 - The base passes the in-app checks: every side bay, gallery and office reached by stairs, and lit.
-- Every machine pad is marked on the hall's floor and clear above, up to the hall's roof: no column, light or walkway stands on or over it.
+- Every machine pad is marked on the hall's floor and clear above, up to the hall's roof: no column, light or walkway stands on or over it (trusses under a flat roof take the top 2 layers).
 - Every room is usable. With odd room sizes on, every room is odd both ways (except mirrored both ways). A mirrored plan stays mirrored.
 - The frames are evenly spaced, as asked. The walls between side bays stand on them on every floor, and there is a column on each.
 - The hall is open from its floor to a roof with no holes, part of it glass. The galleries are on one side, both sides or all round, as asked.
 - Twelve odd mixes of settings (tools/oddities) leave no hole to the outside, nothing floating and no blocked doorway in a factory, and a factory is never one floor of another building.
 - Each dock door has the hall behind it and at least 5 blocks of open yard before it. There is no dock when it is switched off, or the plan is mirrored both ways.
+- Each of the five hall roofs, on halls of three widths, with ArchitectureCraft slopes or whole blocks: no hole, the raised ones open to the hall below and part glass, and no slope with an open end.
+- Trusses, each kind of pier and 1 or 3 chimneys of each look are built when asked for. Every chimney is hollow and stands well above the roof. The plot grows for buttresses. Brick foundry and Modern factory have a different roof, trusses, piers and chimneys.
+- A stair tower stands on the factory's front, on every floor. Glass stair towers have more glass, on a factory and on a ring.
+- **Warnings** say when there is no room for a chimney, or for as many as were asked.
 - The Factory settings show only for this layout; overhangs, atrium, a style for upper floors, room shape and pyramid roofs are hidden for it.
 
 ### Atrium

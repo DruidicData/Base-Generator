@@ -12,7 +12,8 @@ import { layCrossings, crossingsPossible } from './crossings.js';
 import { glassOn } from './vaults.js';
 import { layMonument, monumentTop } from './monuments.js';
 import { arches, columns, carvedBand, CAPITALS, BANDS } from './carved.js';
-import { SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
+import { hallLook, hallRoofOf, chimneysOf, layHallRoof, hangTrusses, layChimney, layPiers } from './halls.js';
+import { shallowUp, SHAPE, GLOW_OF, SHAPE_NAME, HANGING, faceSeam, slopeSeams, orient, wedgeUp, wedgeDown, wedgeVertical, cornerInUp, cornerInDown, cornerCap, cornerOutUp, cornerOutDown } from './shapes.js';
 
 const TILES_HEAVY = 500000;                       // more tiles than this get a warning (DETAIL-PLAN.md section 18 has the frame rates)
 
@@ -267,7 +268,9 @@ export function build(layIn, cfg, palette, roomAccent) {
     .map(sp => pyr(sp) ? pyrRise(sp) : spires || pointed(sp) ? spireRise(sp) + 5 : domeRise(sp))), cfg.bartizans ? 4 : 0,
     PT === 'comb' || cfg.roofCombs ? 3 * combTier(Math.max(0, ...lays.flatMap(l => l.spaces.filter(s => s.box && s.area > 0 && s.kind !== 'corridor').map(s => Math.max(s.box.x1 - s.box.x0, s.box.z1 - s.box.z0) + 1)))) : 0,   // a temple's roof comb, or any roof's
     capped ? Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2 - (N - 1) * pyrBody.inset) + 2 : 0);   // a capstone over the top floor
-  const H = Math.max(storeys[N - 1].y + maxTop + 4 + maxRise,   // walls, roof, parapet and a merlon above it
+  // (a factory's hall under a raised roof, and its chimneys)
+  const HL = lay.factory ? hallLook(cfg) : null, HR = HL && hallRoofOf(HL.roof, lay.factory), HC2 = HL && chimneysOf(HL, lay.factory, HR.rise, boilerOf(lays));
+  const H = Math.max(storeys[N - 1].y + maxTop + 4 + Math.max(maxRise, HR ? HR.rise : 0, HC2 ? HC2.high : 0),   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -550,12 +553,15 @@ export function build(layIn, cfg, palette, roomAccent) {
   const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
   if (FC) hallFrames();
+  if (FC) raiseRoof();
   const outdoor = lay.ground ? outdoors() : yardIs ? { paved: new Uint8Array(W * L), poles: 0, poleSpots: [], groundLights: 0 } : null;
   const moat = MD ? digMoat() : null;
   if (cfg.taludTablero) taludPlinth(); else if (cfg.talus) talus();
   if (cfg.grandEntrance && (!STYLES[cfg.style]?.district || castleStyle)) grandEntrance();
   if (lay.wall) perimeterWall();
   if (lay.necro) necropolisGrounds();
+  if (FC) hallPiers();
+  if (cfg.stairTowerLook === 'glass') glassTowers();
   // (in a city, a suburb and a warehouse district streets lie between the buildings)
   const joined = cfg.districtCauseway && !['city', 'suburb', 'warehouse'].includes(cfg.style) && !spaces.some(s => s.street) && STYLES[cfg.style]?.district && !castleStyle && !lay.necro ? districtCauseway() : null;
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
@@ -4254,7 +4260,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function bayRoof(x, z, y, s) {
     const [u, v] = uvOf(x, z), step = FC.c + 1, j = ((u - FC.frames[0]) % step + step) % step, in1 = u > FC.frames[0] && u < FC.frames[FC.frames.length - 1];
     const a = Math.min(v, FC.wide - 1 - v), mid = (FC.wide - 1) / 2, b = Math.floor(Math.abs(v - mid)), edge = Math.max(2, Math.floor(FC.c / 4) + 1);
-    if (in1 && j >= edge && j <= step - edge && a >= 2 && b % 7 < 6) { setAbs(x, y, z, ref(palette.glass)); glazed(x, y, z); return; }
+    if (HR.kind === 'flat' && in1 && j >= edge && j <= step - edge && a >= 2 && b % 7 < 6) { setAbs(x, y, z, ref(palette.glass)); glazed(x, y, z); return; }
     const c = cfg.ceilingLights && onGrid(x, z) ? role('light', s) : role('ceiling', s);
     setAbs(x, y, z, c);
     if (c === role('ceiling', s)) mark(x, y, z, 'ceiling', s);
@@ -4278,6 +4284,59 @@ export function build(layIn, cfg, palette, roomAccent) {
       setAbs(x, y, z, under ? role('light') : rim ? role('frame') : role('ceiling'));
       const post = d === 4 && (v === a - 2 || v === b + 2 || docks.some((q, i) => i && docks[i - 1] >= a && q <= b && (2 * v === docks[i - 1] + 4 + q || 2 * v === docks[i - 1] + 5 + q || 2 * v === docks[i - 1] + 3 + q)));
       if (post) for (let h = F + 1; h < y; h++) setAbs(x, h, z, role('pillar'));
+    }
+  }
+
+  // where a factory's boiler house is, for its chimneys: along the hall and on which side
+  function boilerOf(all) {
+    const F0 = lay.factory, hub = lay.spaces.find(s => s.highBay).box;
+    for (const l of all.slice().reverse()) for (const s of l.spaces) if (s.area > 0 && s.name.startsWith('Boiler House')) {
+      const b = s.box, [u0, u1, v] = F0.across ? [b.x0 - hub.x0, b.x1 - hub.x0, b.z0 - hub.z0] : [b.z0 - hub.z0, b.z1 - hub.z0, b.x0 - hub.x0];
+      return [u0, u1, v < 0 ? 0 : 1];
+    }
+    return null;
+  }
+  // what halls.js builds with, y counted from the layer y0
+  function hallKit(y0) {
+    const hub = spaces.find(s => s.highBay).id, way = (du, dv) => { const [x, z] = FC.across ? [du, dv] : [dv, du]; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
+    const glassR = palette.glass || palette.window, roofR = palette.spire ? 'spire' : 'slope';
+    return { ac: AC, lamps: !noLights,
+      put(u, v, y, name, q) {
+        const [x, z] = cell(u, v);
+        if (!inb(x, z)) return;
+        setAbs(x, y0 + y, z, name === 'glass' ? ref(glassR) : name === 'roof' ? shaped(roofR, q ? shallowUp(way(q.du, q.dv), q.run, q.j) : null) : name === 'accent' ? role('accent', hub) : name === 'light' && noLights ? role('base') : role(name));
+      },
+      take(u, v, y) { const [x, z] = cell(u, v); if (inb(x, z)) setAbs(x, y0 + y, z, 0); } };
+  }
+  // The raised roof over the hall and its trusses, and the chimneys on the roof beside it
+  function raiseRoof() {
+    const y0 = storeys[N - 1].y + topH({ kind: 'hub' }) + 1, b = hallKit(y0);
+    if (HR.kind === 'flat') hangTrusses(b, FC, HL.trusses, y0 - 1 - F - 1); else layHallRoof(b, FC, HR, HL.trusses);
+    if (HL.chimneys && !HC2) warnings.push('The side bays\' roof has no room for a chimney: make the plot longer.');
+    if (!HC2) return;
+    for (const [u, v] of HC2.at) { const [x, z] = cell(u, v); let y = H - 1; while (y > F && !vox[idx(x, y, z)]) y--; layChimney(b, HC2, u, v, y + 1 - y0); }
+    if (HC2.short) warnings.push(`Only ${HC2.at.length} chimney${HC2.at.length > 1 ? 's fit' : ' fits'} along the side bays' roof: make the plot longer for more.`);
+  }
+  // The piers along its long walls
+  function hallPiers() {
+    const P0 = plans[0], door = new Set(lay.entrances.flatMap(e => e.cells.map(([x, z]) => at(x, z))));
+    layPiers(hallKit(0), FC, HL.piers, { ground: F + 1,
+      top: (u, v) => { const [x, z] = cell(u, v); return wallTops[N - 1][at(x, z)] || F; },
+      open: (u, v) => { const [x, z] = cell(u, v); if (P0.T(x, z) !== OUT || !inb(x, z)) return false; for (let y = F + 1; y < storeys[N - 1].y + 4; y++) if (vox[idx(x, y, z)]) return false; for (let d = -3; d <= 3; d++) for (let e = -3; e <= 3; e++) if (inb(x + d, z + e) && door.has(at(x + d, z + e))) return false; return true; } });
+  }
+  // Stair towers with glass between their corners, in a frame of the wall block, on every floor
+  function glassTowers() {
+    const glass = palette.window || palette.glass;
+    for (const st of storeys) {
+      const P = plans[st.k], up = plans[st.k + 1];
+      for (const sp of st.lay.spaces) if (sp.stairTower && sp.area && glass) {
+        const { x0, z0, x1, z1 } = sp.box, h = up && isB(up.type[at((x0 + x1) >> 1, (z0 + z1) >> 1)]) ? lowH + G : st.top ? topH(sp) : lowH;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let t = dx ? z0 : x0; t <= (dx ? z1 : x1); t++) {
+          const x = dx ? (dx > 0 ? x1 + 1 : x0 - 1) : t, z = dz ? (dz > 0 ? z1 + 1 : z0 - 1) : t;
+          if (P.T(x, z) !== WALL || P.T(x + dx, z + dz) !== OUT) continue;
+          for (let y = 2; y <= h - 1; y++) { const i = idx(x, st.y + y, z); if (vox[i] && !(pal[vox[i]].shape != null)) setAbs(x, st.y + y, z, ref(glass)); }
+        }
+      }
     }
   }
 

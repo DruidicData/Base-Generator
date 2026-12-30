@@ -186,5 +186,5 @@ export function layFactory(p, g, k, n, o, rand) {
     }
   }
   // what the builder needs, counted from the hall's corner, so it holds wherever the plan is moved to
-  p.factory = { across: g.across, c: g.c, gw: g.gw, len: h1 - h0 + 1, wide: b1 - b0 + 1, frames: g.lines.map(u => u - h0), pad: g.pad, pads: g.spots.map(([u, v]) => [u - h0, v - b0]), dock: g.dock, yard: g.yard, sides: g.sides, round: g.round, both: g.both, fewer: g.fewer, walk: g.walk, rows: g.rows, a: g.a };
+  p.factory = { d: g.d, ends: [(g.both ? 0 : g.back) - h0, g.U - 1 - h0], mirrored: !!o.sym, across: g.across, c: g.c, gw: g.gw, len: h1 - h0 + 1, wide: b1 - b0 + 1, frames: g.lines.map(u => u - h0), pad: g.pad, pads: g.spots.map(([u, v]) => [u - h0, v - b0]), dock: g.dock, yard: g.yard, sides: g.sides, round: g.round, both: g.both, fewer: g.fewer, walk: g.walk, rows: g.rows, a: g.a };
 }

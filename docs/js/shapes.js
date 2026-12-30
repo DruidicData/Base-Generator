@@ -106,6 +106,9 @@ const dot = (x, z, d) => x * d[0] + z * d[1];
 
 // A wedge standing on the floor, rising towards (high side facing) direction d.
 export const wedgeUp = d => ({ shape: SHAPE.roof, ...orient(SHAPE.roof, `up${d}`, (x, y, z) => y < dot(x, z, DIRS[d])) });
+// Cell j (0: the lowest) of a slope that rises one layer over `run` cells (1 to 4) towards direction d.
+const RUNS = { 1: [SHAPE.roof], 2: [SHAPE.a2, SHAPE.a1], 3: [SHAPE.b3, SHAPE.b2, SHAPE.b1], 4: [SHAPE.c4, SHAPE.c3, SHAPE.c2, SHAPE.c1] };
+export const shallowUp = (d, run, j) => run === 1 ? wedgeUp(d) : { shape: RUNS[run][j], ...orient(RUNS[run][j], `run${d}`, (x, y, z) => y + 0.5 < (j + dot(x, z, DIRS[d]) + 0.5) / run) };
 // A wedge hanging from the ceiling, thick against direction d (a ceiling chamfer along a wall at d).
 export const wedgeDown = d => ({ shape: SHAPE.roof, ...orient(SHAPE.roof, `down${d}`, (x, y, z) => y > -dot(x, z, DIRS[d])) });
 // A full-height wedge cut on the diagonal, solid towards the corner between directions a and b

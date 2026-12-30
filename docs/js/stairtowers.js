@@ -14,7 +14,7 @@ import { padLay, OUT, FLOOR, WALL, DOOR, STYLES, symAxes } from './layout.js';
 export const TOWER_IN = 7, TOWER_D = TOWER_IN + 1;
 // the layout styles that can have them: single buildings with halls (not districts, castles, wizard towers
 // or pavilions, which have stairs of their own in each building)
-export const STAIR_TOWER_STYLES = ['cross', 'ring', 'spine', 'grid'];
+export const STAIR_TOWER_STYLES = ['cross', 'ring', 'spine', 'grid', 'factory'];
 export const stairTowersOn = S => STAIR_TOWER_STYLES.includes(S.style) && (S.floors | 0) > 1 && (S.stairTowers | 0) > 0;
 
 // rise (massing, or null): the floors that stand on each cell of the ground plan; returned padded, with the
@@ -29,6 +29,7 @@ export function addStairTowers(S, lays, rise = null) {
   const frame = (side, line) => ({
     N: (u, v) => [u, line - v], S: (u, v) => [u, line + v], W: (u, v) => [line - v, u], E: (u, v) => [line + v, u],
   })[side];
+  const gap = STYLES[S.style]?.factory ? 1 : 2;
   // does floor ly keep the tower at side/line from u0: its wall, open ground in front, floor behind the doorway
   const fits = (ly, side, line, u0, ground) => {
     const f = frame(side, line);
@@ -38,17 +39,25 @@ export function addStairTowers(S, lays, rise = null) {
     }
     const mid = u0 + 1 + (TOWER_IN >> 1);
     for (let u = mid - 1; u <= mid + 1; u++) if (T(ly, ...f(u, -1)) !== FLOOR) return false;
-    if (ground) for (let u = u0 - 2; u < u0 + TOWER_IN + 4; u++) if (T(ly, ...f(u, 0)) === DOOR) return false;   // the building's own doorways stay clear
+    if (ground) for (let u = u0 - gap; u < u0 + TOWER_IN + 2 + gap; u++) if (T(ly, ...f(u, 0)) === DOOR) return false;   // the building's own doorways stay clear
+    return true;
+  };
+  // (a factory's stand on its front, before the rooms its stairs would be in where there is space, each near the middle of a room)
+  const works = STYLES[S.style]?.factory ? g.factory : null, fronts = !works ? null : works.across ? works.both ? ['E', 'W'] : ['E'] : works.both ? ['S', 'N'] : ['S'];
+  const off = new Map(), stairs = (ly, side, line, u0) => {
+    const f = frame(side, line), mid = u0 + 1 + (TOWER_IN >> 1), sp = ly.spaces[ly.sid[at(...f(mid, -1))]];
+    if (!sp) return false;
+    if (ly !== g) off.set(`${side}${line},${u0}`, (sp.stairRoom ? 0 : 100) + Math.abs(mid - (side === 'N' || side === 'S' ? sp.box.x0 + sp.box.x1 : sp.box.z0 + sp.box.z1) / 2));
     return true;
   };
   // every place a tower fits on the ground floor, and how many floors it rises
   const cands = [];
-  for (const side of ['N', 'S', 'W', 'E']) {
+  for (const side of fronts || ['N', 'S', 'W', 'E']) {
     const ns = side === 'N' || side === 'S', lines = ns ? L : W, span = ns ? W : L;
     for (let line = 0; line < lines; line++) for (let u0 = 0; u0 + TOWER_IN + 2 <= span; u0++) {
-      if (!fits(g, side, line, u0, true)) continue;
+      if (!fits(g, side, line, u0, true) || works && !stairs(g, side, line, u0)) continue;
       let rise = 1;
-      while (rise < out.length && fits(out[rise], side, line, u0, false)) rise++;
+      while (rise < out.length && fits(out[rise], side, line, u0, false) && (!works || stairs(out[rise], side, line, u0))) rise++;
       if (rise < 2) continue;
       const f = frame(side, line), [ax, az] = f(u0, 0), [bx, bz] = f(u0 + TOWER_IN + 1, D);
       cands.push({ side, line, u0, rise, r: { x0: Math.min(ax, bx), z0: Math.min(az, bz), x1: Math.max(ax, bx), z1: Math.max(az, bz) } });
@@ -76,7 +85,7 @@ export function addStairTowers(S, lays, rise = null) {
   const len = c => { const ns = c.side === 'N' || c.side === 'S'; let a = c.u0, b = c.u0; while (best.some(d => d.side === c.side && d.line === c.line && d.u0 === a - 1)) a--; while (best.some(d => d.side === c.side && d.line === c.line && d.u0 === b + 1)) b++; return [b - a, Math.abs(c.u0 - (a + b) / 2), ns]; };
   const overlap = (a, b) => a.r.x0 <= b.r.x1 + 2 && b.r.x0 <= a.r.x1 + 2 && a.r.z0 <= b.r.z1 + 2 && b.r.z0 <= a.r.z1 + 2;
   const want = Math.max(1, Math.min(4, S.stairTowers | 0)), chosen = [];
-  const first = best.map(c => ({ c, l: len(c) })).sort((p, q) => q.l[0] - p.l[0] || p.l[1] - q.l[1] || key(p.c).localeCompare(key(q.c)));
+  const first = works ? best.map(c => ({ c, l: [0, off.get(`${c.side}${c.line},${c.u0}`) ?? 0] })).sort((p, q) => p.l[1] - q.l[1] || key(p.c).localeCompare(key(q.c))) : best.map(c => ({ c, l: len(c) })).sort((p, q) => q.l[0] - p.l[0] || p.l[1] - q.l[1] || key(p.c).localeCompare(key(q.c)));
   for (const { c } of first) { const gp = group(c); if (gp && !gp.some((a, i) => gp.some((b, j) => i < j && overlap(a, b)))) { chosen.push(...gp); break; } }
   while (chosen.length && chosen.length < want) {
     let pick = null, far = -1;

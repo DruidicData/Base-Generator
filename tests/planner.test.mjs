@@ -1967,7 +1967,7 @@ for (const [style, w, l, floors, n, extra] of [['cross', 96, 96, 2, 1], ['ring',
   });
 }
 
-test('stair towers start off (old plans build as before), only suit cross, ring, spine and grid of 2 floors or more, and Randomize gives them to about one in four of those', () => {
+test('stair towers start off (old plans build as before), only suit cross, ring, spine, grid and factory of 2 floors or more, and Randomize gives them to about one in four of those', () => {
   const S = towerOf({ style: 'ring', width: 72, length: 64, floors: 3 });
   const a = floorLays(S).lays, b = floorLays({ ...S, stairTowers: '0' }).lays;
   assert.ok(!a[0].spaces.some(sp => sp.stairTower) && a[0].W === b[0].W && a[0].W === 72, 'none, and the grid is the footprint');

@@ -8,6 +8,7 @@ export { frontStairProfile };
 import { massRise, massMask, coreOnlyFrom } from './massing.js';
 import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
+import { pierDepth } from './halls.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
 export const roomKey = (f, name) => f ? `F${f + 1}|${name}` : name;
@@ -75,7 +76,7 @@ function layFloors(S, bump) {
   if (STYLES[S.style]?.tomb) return { lays: tombLays(S), noWell: false, rise: null, atriumCut: false };
   if (STYLES[S.style]?.factory) {
     const lays = Array.from({ length: Math.max(1, S.floors | 0) }, (_, k) => ({ ...generate({ ...S, factoryFloor: k }), floor: k }));
-    return { lays: closeSlots(withMonument(S, detailMargin(S, { lays, rise: null }).lays, null).lays), noWell: false, rise: null, atriumCut: false };
+    return { lays: closeSlots(withMonument(S, detailMargin(S, addStairTowers(S, lays)).lays, null).lays), noWell: false, rise: null, atriumCut: false };
   }
   if (STYLES[S.style]?.pyramid) {
     const { lays, well } = STYLES[S.style].necropolis ? necropolisLays(S, bump) : pyramidLays(S, bump);
@@ -318,8 +319,9 @@ function detailMargin(S, { lays, rise }) {
   const district = !!STYLES[S.style]?.district, grand = !!S.grandEntrance && !district, wall = !!S.perimeterWall && !STYLES[S.style]?.necropolis;
   // (a pair of obelisks before each door stands 2 out from the wall)
   const pairs = S.obelisks === 'pairs' && !district;
-  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || S.taludTablero || grand || wall || pairs)) return { lays, rise };
-  const need = wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : 1;
+  const piers = STYLES[S.style]?.factory ? pierDepth(S) : 0;
+  if (STYLES[S.style]?.castle || !(S.machicolations || S.bartizans || S.talus || S.taludTablero || grand || wall || pairs || piers)) return { lays, rise };
+  const need = wall ? (district ? 2 : 10) : grand ? 4 : pairs ? 3 : S.bartizans ? 2 : Math.max(1, piers);
   let m = need;
   for (const l of new Set(lays)) for (let i = 0; i < l.W * l.L; i++) if (l.type[i] !== OUT) {
     const x = i % l.W, z = (i / l.W) | 0;

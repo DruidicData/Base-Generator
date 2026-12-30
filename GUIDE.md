@@ -222,6 +222,11 @@ Every setting Randomize changes has a padlock. A locked setting keeps its value,
 - The front (the south end, or the east end on a plot wider than long) has the lobby, the stairs and offices, with a **control room** upstairs behind a window onto the hall.
 - **Frame spacing**: 7, 9 or 11 clear blocks between the hall's columns. The walls between the side bays stand on the same lines on every floor. **Auto** picks what suits the bays.
 - **Rows of machines**: one, two or as many as fit.
+- **Details → Factory: outside** (each starts as **To suit the theme**):
+  - **Hall roof**: flat with roof lights, a **monitor** (a raised strip with glass sides), **saw-tooth** (glass-backed teeth, one for each bay between frames), a **gable** over a row of high windows, or a round **barrel** vault. A raised roof is open to the hall below, and a very wide hall gets several side by side. The rest of the building keeps its flat roof. With ArchitectureCraft slopes off it is built from whole blocks.
+  - **Roof trusses**: none, plain or arched, one on every frame. Under a flat roof they hang 2 blocks below the girders, and only where a machine 7 high still fits; a raised roof holds them above the girders, so they take no height.
+  - **Outside piers**: buttresses, paired fins or thick corner piers. The plot grows by 1 or 2 blocks each side for them.
+  - **Chimneys**: 1 to 4 in a row beside the hall, over the Boiler House where there is one, hollow, and **square with bands**, **round** or **fluted**. A plan mirrored both ways has half on each side.
 - **Loading dock** (on by default): large doorways at the back under a canopy, onto a paved yard inside the plot. Small plots have none, nor plans mirrored both ways, which get a front at each end instead.
 - The plot may come out a block larger one way, so the hall has a middle line. From about 48 × 64 everything fits; a smaller or narrow plot has one gallery or none, and a warning says so.
 - No massing, overhangs, atrium setting, round rooms or set room sizes in a factory, and its upper floors have no style of their own. Randomize does not pick it yet. The **Modern factory** and **Brick foundry** themes suit it.
@@ -374,11 +379,12 @@ For **Ring** and **Grid** layouts with rectangular rooms. Where three or four co
 
 Every raised part is joined to the core through parts at least as tall, so each floor is one building with stairs to all of it. Smaller volumes get fewer, bigger rooms so a flight of stairs fits. With an atrium, the well stops a floor below where only the core rises on. Floors still set the full height: massing only takes height away. Randomize gives buildings of 3 floors or more a massing style about half the time.
 
-**Stair towers (optional, 2 floors or more; cross, ring, spine and campus grid):** the stairs move out of the building into towers that stand out from its outer walls, so the rooms keep their floor for machines and a long wall gets a rhythm. Choose **One**, **Two** or **Four**.
+**Stair towers (optional, 2 floors or more; cross, ring, spine, campus grid and factory):** the stairs move out of the building into towers that stand out from its outer walls, so the rooms keep their floor for machines and a long wall gets a rhythm. Choose **One**, **Two** or **Four**.
 - Each tower is 7 × 7 inside, standing out 8 blocks from a straight stretch of outer wall at least 9 long, clear of the building's own doorways. A doorway 3 wide joins it to the room or passage behind on every floor.
 - A spiral stair in the middle of each tower joins every floor it stands on, carried straight on up, with floor all round it (the tower's corners stay square). The rooms then have no stairs of their own; a floor the towers don't reach is joined inside as usual, and a basement keeps its own stairs.
 - A tower rises as high as the wall behind it: a massing setback stops it. On the top floor it is as tall as the space behind its doorway.
 - The towers are spread out: the first in the middle of the longest stretch of wall, each next as far from the others as it can be. A mirrored plan gets them in mirrored sets.
+- **Stair tower walls**: solid, or **glass** between the corners. On a factory the towers stand on its front (both fronts when mirrored both ways).
 - They stand outside the footprint, so the schematic is 16 wider and longer. With stair towers the floors don't overhang. If no tower fits, the planner says so and the stairs stay inside.
 - Randomize gives about one in four of these buildings 1, 2 or 4 stair towers.
 

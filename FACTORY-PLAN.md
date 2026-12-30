@@ -1,6 +1,6 @@
 # Plan: a Factory layout, with two themes
 
-Status: phases 1 and 2 are built, not released (29 December 2026). A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
+Status: phases 1 to 3 are built, not released (29 December 2026). A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
 
 **In short**
 - One new layout, **Factory**: a single building round one tall machine hall, with galleries, side bays on every floor, an office front and a loading dock. Four plans to choose from.
@@ -247,7 +247,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 |---|---|---|
 | **1** (done 29 Dec 2026) | The parity test; both palettes and detail sets using designs that exist | Two new themes on all 16 layouts |
 | **2** (done 29 Dec 2026) | **Factory layout**, Long hall: high bay, side bays, galleries, head house, dock, frames, marked bays, flat roof with roof lights | A factory you can build and use |
-| **3** | Hall roofs, trusses, chimneys, piers, stair tower | It looks like a factory from outside |
+| **3** (done 29 Dec 2026) | Hall roofs, trusses, chimneys, piers, stair tower | It looks like a factory from outside |
 | **4** | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
 | **5** | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
 | **6** | Crane, walkways, pits, grand feature (Captive star and Accelerator rings) | Pictures 1 and 2 |
