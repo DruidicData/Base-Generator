@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { bigBlocks, bigGrid, roundBand } from '../docs/js/art-grid.js';
+import { barCells, barEnd, inBar, trussBars } from '../docs/js/bars.js';
 import { ball, bolt, girder, ram } from '../docs/js/grand-kit.js';
-import { solidAt } from '../docs/js/shapes.js';
+import { slopeSeams, solidAt } from '../docs/js/shapes.js';
 import { ringBands } from '../docs/js/feature-art.js';
 import { roundPlan } from '../docs/js/rounds.js';
 import { FEATURES, ringsAt } from '../docs/js/hallworks.js';
@@ -31,6 +32,28 @@ test('sculpting: in whole blocks every shape fits the ones beside it, so a surfa
     const all = new Map(cells.map(c => [at(c), c])); let shapes = 0;
     for (const c of cells) { if (c.shape) shapes++; for (const d of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { if (d[along]) continue; const n = all.get(at({ i: c.i + d[0], j: c.j + d[1], k: c.k + d[2] })), p = face(c, d), q = face(n, d.map(v => -v)); if (p !== q) assert.ok(!/1/.test(p) || !/1/.test(q) || !/0/.test(p) || !/0/.test(q), `${at(c)} ${d}`); if (along >= 0 && p !== q && /0/.test(p) && /1/.test(p)) assert.ok(n && !/0/.test(q), `${at(c)} ${d}: an open end`); } }
     assert.ok(shapes > 100, `${along}: ${shapes}`);
+  }
+});
+
+test('sculpting: slanted bars, trusses and joints are smooth, the same on all four sides, and as thick as asked', () => {
+  const o = [8, 8, 8], N = [-0.41, -0.17, 0.08, 0.33], runs = [...['out', 'in', 'up', 'level'].map(way => [way, [{ at: way === 'in' ? [30, 0, 30] : [10, 0, 10], way, len: 12, t: 1, w: 1, ink: 'body' }]]),
+    ...['out', 'up'].flatMap(way => [1, 2].map(t => [`${way} truss ${t}`, trussBars([14, 0, 14], way, 16, { t, w: 4, q: 3 }, 'body', true)]))];
+  for (const [what, bars] of runs) {
+    const cells = barCells(bars, { o }), all = new Map(cells.map(c => [at(c), c])), lone = bars.length === 1; assert.ok(cells.some(c => c.shape), what);
+    for (const c of cells) for (const [i, k] of [[-c.i, c.k], [c.i, -c.k], [-c.i, -c.k]]) assert.ok(all.has(at({ i, j: c.j, k })), `${what}: ${at(c)} is not on all four sides`);
+    // (each rail is filled from end to end; a bar on its own is filled to its faces and no further)
+    for (const b of bars) for (let n = 1; n < b.len; n++) { const [x, y, z] = barEnd(b.at, b.way, n - 0.5), c = all.get(at({ i: Math.floor(x), j: Math.floor(y), k: Math.floor(z) })); assert.ok(c, `${what}: a gap ${n} along`); }
+    if (lone) for (const c of cells) if (c.i >= 0 && c.k >= 0) for (const x of N) for (const y of N) for (const z of N) {
+      const p = [c.i + 0.5 + x, c.j + 0.52 + y, c.k + 0.55 + z], on = inBar({ ...bars[0], ends: 3 }, ...p); if (on !== inBar({ ...bars[0], ends: -3 }, ...p)) continue; // (its two ends are cut off as the blocks fall)
+      assert.equal(!c.shape || !!solidAt(c.shape, x, y + 0.02, z + 0.05), on, `${what}: ${at(c)}`);
+    }
+  }
+});
+
+test('sculpting: the arms of the star stand clear of a saw-tooth roof, or its slopes end against something solid', () => {
+  for (const [width, length, floors, preset] of [[50, 150, 2, 'Brick foundry'], [96, 59, 2, 'Modern factory'], [94, 48, 1, 'Modern factory'], [130, 90, 2, 'Brick foundry']]) {
+    const m = compute(factory({ width, length, floors, preset, factoryPlan: 'sawtooth', chimneys: '1', rooms: Math.max(6, Math.round(width * length / 600)), grandFeature: 'star', fineDetail: 'off' }), cat).model;
+    assert.deepEqual(slopeSeams(m), [], `${width} x ${length}`);
   }
 });
 

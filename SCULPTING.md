@@ -31,7 +31,7 @@ Colours are names of `inks` (`standing.js`): `body` and `ink` are the plan's own
 them. Ask `any(i, j, k)` for the blocks that hold something and `at(i, j, k, x, y, z)` for a colour, and hand each block to `put` in `features.js`.
 `planSurround` in `surrounds.js` is the example, with pieces turned to all four sides and mirrored. A cut of 2 is right for most; 1 is for
 what is looked at closely, and costs more tiles. Give the function `half: true` when the cut is 2. For something of more than about 10 blocks use `bigGrid` instead: it takes room only where there is something, works out one half of what is mirrored (`twin`),
-and cuts parts marked `coarse: true` in fours. `pieces` divides a large part so it paints quickly. `sculpt` in `build.js` (`hallKit`) sets either kind down.
+and cuts parts marked `coarse: true` in fours (`coarse: 8` in eighths, for what is only seen from far below). `pieces` divides a large part so it paints quickly. `sculpt` in `build.js` (`hallKit`) sets either kind down.
 A base may have 500,000 tiles: keep one feature under 250,000 on the largest base (256 by 256). What grows with the base is seen from further off, so use `bigMix` for it (below). A centrepiece or monument needs none of this:
 its parts go in a `figures-*.js` file.
 
@@ -41,8 +41,12 @@ Do not leave out this version: it is what is seen with fine detail off. For some
 no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's shapes:
 
 - **Rings, arcs, discs, pipes and hubs: `roundBand`** (`art-grid.js`). It lays a true curve out of the 1:4, 1:3, 1:2 and 1:1 slopes. The curve has to lie flat along two of the
-  axes, so set arms and arches in line with the blocks, not on the diagonal. A line of light along one is a band of its own standing out from the side, never cells picked by colour (they show as steps). Lay it on whole blocks, and keep two bands on one layer
+  axes, so set arches in line with the blocks; for something on the diagonal use straight bars (next). A line of light along one is a band of its own standing out from the side, never cells picked by colour (they show as steps). Lay it on whole blocks, and keep two bands on one layer
   at least two blocks apart: a block holds one shape, so where two bands share one, or a band is let into a surface, a gap is left (`shellOf` in `feature-art.js`).
+- **Arms, trusses and joints that run cornerwise: `trussBars` and `barCells`** (`bars.js`). A bar is perfectly smooth if it stands up, lies level along the diagonal, or rises one block for each block it
+  goes along and across (35 degrees); no other angle is. So bend an arm at a joint (way `'drum'`) instead of curving it: a curve out of steps like these comes out lumpy. Thickness and the start of a slanting rail
+  have to be whole blocks, or the rail vanishes. `trussBars` gives four rails, with or without braces, `barEnd` where a run ends, `barCells` the blocks (on all four sides at once), and `cellParts` the same
+  blocks as parts, for a bolt or strap that shares a block with one. The star's claws are the example (`railCells`, `clawParts` in `feature-art.js`): slopes for the rails, tiles for braces, joints, rams and tips.
 - **Everything else: `bigBlocks`** (`art-grid.js`), which cuts each block to the corners it shares with its neighbours (`cornerShape`), so nothing points the wrong way. It is good for flat faces
   along (1,0,0), (1,1,0) and (1,1,1); a slanting limb comes out lumpy.
 - **A ball: discs of `roundBand`, one for each layer**, in one colour (spots show as squares), as the star in `starBands`. A gem of flat faces does not read as round.

@@ -288,7 +288,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     : [{ f: FO.top, c: chimneysOf(FO.atop && !HL.asked ? { ...HL, chimneys: 0 } : HL, FO.top, Math.max(HR.rise, HO), FO.atop ? null : boilerOf(lays)) }];
   const HC2 = HCS.some(q => q.c) ? { ...HCS.find(q => q.c).c, at: HCS.flatMap(q => q.c ? q.c.at : []) } : null;
   // (and its giga structure)
-  const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
+  const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop, { pitched: !['flat', 'monitor'].includes(HR.kind), beside: HO }) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
   const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
@@ -4381,6 +4381,11 @@ export function build(layIn, cfg, palette, roomAccent) {
           cells.push([x, Y, z, vox[idx(x, Y, z)], c]);
         }
         if (cells.length) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
+      },
+      // whether a roof's slope shows its end towards this empty block
+      openEnd(u, v, y) {
+        const [x, z] = cell(u, v), Y = y0 + y, P = (i, j, k) => inb(i, k) && j >= 0 && j < H && vox[idx(i, j, k)] ? pal[vox[idx(i, j, k)]] : null;
+        return !P(x, Y, z) && [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(d => { const p = P(x - d[0], Y, z - d[2]); return p && p.shape != null && p.cut !== 'round' && faceSeam(P, x - d[0], Y, z - d[2], d); });
       },
       at(u, v, y) { const [x, z] = cell(u, v); return inb(x, z) && y0 + y >= 0 && y0 + y < H ? vox[idx(x, y0 + y, z)] : 0; } };
   }

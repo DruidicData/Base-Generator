@@ -40,8 +40,9 @@ export function artGrid(key, make, [w, h, d, i0 = 0, j0 = 0, k0 = 0, cut = 2]) {
 const giants = new Map(), LIT = /light$|^glow$|^lamp$/;
 export function bigGrid(key, make, { cut = 2, o = [8, 8, 8], twin = '', only } = {}) {
   const id = `${key}|${cut}|${o}|${!!only}`; if (giants.has(id)) return giants.get(id);
-  const C = 16 / cut, N3 = C * C * C, B = 512, W = max(1, 4 / cut) - 1, S = Math.log2(cut) /* (cut 1, 2, 4, or 8 for what is only seen from afar) */, tx = twin.includes('x'), tz = twin.includes('z'), at3 = (i, j, k) => i + 256 + B * (k + 256 + B * (j + 256)), all = new Map(), hold = [];
+  const C = 16 / cut, N3 = C * C * C, B = 512, S = Math.log2(cut) /* (cut 1, 2, 4, or 8 for what is only seen from afar) */, tx = twin.includes('x'), tz = twin.includes('z'), at3 = (i, j, k) => i + 256 + B * (k + 256 + B * (j + 256)), all = new Map(), hold = [];
   for (const p of make()) {
+    const step = p.coarse > 4 ? p.coarse : 4, W = max(1, step / cut) - 1, half = step / 2; // (coarse: true for fours, or 8)
     const lo = p.lo.map((q, i) => floor((q + o[i]) / 16)), hi = p.hi.map((q, i) => floor((q + o[i]) / 16)); if (tz) { if (p.hi[2] < 0) continue; lo[2] = max(lo[2], 0); } if (tx) { if (p.hi[0] < 0) continue; lo[0] = max(lo[0], 0); }
     for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) for (let i = lo[0]; i <= hi[0]; i++) {
       const id = at3(i, j, k); let c = all.get(id); if (c && c.left <= 0 || only && !only(i, j, k)) continue;
@@ -49,7 +50,7 @@ export function bigGrid(key, make, { cut = 2, o = [8, 8, 8], twin = '', only } =
       const x0 = max(0, ceil((p.lo[0] - X) / cut - 0.5)), x1 = min(C - 1, floor((p.hi[0] - X) / cut - 0.5)), y0 = max(0, ceil((p.lo[1] - Y) / cut - 0.5)), y1 = min(C - 1, floor((p.hi[1] - Y) / cut - 0.5)), z0 = max(0, ceil((p.lo[2] - Z) / cut - 0.5)), z1 = min(C - 1, floor((p.hi[2] - Z) / cut - 0.5));
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const n = x + C * (z + C * y); if (c && c.a[n]) continue; const pz = Z + (z + 0.5) * cut; if (tz && pz < 0 || tx && X + (x + 0.5) * cut < 0) continue;
-        const q = p.coarse ? p.at(X + (x & ~W) * cut + 2, Y + (y & ~W) * cut + 2, Z + (z & ~W) * cut + 2) : p.at(X + (x + 0.5) * cut, Y + (y + 0.5) * cut, pz); if (!q) continue;
+        const q = p.coarse ? p.at(X + (x & ~W) * cut + half, Y + (y & ~W) * cut + half, Z + (z & ~W) * cut + half) : p.at(X + (x + 0.5) * cut, Y + (y + 0.5) * cut, pz); if (!q) continue;
         let m = q === 'none' ? 255 : NAMES.indexOf(q); if (m < 0) m = NAMES.push(q) - 1;
         if (!c) { c = { i, j, k, a: new Uint8Array(N3), left: N3 }; all.set(id, c); } c.a[n] = m; c.left--;
       }
