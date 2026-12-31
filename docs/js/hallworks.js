@@ -1,4 +1,4 @@
-// The large things in and over a factory's machine hall (factory.js): the travelling crane under its roof, and the grand features: a captive star
+// The large things in and over a factory's machine hall (factory.js): the travelling crane under its roof, and the giga structures: a captive star
 // held over the hall by four claws, or an accelerator's three rings standing round the building. In the hall's own frame, as halls.js has it: u along
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
 import { hallLook, hallRoofOf } from './halls.js';

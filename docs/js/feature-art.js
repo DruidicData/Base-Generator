@@ -1,4 +1,4 @@
-// The grand features of a factory as sculptures (grand-kit.js), in sixteenths of a block: x along the hall, y up, z across it, the same on both sides of
+// The giga structures of a factory as sculptures (grand-kit.js), in sixteenths of a block: x along the hall, y up, z across it, the same on both sides of
 // z = 0. hallworks.js says where they stand and how large they are; bigGrid (art-grid.js) paints them. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { inBand, roundBand } from './art-grid.js';
 import { add, ball, bar, bend, block, bolt, chance, circle, cog, cross, dot, drum, hoop, lathe, limb, mast, mix, noise, pieces, ram, shift, stripes, taper, torus, tube, unit, wrap } from './grand-kit.js';

@@ -379,7 +379,7 @@ test('factory: the travelling crane hangs under the roof between the machines, w
   assert.ok(compute(factory({ hallCrane: '1', hubH: 5, hallRoof: 'flat' }), cat).model.warnings.some(w => /^The travelling crane .* left out/.test(w)));
 });
 
-test('factory: the grand features stand clear of the pads and the doorways, light their own tops, and only the rings make the plot larger', () => {
+test('factory: the giga structures stand clear of the pads and the doorways, light their own tops, and only the rings make the plot larger', () => {
   for (const preset of ['Brick foundry', 'Modern factory']) for (const o of [{}, { floors: 1, width: 48, length: 64 }, { symmetric: true, floors: 3 }, { width: 110, length: 80 }]) {
     const S = factory({ preset, ...o }), base = compute(S, cat), b0 = hall(base.plan.lays[0]).box;
     for (const grandFeature of FEATURES) {

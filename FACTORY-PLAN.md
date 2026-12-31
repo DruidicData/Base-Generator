@@ -16,7 +16,7 @@ Status: phases 1 to 4 are built, not released (29 December 2026). A new layout a
 
 | Picture | What it shows | What to borrow |
 |---|---|---|
-| **1. White works at night** | A long hall behind a three-storey white front, off-centre glass stair tower, thin red bands, dark plinth. A huge lit truss on two towers spans the front, with more behind it down the hall. Rows of long roof ridges. | The front block, red bands, stair tower, ridged roof. Its lit trusses on towers are left out: too close to this one base. The grand feature takes their place |
+| **1. White works at night** | A long hall behind a three-storey white front, off-centre glass stair tower, thin red bands, dark plinth. A huge lit truss on two towers spans the front, with more behind it down the hall. Rows of long roof ridges. | The front block, red bands, stair tower, ridged roof. Its lit trusses on towers are left out: too close to this one base. The giga structure takes their place |
 | **2. Dark hall inside** | One very tall hall. Concrete piers with a cyan line up each, rust-coloured panels between them, high windows above. Galleries on several levels, a walkway down the middle, and the floor cut into openings with hazard-striped edges over a lit level below. Box lamps on rods, roof trusses. | The whole **high bay**: piers, galleries, floor openings, hanging lamps, trusses |
 | **3. Terraced offices** | Four floors stepping back, pale bands between dark glass, paired fins up the front, thin teal and warm lines under each band, blossom trees by the door. | The **Stepped works** plan, paired fins, lines under the bands |
 | **4. Twin brick foundry** | Two long brick halls with a small double-gabled house between them. Clerestory windows under dark roofs, brick piers, arched windows, round gable windows, square chimneys, corner towers, brass studs. | The **Twin halls** plan, clerestory roof, chimneys, round windows, brass |
@@ -50,7 +50,7 @@ Seen as search thumbnails only; I did not open each post, so this is what the pi
 - **Head house**: the office block across the front.
 - **Frame** and **bay**: the repeated piers and the space between two of them.
 - **Clerestory**: high windows above the side bays' roofs. **Monitor**: a raised glass strip along a roof. **Saw-tooth**: a row of roofs, each with one steep glass side.
-- **Travelling crane**: a beam that rolls on rails along both walls. **Grand feature**: one huge sci-fi piece over or around the hall, outside.
+- **Travelling crane**: a beam that rolls on rails along both walls. **Giga structure**: one huge sci-fi piece over or around the hall, outside.
 - **Pit**: an opening in the hall floor over the level below.
 - **Conveyor bridge**: a sloping closed passage between two buildings. **Headframe**: a winding tower.
 
@@ -111,7 +111,7 @@ Whole blocks and ArchitectureCraft unless marked **(T)**, which needs LittleTile
 | Part | Choices |
 |---|---|
 | **Chimneys** | None, 1, 2, 3 or 4 in a row. Square brick with bands, round, or pale and fluted. Over the Boiler House where there is one, with a hollow flue |
-| **Grand feature** | Off, *Captive star* or *Accelerator rings*. **Captive star**: a glowing core in a split shell, held over the hall by four claws, with a beam down through the roof into a collector above the walkway. **Accelerator rings**: three giant rings standing in the ground, with the hall running through them and pipes of light joining them. They need clear ground on both sides of the building. Both take the theme's colours. Pictures: `mockups/factory-plan/index.html` |
+| **Giga structure** | Off, *Captive star* or *Accelerator rings*. **Captive star**: a glowing core in a split shell, held over the hall by four claws, with a beam down through the roof into a collector above the walkway. **Accelerator rings**: three giant rings standing in the ground, with the hall running through them and pipes of light joining them. They need clear ground on both sides of the building. Both take the theme's colours. Pictures: `mockups/factory-plan/index.html` |
 | **Piers** | Flat, buttresses (brick), paired fins or thick corner piers (modern) |
 | **Stair tower** | Glass tower on the front, to one side: a new look for the stair towers there are now |
 | **Loading dock** | Canopy, raised dock with steps, marked lanes, garage doors **(T)** |
@@ -206,7 +206,7 @@ New designs are in **bold**; the rest exist. About five per theme, as you asked 
 
 **Plan → Factory** (shown only for this layout): *Factory plan* (Picked from the seed, Long hall, Twin halls, Saw-tooth works, Stepped works) · *Frame spacing* (Auto, 7, 9, 11) · *Machine rows* (Auto, 1, 2) · *Galleries* · *Walkways across* · *Pits* · *Loading dock*.
 
-**Details → Factory:** *Hall roof* · *Chimneys* and *Chimney look* · *Grand feature* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Round the plot* goes in Grounds, *Roof sign* in Tiles.
+**Details → Factory:** *Hall roof* · *Chimneys* and *Chimney look* · *Giga structure* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Round the plot* goes in Grounds, *Roof sign* in Tiles.
 
 These existing settings work as they are: Width, Length, Rooms (counts side bays), Floors, heights, Machine pads, Basement, Odd room sizes, Mirror one axis, Entrances, Per-room colours, Gradients. These are hidden for a factory: Massing (Stepped works has its own), Overhang, Atrium (the hall is one), Pyramid roof.
 
@@ -250,7 +250,7 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **3** (done 29 Dec 2026) | Hall roofs, trusses, chimneys, piers, stair tower | It looks like a factory from outside |
 | **4** (done 29 Dec 2026) | Furniture, desk, doors, sash windows, lanterns, banners, panels, caps; the two furniture looks | The themes have designs of their own |
 | **5** (done 30 Dec 2026) | Six centrepieces and their grand monuments, with pictures to approve before they go in | Parity with the other themes |
-| **6** (done 30 Dec 2026) | Crane, walkways, pits, grand feature (Captive star and Accelerator rings; redrawn with the sculpting kit the same day) | Pictures 1 and 2 |
+| **6** (done 30 Dec 2026) | Crane, walkways, pits, giga structure (Captive star and Accelerator rings; redrawn with the sculpting kit the same day) | Pictures 1 and 2 |
 | **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
 | **8** (done 30 Dec 2026) | Yard pieces, what runs round the plot (arc pylons, ore railway, coolant canal), roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
 | **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
@@ -263,7 +263,7 @@ Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` u
 - **The hall is clear:** no pillar, stair, truss, crane or walkway stands on a pad, or inside the height the note promises.
 - **Everything can be reached:** every side bay, gallery, walkway and pit, from 48 × 64 up, with 1 to 4 floors and odd room sizes on and off.
 - **Frames line up:** piers, windows, trusses and side-bay walls stand on the same lines; a mirrored plan stays mirrored.
-- **Roofs are whole:** no holes or seams (the `slopeSeams` figure), and no spot on a roof, canopy, crane or grand feature at light 7 or less (`darkRoof`).
+- **Roofs are whole:** no holes or seams (the `slopeSeams` figure), and no spot on a roof, canopy, crane or giga structure at light 7 or less (`darkRoof`).
 - **Old plans are unchanged:** the same seeds give the same random bases as before, and the parity schematics are the same byte for byte.
 - **Ratchet:** the 12-base tile count and added lights do not rise. A new figure: frames that do not line up.
 
@@ -290,7 +290,7 @@ Options not picked are kept here and leave the list when they are built.
 - **Pipe trench** round the plot: an open trench of coloured pipes, valves and gauges, lit from below, with steel grating at each way in.
 - **Rail siding** into the loading dock, with a platform.
 - **Catwalks and Modern Markings blocks** in place of the planner's own galleries and floor marks.
-- **Launch rail:** a third grand feature, a track along the hall's ridge that sweeps up over the front through ring coils (drawn in the mockup).
+- **Launch rail:** a third giga structure, a track along the hall's ridge that sweeps up over the front through ring coils (drawn in the mockup).
 - **Cooling towers.**
 - **Art Deco control room**, after Battersea.
 

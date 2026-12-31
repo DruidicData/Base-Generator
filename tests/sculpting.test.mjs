@@ -1,4 +1,4 @@
-// The tools large sculptures are set down with (docs/js/art-grid.js, grand-kit.js) and the factory's grand features made with them (feature-art.js): see SCULPTING.md.
+// The tools large sculptures are set down with (docs/js/art-grid.js, grand-kit.js) and the factory's giga structures made with them (feature-art.js): see SCULPTING.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ test('sculpting: a large ring in shallow slopes stays within a block and a half 
   for (const [A, B] of [[20.5, 20.5], [45.5, 40.5], [104.5, 100], [146.5, 126.5]]) { const p = roundPlan(A, B); for (let g = 0; g <= 90; g++) { const e = p.out(A * Math.cos(g * Math.PI / 180), B * Math.sin(g * Math.PI / 180)); assert.ok(Math.abs(e) < 1.5, `${A} ${B} at ${g}: ${e}`); } }
 });
 
-test('sculpting: the grand features are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have', () => {
+test('sculpting: the giga structures are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have', () => {
   for (const grandFeature of FEATURES) {
     const S = factory({ grandFeature }), first = compute({ ...S, fineDetail: 'off' }, cat).model, fine = compute({ ...S, fineDetail: 'tiles' }, cat).model, again = compute({ ...S, fineDetail: 'off' }, cat).model;
     assert.deepEqual(again.vox, first.vox, `${grandFeature}: the same blocks after the fine one`);
@@ -64,7 +64,7 @@ test('sculpting: on the largest bases the star keeps its shape, the rings run th
   }
 });
 
-test('sculpting: a grand feature with no room for its tiles, or left out by Amount, is the whole-block one with its slopes, and a note says so', () => {
+test('sculpting: a giga structure with no room for its tiles, or left out by Amount, is the whole-block one with its slopes, and a note says so', () => {
   const slopes = m => { let n = 0; m.pal.forEach((p, v) => { if (p?.cut === 'round') n += m.counts[v]; }); return n; };
   for (const grandFeature of FEATURES) {
     // (shapes are kept from one base to the next, and those of a fine one must not turn up here: so the one to compare with is made after they are forgotten)

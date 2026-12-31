@@ -287,7 +287,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const HCS = !HL || !HL.chimneys ? [] : lay.factory.halls ? lay.factory.halls.map((f, i) => ({ f, c: chimneysOf(HL, f, HR.rise, boilerOf(lays, i), lay.factory.mirrored || !i ? Math.ceil(HL.chimneys / 2) : HL.chimneys >> 1, [i]) }))
     : [{ f: FO.top, c: chimneysOf(FO.atop && !HL.asked ? { ...HL, chimneys: 0 } : HL, FO.top, Math.max(HR.rise, HO), FO.atop ? null : boilerOf(lays)) }];
   const HC2 = HCS.some(q => q.c) ? { ...HCS.find(q => q.c).c, at: HCS.flatMap(q => q.c ? q.c.at : []) } : null;
-  // (and its grand feature)
+  // (and its giga structure)
   const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
@@ -704,7 +704,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   model.details = 0;
   const unpainted = i => pal[beforeV && beforeV[i] && model.vox[i] === paintedV[i] ? beforeV[i] : model.vox[i]];
   if (fine) planLights({ model, thin, unpainted, cfg: AC && CAPITALS[cfg.columns] ? { ...cfg, pillarLines: false } : cfg, palette, plans, roleBlock: trimTint ? (n, s) => n === 'trim' ? trimTint : roleBlock(n, s) : roleBlock, steps, noLights, spacing: S, onFloor: k => { curAcc = accs[k]; }, pieceOf: (k, r) => accs[k]?.[r]?.piece, heightOf: (k, sp) => storeys[k].top ? topH(sp) : lowH, notes });
-  // (a grand feature that cannot have its fine detail is built again in whole blocks and slopes: what stands in for its tiles is only rough)
+  // (a giga structure that cannot have its fine detail is built again in whole blocks and slopes: what stands in for its tiles is only rough)
   const inBlocks = () => build(layIn, { ...cfg, plainFeature: true }, palette, roomAccent), isGrand = q => q.grp === 'grand';
   if (fine && !cfg.plainFeature && [...thin.values()].some(q => isGrand(q) && q.skip)) return inBlocks();
   if (thin.size) {

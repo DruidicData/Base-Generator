@@ -67,3 +67,4 @@ it counts as a slope that lines up with nothing.
 - `tools/detail-pictures/choices.html` (served by `serve.mjs`): `await view([{ label, s: settings, w: { yaw, pitch, at, up, size, k, cut } }], { width })`
   draws any plans from any place, side by side. Look from close by and from far off, in a steel theme and a brass one, with fine detail on and off.
 - `tools/oddities/look.mjs`: `look(settings, result)` finds pieces that float, touch nothing, or are not mirrored.
+- `tools/test-base.mjs`: writes a base as a `.schematic` for a test in game, from settings and a theme's name; give it another version's `docs` folder to compare old and new.
