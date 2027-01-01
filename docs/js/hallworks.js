@@ -1,13 +1,14 @@
 // The large things in and over a factory's machine hall (factory.js): the travelling crane under its roof, and the giga structures: a captive star
 // held over the hall by four claws, or an accelerator's three rings standing round the building. In the hall's own frame, as halls.js has it: u along
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
+import { BUILT } from './giga.js';
 import { hallLook, hallRoofOf, slopeOver } from './halls.js';
 import { bigBlocks, bigGrid, bigMix } from './art-grid.js';
 import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, housingParts, shaftParts, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
 
 const { abs, ceil, floor, hypot, max, min, round, sqrt, PI, cos, sin, atan2 } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
-export const FEATURES = ['star', 'rings'];
+export const FEATURES = BUILT;
 // how far a walkway's or the crane's cells (u - r to u + r) are from every machine pad
 const offPads = (FC, u, r) => FC.pads.every(([p]) => p + FC.pad - 1 < u - r || p > u + r);
 

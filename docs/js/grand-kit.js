@@ -140,6 +140,22 @@ const held = (q, x, y, z) => x < q.lo[0] || x > q.hi[0] || y < q.lo[1] || y > q.
 export const spin = (q, g) => { const c = cos(g), s = sin(g), X = [], Z = []; for (const x of [q.lo[0], q.hi[0]]) for (const z of [q.lo[2], q.hi[2]]) { X.push(x * c - z * s); Z.push(x * s + z * c); } return { lo: [min(...X), q.lo[1], min(...Z)], hi: [max(...X), q.hi[1], max(...Z)], at: (x, y, z) => held(q, x * c + z * s, y, z * c - x * s) }; };
 // links of a chain along a line of points
 export const chain = (p, R, r, ink, n = 6) => { const c = curve(p, n), out = []; let left = 0, k = 0; for (let i = 1; i < c.length; i++) { const a = c[i - 1].slice(0, 3), b = c[i].slice(0, 3), d = sub(b, a), l = hypot(...d), u = unit(d); while (left < l) { const s = unit(cross(u, abs(u[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0])); out.push(torus(add(a, u, left), k++ & 1 ? s : cross(u, s), R, r, ink)); left += R * 1.45; } left -= l; } return out; };
+// a line that hangs from a to b: the place at t of the way along it, `sag` below the straight line at its lowest (a parabola, as a loaded cable makes). One straight up and down hangs straight
+const sagOf = (a, b, sag) => hypot(b[0] - a[0], b[2] - a[2]) > 1e-9 ? sag : 0, hangAt = (a, b, s, t) => [a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t - 4 * s * t * (1 - t), a[2] * (1 - t) + b[2] * t];
+// its points [x, y, z] from a to b, n steps of them; the ends need not be level
+export const hangPath = (a, b, sag, n = 8) => { const s = sagOf(a, b, sag); return Array.from({ length: n + 1 }, (_, i) => hangAt(a, b, s, i / n)); };
+// a cable that sags between a and b, r thick (ink as for bend); or with links a chain whose links are r wide (ink as for chain). links: how thick their wire is, at most 0.4 of r
+export const hang = (a, b, sag, r, ink, { links = 0, n = 8 } = {}) => { const p = hangPath(a, b, sag, n), w = min(+links, r * 0.4); return links > 0 ? chain(p, r - w, w, ink, 3) : bend(p.map(q => [...q, r]), ink, 2); };
+// the same line in whole blocks (a, b and sag in blocks): the blocks [x, y, z] it goes through in order from a to b, each touching the one before, none twice. Where the line comes back
+// into a block it has left (the bottom of a deep, narrow sag, inside one column) the blocks between are left out
+export const hangCells = (a, b, sag) => {
+  const s = sagOf(a, b, sag), ts = [0, 1], A = 4 * s, B = b[1] - a[1] - A, v = A ? -B / (2 * A) : 0, ys = [a[1], b[1], ...(v > 0 && v < 1 ? [hangAt(a, b, s, v)[1]] : [])];
+  for (const i of [0, 2]) for (let m = floor(min(a[i], b[i])) + 1; m < max(a[i], b[i]); m++) ts.push((m - a[i]) / (b[i] - a[i]));
+  for (let m = floor(min(...ys)); m <= max(...ys); m++) { const C = a[1] - m; if (!A) { if (B) ts.push(-C / B); continue; } const D = B * B - 4 * A * C; if (D >= 0) ts.push((-B - sqrt(D)) / (2 * A), (-B + sqrt(D)) / (2 * A)); }
+  const cut = ts.filter(t => t >= 0 && t <= 1).sort((p, q) => p - q), out = [], seen = new Map();
+  for (let i = 1; i < cut.length; i++) { if (cut[i] - cut[i - 1] < 1e-9 && out.length) continue; const c = hangAt(a, b, s, (cut[i] + cut[i - 1]) / 2).map(floor), k = c.join(), j = seen.get(k); if (j !== undefined) { for (const q of out.splice(j + 1)) seen.delete(q.join()); continue; } seen.set(k, out.length); out.push(c); }
+  return out;
+};
 // a cobra reared up at (0, y, 0), looking to the front, h high
 export const cobra = (y, h, main, belly, trim, eye) => [
   ...pair([ball(h * 0.045, y + h * 0.93, h * 0.2, 0.6, 0.6, 0.7, eye)]), limb([[0, y + h * 0.92, h * 0.06, h * 0.085], [0, y + h * 0.9, h * 0.24, h * 0.055]], main), limb([[0, y + h * 0.88, h * 0.26, 0.4], [0, y + h * 0.84, h * 0.38, 0.3]], 'red'),

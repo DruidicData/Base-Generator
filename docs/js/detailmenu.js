@@ -43,6 +43,12 @@ export const choicesOf = (k, S) => ITEMS[k].type === 'check' ? [['false', 'Off']
 // the picture of a choice, a file in docs/img/details; null for the pattern you draw yourself
 const SAME = { 'screens-hub': 'screens-rooms', 'desks-hub': 'desks-rooms', 'monumentAt-auto': 'monumentAt-court' };
 export const pictureOf = (k, v) => { const n = `${k}-${v}`; return DRAWN.includes(k) && v === 'own' || isOwn(v) ? null : `${SAME[n] || n}.webp`; };
+// The choices that suit the plan's theme (settings.js's marks): which they are, whether one is, and a setting's choices with those first,
+// straight after Off, each kind in the order it had. Any choice goes with any theme: the mark is only a hint.
+export const SUITS = 'Suits this theme';
+export const markedOf = (k, S) => formState(S).marks?.[k] || [];
+export const isMarked = (k, v, S) => markedOf(k, S).includes(v);
+export const markedFirst = (cs, marked = []) => { const m = c => marked.includes(c[0]), off = c => c[0] === 'off'; return cs.some(m) ? [...cs.filter(off), ...cs.filter(c => m(c) && !off(c)), ...cs.filter(c => !m(c) && !off(c))] : cs; };
 export const mainOf = k => PLACES.some(p => p.keys.includes(k)) ? k : Object.keys(SUBS).find(m => SUBS[m].includes(k)) || DRAWN.find(d => drawingKey(d) === k) || null;
 
 // the picture: one room cut open, and the ground outside. Each part: its shapes, where its number goes, and its outline.
@@ -82,9 +88,10 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin, own }
   win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Choices for a detail');
   win.innerHTML = GALLERY_HEAD
     + `<div class="dgf" hidden><input type="search" placeholder="Find…" aria-label="Find a choice">${['', ...FAMILIES].map(f => `<button type="button" class="chip" data-fam="${f}">${f || 'All'}</button>`).join('')}</div>`
-    + '<div class="wb"><div class="hero"><img class="ex" alt=""><div><h3></h3><b></b><p></p></div></div><div class="shots"></div><p class="hint" hidden>No choice by that name.</p><div class="dgs"></div></div>';
+    + `<div class="wb"><div class="hero"><img class="ex" alt=""><div><h3></h3><b></b> <i class="suit" hidden>${SUITS}</i><p></p></div></div>`
+    + '<div class="shots"></div><p class="hint" hidden>No choice by that name.</p><div class="dgs"></div></div>';
   document.body.append(win);
-  const q = s => win.querySelector(s), body = q('.wb'), hero = q('.hero img'), heroName = q('.hero b'), shotBox = q('.shots'), slot = q('.dgs'), search = q('.dgf input');
+  const q = s => win.querySelector(s), body = q('.wb'), hero = q('.hero img'), heroName = q('.hero b'), heroSuit = q('.hero .suit'), shotBox = q('.shots'), slot = q('.dgs'), search = q('.dgf input');
 
   // what the plan has: with its theme's set the details that come from it are the set's
   const read = () => { const S = plan(); D = withDetails(S); hidden = formState(D).hidden; hiddenOwn = D === S ? hidden : formState(S).hidden; };
@@ -138,8 +145,8 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin, own }
 
   // ---- the gallery
   const shots = (k, box, keep = () => true) => {
-    const no = formState(plan()).hideOptions[k] || [];
-    set(box, choicesOf(k, plan()).filter(c => !no.includes(c[0])).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}</span></button>`).join(''));
+    const st = formState(plan()), no = st.hideOptions[k] || [], mk = st.marks?.[k] || [];     // (the badge is in the name, so it is read out with it)
+    set(box, markedFirst(choicesOf(k, plan()).filter(c => !no.includes(c[0])), mk).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}${mk.includes(v) ? ` <i class="suit">${SUITS}</i>` : ''}</span></button>`).join(''));
     for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === value(k)));
   };
   const ownBox = Object.assign(document.createElement('div'), { className: 'sub2' });
@@ -154,7 +161,7 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin, own }
   }
   const look = (k, v) => {                      // the large picture: the choice pointed at, or else the one chosen
     const u = picture(k, v) || picture(k, plain(k)); if (hero.getAttribute('src') !== u) hero.src = u;
-    heroName.textContent = name((choicesOf(k, plan()).find(c => c[0] === v) || ['', ''])[1]);
+    heroName.textContent = name((choicesOf(k, plan()).find(c => c[0] === v) || ['', ''])[1]); heroSuit.hidden = !isMarked(k, v, plan());
   };
   function paintGallery() {
     const k = shownKey, p = place(at), i = ITEMS[k], many = ['centerpiece', 'monument'].includes(k), w = search.value.trim().toLowerCase();

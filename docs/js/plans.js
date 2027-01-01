@@ -10,7 +10,7 @@ import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 import { pierDepth } from './halls.js';
 import { featureOf, ringsOf } from './hallworks.js';
-import { keepAxis, movedSiding, sidingStrip, surroundRing, yardStrip } from './yardworks.js';
+import { gigaStrip, keepAxis, movedSiding, sidingStrip, surroundRing, yardStrip } from './yardworks.js';
 import { addWalkways, piersOn } from './factoryparts.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -113,7 +113,7 @@ const withStrip = (S, r0, r = sidingStrip(S, r0)) => S.perimeterWall ? detailMar
 function finish(S, r, works = false) {
   const m = withMonument(S, r.lays, r.rise);
   closeSlots(m.lays);
-  return surroundRing(S, { lays: works ? m.lays : addWalkways(S, m.lays, floorToFloor(S)), rise: m.rise });
+  return surroundRing(S, gigaStrip(S, { lays: works ? m.lays : addWalkways(S, m.lays, floorToFloor(S)), rise: m.rise }));
 }
 
 // A tomb (tomb phase 3): its levels below ground, deepest first (floor 1), and the building on the surface as

@@ -6,7 +6,7 @@ import { catalogFrom, compute } from '../docs/js/pipeline.js';
 import { DEFAULT, presets } from '../docs/js/themes.js';
 import { bigBlocks, bigGrid, roundBand } from '../docs/js/art-grid.js';
 import { barCells, barEnd, inBar, trussBars } from '../docs/js/bars.js';
-import { ball, bolt, girder, ram } from '../docs/js/grand-kit.js';
+import { ball, bolt, girder, hang, hangCells, hangPath, ram } from '../docs/js/grand-kit.js';
 import { slopeSeams, solidAt } from '../docs/js/shapes.js';
 import { gapOf, ringBands } from '../docs/js/feature-art.js';
 import { roundPlan } from '../docs/js/rounds.js';
@@ -109,6 +109,42 @@ test('sculpting: a girder, a ram and a bolt run from the one end to the other', 
   const on = (list, p) => list.some(q => p.every((v, i) => v >= q.lo[i] && v <= q.hi[i]) && q.at(...p)), a = [0, 0, 0], b = [60, 40, 20], half = t => b.map(v => v * t);
   for (const t of [0.05, 0.3, 0.5, 0.7, 0.95]) { assert.ok(on(girder([a, half(0.5), b], [[6, 6], [5, 5], [4, 4]], [0, 0, 1], 'body'), half(t))); assert.ok(on(ram(a, b, 4), half(t))); }
   assert.ok(on(bolt(a, b, 3, 8, 2, 'whitelight'), a) && on(bolt(a, b, 3, 8, 2, 'whitelight'), b));
+});
+
+test('sculpting: a hanging line runs from the one end to the other, sags by what was asked, and hangs straight with no sag or straight down', () => {
+  const near = (p, q, e = 1e-9) => p.every((v, i) => Math.abs(v - q[i]) <= e), a = [10, 80, -20], b = [170, 80, 60], p = hangPath(a, b, 24, 16);
+  assert.equal(p.length, 17); assert.deepEqual(p[0], a); assert.deepEqual(p[16], b);
+  assert.ok(near(p[8], [90, 56, 20]) && Math.abs(Math.min(...p.map(q => q[1])) - 56) < 1e-9, 'lowest in the middle, 24 below');
+  for (let i = 0; i < 8; i++) assert.ok(Math.abs(p[i][1] - p[16 - i][1]) < 1e-9 && p[i][1] > p[i + 1][1], 'the same on both sides, falling to the middle');
+  const c = [0, 100, 0], d = [64, 20, 32], q = hangPath(c, d, 12), mid = hangPath(c, d, 12, 2)[1];
+  assert.equal(q.length, 9); assert.deepEqual(q[0], c); assert.deepEqual(q[8], d); assert.ok(near(mid, [32, 48, 16]), 'uneven ends: 12 below the middle of the straight line');
+  hangPath(c, d, 0).forEach((v, i) => assert.ok(near(v, c.map((w, k) => w + (d[k] - w) * i / 8)), 'no sag: straight'));
+  hangPath([5, 90, 7], [5, 10, 7], 30).forEach((v, i) => assert.ok(near(v, [5, 90 - 10 * i, 7]), 'straight down'));
+});
+
+test('sculpting: a hanging cable and a hanging chain lie along the line, in boxes that hold it, and nowhere else', () => {
+  const ask = (list, x, y, z) => list.map(q => x < q.lo[0] || x > q.hi[0] || y < q.lo[1] || y > q.hi[1] || z < q.lo[2] || z > q.hi[2] ? null : q.at(x, y, z)).find(v => v) ?? null;
+  const round = (list, [x, y, z], r) => { for (let i = -r; i <= r; i += 0.5) for (let j = -r; j <= r; j += 0.5) for (let k = -r; k <= r; k += 0.5) { const v = ask(list, x + i, y + j, z + k); if (v) return v; } return null; };
+  for (const [a, b, sag] of [[[0, 90, 0], [120, 90, 40], 30], [[0, 120, 10], [70, 30, -50], 16], [[8, 100, 8], [8, 0, 8], 20]]) for (const links of [0, 1.2]) {
+    const list = hang(a, b, sag, 3, 'iron', { links }), path = hangPath(a, b, sag, 24), lo = [0, 1, 2].map(i => Math.min(...list.map(q => q.lo[i]))), hi = [0, 1, 2].map(i => Math.max(...list.map(q => q.hi[i])));
+    assert.ok(list.length > 3 && list.every(q => q.lo.every((v, i) => v < q.hi[i])), `${links}: parts`);
+    for (const p of path) { assert.ok(p.every((v, i) => v >= lo[i] && v <= hi[i]), `${links}: ${p} in the boxes`); assert.equal(round(list, p, 3), 'iron', `${links}: something at ${p}`); for (const off of [...(a[0] === b[0] ? [] : [[0, 14, 0], [0, -14, 0]]), [10, 0, 10], [-10, 0, -10]]) assert.equal(ask(list, ...p.map((v, i) => v + off[i])), null, `${links}: nothing off ${p}`); }
+    if (!links) for (const p of path) assert.equal(ask(list, ...p), 'iron', `the cable at ${p}`);
+  }
+  assert.ok(hang([0, 90, 0], [120, 90, 0], 30, 3, 'iron', { links: 1 }).length > hang([0, 90, 0], [120, 90, 0], 0, 3, 'iron', { links: 1 }).length, 'a chain that sags is longer');
+  const two = hang([0, 90, 0], [120, 90, 0], 30, 2, (x, y, z, t) => t < 0.5 ? 'gold' : 'dark'); assert.equal(ask(two, 0, 90, 0), 'gold'); assert.equal(ask(two, 120, 90, 0), 'dark');
+});
+
+test('sculpting: a hanging line in whole blocks is one unbroken row from the one end to the other, no block twice, the same on both sides when its ends are level', () => {
+  const ok = (a, b, sag) => { const c = hangCells(a, b, sag), tag = `${a} to ${b} by ${sag}`;
+    assert.ok(c.length && c.every(q => q.length === 3 && q.every(Number.isInteger)), tag); assert.deepEqual(c[0], a.map(Math.floor), tag); assert.deepEqual(c[c.length - 1], b.map(Math.floor), tag);
+    assert.equal(new Set(c.map(String)).size, c.length, `${tag}: a block twice`); for (let i = 1; i < c.length; i++) assert.ok(Math.max(...c[i].map((v, k) => Math.abs(v - c[i - 1][k]))) === 1, `${tag}: a gap at ${c[i]}`); return c; };
+  for (const sag of [0, 0.4, 2, 4, 9, 30]) { const c = ok([0.5, 8.5, 0.5], [12.5, 8.5, 0.5], sag); c.forEach((q, i) => assert.deepEqual([12 - q[0], q[1], q[2]], c[c.length - 1 - i], `sag ${sag}: not mirrored at ${q}`)); if (sag <= 9) assert.equal(Math.min(...c.map(q => q[1])), Math.floor(8.5 - sag), `sag ${sag}: how low`); }
+  for (const sag of [0, 3, 7.3]) { const c = ok([2.5, 20.5, 3.5], [17.5, 20.5, 18.5], sag); c.forEach((q, i) => assert.deepEqual([19 - q[0], q[1], 21 - q[2]], c[c.length - 1 - i], `cornerwise, sag ${sag}`)); }
+  for (const [a, b] of [[[0.2, 30.7, -4.1], [21.9, 11.3, 9.6]], [[-7.5, 3.5, 2.5], [6.5, 14.5, -9.5]], [[9.3, 5.1, 2.2], [1.8, 5.9, 2.7]], [[0.5, 10.5, 0.5], [16.5, 10.5, 0.5]], [[3.5, 4.5, 5.5], [11.5, 9.5, 5.5]]]) for (const sag of [0, 1, 2.5, 6, 15, -3]) ok(a, b, sag);
+  assert.deepEqual(ok([4.5, 12.5, 4.5], [4.5, 8.5, 4.5], 6), [12, 11, 10, 9, 8].map(y => [4, y, 4]), 'straight down');
+  assert.equal(ok([4.5, 8.5, 4.5], [4.5, 10.5, 4.5], 0).length, 3); assert.deepEqual(ok([4.2, 8.5, 4.5], [4.8, 8.6, 4.5], 3), [[4, 8, 4]], 'both ends in one block');
+  assert.deepEqual(hangCells([0.5, 8.5, 0.5], [6.5, 8.5, 0.5], 0), [0, 1, 2, 3, 4, 5, 6].map(x => [x, 8, 0]));
 });
 
 test('sculpting: on the largest bases the star keeps its shape, the rings run the length of the hall, and both keep their fine detail', () => {

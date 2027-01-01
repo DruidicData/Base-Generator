@@ -3,6 +3,7 @@
 // (build.js) hands in what puts a block down. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { OUT, GROUND, MAX_PLOT, STYLES, offsetLay, symAxes } from './layout.js';
 import { featureOf } from './hallworks.js';
+import { growsPlot, placeOn } from './giga.js';
 import { movedCatwalks } from './catwalks.js';
 import { yardReach } from './tank-art.js';
 
@@ -16,7 +17,7 @@ export const surroundFits = S => plain(S) && !S.perimeterWall;
 export const yardOn = S => yardFits(S) && YARD_PIECES.includes(S.yardPieces);
 export const surroundOn = S => surroundFits(S) && SURROUNDS.includes(S.surround) ? S.surround : null;
 // A plan that mirrors one way keeps the way it had before the plot grew (which goes by its longer side)
-export const keepAxis = S => S.mirror && !S.symmetric && !S.mirrorAxis && !STYLES[S.style]?.factory && (yardOn(S) || surroundOn(S)) ? { ...S, mirrorAxis: (symAxes(S) || [])[0] } : S;
+export const keepAxis = S => S.mirror && !S.symmetric && !S.mirrorAxis && !STYLES[S.style]?.factory && (yardOn(S) || surroundOn(S) || growsPlot(S)) ? { ...S, mirrorAxis: (symAxes(S) || [])[0] } : S;
 export const STRIP = 11;                                // how deep the yard is
 // (cooling towers take as much as suits the building beside them, `long` being its longer side)
 export const stripOf = (S, long) => S.yardPieces === 'cooling' ? max(11, min(19, 2 * round(long * 0.1) + 1)) : STRIP;
@@ -43,6 +44,34 @@ function usedBox(lays, more = []) {
   for (const l of new Set(lays)) for (let i = 0; i < W * L; i++) if (l.type[i] !== OUT || l.ground?.[i]) take(i % W, i / W | 0);
   for (const [x, z] of more) take(x, z);
   return { x0, z0, x1, z1 };
+}
+
+// Ground for a giga structure that stands off the base (giga.js PLACES): round the plot, beside it, or along the approach to the main door.
+// need: { reach: how far out from all that is built and paved it goes, long: how much of a side it takes (beside, approach; the whole side without) }, or
+// null. Round: every side has that much free, the plot growing by the same on each. Beside: one side, the back before the others and never the front, on a
+// mirrored plan one the mirror line runs through (so it stands on the line). Approach: the side of the main door. A plan that mirrors the way the plot
+// grows gets as much on the far side, and stays in the middle. lays.gigaGround: { place, side, x0, z0, x1, z1 (the ground kept for it) }; lays.noGiga: the
+// plot would be past its limit
+export const GIGA_GROUND = {};       // key -> (S, lays) => need: filled in by what is built (none yet: the accelerator's rings grow with the margin, plans.js)
+export const gigaNeed = (S, lays) => { const k = featureOf(S), f = GIGA_GROUND[k]; return f && ['round', 'beside', 'approach'].includes(placeOn(k, S.style)) ? { place: placeOn(k, S.style), ...f(S, lays) } : null; };
+export function gigaStrip(S, { lays, rise }, need = gigaNeed(S, lays)) {
+  if (!need) return { lays, rise };
+  const { W, L } = lays[0], b = usedBox(lays), axes = symAxes(S, W, L) || [], free = { W: b.x0, E: W - 1 - b.x1, N: b.z0, S: L - 1 - b.z1 }, reach = ceil(need.reach), across = { W: 'E', E: 'W', N: 'S', S: 'N' }, ns = s => s === 'N' || s === 'S';
+  let add, side = null;
+  if (need.place === 'round') { const m = max(0, ...Object.values(free).map(f => reach + 1 - f)); add = { w: m, e: m, n: m, s: m }; }
+  else {
+    const doors = s => lays[0].entrances.filter(e => e.side === s).length, main = lays[0].entrances[0]?.side || 'S', onLine = s => !axes.length || axes.includes(ns(s) ? 'x' : 'z');
+    side = need.place === 'approach' ? main : ['N', 'S', 'E', 'W'].filter(s => s !== main).sort((p, q) => onLine(q) - onLine(p) || doors(p) - doors(q) || (q === across[main]) - (p === across[main]))[0];
+    const m = max(0, reach + 1 - free[side]); add = { [side.toLowerCase()]: m }; if (axes.includes(ns(side) ? 'z' : 'x')) add[across[side].toLowerCase()] = max(0, m + free[side] - free[across[side]]);
+  }
+  if (W + (add.w | 0) + (add.e | 0) > MAX_PLOT || L + (add.n | 0) + (add.s | 0) > MAX_PLOT) { lays.noGiga = true; return { lays, rise }; }
+  const got = growPlot(lays, rise, add), X = add.w | 0, Z = add.n | 0, B = { x0: b.x0 + X, z0: b.z0 + Z, x1: b.x1 + X, z1: b.z1 + Z }, g = got.lays[0];
+  // (beside and before: in the middle of its side, on the mirror line of a mirrored plan)
+  const span = (lo, hi, most) => { const n = min(need.long ? ceil(need.long) : hi - lo + 1, most), a = max(0, min(most - n, round((lo + hi + 1 - n) / 2))); return [a, a + n - 1]; };
+  const [u0, u1] = side ? span(ns(side) ? B.x0 : B.z0, ns(side) ? B.x1 : B.z1, ns(side) ? g.W : g.L) : [0, 0];
+  const box = !side ? { x0: B.x0 - reach, z0: B.z0 - reach, x1: B.x1 + reach, z1: B.z1 + reach } : side === 'N' ? { x0: u0, x1: u1, z0: B.z0 - reach, z1: B.z0 - 1 } : side === 'S' ? { x0: u0, x1: u1, z0: B.z1 + 1, z1: B.z1 + reach } : side === 'W' ? { z0: u0, z1: u1, x0: B.x0 - reach, x1: B.x0 - 1 } : { z0: u0, z1: u1, x0: B.x1 + 1, x1: B.x1 + reach };
+  if (got.lays === lays) got.lays = Object.assign(lays.slice(), Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+  got.lays.gigaGround = { place: need.place, side, ...box }; return got;
 }
 
 // A railway siding along the far edge of a factory's dock yard: 5 blocks of track and a platform 3 deep between it and the yard. lays.siding: { s: the

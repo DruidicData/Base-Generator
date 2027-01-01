@@ -18,6 +18,8 @@ stripes are drawn. `'none'` cuts away what comes after it.
 | Plates at any angle, hoppers and tubs, thin sheets, blades | `slab`, `taper`, `tri`, `blade` | `grand-kit.js` |
 | Lattice masts, railings, warning stripes | `mast`, `railing`, `stripes` | `grand-kit.js` |
 | Arms that bend and taper (cranes, claws), hydraulic rams | `girder`, `ram` | `grand-kit.js` |
+| Links of a chain along any line of points | `chain` | `grand-kit.js` |
+| Cables and chains that sag between two points (and their blocks) | `hang`, `hangPath`, `hangCells` | `grand-kit.js` |
 | Rock, ore in a heap, crystals, coral, trees, scales | `crag`, `lump`, `heap`, `shard`, `fork`, `pine`, `scales` | `grand-kit.js` |
 | Fire, lightning | `tongue` with `fire`, `bolt` | `grand-kit.js` |
 | Copies: both sides, round a circle, moved, turned, scaled, set at an angle | `pair`, `mirrored`, `circle`, `shift`, `spin`, `scaled`, `posed`, `look` | `grand-kit.js` |
@@ -80,9 +82,9 @@ it counts as a slope that lines up with nothing.
 | The Catwalks mod's gratings and columns, Modern Markings' lines and arrows, and how they turn and draw | `catwalkId`, `catwalkMeta`, `markId`, `hallMarks`, `modBlock` | `modblocks.js` |
 | A cooling tower of any width, and the pipe between two | `towerGrid`, `towerBlocks`, `linkGrid` | `yard-art.js` |
 | Storage tanks, gas holders, silos, water towers, a headframe, a pipe bridge of any length | `yardGrid`, `yardBlocks` | `tank-art.js` |
+| A straight stretch of catwalk outdoors, `LEVEL` blocks up, the railing that ends one, and where it meets a tank or tower | `yardGrid.walk`, `yardGrid.cap`, `yardReach` | `tank-art.js` |
 | A stair winding up something round, with its rail | `windingStair` | `tank-art.js` |
 | Anything round and closed up to about 9 blocks wide in blocks and slopes: from its heights and widths (lean one in for one up) | `turned` | `tank-art.js` |
-| A straight stretch of catwalk outdoors, `LEVEL` blocks up, the railing that ends one, and where it meets a tank or tower | `yardGrid.walk`, `yardGrid.cap`, `yardReach` | `tank-art.js` |
 | Track, trains, a loading tower, crates and barrels on a platform | `railTile`, `laySiding`, `goods` | `surrounds.js`, `surround-art.js` |
 | An Art Deco wall of dials, a horseshoe desk, a ceiling of light | `layDeco` | `deco-room.js` |
 | Setting a large fine-detail grid down in a base | `setGrid` | `build.js` |

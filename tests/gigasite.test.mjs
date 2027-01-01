@@ -20,5 +20,5 @@ test('gigasite: it finds a place on nearly every base of 96 blocks and up, and a
 });
 
 test('gigasite: the menu offers it only where it can stand, and the rings only on a factory', () => {
-  for (const style of Object.keys(STYLES)) { const f = formState(base({ style })); assert.equal(f.hidden.grandFeatureF, !starFits({ style }) && style !== 'factory', style); assert.deepEqual(f.hideOptions.grandFeature, style === 'factory' ? [] : ['rings'], style); }
+  for (const style of Object.keys(STYLES)) { const f = formState(base({ style })); assert.equal(f.hidden.grandFeatureF, !starFits({ style }) && style !== 'factory', style); assert.deepEqual(f.hideOptions.grandFeature, style === 'factory' ? [] : starFits({ style }) ? ['rings'] : ['star', 'rings'], style); }
 });

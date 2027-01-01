@@ -840,6 +840,19 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: gigasite: the same on larger bases, mirrored, and beside raised roofs and chimneys -->
 <!-- test: gigasite: it finds a place on nearly every base of 96 blocks and up, and a note says when there is none -->
 <!-- test: gigasite: the menu offers it only where it can stand, and the rings only on a factory -->
+<!-- test: giga: every layout has three or more giga structures that can stand on it, two of them no creature -->
+<!-- test: giga: every theme has three or four that suit it, at least one of them no creature -->
+<!-- test: giga: the menu offers the built ones a layout can hold, and marks those that suit the theme -->
+<!-- test: giga: how far a cell is from the nearest that is not free is never put at more than it is -->
+<!-- test: giga: a place is found on the layouts that have one: a level roof, the top of the tallest part, open ground -->
+<!-- test: giga: the plot grows for one that stands round, beside or before a base, and the ground kept for it is empty -->
+<!-- test: detailmenu: the choices that suit the theme come straight after Off, in their own order -->
+<!-- test: detailmenu: a setting with no marks keeps its order exactly -->
+<!-- test: detailmenu: the mark follows the plan's theme, as settings.js gives it -->
+<!-- test: detailmenu: the gallery writes the badge into the button's name, and the page styles it -->
+<!-- test: sculpting: a hanging line runs from the one end to the other, sags by what was asked, and hangs straight with no sag or straight down -->
+<!-- test: sculpting: a hanging cable and a hanging chain lie along the line, in boxes that hold it, and nowhere else -->
+<!-- test: sculpting: a hanging line in whole blocks is one unbroken row from the one end to the other, no block twice, the same on both sides when its ends are level -->
 <!-- test: works parts: random factories and campuses with them pass every in-app check their plain twins pass -->
 <!-- test: works parts: catwalks of the Catwalks mod take no tiles, have a railing at every drop, and name what each is made with -->
 <!-- test: works parts: painted floor lines lie on whole blocks with nothing in the way, and take the place of the accent lines -->
@@ -853,6 +866,11 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: works parts: a factory campus has a great hall, a power house and a tank yard, and offices on a plot with room -->
 <!-- test: works parts: no tank, silo or tower stands in a catwalk that passes over its yard -->
 <!-- test: works parts: each setting shows only where it does something, and Randomize uses them only on a factory or with catwalks -->
+- The register of giga structures (all 31 in GIGA-PLAN.md, built or not): every layout has at least three that can stand on it and every theme three or four that suit it, never only creatures.
+- The Giga structure menu offers the built ones the layout can hold, marks those that suit the plan's theme with "Suits this theme" and lists them first after Off. A palette made from a theme goes by that theme.
+- On random bases of every layout, mirrored too: the largest level roof is all flat roof of one height, open ground inside the base has nothing built on it and no road through it, the top of a tower or pyramid is its highest point, and a place with a mirror image stands clear of it.
+- Ground for a giga structure round, beside or before a base: the plot grows only as far as needed (round: the same on every side), nothing built moves or is lost, the ground kept is empty, a mirrored plan keeps its mirror line, a piece beside is never on the front, and past the largest plot nothing changes.
+- A hanging cable or chain ends where it was told, sags by what was asked, and its whole-block version is one unbroken row of blocks.
 - On each of the eleven other layouts that offer the captive star, in fine detail and in blocks, mirrored or beside raised roofs and chimneys: no problem the same base without it doesn't have, no dark spot on a roof, nothing floating, no part of it cut off at the plot's edge, and it mirrors with the plan.
 - It finds a place on every base tried of 96 blocks and up (a castle needs a large keep). Where there is none, and where the accelerator rings are asked for off a factory, a note says so. The menu only offers each where it works.
 - Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
