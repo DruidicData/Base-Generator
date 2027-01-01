@@ -55,6 +55,8 @@ no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's sh
   so rams and rods can hang off a smooth arm (`smallNear`). At a middling size put `strapped` bands round the body, which follow its slopes, so it isn't bare.
 - **Too small for slopes:** a rail or arm of slopes is at least a block thick, so below some size it is too fat and runs into what stands beside it. Draw it all in fine detail there (`bigGrid`; `bentClaws`, `latticeParts`),
   and measure the room between the parts at every size a base can have (`gapOf` in `feature-art.js`), not only at the one in the picture.
+- **Something that stands on a sloped roof:** `slopeOver(roof, u, v)` (`halls.js`) gives the height of a hall's roof at any place in a block. Cut the foot of the sculpture off at that height and draw the slope itself
+  under it in the blocks they share, so it meets the roof in a clean line with no steps or slits (`housingParts` in `feature-art.js`, set down in `layStar`).
 
 **Never pick a shape for each block on its own by what fits it best: the slopes end up pointing every way.** For something small, place the shapes by hand:
 

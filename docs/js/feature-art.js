@@ -179,7 +179,7 @@ const spunRing = (C, ax, u) => hoop(C, ax, 16.1 * u, 0.95 * u, 1.05 * u, (t, o, 
 export const starDress = (st, base, o) => [...clawParts(st, o, dressNear(st, base, o)), ...sunParts(st), ...coarse(circle(16, g => { const u = 16 * st.k, C = [0, st.cy * 16 + 8, 0], q = spunRing(C, [0, 1, 0], u), n = 3.6 * u, a = cos(g) * 16.1 * u, b = sin(g) * 16.1 * u; return [{ lo: [a - n, C[1] - 1.4 * u, b - n], hi: [a + n, C[1] + 1.4 * u, b + n], at: q.at }]; })), ...beamParts(st, base)];
 // where a small star is in fine detail: all but the rails of its claws. (What is between them is kept where no rail is: opt.loose of bigMix)
 export function smallNear(st, o) { const claw = clawNear(st, o), C = st.cy * 16 + 8, k = 16 * st.k; return (x, y, z) => hypot(x, y - C, z) < 14 * k || y < (st.up + 2.4 * st.k) * 16 + 8 || claw(x, y, z); }
-export const dressNear = (st, base, o) => { const claw = clawNear(st, o), R2 = (max(3, floor(4.5 * st.k + 0.5)) + 1) * 16, top = (st.cy - 7.8 * st.k) * 16; return (x, y, z) => claw(x, y, z) || abs(y - st.cy * 16 - 8) < 1.3 * 16 * st.k + 8 && abs(hypot(x, z) - 16.1 * 16 * st.k) < 1.7 * 16 * st.k + 8 || hypot(x, y - st.cy * 16 - 8, z) < (abs(y - st.cy * 16 - 8) < 8.6 * 16 * st.k ? 10.3 : 8.6) * 16 * st.k + 8 || y < top && hypot(x, z) < (y < (base + 4 * st.k) * 16 ? R2 : 56); };
+export const dressNear = (st, base, o) => { const claw = clawNear(st, o), R2 = (max(3, floor(4.5 * st.k + 0.5)) + 1.3) * 16, top = (st.cy - 7.8 * st.k) * 16; return (x, y, z) => claw(x, y, z) || abs(y - st.cy * 16 - 8) < 1.3 * 16 * st.k + 8 && abs(hypot(x, z) - 16.1 * 16 * st.k) < 1.7 * 16 * st.k + 8 || hypot(x, y - st.cy * 16 - 8, z) < (abs(y - st.cy * 16 - 8) < 8.6 * 16 * st.k ? 10.3 : 8.6) * 16 * st.k + 8 || y < top && hypot(x, z) < (y < (base + 4 * st.k) * 16 ? R2 : 56); };
 // In whole blocks what is round is laid out as bands of shallow slopes (roundBand), so it runs in one smooth line. A ring's shell, a step narrower at its
 // edges, with the light along the inside and both sides; and round it its magnets
 // A strap round a body of slopes (has: whether a point is in it, inBand): that body a little larger all round, so it follows the slopes however they run.
@@ -303,6 +303,21 @@ export const beamPipe = (x0, x1, cy, cz, r, plain = false) => plain ? [tube(x0, 
 // plates: [[from, to] …]: where the roof is, a plate closes the gap round it, X and Z to each side
 export const shaftParts = (up, h0, plates, X, Z) => [lathe(0, 0, [[0, 17], [up, 17]], 'glow'), ...plates.map(([a, b]) => block(-X, X, a, b, -Z, Z, (x, y, z) => hypot(x, z) < 20 ? 'copper' : 'dark')),
   ...[0, PI].flatMap(p => { const m = max(2, ceil(up / 26)); return bend(Array.from({ length: m + 1 }, (_, i) => { const y = up * i / m, a = p + (h0 - 6 + y) / 60; return [cos(a) * 19, y, sin(a) * 19, 3]; }), 'whitelight', 3); })];
+// the housing round it over a raised roof, from y = 0 to h, under a collar of half width R: a drum of ribs that spread at both ends, with copper hoops,
+// and between the ribs tall openings through which the beam shows. ground(x, z): how high the roof stands there: its foot follows that, so it suits every
+// slope, and what is under it ('body') is the roof's own slope, for the blocks the two share
+export const housingParts = (h, R, ground = () => 0) => {
+  const n = R > 100 ? 16 : 8, Rw = R - 9, hoops = max(1, round((h - 40) / 44)), gapY = (h - 34) / hoops;
+  return [{ lo: [-R - 24, 0, -R - 24], hi: [R + 24, h, R + 24], at: (x, y, z) => {
+    const q = hypot(x, z), g = ground(x, z); if (y < g) return 'body'; if (q > R || q < Rw - 7) return null;
+    const f = abs(wrap(atan2(z, x) / (2 * PI) * n) - 0.5) * 2, d = f * PI * q / n, end = min(y, h - y), spread = max(0, 1 - end / 22) ** 2;
+    if (y < g + 6 || end < 7) return q > R - 3 && f < 0.5 && y > g + 2 ? 'gold' : 'dark';
+    if (d < 5 + 3 * spread) return q < R - 5 + 4 * spread ? d < 1.6 && q > R - 7 && end > 20 ? 'accent' : 'dark' : null;
+    if (end < 12 || y < g + 10) return q < Rw + 2 ? 'copper' : null;
+    const m = (y - 17) / gapY, hoop = abs(m - Math.round(m)) * gapY < 3.2; if (hoop) return q > Rw - 5 && q < Rw + 2 ? 'copper' : null;
+    return d < 10 && q < Rw && q > Rw - 5 ? 'body' : null;
+  } }];
+};
 export const collectorParts = (y0, y1, up, r, plain = false) => plain ? [lathe(0, 0, [[y0, 17], [up, 17]], 'glow'), ...[1, -1].map(s => bar([s * (r - 8), y1, 0], [s * (r - 8), up, 0], 8, 'dark')),
   { lo: [-r, y0, -r], hi: [r, y1, r], at: (x, y, z) => { const t = (y - y0) / (y1 - y0), q = hypot(x, z), R = r * (0.5 + 0.5 * t); return q > R || q < R - 16 && y > y0 + 16 ? null : y < y0 + 16 ? 'glow' : y > y1 - 16 ? 'accent' : 'body'; } }] : [
   ...circle(4, a => [bar([cos(a) * (r - 4), y1, sin(a) * (r - 4)], [cos(a) * (r - 4), up, sin(a) * (r - 4)], 2, 'iron'), ball(cos(a) * (r - 4), y1, sin(a) * (r - 4), 5, 5, 5, 'gold')]),

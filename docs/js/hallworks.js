@@ -1,9 +1,9 @@
 // The large things in and over a factory's machine hall (factory.js): the travelling crane under its roof, and the giga structures: a captive star
 // held over the hall by four claws, or an accelerator's three rings standing round the building. In the hall's own frame, as halls.js has it: u along
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
-import { hallLook, hallRoofOf } from './halls.js';
+import { hallLook, hallRoofOf, slopeOver } from './halls.js';
 import { bigBlocks, bigGrid, bigMix } from './art-grid.js';
-import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, shaftParts, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
+import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, housingParts, shaftParts, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
 
 const { abs, ceil, floor, hypot, max, min, round, sqrt, PI, cos, sin, atan2 } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -111,7 +111,7 @@ const art = (b, key, make, opt) => b.fine ? bigGrid(key, () => make(false), opt)
 const middle = m => [floor(m + 0.5), m % 1 ? 0 : 8];
 // (base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
 // What it looks like is in feature-art.js; b.sculpt (build.js) sets that down, in blocks or in fine detail
-export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
+export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base }) {
   const { u: U, r, k, cy, half, up } = st, small = b.fine && k <= 1.72, foot = st.bent && !b.fine ? [st.legs, st.foot[1]] : st.foot, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
   const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + 1, round_ = FC.both || FC.mirrored;
   const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${JSON.stringify(st.arm || st.bent)}|${st.tilt}|${up}|${half}|${from}|${!!round_}`;
@@ -123,12 +123,24 @@ export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
   for (const [u, v, lamp] of solid) if (!b.at(u, v, up)) for (let q = up - 1; q > -12 && !b.at(u, v, q); q--) b.put(u, v, q, up > 2 && q === up - 1 ? 'accent' : b.lamps && lamp && up > 2 && (q === up - 2 || q === up - 7) ? 'light' : 'base');
   if (!FC.court) {
     // the plug where the beam goes through the roof
-    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) for (let y = 0; y <= rise; y++) if (y >= rise - 1 && hypot(u, v - mid) > R2 - 1 || y === 0 && !rise) b.put(U + u, v, y, y === 0 ? 'roof' : 'base');
+    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) if (!rise) b.put(U + u, v, 0, 'roof');
+    // (over a raised roof the collar stands on a housing that comes down to the slopes, whatever they are; where the two share a block it draws both)
+    if (rise) {
+      const R = R2 + 0.5, cells = new Map(), rim = []; for (let u = floor(U - R); u <= ceil(U + R); u++) for (let v = floor(mid - R); v <= ceil(mid + R); v++) {
+        let y = rise; while (y > 0 && !b.at(u, v, y)) y--;
+        const on = hypot(max(0, abs(u - U) - 0.5), max(0, abs(v - mid) - 0.5)) < R && hypot(abs(u - U) + 0.5, abs(v - mid) + 0.5) > R - 1.1, s = on && b.ac && roof ? slopeOver(roof, u, v) : null, shared = s && s.y === y ? s : null;
+        cells.set(u + ',' + v, { y, shared }); if (on) rim.push([u, v, y, shared]);
+      }
+      if (b.fine) {
+        const id = rim.filter(q => q[3]).map(([u, v, y, s]) => [u - iu, v - iv, y, s.h(0, 0).toFixed(2), s.h(1, 1).toFixed(2)]).join(), ground = (x, z) => { const a = (x + ou) / 16, c = (z + ov) / 16, i = floor(a), k = floor(c), q = cells.get((iu + i) + ',' + (iv + k)); return !q ? 0 : (q.shared ? max(16 * q.shared.h(a - i, c - k) - 16, 16 * q.y - 14) /* (never so thin that it leaves a slit) */ : 16 * q.y); };
+        b.sculpt('Star housing', art(b, `housing|${rise}|${R2}|${ou}|${ov}|${id}|${[...cells.values()].map(q => q.y)}`, () => housingParts(16 * rise, 16 * R2 + 8, ground), { o: [ou, 0, ov] }), [iu, 1, iv], (u, v, y) => { const q = cells.get(u + ',' + v); return !!q && (y > q.y || y === q.y && !!q.shared); });
+      } else for (const [u, v, y] of rim) { if (y) b.put(u, v, y, 'roof'); if (hypot(u - U, v - mid) <= R2 + 0.3) for (let q = y + 1; q <= rise; q++) b.put(u, v, q, q === rise || min(abs(u - U), abs(v - mid)) >= R2 * 0.3 ? 'base' : 'glass'); }
+    }
     const bot = r && -2 - low >= 1 ? -1 : FC.shut ? 0 : -1;
     // (in fine detail the beam runs on through the roof as it is under and over it, with a plate round it in each layer where the roof is)
     if (b.fine) {
       const X = ou ? 24 : 32, Z = ov ? 24 : 32, spot = (u, v) => abs(u - U) * 16 < X && abs(v - mid) * 16 < Z, cells = []; for (let u = floor(U) - 2; u <= U + 2; u++) for (let v = floor(mid) - 2; v <= mid + 2; v++) if (spot(u, v)) cells.push([u, v]);
-      const shut = []; for (let y = max(0, bot); y <= rise; y++) if (y === rise || cells.some(([u, v]) => b.at(u, v, y))) shut.push(y);
+      const shut = []; for (let y = max(0, bot); y <= rise; y++) if (!rise || cells.some(([u, v]) => b.at(u, v, y))) shut.push(y);
       b.sculpt('Star collector', art(b, `shaft|${bot}|${rise}|${low}|${shut}|${X}|${Z}`, () => shaftParts(16 * (rise + 1 - bot), 16 * (bot - low), shut.map(y => [16 * (y - bot), 16 * (y - bot + 1)]), X, Z), { o: [ou, 0, ov], twin: 'z' }), [iu, bot, iv], (u, v, y) => spot(u, v) && (shut.includes(y) || !b.at(u, v, y)));
     } else for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y, 'glow');
     if (r && low < -1) {

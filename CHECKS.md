@@ -855,6 +855,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- check: The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all. -->
 <!-- test: sculpting: slanted bars, trusses and joints are smooth, the same on all four sides, and as thick as asked -->
 <!-- test: sculpting: the claws of a star of any size stand clear of its rings and plates, and a small one has curved claws in fine detail -->
+<!-- test: sculpting: over a raised roof the collar of the captive star stands on a housing that reaches the roof all round -->
 <!-- test: sculpting: the beam of the captive star is one stream from the star to its collector, through every kind of roof -->
 <!-- test: sculpting: the arms of the star stand clear of a saw-tooth roof, or its slopes end against something solid -->
 <!-- test: sculpting: a girder, a ram and a bolt run from the one end to the other -->
@@ -865,6 +866,7 @@ Run them with `npm test` (Node 20 or newer).
 - A slanted bar, truss or joint has no gaps or steps where its blocks meet, runs its whole length, and comes out the same in all four corners.
 - On halls of every size the arms of the captive star stay at least half a block clear of the ball, its plates and the ring that spins round it. On a small base they are curved, and the star and the accelerator rings are fine detail all over, with no slopes.
 - With fine detail on, the captive star's beam is sculpted all the way from the star to the collector, with no plain blocks where it goes through a roof of any kind.
+- Over a raised roof of any kind the collar round that beam stands on a housing that reaches the roof all round, so it never hangs in the air.
 - Where an arm of the captive star stands on a saw-tooth roof, no slope of that roof shows an open end.
 - The line of light along an accelerator ring lies on whole blocks and shares none with the edges beside it, so there is no gap next to it.
 - The captive star and the accelerator rings take under 250,000 of the 500,000 tiles a base may have, and turning fine detail on and off again gives the same blocks.

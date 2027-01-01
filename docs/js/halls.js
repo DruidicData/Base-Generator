@@ -101,6 +101,16 @@ export function chimneysOf(look, FC, rise, boiler, count = look.chimneys, sides 
   return { D, look: look.chimney, high: Math.max(14, rise + 8) + (D >> 1), at: side.flatMap(q => us.map(u => [u, q ? FC.wide - 1 - v0 : v0])), short: n < per };
 }
 
+// the slope over the block (u, v) of such a roof: { y: its layer, h(du, dv): how high it stands over the flat roof's foot at a place in that block (0 to 1
+// each way) }, or null where there is none
+export function slopeOver(roof, u, v) {
+  for (const { along, a, b, t0, s, flip } of roof.units) {
+    const q = along ? u : v, p = along ? v : u, t = flip ? t0 - p : p - t0, c = q >= a && q <= b && s.at[t]; if (!c || !c.run) continue;
+    return { y: c.y, h: (du, dv) => { const f = along ? dv : flip ? 1 - du : du; return c.y + (c.j + (c.side > 0 ? f : 1 - f)) / c.run; } };
+  }
+  return null;
+}
+
 // b: { put(u, v, y, name, piece), take(u, v, y), at(u, v, y), lamps, ac }. put lays the block of a part of the palette, cut to a piece where
 // given ({ run, j, du, dv }: a slope rising towards that way)
 export function layHallRoof(b, FC, roof, trusses) {

@@ -4387,7 +4387,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   function raiseRoof() {
     const y0 = hallTopY() + 1, yT = FO.atop ? storeys[N - 1].y + Math.max(topH({ kind: 'room' }), topH({ kind: 'corridor' })) + 1 : y0, floorY = storeys[KH].y - y0, single = KH < 1; let hung = 0;
     for (const f of FO.roofs) within(f, () => { const b = hallKit(y0); if (HR.kind === 'flat') hung = hangTrusses(b, FC, HL.trusses, y0 - 1 - F - 1); else layHallRoof(b, FC, HR, HL.trusses); });
-    if (starM) within(FO.top, () => layStar(hallKit(yT), FC, starM, { rise: HR.rise, floorY, single, hung, base: FC.court && !lays.monuments?.length && !yardIs && cfg.courtyard !== 'glass' ? F + 1 - yT : null }));
+    if (starM) within(FO.top, () => layStar(hallKit(yT), FC, starM, { rise: HR.rise, roof: HR, floorY, single, hung, base: FC.court && !lays.monuments?.length && !yardIs && cfg.courtyard !== 'glass' ? F + 1 - yT : null }));
     const cranes = +cfg.hallCrane || 0;
     let noCrane = 0;
     if (cranes) eachHall(() => {

@@ -77,6 +77,21 @@ test('sculpting: the beam of the captive star is one stream from the star to its
   }
 });
 
+test('sculpting: over a raised roof the collar of the captive star stands on a housing that reaches the roof all round', () => {
+  const foot = d => d.map(q => q.box).filter(q => q[1] === 0).reduce((t, q) => t + (q[3] - q[0]) * (q[5] - q[2]), 0); // (over the open hall it can only stand on the slope it shares a block with)
+  for (const hallRoof of ['monitor', 'gable', 'barrel', 'sawtooth']) for (const size of [64, 96]) { const mirror = (size === 96) === (hallRoof < 'h');
+    const m = compute(factory({ width: size, length: size, floors: 4, rooms: 10, grandFeature: 'star', fineDetail: 'tiles', hallRoof, mirror, symmetric: mirror }), cat).model, S = m.W * m.L, is = (i, what) => m.pal[m.vox[i]]?.label === what, low = new Map(); let n = 0;
+    m.vox.forEach((v, i) => { if (!is(i, 'Star housing')) return; n++; if (!low.has(i % S)) low.set(i % S, [v, i]); });
+    for (const [v, i] of low.values()) if (!m.vox[i - S]) assert.ok(foot(m.pal[v].detail) > 200, `${hallRoof} ${size}: nothing under it`);
+    if (n < 20 && ['monitor', 'barrel'].includes(hallRoof)) continue; // (a small collar stands on the top of it)
+    assert.ok(n > 20, `${hallRoof} ${size} ${mirror}: ${n} blocks of it`);
+    // (under the edge of the collar every column is closed down to the roof by the kerb of the housing or the roof itself)
+    let y = 0; for (let i = m.vox.length - 1; !y && i >= 0; i--) if (is(i, 'Star housing')) y = (i / S) | 0;
+    let open = 0, rim = 0; for (let i = 0; i < S; i++) if (is(i + S * y, 'Star housing')) { rim++; if (!is(i + S * (y + 1), 'Captive star')) open++; }
+    assert.ok(rim > 8 && open <= rim * 0.1, `${hallRoof} ${size}: ${open} of ${rim} not under the collar`);
+  }
+});
+
 test('sculpting: a large ring in shallow slopes stays within a block and a half of the true curve', () => {
   for (const [A, B] of [[20.5, 20.5], [45.5, 40.5], [104.5, 100], [146.5, 126.5]]) { const p = roundPlan(A, B); for (let g = 0; g <= 90; g++) { const e = p.out(A * Math.cos(g * Math.PI / 180), B * Math.sin(g * Math.PI / 180)); assert.ok(Math.abs(e) < 1.5, `${A} ${B} at ${g}: ${e}`); } }
 });
@@ -85,7 +100,7 @@ test('sculpting: the giga structures are sculpted in fine detail and in whole bl
   for (const grandFeature of FEATURES) {
     const S = factory({ grandFeature }), first = compute({ ...S, fineDetail: 'off' }, cat).model, fine = compute({ ...S, fineDetail: 'tiles' }, cat).model, again = compute({ ...S, fineDetail: 'off' }, cat).model;
     assert.deepEqual(again.vox, first.vox, `${grandFeature}: the same blocks after the fine one`);
-    let boxes = 0, slopes = 0; fine.pal.forEach((p, v) => { if (/^(Captive star|Star collector|Accelerator ring|Beam pipe)$/.test(p?.label)) boxes += p.detail.length * fine.counts[v]; }); first.pal.forEach((p, v) => { if (p?.cut === 'round') slopes += first.counts[v]; });
+    let boxes = 0, slopes = 0; fine.pal.forEach((p, v) => { if (/^(Captive star|Star collector|Star housing|Accelerator ring|Beam pipe)$/.test(p?.label)) boxes += p.detail.length * fine.counts[v]; }); first.pal.forEach((p, v) => { if (p?.cut === 'round') slopes += first.counts[v]; });
     assert.ok(boxes > 20000 && boxes < 250000, `${grandFeature}: ${boxes} tiles`); assert.ok(slopes > 300, `${grandFeature}: ${slopes} slopes`);
   }
 });
@@ -100,7 +115,7 @@ test('sculpting: on the largest bases the star keeps its shape, the rings run th
   const box = (m, y0) => { let a = 1e9, b = -1; for (let i = m.W * m.L * y0; i < m.vox.length; i++) if (m.vox[i]) { const x = i % m.W; a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
   for (const [width, length] of [[256, 256], [256, 120]]) for (const grandFeature of FEATURES) {
     const S = factory({ width, length, rooms: 40, grandFeature, fineDetail: 'tiles' }), { model: m, plan } = compute(S, cat), what = `${grandFeature} ${width} x ${length}`; let tiles = 0;
-    m.pal.forEach((p, v) => { if (/^(Captive star|Star collector|Accelerator ring|Beam pipe)$/.test(p?.label)) tiles += p.detail.length * m.counts[v]; });
+    m.pal.forEach((p, v) => { if (/^(Captive star|Star collector|Star housing|Accelerator ring|Beam pipe)$/.test(p?.label)) tiles += p.detail.length * m.counts[v]; });
     assert.ok(tiles > 40000 && tiles < 250000, `${what}: ${tiles} tiles`); assert.ok(m.H <= 152, `${what}: ${m.H} high`); assert.ok(!m.warnings.some(w => /in whole blocks/.test(w)), what);
     if (grandFeature === 'star') { assert.ok(m.H > 100, `${what}: ${m.H} high`); assert.ok(box(m, 45) < 235, `${what}: ${box(m, 45)} across`); }
     else { const f = plan.lays[0].factory, us = ringsAt(f, plan.lays.rings); assert.ok(us.length >= 5 && us[us.length - 1] - us[0] > f.len * 0.75, `${what}: ${us}`); }
