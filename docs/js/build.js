@@ -13,7 +13,7 @@ import { signSize } from './roofsign.js';
 import { layDeco } from './deco-room.js';
 import { SURROUND_TOP, laySiding, laySurround } from './surrounds.js';
 import { basinOf, linkGrid, towerBlocks, towerGrid } from './yard-art.js';
-import { yardBlocks, yardGrid } from './tank-art.js';
+import { LEVEL, yardBlocks, yardGrid } from './tank-art.js';
 import { deskFor } from './desks.js';
 import { catwalkLevels, dressCatwalks, planCatwalks } from './catwalks.js';
 import { COLUMN, catwalkId, catwalkMeta, cornerWay, hallMarks, markId, markMeta, modBlock } from './modblocks.js';
@@ -85,7 +85,9 @@ const SOIL = {
 const plainBlock = (id, meta, label, color, flags = 0) => ({ id, meta, label, color, flags, light: 0, tile: -1 });
 // what the inks of a large sculpture are in whole blocks: parts of the palette, or blocks of SURROUND_BLOCKS
 const ART_BLOCKS = { body: 'wall', ink: 'dark', dark: 'dark', gray: 'dark', iron: 'steel', pale: 'steel', gold: 'accent', accent: 'accent', yellow: 'accent', copper: 'copper', glass: 'glass' };
-const YARD_LABEL = { tank: 'Storage tank', sphere: 'Gas holder', silo: 'Silo', water: 'Water tower', headframe: 'Headframe', bridge: 'Pipe bridge', pipe: 'Tank pipe', walk: 'Silo gangway' };
+const YARD_LABEL = { tank: 'Storage tank', sphere: 'Gas holder', silo: 'Silo', water: 'Water tower', headframe: 'Headframe', bridge: 'Pipe bridge', pipe: 'Tank pipe', walk: 'Yard catwalk' }, STEELED = new Set(['tank', 'sphere', 'silo', 'water', 'bridge']);
+// (a tank is of steel plates even where the walls are brick)
+const inSteel = g => ({ ...g, cells: g.cells.map(c => c.hid ? c : { ...c, key: c.key + '|steel', ink: c.ink === 'body' ? 'ash' : c.ink, at: (x, y, z) => { const q = c.at(x, y, z); return q === 'body' ? 'ash' : q; } }) });
 const SURROUND_BLOCKS = { copper: plainBlock('minecraft:stained_hardened_clay', 1, 'Orange Stained Clay', 'a15325'), dark: plainBlock('etfuturum:concrete', 7, 'Gray Concrete', '3d3d3d'), coal: plainBlock('minecraft:coal_block', 0, 'Block of Coal', '121212'), gravel: plainBlock('minecraft:cobblestone', 0, 'Cobblestone', '7a7a7a'), ore0: plainBlock('minecraft:iron_ore', 0, 'Iron Ore', 'b08d75'), ore1: plainBlock('minecraft:gold_ore', 0, 'Gold Ore', 'd8b64a'), ore2: plainBlock('minecraft:redstone_ore', 0, 'Redstone Ore', 'a33a3a'), ore3: plainBlock('minecraft:lapis_ore', 0, 'Lapis Lazuli Ore', '3a5fb0'), steel: plainBlock('minecraft:iron_block', 0, 'Block of Iron', 'dbdbdb'), foam: plainBlock('minecraft:snow', 0, 'Snow Block', 'f0fbfb'), spill: plainBlock('minecraft:packed_ice', 0, 'Packed Ice', 'a5c4f5') };
 export const WATER = { id: 'minecraft:water', meta: 0, label: 'Water', color: '3f76e4', flags: 1 | 4, light: 0, tile: -1 };
 
@@ -4632,10 +4634,17 @@ export function build(layIn, cfg, palette, roomAccent) {
           if (big) return setGrid('Cooling tower', towerGrid(D), false, c => [x + c.i, z + c.k, F + 1 + c.j]);
           for (const c of towerBlocks(D)) if (!c.shape || AC || halfFull(c.shape)) setAbs(x + c.i, F + 1 + c.j, z + c.k, c.name === 'light' ? role(noLights ? 'frame' : 'light') : ref(roleBlock(c.name), c.shape && AC ? { ...c.shape, cut: 'round' } : null));
         },
-        sculpt(what, size, u, v) {
-          const at3 = put3(fx, fz), list = !big && yardBlocks[what]?.(...size); if (!big && !list) return false;
-          if (!big) for (const c of list) { const [x, z] = at3(u + c.i, v + c.k); if (!c.j) setAbs(x, F, z, role('yard')); if (!c.shape || AC || halfFull(c.shape)) putAround(x, F + 1 + c.j, z, c.name === 'light' && noLights ? 'base' : c.name, c.shape && !along ? swapped(c.shape) : c.shape); }
-          else setGrid(YARD_LABEL[what], yardGrid[what](...size), !along, c => { if (c.j < 0) return null; const [x, z] = at3(u + c.i, v + c.k); if (!c.j) setAbs(x, F, z, role('yard')); return [x, z, F + 1 + c.j]; });
+        fine: big,
+        cap(u, v, du, dv, r) {
+          const at3 = put3(fx, fz), [x, z] = at3(u, v), [a, b] = at3(u + du, v + dv), dx = a - x, dz = b - z;
+          if (!big) return putAround(x + dx * r, F + LEVEL + 1, z + dz * r, 'rail');
+          setGrid(YARD_LABEL.walk, yardGrid.cap(dx, dz), false, c => [x + dx * (r + 1) + c.i, z + dz * (r + 1) + c.k, F + 1 + c.j]);
+        },
+        // (across: what runs along the row is turned to run from one row to the next)
+        sculpt(what, size, u, v, across) {
+          const at0 = put3(fx, fz), at3 = across ? (a, b) => at0(u + b - v, v + a - u) : at0, along = (r.w >= r.l) !== !!across, steel = STEELED.has(what) && /brick/i.test(`${palette.wall?.id} ${palette.wall?.label}`), list = !big && yardBlocks[what]?.(...size); if (!big && !list) return false;
+          if (!big) for (const c of list) { const [x, z] = at3(u + c.i, v + c.k); if (!c.j) setAbs(x, F, z, role('yard')); if (!c.shape || AC || halfFull(c.shape)) putAround(x, F + 1 + c.j, z, c.name === 'light' && noLights ? 'base' : steel && { wall: 'steel', base: 'dark' }[c.name] || c.name, c.shape && !along ? swapped(c.shape) : c.shape); }
+          else setGrid(YARD_LABEL[what], steel ? inSteel(yardGrid[what](...size)) : yardGrid[what](...size), !along, c => { if (c.j < 0) return null; const [x, z] = at3(u + c.i, v + c.k); if (!c.j) setAbs(x, F, z, role('yard')); return [x, z, F + 1 + c.j]; });
           return true;
         },
         link(a, b, v) {

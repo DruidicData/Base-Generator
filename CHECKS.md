@@ -845,6 +845,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: works parts: painted floor lines lie on whole blocks with nothing in the way, and take the place of the accent lines -->
 <!-- test: works parts: the shapes of a cooling tower meet each other, alike on all four sides -->
 <!-- test: works parts: tanks, gas holders, silos and water towers are alike on both sides, keep to their places in the row and meet with no steps -->
+<!-- test: works parts: a yard's pieces stand well apart, and its catwalks run from each to the next without a break -->
+<!-- test: works parts: where the walls are brick the tanks, silos and water towers are of steel -->
 <!-- test: works parts: with Tiles on every piece of a yard is sculpted and stands on paving -->
 <!-- test: works parts: the rail siding runs along the dock yard with its platform, and says when it has no room -->
 <!-- test: works parts: the Art Deco control room keeps its doors clear, and says when there is none -->
@@ -855,7 +857,7 @@ Run them with `npm test` (Node 20 or newer).
 - It finds a place on every base tried of 96 blocks and up (a castle needs a large keep). Where there is none, and where the accelerator rings are asked for off a factory, a note says so. The menu only offers each where it works.
 - Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
 - Catwalks between buildings go round the places where tanks, silos and towers stand.
-- Tanks, gas holders, silos, water towers, the headframe and the pipe bridge are the same from both sides, in fine detail and in blocks, keep inside the room the yard gives them and have no steps between their slopes. With Tiles on each is sculpted, and each stands on paving.
+- Tanks, gas holders, silos, water towers, the headframe and the pipe bridge are the same from both sides, in fine detail and in blocks, keep inside the room the yard gives them and have no steps between their slopes. With Tiles on each is sculpted, and each stands on paving. Tanks, silos and water towers stand 15 blocks or more apart, middle to middle, with every one reached by the yard's catwalks, and a railing across each end that goes no further. Where the walls are brick they are of steel.
 - Every painted line lies on a whole block, as the mod's paint falls off anything else.
 - The slopes of a whole-block cooling tower meet: hardly any face stands open beside a slope, at every size, and its four sides are alike.
 - A campus has its hall, power house and offices at every size from 64 by 64, mirrored or not.
