@@ -299,6 +299,10 @@ export const beamPipe = (x0, x1, cy, cz, r, plain = false) => plain ? [tube(x0, 
 
 // ---------------------------------------------------------------- the collector under the roof: a ribbed funnel on rods, where the beam comes down
 // y0: its foot, y1: its rim, up: the roof's underside; r: its half width
+// the same beam on up through the roof, from y = 0 to up; h0: how far up it starts over the collector's foot, so its strands run on from there;
+// plates: [[from, to] …]: where the roof is, a plate closes the gap round it, X and Z to each side
+export const shaftParts = (up, h0, plates, X, Z) => [lathe(0, 0, [[0, 17], [up, 17]], 'glow'), ...plates.map(([a, b]) => block(-X, X, a, b, -Z, Z, (x, y, z) => hypot(x, z) < 20 ? 'copper' : 'dark')),
+  ...[0, PI].flatMap(p => { const m = max(2, ceil(up / 26)); return bend(Array.from({ length: m + 1 }, (_, i) => { const y = up * i / m, a = p + (h0 - 6 + y) / 60; return [cos(a) * 19, y, sin(a) * 19, 3]; }), 'whitelight', 3); })];
 export const collectorParts = (y0, y1, up, r, plain = false) => plain ? [lathe(0, 0, [[y0, 17], [up, 17]], 'glow'), ...[1, -1].map(s => bar([s * (r - 8), y1, 0], [s * (r - 8), up, 0], 8, 'dark')),
   { lo: [-r, y0, -r], hi: [r, y1, r], at: (x, y, z) => { const t = (y - y0) / (y1 - y0), q = hypot(x, z), R = r * (0.5 + 0.5 * t); return q > R || q < R - 16 && y > y0 + 16 ? null : y < y0 + 16 ? 'glow' : y > y1 - 16 ? 'accent' : 'body'; } }] : [
   ...circle(4, a => [bar([cos(a) * (r - 4), y1, sin(a) * (r - 4)], [cos(a) * (r - 4), up, sin(a) * (r - 4)], 2, 'iron'), ball(cos(a) * (r - 4), y1, sin(a) * (r - 4), 5, 5, 5, 'gold')]),

@@ -3,7 +3,7 @@
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
 import { hallLook, hallRoofOf } from './halls.js';
 import { bigBlocks, bigGrid, bigMix } from './art-grid.js';
-import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
+import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, shaftParts, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
 
 const { abs, ceil, floor, hypot, max, min, round, sqrt, PI, cos, sin, atan2 } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -125,7 +125,12 @@ export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
     // the plug where the beam goes through the roof
     for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) for (let y = 0; y <= rise; y++) if (y >= rise - 1 && hypot(u, v - mid) > R2 - 1 || y === 0 && !rise) b.put(U + u, v, y, y === 0 ? 'roof' : 'base');
     const bot = r && -2 - low >= 1 ? -1 : FC.shut ? 0 : -1;
-    for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y, 'glow');
+    // (in fine detail the beam runs on through the roof as it is under and over it, with a plate round it in each layer where the roof is)
+    if (b.fine) {
+      const X = ou ? 24 : 32, Z = ov ? 24 : 32, spot = (u, v) => abs(u - U) * 16 < X && abs(v - mid) * 16 < Z, cells = []; for (let u = floor(U) - 2; u <= U + 2; u++) for (let v = floor(mid) - 2; v <= mid + 2; v++) if (spot(u, v)) cells.push([u, v]);
+      const shut = []; for (let y = max(0, bot); y <= rise; y++) if (y === rise || cells.some(([u, v]) => b.at(u, v, y))) shut.push(y);
+      b.sculpt('Star collector', art(b, `shaft|${bot}|${rise}|${low}|${shut}|${X}|${Z}`, () => shaftParts(16 * (rise + 1 - bot), 16 * (bot - low), shut.map(y => [16 * (y - bot), 16 * (y - bot + 1)]), X, Z), { o: [ou, 0, ov], twin: 'z' }), [iu, bot, iv], (u, v, y) => spot(u, v) && (shut.includes(y) || !b.at(u, v, y)));
+    } else for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y, 'glow');
     if (r && low < -1) {
       const rim = min(-2 - hung, low + 5), H = max(1, rim - low);
       b.sculpt('Star collector', art(b, `collector|${r}|${H}|${-1 - low}`, plain => collectorParts(0, 16 * (H + 1), 16 * (-1 - low), 16 * r + 4, plain), { o: [ou, 0, ov], twin: 'z' }), [iu, low, iv], (u, v, y) => hypot(u - U, v - mid) <= r + 0.4 && (!rise || y < -1 || !b.at(u, v, y)));

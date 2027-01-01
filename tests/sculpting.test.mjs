@@ -67,6 +67,16 @@ test('sculpting: the claws of a star of any size stand clear of its rings and pl
     assert.equal(round(m), round(off), grandFeature); }
 });
 
+test('sculpting: the beam of the captive star is one stream from the star to its collector, through every kind of roof', () => {
+  for (const hallRoof of ['flat', 'monitor', 'gable', 'sawtooth']) for (const mirror of [false, true]) {
+    const m = compute(factory({ width: 64, length: 64, floors: 4, rooms: 10, grandFeature: 'star', fineDetail: 'tiles', hallRoof, mirror, symmetric: mirror }), cat).model, S = m.W * m.L, on = new Map(); let n = 0, x = 0, z = 0, low = 1e9;
+    m.vox.forEach((v, i) => { if (m.pal[v]?.label !== 'Star collector') return; n++; x += i % m.W; z += ((i / m.W) | 0) % m.L; low = Math.min(low, (i / S) | 0); }); assert.ok(n, hallRoof);
+    const mid = Math.floor(x / n + 0.25) + m.W * Math.floor(z / n + 0.25); let y = low, p; // (inside a thick roof, where nothing of it shows, it is a plain block)
+    const shut = i => [1, -1, m.W, -m.W, S, -S].every(d => m.vox[i + d]); while ((p = m.pal[m.vox[mid + S * y]]) && (/^(Star collector|Captive star)$/.test(p.label) && p.detail || shut(mid + S * y))) on.set(y++, p);
+    assert.ok(on.size > 20, `${hallRoof}, ${mirror}: ${on.size} layers, then ${p?.label}`);
+  }
+});
+
 test('sculpting: a large ring in shallow slopes stays within a block and a half of the true curve', () => {
   for (const [A, B] of [[20.5, 20.5], [45.5, 40.5], [104.5, 100], [146.5, 126.5]]) { const p = roundPlan(A, B); for (let g = 0; g <= 90; g++) { const e = p.out(A * Math.cos(g * Math.PI / 180), B * Math.sin(g * Math.PI / 180)); assert.ok(Math.abs(e) < 1.5, `${A} ${B} at ${g}: ${e}`); } }
 });
