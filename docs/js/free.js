@@ -2,6 +2,7 @@
 // buildMesh turns the model into triangles (only the faces that can be seen); createFreeView draws them.
 import { shapeFaces, isLit } from './render.js';
 import { detailFaces } from './detail.js';
+import { markUV } from './modblocks.js';
 import { groundAt } from './render.js';
 
 // ---------------------------------------------------------------- mesh
@@ -59,14 +60,14 @@ export function buildMesh(model, opt = {}) {
   const cut = Math.min(H, opt.cut ?? H);
   const cols = opt.cols || 64, aw = opt.size ? opt.size[0] : cols * 16, ah = opt.size ? opt.size[1] : 16;
   const solid = part(), glass = part();
-  const transp = pal.map(p => !!p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail);
-  const shaped = pal.map(p => !!p && (p.shape != null || !!p.detail));
+  const transp = pal.map(p => !!p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail && !p.look);
+  const shaped = pal.map(p => !!p && (p.shape != null || !!p.detail || !!p.look));
   const bright = pal.map(p => !!p && !!(p.glow || p.light > 0 || (p.flags & 8)));
   const tile = pal.map(p => opt.tex && p && p.tile >= 0 ? p.tile : -1);
   const tileTop = pal.map((p, v) => tile[v] >= 0 && p.top >= 0 ? p.top : tile[v]);   // a block's top texture (grass), else its side's
   const rgb = pal.map(p => p ? hexRGB(p.color || '8a8f94') : null);
   const faces = pal.map(p => p && p.shape != null ? shapeFaces(p, 0) : null);
-  const fine = pal.map(p => p && p.detail ? detailFaces(p) : null);
+  const fine = pal.map(p => p && (p.detail || p.look) ? detailFaces(p.detail ? p : { detail: p.look }).filter(f => !f.block.flat || f.n[1] > 0) : null);   // (look: a block of another mod, modblocks.js)
   // the tile's corner and size in atlas units, inset a little so neighbouring tiles never bleed in
   const tuv = (t, s, u) => {
     const e = 0.02;
@@ -110,8 +111,8 @@ export function buildMesh(model, opt = {}) {
         if (edge && !open(at(x + n[0], y + n[1], z + n[2]))) continue;
         const ax = Math.abs(n[0]) > 0.8 ? 0 : n[1] ? 1 : 2, k = CUBE.find(f => f.d.every((d, i) => d === n[i]))?.k ?? 0.62 + 0.1 * n[0] - 0.06 * n[2];
         const ft = opt.tex && block.tile >= 0 ? (n[1] > 0 && block.top >= 0 ? block.top : block.tile) : -1;
-        const uv = ft >= 0 ? pts.map(q => tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
-        (block.flags & 1 ? glass : solid).poly(pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, fineColour(block, k, !LV ? 15 : edge ? lightAt(x, y, z, ...n) : LV[x + W * (z + L * y)]));
+        const uv = ft >= 0 ? pts.map(q => block.flat ? tuv(ft, ...markUV(q[0], q[2], block.turn)) : tuv(ft, ax === 0 ? q[2] : q[0], ax === 1 ? q[2] : 1 - q[1])) : null;
+        (block.flags & 1 && !block.flat ? glass : solid).poly(pts.map(q => [x + q[0], y + q[1], z + q[2]]), uv, fineColour(block, k, !LV ? 15 : edge ? lightAt(x, y, z, ...n) : LV[x + W * (z + L * y)]));
       }
       continue;
     }

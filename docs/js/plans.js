@@ -10,7 +10,7 @@ import { withoutTunnels } from './streets.js';
 import { addStairTowers, stairTowersOn } from './stairtowers.js';
 import { pierDepth } from './halls.js';
 import { featureOf, ringsOf } from './hallworks.js';
-import { keepAxis, surroundRing, yardStrip } from './yardworks.js';
+import { keepAxis, movedSiding, sidingStrip, surroundRing, yardStrip } from './yardworks.js';
 import { addWalkways, piersOn } from './factoryparts.js';
 
 // room names and colours are keyed by name; on floors with their own plan the key carries the floor
@@ -108,7 +108,7 @@ function layFloors(S, bump) {
 }
 
 // The margin round the plans, with a yard of storage tanks on one side (inside a perimeter wall, where there is one)
-const withStrip = (S, r) => S.perimeterWall ? detailMargin(S, yardStrip(S, r)) : yardStrip(S, detailMargin(S, r));
+const withStrip = (S, r0, r = sidingStrip(S, r0)) => S.perimeterWall ? detailMargin(S, yardStrip(S, r)) : yardStrip(S, detailMargin(S, r));
 // a monument, catwalks between the upper floors, and the ground of what runs round it all
 function finish(S, r, works = false) {
   const m = withMonument(S, r.lays, r.rise);
@@ -352,6 +352,7 @@ function detailMargin(S, { lays, rise }) {
     const padded = new Map();
     out = lays.map(l => { if (!padded.has(l)) padded.set(l, { ...padLay(l, d), floor: l.floor }); return padded.get(l); });
     Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
+    if (out.siding) out.siding = movedSiding(out.siding, d, d);
     if (out.pyramid?.box) { const b = out.pyramid.box; out.pyramid = { ...out.pyramid, box: { x0: b.x0 + d, z0: b.z0 + d, x1: b.x1 + d, z1: b.z1 + d } }; }
     if (rise) {
       const W0 = lays[0].W, W = W0 + 2 * d;

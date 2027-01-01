@@ -771,6 +771,47 @@ function genIndustrial(W, L, n, o, rand) {
   return p;
 }
 
+// Factory campus: a works laid out as one. A main road from side to side and a cross road from it; the great hall on the deeper side behind its loading
+// yard, and beyond the cross road the tank yard with its pump house; over the road the offices on a lawn, and the power house with its own yard.
+// A large one has more of them, a main road for each, along the same cross road
+function genCampus(W, L, n, o, rand) {
+  const p = district(W, L), horiz = W >= L, U = horiz ? W : L, V = horiz ? L : W, RD = roadW(o) + 2, sym = o.sym || [], symU = sym.includes(horiz ? 'x' : 'z'), symV = sym.includes(horiz ? 'z' : 'x');
+  const rect = (u0, v0, u1, v1) => uv(horiz, u0, v0, u1, v1), put = (u0, v0, u1, v1, front, names, opt = {}) => u1 - u0 >= 6 && v1 - v0 >= 6 ? building(p, rect(u0, v0, u1, v1), front, rand, o, { names, ...opt }) : null, door = clamp(Math.max(o.door, 4), 2, 6);
+  // (mirrored along the main road, the cross road is in the middle and the half kept holds one of everything)
+  const cw = symU ? RD + (U - RD) % 2 : RD, c0 = symU ? (U - cw) / 2 : Math.round((U - cw) * (U < 90 ? 0.58 : 0.62)), halves = symU ? [[1, c0 - 2], [c0 + cw + 1, U - 2]] : [[1, c0 - 2], [c0 + cw + 1, U - 2]];
+  let m = clamp(Math.round(V / 88), 1, 3); if (symV) m = V >= 104 ? 2 : 1;
+  const one = symV && m === 1, size = Math.floor(V / m);
+  road(p, rect(c0, 0, c0 + cw - 1, V - 1), horiz ? 'z' : 'x');
+  let extra = 0; const more = ['Assembly Hall', 'Foundry Hall'], side = [['Office Block', 'Reception', 'Drawing Office'], ['Laboratory', 'Archive', 'Meeting Room'], ['Canteen', 'Kitchen', 'Lockers']];
+  for (let k = 0; k < m; k++) {
+    const a = k * size, b = k === m - 1 ? V - 1 : a + size - 1, long = b - a + 1, turned = symV ? k === 1 : k % 2 === 1;
+    // from its deep end: T(t) is t blocks in from there
+    const rw1 = one ? RD + (V - RD) % 2 : RD, small = one ? (long - rw1) / 2 : clamp(Math.round(long * 0.34), 14, 30), r = long - small - rw1, span = (t0, t1) => turned ? [b - t1, b - t0] : [a + t0, a + t1], at = (u0, t0, u1, t1) => { const [x, y] = span(t0, t1); return [u0, x, u1, y]; }, toRoad = sideOf(horiz, turned), back = sideOf(horiz, !turned);
+    road(p, rect(...at(0, r, U - 1, r + rw1 - 1)), horiz ? 'x' : 'z', 1);
+    const yd = clamp(Math.round(r * 0.14), 3, 7), hall = (u0, u1, names) => {
+      paint(p, rect(...at(u0 - 1, 0, u1 + 1, r - 1)), G.YARD); const d = Math.min(r - yd - 2, 56);
+      // (a hall deeper than it can be lit and roofed leaves a yard behind it)
+      put(...at(u0, r - yd - 1 - d, u1, r - yd - 2), toRoad, names, { parts: 1, doorWidth: door });
+    };
+    const tanks = (u0, u1) => {                       // the tank yard, its pump house by the road
+      paint(p, rect(...at(u0 - 1, 0, u1 + 1, r - 1)), G.YARD); const w = Math.min(u1 - u0 + 1, 13), d = clamp(Math.round(r * 0.3), 7, 11); if (r - d - 4 >= 8) put(...at(u0, r - 3 - d, u0 + w - 1, r - 4), toRoad, [one ? 'Power House' : 'Pump House'], { parts: 1 });
+    };
+    const offices = (u0, u1, t0, t1, front, names) => { paint(p, rect(...at(u0 - 1, t0, u1 + 1, t1)), G.GREEN); const lawn = Math.min(4, Math.max(2, t1 - t0 - 10)); put(...(front === back ? at(u0, t0 + lawn + 1, u1, t1 - 1) : at(u0, t0 + 1, u1, t1 - lawn - 1)), front, names, { parts: 3 }); };
+    const power = (u0, u1, t0, t1, front) => { paint(p, rect(...at(u0 - 1, t0, u1 + 1, t1)), G.YARD); put(...(front === back ? at(u0, t0 + 4, u1, t1 - 1) : at(u0, t0 + 1, u1, t1 - 4)), front, ['Power House', 'Boiler House'], { parts: 2, doorWidth: door }); };
+    const s0 = r + rw1, s1 = long - (symV && !one ? 4 : 1), name = k && !symV ? [more[(k - 1) % 2]] : ['Factory Hall'];
+    halves.forEach(([u0, u1], h) => {
+      const w = u1 - u0 + 1, cut = Math.round(w * 0.62), ends = h ? [[u1 - cut + 1, u1], [u0, u1 - cut - 2]] : [[u0, u0 + cut - 1], [u0 + cut + 2, u1]];
+      // (in a mirrored one each half has it all, the hall at the outer end)
+      if (symU) { if (w >= 30) { hall(...ends[0], name); tanks(...ends[1]); } else hall(u0, u1, name); } else if (!h) hall(u0, u1, name); else tanks(u0, u1);
+      if (symU || one) { if (w >= 24) { offices(...ends[0], s0, s1, back, side[0]); power(...ends[1], s0, s1, back); } else if (h) power(u0, u1, s0, s1, back); else offices(u0, u1, s0, s1, back, side[0]); return; }
+      if (h) return power(u0, u1, s0, s1, back);
+      const many = clamp(Math.round(n / m) - 3, 1, Math.max(1, Math.floor(w / 24))); for (const [x, y] of runs(u0, u1, many, 4, 12, rand)) offices(x, y, s0, s1, back, side[extra++ % 3]);
+    });
+  }
+  paveRoads(p);
+  return p;
+}
+
 // Cityscape: a street grid with sidewalks and centre lines. Each block holds one to four buildings with
 // alleys between them, or is a parking lot, a park or a paved plaza.
 function genCity(W, L, n, o, rand) {
@@ -1554,6 +1595,7 @@ export const STYLES = {
   tower: { label: 'Wizard towers (a round tower and turrets, rising floor on floor)', gen: genTowers, round: true, repeat: true, spiral: true, sym: true, mirrorAxis: 'x' },
   warehouse: { label: 'Warehouse district (warehouses on loading yards along service roads)', gen: genWarehouse, district: true, sym: true },
   industrial: { label: 'Industrial zone (factories with yards along a main road)', gen: genIndustrial, district: true, sym: true },
+  campus: { label: 'Factory campus (a great hall, offices, a power house and a tank yard along a works road)', gen: genCampus, district: true, sym: true, later: true },
   city: { label: 'Cityscape (street grid with buildings, parking lots and parks)', gen: genCity, district: true, sym: true },
   village: { label: 'Village (cottages along paths round a green)', gen: genVillage, district: true },
   town: { label: 'Town square (buildings round a market square)', gen: genTown, district: true, sym: true },

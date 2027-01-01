@@ -31,7 +31,7 @@ export const PLAN = [
   part('pyrIn', 'Pyramid: inside', 'pyramidRooms pyramidGallery hiddenChamber lightSlot pyramidShafts relievingChambers tombDetails sarcophagus serdab', { on: ['pyramid', 'necropolis'] }),
   part('tomb', 'Tomb', 'tombEntrance tombDescent tombAxis tombWell cryptHalls tombDetails sarcophagus serdab tombLevels', { on: ['tomb'] }),
   part('necro', 'Necropolis', 'enclosure avenue causeway sacredLake mastabas necroPlace necroDecor necroSats', { on: ['necropolis'] }),
-  part('factory', 'Factory', 'factoryPlan frameSpacing machineRows galleries hallWalks hallPits loadingDock', { on: ['factory'] }),
+  part('factory', 'Factory', 'factoryPlan frameSpacing machineRows galleries hallWalks hallPits floorMarks controlRoom loadingDock railSiding', { on: ['factory'] }),
   part('hall', 'Factory: hall and outside', 'hallRoof hallTrusses hallPiers chimneys hallCrane conveyorBridge', { on: ['factory'] }),
   part('pav', 'Pavilions', 'skybridge floatBridges hall'),
   part('paths', 'Paths and doors', 'corridor door entrances'),
@@ -40,19 +40,20 @@ const PARTS = { details: DETAILS, plan: PLAN };
 // always in view: the layout and its size, the slopes switch, and the seed (which keeps its own group)
 export const HEAD = ['style', 'width', 'length', 'rooms', 'shapes', 'seed'];
 // the settings that go with another, shown under its choices
-export const SUBS = { chimneys: ['chimneyLook'], floorStyle: ['padSize'], perimeterWall: ['panelledWall', 'bentApproach'], capstoneBlock: ['capstoneSize'], moat: ['moatWater', 'drawbridge'] };
+export const SUBS = { walkways: ['catwalkLook'], hallWalks: ['catwalkLook'], chimneys: ['chimneyLook'], floorStyle: ['padSize'], perimeterWall: ['panelledWall', 'bentApproach'], capstoneBlock: ['capstoneSize'], moat: ['moatWater', 'drawbridge'] };
 // the layouts, in the gallery's order
-export const LAYOUTS = [['One building', 'cross ring spine grid pavilion factory tower'], ['Tombs and pyramids', 'pyramid tomb necropolis'], ['Many buildings', 'castle village town suburb city warehouse industrial']].map(([name, keys]) => [name, keys.split(' ')]);
+export const LAYOUTS = [['One building', 'cross ring spine grid pavilion factory tower'], ['Tombs and pyramids', 'pyramid tomb necropolis'], ['Many buildings', 'castle village town suburb city warehouse industrial campus']].map(([name, keys]) => [name, keys.split(' ')]);
 // where a new layout's own settings are
 const FIRST = { castle: 'castle', pyramid: 'pyrOut', tomb: 'tomb', necropolis: 'necro', pavilion: 'pav', factory: 'factory' };
 // choices that add nothing: they don't count as on
-export const NONE = { roofChimneys: ['0'], crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
+export const NONE = { catwalkLook: ['own'], controlRoom: ['plain'], roofChimneys: ['0'], crenels: ['auto', 'plain'], courtyard: ['open'], corridorEdges: ['none'], windows: ['none'], floorStyle: ['plain'] };
 
 export const isNative = k => !['check', 'select'].includes(ITEMS[k].type);        // (shown as its own control, not as pictures)
 export const choicesOf = k => k === 'style' ? Object.entries(STYLES).map(([v, s]) => [v, s.label]) : ITEMS[k].type === 'check' ? [['false', 'Off'], ['true', 'On']] : ITEMS[k].options;
 // the picture of a choice, a file in docs/img/choices; none for "Picked from the seed"
 export const pictureOf = (k, v) => v === 'random' ? null : `${k}-${v}.webp`;
-export const mainOf = k => Object.keys(SUBS).find(m => SUBS[m].includes(k)) || k;
+// (one that goes with either of two: the one this plan has)
+export const mainOf = (k, can = () => true) => Object.keys(SUBS).find(m => SUBS[m].includes(k) && can(m)) || Object.keys(SUBS).find(m => SUBS[m].includes(k)) || k;
 export const usable = (S, k, hidden = formState(S).hidden) => !HOLDERS[k].some(id => hidden[id]);
 // the parts a plan has, with something to set in them
 export function partsOf(S, tab, hidden = formState(S).hidden) {
@@ -227,12 +228,12 @@ export function initChoiceMenu({ plan, pick, lock, padlock, openWin, tiles }) {
     shown() { if (!win.hidden && ui[homeTab(shownKey)].panel.hidden) win.hidden = true; paint(); },
     // for the setting finder: a setting's panel, whether it can be set now, the words to find it by, where it is, and showing it
     has: el => !!keyOf(el),
-    panel: el => { const k = keyOf(el); return k === 'shapes' ? 'details' : HEAD.includes(k) ? 'plan' : homeTab(mainOf(k)); },
-    usable(el) { read(); const k = keyOf(el); return HEAD.includes(k) || can(k) && can(mainOf(k)) && partsOf(S, homeTab(mainOf(k)), hidden).includes(home(mainOf(k))); },
+    panel: el => { const k = keyOf(el); return k === 'shapes' ? 'details' : HEAD.includes(k) ? 'plan' : homeTab(mainOf(k, can)); },
+    usable(el) { read(); const k = keyOf(el); return HEAD.includes(k) || can(k) && can(mainOf(k, can)) && partsOf(S, homeTab(mainOf(k, can)), hidden).includes(home(mainOf(k, can))); },
     words: el => { const k = keyOf(el); return isNative(k) ? '' : (k === 'style' ? 'Layout ' : '') + choicesOf(k).map(c => c[1]).join(' '); },
-    where(el) { read(); const k = keyOf(el), tab = this.panel(el); return `${tab === 'plan' ? 'Plan' : 'Details'}${HEAD.includes(k) ? '' : ` › ${home(mainOf(k)).name}`}`; },
+    where(el) { read(); const k = keyOf(el), tab = this.panel(el); return `${tab === 'plan' ? 'Plan' : 'Details'}${HEAD.includes(k) ? '' : ` › ${home(mainOf(k, can)).name}`}`; },
     open(el) {
-      const k = keyOf(el), m = mainOf(k); read();
+      read(); const k = keyOf(el), m = mainOf(k, can);
       if (k === 'style') { open(k); return q('.hero'); }
       if (k === 'shapes') return ui.details.head;
       if (HEAD.includes(k)) return el;

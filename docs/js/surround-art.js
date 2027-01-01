@@ -180,6 +180,16 @@ function signal() {
     slab([24, 50, c], [0.12, 1, 0], [0, 0, 1], [37, 1.6, 1.4], i => wrap(i / 14) < 0.5 ? 'red' : 'pale'), ball(28.4, 86, c, 1.8, 1.8, 1.8, 'redlight')];
 }
 
-const MODELS = { signal: [signal, 2, 6, 1, 0, 0, 0, 1], pylon: [pylon, 5, 16, 5, 0, 0, 0, 2], steamer: [steamer, 10, 5, 5, 0, 0, 0, 1], diesel: [diesel, 10, 5, 5, 0, 0, 0, 1], wagon: [wagon, 6, 4, 5, 0, 0, 0, 1], tower: [tower, 7, 11, 7, 1, 0, 0, 2], sluice: [sluice, 5, 10, 7, 0, 1, 0, 2], pump: [pump, 5, 8, 5, 0, 0, 0, 2] };
+// ---------------------------------------------------------------- goods on a platform: 2 blocks along by 1 deep. k: crates, barrels or a stack of sheets and a coil
+function goods({ old, k }) {
+  const pallet = x0 => [0, 5, 10].map(z => block(x0, x0 + 14, 2, 3.4, z + 0.5, z + 4.5, 'wood')).concat([1, 7, 13].map(x => block(x0 + x - 1, x0 + x + 1, 0, 2, 0.5, 14.5, 'wood')));
+  const crate = (x, y, z, n) => block(x, x + n, y, y + n, z, z + n, (a, b, c) => { const e = [min(a - x, x + n - a), min(b - y, y + n - b), min(c - z, z + n - c)].sort((p, q) => p - q); return e[1] < 1.6 ? old ? 'dark' : 'iron' : abs((a - x) - (b - y)) < 1 && e[0] === min(c - z, z + n - c) ? 'dark' : 'wood'; });
+  const barrel = (x, z, ink) => lathe(x, z, [[3, 3], [6, 3.6], [12, 3.6], [15, 3]], (a, y) => abs(y - 5) < 0.6 || abs(y - 13) < 0.6 ? 'dark' : y > 14 ? 'iron' : ink);
+  return [...pallet(1), ...pallet(17), ...(k === 1 ? [barrel(4.5, 4, 'accent'), barrel(11.5, 4, 'accent'), barrel(4.5, 11, 'accent'), barrel(11.5, 11, 'red'), crate(19, 3.4, 3, 10)]
+    : k === 2 ? [...Array.from({ length: 5 }, (_, i) => block(1.5 + i % 2, 14.5 - i % 2, 3.4 + i * 1.6, 4.8 + i * 1.6, 1, 14, i % 2 ? 'iron' : 'gray')), tube(18, 30, 9.5, 7.5, 6, (x, g, q) => q < 0.35 ? 'none' : wrap(q * 5) < 0.3 ? 'dark' : 'copper')]
+    : [crate(2, 3.4, 2, 11), crate(4, 14.4, 4, 7), crate(18, 3.4, 2, 7), crate(24, 3.4, 8, 6), barrel(28, 4, 'accent')])];
+}
+
+const MODELS = { goods: [goods, 2, 2, 1, 0, 0, 0, 1], signal: [signal, 2, 6, 1, 0, 0, 0, 1], pylon: [pylon, 5, 16, 5, 0, 0, 0, 2], steamer: [steamer, 10, 5, 5, 0, 0, 0, 1], diesel: [diesel, 10, 5, 5, 0, 0, 0, 1], wagon: [wagon, 6, 4, 5, 0, 0, 0, 1], tower: [tower, 7, 11, 7, 1, 0, 0, 2], sluice: [sluice, 5, 10, 7, 0, 1, 0, 2], pump: [pump, 5, 8, 5, 0, 0, 0, 2] };
 // a model as blocks (art-grid.js). old: a theme of brass and boards, not of steel; k: which ore
 export const artOf = (name, { old = false, k = 0 } = {}) => { const [make, ...size] = MODELS[name]; return artGrid(`${name}|${old}|${k}`, () => make({ old, k }), size); };

@@ -18,7 +18,7 @@ const NEW = ['pyramid', 'tomb', 'necropolis'];
 test('Randomize picks pyramids, tombs and necropolises about as often as each other style; mirrored bases get no tombs', () => {
   const count = opts => { const rand = seeded(5), c = {}; for (let i = 0; i < 6000; i++) { const s = randomSettings(rand, ['White lab'], {}, opts).style; c[s] = (c[s] || 0) + 1; } return c; };
   const c = count({}), mean = 6000 / Object.keys(c).length;
-  assert.equal(Object.keys(c).length, 17);
+  assert.equal(Object.keys(c).length, 18);
   for (const k of NEW) assert.ok(c[k] > mean * 0.7 && c[k] < mean * 1.4, `${k}: ${c[k]}, an even share is ${Math.round(mean)}`);
   const m = count({ symmetric: true });
   assert.ok(m.pyramid && m.necropolis && !m.tomb, JSON.stringify(m));

@@ -26,7 +26,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
 
   // (castles, pyramids, tombs, necropolises and factories are picked from the seed below, so the random picks of every other
   // base stay as they were)
-  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && !STYLES[k].pyramid && !STYLES[k].tomb && !STYLES[k].factory && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
+  const style = v('style', () => pick(Object.keys(STYLES).filter(k => !STYLES[k].castle && !STYLES[k].pyramid && !STYLES[k].tomb && !STYLES[k].factory && !STYLES[k].later && (!(opts.symmetric || opts.mirror) || STYLES[k].sym))));
   const district = !!(STYLES[style] && STYLES[style].district);
   const tower = style === 'tower';                                                    // wizard towers: a small plot, tall
   const width = v('width', () => tower ? int(5, 10) * 8 : int(district ? 9 : 6, 18) * 8);   // 48 (districts 72, towers 40) … 144
@@ -115,6 +115,8 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   // a factory, about as often as each other style, from a hash of its own. Its hall stands open to the roof and every floor
   // is laid out with it, so no overhang, massing, atrium or room shapes of its own. (its options: below, once the rest is known)
   if (!has('style') && !tower && !pyr && !tomb && out.style !== 'castle' && big('width', 48) && big('length', 48) && roll('factory', 14) === 0) out.style = 'factory';
+  // (and a factory campus in place of some of the other districts, on a plot with room for it)
+  if (!has('style') && !tower && STYLES[out.style]?.district && !STYLES[out.style].castle && !STYLES[out.style].necropolis && big('width', 72) && big('length', 72) && roll('campus', 6) === 0) out.style = 'campus';
   const factory = out.style === 'factory';
   if (factory) {
     Object.assign(out, { overhang: 0, atrium: 1, massing: 'none', center: 'hub', roomShape: 'rect', width: Math.max(56, out.width), length: Math.max(56, out.length) });
@@ -267,13 +269,18 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   oneOf('grandFeature', factory, ['off', 'off', 'off', 'star', 'rings'], 'off');
   some('conveyorBridge', factory && multi && hall === 'twin' && !opts.symmetric, 60);
   // the parts of a factory on other layouts, mostly with the themes and districts they suit; no pick above depends on them
-  const works = ['Industrial', 'Dark industrial', 'Warehouse', 'Brick foundry', 'Modern factory', 'Steam era'].includes(out.preset) || out.style === 'industrial' || out.style === 'warehouse', plain = !factory && !pyr && !tomb && !castle;
+  const works = ['Industrial', 'Dark industrial', 'Warehouse', 'Brick foundry', 'Modern factory', 'Steam era'].includes(out.preset) || ['industrial', 'warehouse', 'campus'].includes(out.style), plain = !factory && !pyr && !tomb && !castle;
   const now = (k, on, p, list, d) => { out[k] = has(k) ? fixed[k] : on && roll(k, 100) < p ? list[roll(k + ' which', list.length)] : d; };
   now('walkways', plain && multi && out.style !== 'tower', 25, ['one', 'few'], 'off');
   now('raisedRoofs', plain, works ? 40 : 4, ['theme', 'theme', 'gable', 'sawtooth', 'monitor', 'barrel'], 'off');
   now('roofChimneys', plain, works ? 30 : 3, ['1', '2', '2', '3', '4'], '0');
   now('wallPiers', plain, works ? 25 : 8, ['buttress', 'fins'], 'off');
   now('yardPieces', factory ? out.grandFeature !== 'rings' : plain && works && yardFits(out), factory ? 40 : 25, ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'], 'off');
+  if (!has('yardPieces') && out.yardPieces !== 'off' && roll('cooling', 5) === 0) out.yardPieces = 'cooling';
+  now('catwalkLook', out.hallWalks !== 'off' || out.walkways !== 'off', 60, ['mod', 'mod', 'tape'], 'own');
+  now('floorMarks', factory, 40, ['yellow', 'yellow', 'white'], 'off');
+  now('railSiding', factory && out.loadingDock && !opts.symmetric, 35, [true], false);
+  now('controlRoom', factory && multi, 40, ['deco'], 'plain');
   now('surround', surroundFits(out), works || factory || ['White lab', 'Neo lab', 'Research lab', 'Space station', 'Cityscape', 'Cyberpunk', 'Modern factory'].includes(out.preset) ? 15 : 3, factory || works ? ['pylons', 'railway', 'railway', 'canal'] : ['pylons', 'canal'], 'off');
   if (opts.details) {
     now('roofSign', plain || factory, works || factory ? 15 : 3, ['white', 'lit'], 'off');

@@ -53,6 +53,9 @@ no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's sh
 - **A large thing with fine detail: `bigMix`**: the smooth body in shapes, which cost no tiles, and LittleTiles only on joints, coils and collars (`starDress`, `ringNear`). Where the two meet, let the
   fine part fill the rest of its blocks with the body it stands in (`inBand` says where that is), or gaps show. With `loose` it keeps fine parts wherever no slope stands,
   so rams and rods can hang off a smooth arm (`smallNear`). At a middling size put `strapped` bands round the body, which follow its slopes, so it isn't bare.
+- **Any other closed body, or one that leans two ways (a cooling tower, a funnel): `fitShapes`** (`fitshapes.js`). Say what is inside it, and every block on its surface takes an ArchitectureCraft
+  shape, all chosen together so that they meet. `steps` over `cells` says how well it went: below 0.07 looks smooth. The form matters as much as the fit: lean 45° at a time, on flat sides, as
+  `tapers` (`yard-art.js`) does, since a gentle lean across a corner has no shape and comes out scalloped.
 - **Too small for slopes:** a rail or arm of slopes is at least a block thick, so below some size it is too fat and runs into what stands beside it. Draw it all in fine detail there (`bigGrid`; `bentClaws`, `latticeParts`),
   and measure the room between the parts at every size a base can have (`gapOf` in `feature-art.js`), not only at the one in the picture.
 - **Something that stands on a sloped roof:** `slopeOver(roof, u, v)` (`halls.js`) gives the height of a hall's roof at any place in a block. Cut the foot of the sculpture off at that height and draw the slope itself
@@ -69,6 +72,16 @@ no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's sh
 
 A round thing 3 blocks across is four `quarter`s round a cross of full blocks. Mark a shape that is meant to stand alone with `cut: 'round'`, or
 it counts as a slope that lines up with nothing.
+
+## Ready-made for works and rooms
+
+| To make | Use | From |
+|---|---|---|
+| The Catwalks mod's gratings and columns, Modern Markings' lines and arrows, and how they turn and draw | `catwalkId`, `catwalkMeta`, `markId`, `hallMarks`, `modBlock` | `modblocks.js` |
+| A cooling tower of any width, and the pipe between two | `towerGrid`, `towerBlocks`, `linkGrid` | `yard-art.js` |
+| Track, trains, a loading tower, crates and barrels on a platform | `railTile`, `laySiding`, `goods` | `surrounds.js`, `surround-art.js` |
+| An Art Deco wall of dials, a horseshoe desk, a ceiling of light | `layDeco` | `deco-room.js` |
+| Setting a large fine-detail grid down in a base | `setGrid` | `build.js` |
 
 ## Ways through open space
 

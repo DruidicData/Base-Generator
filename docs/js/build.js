@@ -7,11 +7,14 @@ import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE }
 import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
-import { YARD_TOP, surroundOn, layYard, ringAt, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
+import { YARD_TOP, surroundOn, layYard, ringAt, sidingOn, SIDING, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
 import { signSize } from './roofsign.js';
-import { SURROUND_TOP, laySurround } from './surrounds.js';
+import { layDeco } from './deco-room.js';
+import { SURROUND_TOP, laySiding, laySurround } from './surrounds.js';
+import { basinOf, linkGrid, towerBlocks, towerGrid } from './yard-art.js';
 import { deskFor } from './desks.js';
 import { catwalkLevels, dressCatwalks, planCatwalks } from './catwalks.js';
+import { COLUMN, catwalkId, catwalkMeta, cornerWay, hallMarks, markId, markMeta, modBlock } from './modblocks.js';
 import { partsLook, pierSpots, piersOn, raisedSites, roofsOn, stackSites, stacksOn, walkwaysOn } from './factoryparts.js';
 import { tunnelsOn, isTunnel, tunnelHigh, layBays } from './tunnels.js';
 import { layCrossings, crossingsPossible } from './crossings.js';
@@ -292,7 +295,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop, { pitched: !['flat', 'monitor'].includes(HR.kind), beside: HO }) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
-  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
+  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.siding ? F + 14 : 0, lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -348,6 +351,12 @@ export function build(layIn, cfg, palette, roomAccent) {
       pal.push(p);
     }
     if (!sh) plainRef.set(r, palKey.get(k));
+    return palKey.get(k);
+  };
+  // a block of another mod with its metadata (modblocks.js), or 0 where the list has none such
+  const modRef = (id, meta = 0) => {
+    const k = `mod|${id}|${meta}`, r = palette.mods?.[id]; if (!r) return 0;
+    if (!palKey.has(k)) { palKey.set(k, pal.length); pal.push(modBlock(r, meta)); }
     return palKey.get(k);
   };
   const AC = cfg.shapes !== false;                 // ArchitectureCraft shapes on
@@ -449,6 +458,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (of the hall in hand: Twin halls have two, and
   // what stands over a factory a frame of its own: within, factory.js framesOf)
   let FC = lay.factory || null, FO0 = [0, 0];
+  const paint = FC && ['yellow', 'white'].includes(cfg.floorMarks) && palette.mods?.[markId('yellow_stripes')] ? cfg.floorMarks : null;      // (the colour of the lines on its floor)
   const bayBox = FC && hallBox(lay), cell = (u, v) => { u += FO0[0]; v += FO0[1]; return FC.across ? [bayBox.x0 + u, bayBox.z0 + v] : [bayBox.x0 + v, bayBox.z0 + u]; }, uvOf = (x, z) => { const [u, v] = FC.across ? [x - bayBox.x0, z - bayBox.z0] : [z - bayBox.z0, x - bayBox.x0]; return [u - FO0[0], v - FO0[1]]; };
   const within = (f, fn) => { const was = [FC, FO0]; FC = f; FO0 = f.off || [0, 0]; fn(f); [FC, FO0] = was; }, eachHall = fn => { for (const f of FO.halls) within(f, fn); };
   const hubId = () => { const [x, z] = cell(0, 0); return lay.sid[x + W * z]; }, builtOver = (x, z) => KH < N - 1 && isB(plans[KH + 1].type[at(x, z)]);
@@ -594,6 +604,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (FC) eachHall(hallPiers);
   if (piersOn(cfg)) wallPiers();
   if (surroundOn(cfg)) surroundings();
+  if (sidingOn(cfg)) siding();
   if (ringM) within(lay.factory.whole || lay.factory, f => layRings(hallKit(0), f, ringM, ringsAt(f, ringM), F));
   if (cfg.stairTowerLook === 'glass') glassTowers();
   // (in a city, a suburb and a warehouse district streets lie between the buildings)
@@ -602,6 +613,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
   curAcc = accs[0];
+  if (FC && cfg.controlRoom === 'deco') decoRooms();
   if (FC) eachHall(hallFloor);
   if (pyrBody) pyramidInside();
   if (tomb) {
@@ -728,6 +740,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     pal.forEach((p, v) => { if (p && p.detail) tiles += p.detail.length * model.counts[v]; });
     if (tiles > TILES_HEAVY) warnings.push(`Fine detail is made of about ${String(Math.round(tiles / 1000)).replace(/\B(?=(\d{3})+$)/g, ',')},000 tiles, which may slow the game down near the base. Lower "Amount", or turn off some of the patterns, panels or signs (Tiles).`);
   }
+  if (FC && paint) eachHall(floorPaint);
   return model;
 
   // ------------------------------------------------ outdoor ground (district layouts)
@@ -4353,9 +4366,11 @@ export function build(layIn, cfg, palette, roomAccent) {
     const glow = noLights ? 'glass' : AC && cfg.trim !== false ? 'trim' : 'light', way = (du, dv) => { const [a, c] = cell(0, 0), [d, e] = cell(du, dv), x = d - a, z = e - c; return x > 0 ? 'E' : x < 0 ? 'W' : z > 0 ? 'S' : 'N'; };
     const glassR = palette.glass || palette.window, roofR = palette.spire ? 'spire' : 'slope';
     return { ac: AC, lamps: !noLights, fine: fine && !cfg.plainFeature,
-      put(u, v, y, name, q) {
+      // (sh: a shape to cut it to)
+      put(u, v, y, name, q, sh) {
         const [x, z] = cell(u, v);
         if (!inb(x, z)) return;
+        if (sh || SURROUND_BLOCKS[name]) { if (AC || !sh || halfFull(sh)) setAbs(x, y0 + y, z, ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), AC && sh ? { ...sh, cut: 'round' } : null)); return; }
         if (name === 'glow') name = glow;
         setAbs(x, y0 + y, z, name === 'glass' ? ref(glassR) : name === 'roof' ? shaped(roofR, q ? shallowUp(way(q.du, q.dv), q.run, q.j) : null) : name === 'rail' ? ref(palette.rail || palette.glass) : name === 'accent' ? role('accent', hub) : name === 'light' && noLights ? role('base') : role(name));
       },
@@ -4364,17 +4379,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       // noted, so that features.js puts the detail in its place. free(u, v, y): whether it may stand there
       // (a grid of bigMix has both kinds: its whole blocks say what shape they have)
       sculpt(what, grid, [u0, h0, v0], free) {
-        const [ax] = cell(0, 0), swap = cell(1, 0)[0] === ax, cells = [];
-        for (const c of grid.cells) {
-          const u = u0 + c.i, v = v0 + c.k, y = h0 + c.j, [x, z] = cell(u, v), Y = y0 + y, fine = c.shape === undefined; if (!inb(x, z) || Y < 0 || Y >= H || !free(u, v, y)) continue;
-          if (c.hid) { setAbs(x, Y, z, role('wall')); continue; }
-          const sh = fine ? c.n >= 20 ? null : undefined : !c.shape ? null : AC ? swap ? swapped(c.shape) : c.shape : halfFull(c.shape) ? null : undefined, name = c.light ? noLights ? 'pale' : 'glow' : ART_BLOCKS[c.ink] || 'wall';
-          if (sh === undefined && !fine) continue;
-          if (sh !== undefined) { const lamp = c.light && !noLights && c.ink !== 'glow'; setAbs(x, Y, z, lamp ? ref(palette.light, sh && { ...sh, cut: 'round' }) : ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), sh && { ...sh, cut: 'round' })); } else setAbs(x, Y, z, 0);
-          if (!fine) continue;
-          cells.push([x, Y, z, vox[idx(x, Y, z)], c]);
-        }
-        if (cells.length) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
+        const [ax] = cell(0, 0);
+        setGrid(what, grid, cell(1, 0)[0] === ax, c => { const u = u0 + c.i, v = v0 + c.k, y = h0 + c.j; return free(u, v, y) ? [...cell(u, v), y0 + y] : null; }, { glow, hub });
       },
       // whether a roof's slope shows its end towards this empty block
       openEnd(u, v, y) {
@@ -4382,6 +4388,20 @@ export function build(layIn, cfg, palette, roomAccent) {
         return !P(x, Y, z) && [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]].some(d => { const p = P(x - d[0], Y, z - d[2]); return p && p.shape != null && p.cut !== 'round' && faceSeam(P, x - d[0], Y, z - d[2], d); });
       },
       at(u, v, y) { const [x, z] = cell(u, v); return inb(x, z) && y0 + y >= 0 && y0 + y < H ? vox[idx(x, y0 + y, z)] : 0; } };
+  }
+  // Sets a sculpture down (bigGrid, bigBlocks or bigMix), place(c) giving [x, z, layer] for a block of it, or null to leave it out. swap: its own x runs along z
+  function setGrid(what, grid, swap, place, { glow = 'bar', hub } = {}) {
+    const cells = [];
+    for (const c of grid.cells) {
+      const q = place(c), fine = c.shape === undefined; if (!q) continue; const [x, z, Y] = q; if (!inb(x, z) || Y < 0 || Y >= H) continue;
+      if (c.hid) { setAbs(x, Y, z, role('wall')); continue; }
+      const sh = fine ? c.n >= 20 ? null : undefined : !c.shape ? null : AC ? swap ? swapped(c.shape) : c.shape : halfFull(c.shape) ? null : undefined, name = c.light ? noLights ? 'pale' : 'glow' : ART_BLOCKS[c.ink] || 'wall';
+      if (sh === undefined && !fine) continue;
+      if (sh !== undefined) { const lamp = c.light && !noLights && c.ink !== 'glow'; setAbs(x, Y, z, lamp ? ref(palette.light, sh && { ...sh, cut: 'round' }) : ref(SURROUND_BLOCKS[name] || roleBlock(name === 'glow' ? glow : name, hub), sh && { ...sh, cut: 'round' })); } else setAbs(x, Y, z, 0);
+      if (!fine) continue;
+      cells.push([x, Y, z, vox[idx(x, Y, z)], c]);
+    }
+    if (cells.length) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
   }
   // The raised roof over the hall and its trusses, and the chimneys on the roof beside it
   function raiseRoof() {
@@ -4488,8 +4508,15 @@ export function build(layIn, cfg, palette, roomAccent) {
     const slab = AC && { shape: SHAPE.slab, ...orient(SHAPE.slab, 'over', (x, y) => y > 0), cut: 'round' }, steel = roleBlock('frame'), rail = ref(palette.rail || palette.glass), stb = palette.stairs || steel, accent = roleBlock('accent');
     const turn = s => { const [ax, az] = f(0, 0), [, dx, dz] = D4.find(q => q[0] === s), [bx, bz] = f(dx, dz); return D4.find(q => q[1] === bx - ax && q[2] === bz - az)[0]; }, NAME = ['E', 'S', 'W', 'N'], ASC = { E: 0, W: 1, S: 2, N: 3 };
     for (const [x0, z0, y] of opens) { const [x, z] = f(x0, z0); catwalkAt.opens.push([x, z, y]); if (vox[idx(x, y + 1, z)] === rail) setAbs(x, y + 1, z, 0); }
+    // (the Catwalks mod's blocks: a deck's stands in the block over it, its grating level with the galleries; a flight keeps its stairs, between railings of the mod's)
+    const mod = ['mod', 'tape'].includes(cfg.catwalkLook) && !!palette.mods?.[COLUMN], tape = mod && cfg.catwalkLook === 'tape';
     for (const c of cells) {
       const [x, z] = f(c.x, c.z), open = c.open.map(turn), d = c.d == null ? null : turn(NAME[c.d]);
+      if (mod) {
+        if (d == null) setAbs(x, c.y + 1, z, modRef(catwalkId(c.lamp && !noLights, tape && open.length), catwalkMeta(open)));
+        else { const v = ref({ ...stb, meta: /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | ASC[d] : stb.meta | 0 }); pal[v].fixed = true; setAbs(x, c.y, z, v); steps.push(idx(x, c.y, z)); if (open.length) setAbs(x, c.y + 1, z, modRef(catwalkId(0, 1, 1), catwalkMeta(open))); }
+        catwalkAt.cells.push({ x, z, y: c.y, d: d == null ? null : NAME.indexOf(d) }); continue;
+      }
       if (d == null) setAbs(x, c.y, z, c.lamp ? slab && !noLights ? ref({ ...accent, glow: true }, slab) : role('light') : ref(steel, slab && !c.foot ? slab : undefined));
       else { const v = ref({ ...stb, meta: /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | ASC[d] : stb.meta | 0 }); pal[v].fixed = true; setAbs(x, c.y, z, v); steps.push(idx(x, c.y, z)); }
       catwalkAt.cells.push({ x, z, y: c.y, d: d == null ? null : NAME.indexOf(d) });
@@ -4497,8 +4524,8 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!open.length) continue;
       setAbs(x, c.y + 1, z, rail); note('catrail', x, c.y + 1, z, { runs: open.map(side => d == null ? { side, up: 'EW'.includes(side) ? 'S' : 'E', h0: 0, h1: 0 } : { side, up: d, h0: -8, h1: 8 }) });
     }
-    const post = AC ? ref(roleBlock('pillar'), { shape: SHAPE.post, side: 0, turn: 0, cut: 'round' }) : rail;
-    for (const q of legs) { const [x, z] = f(q.x, q.z); catwalkAt.legs.push([x, z, q.y0, q.y1]); for (let y = q.y0; y <= q.y1; y++) setAbs(x, y, z, post); }
+    const post = mod ? modRef(COLUMN) : AC ? ref(roleBlock('pillar'), { shape: SHAPE.post, side: 0, turn: 0, cut: 'round' }) : rail;
+    for (const q of legs) { const [x, z] = f(q.x, q.z); catwalkAt.legs.push([x, z, q.y0, q.y1]); for (let y = q.y0; y <= q.y1 + (mod ? 1 : 0); y++) setAbs(x, y, z, post); }
   }
   // numbers that depend on the seed only
   function hashed(seed, n) { return k => { let v = Math.imul((seed | 0) + n * 101, 0x9e3779b1) ^ Math.imul(k + 7, 0x85ebca6b); v = Math.imul(v ^ v >>> 15, 0xc2b2ae35); return (v ^ v >>> 13) >>> 0; }; }
@@ -4570,13 +4597,24 @@ export function build(layIn, cfg, palette, roomAccent) {
       return true;
     };
     const kind = YARD_PIECES.includes(cfg.yardPieces) ? cfg.yardPieces : 'tanks'; let n = 0;
-    for (const r of g ? yardSites({ W, L, ground: g, district: !!STYLES[cfg.style]?.district, axes, clear }) : []) {
+    for (const r of g ? yardSites({ W, L, ground: g, district: !!STYLES[cfg.style]?.district, axes, clear, deep: kind === 'cooling' ? 19 : undefined, most: cfg.style === 'campus' ? 8 : undefined }) : []) {
       const along = r.w >= r.l, own = { x: axes.includes('x') && 2 * r.x0 + r.w === W, z: axes.includes('z') && 2 * r.z0 + r.l === L }, folds = [[false, false], ...(axes.includes('x') && !own.x ? [[true, false]] : []), ...(axes.includes('z') && !own.z ? [[false, true]] : []), ...(axes.length > 1 && !own.x && !own.z ? [[true, true]] : [])];
+      const put3 = (fx, fz) => (u, v) => { const x = r.x0 + (along ? u : v), z = r.z0 + (along ? v : u); return [fx ? W - 1 - x : x, fz ? L - 1 - z : z]; }, big = fine && !cfg.plainFeature;
       for (const [fx, fz] of folds) n += layYard(kind, Math.max(r.w, r.l), Math.min(r.w, r.l), cfg.seed | 0, { u: along ? own.x : own.z, v: along ? own.z : own.x }, (u, y, v, part) => {
         const x = r.x0 + (along ? u : v), z = r.z0 + (along ? v : u), X = fx ? W - 1 - x : x, Z = fz ? L - 1 - z : z;
         if (y === 1) setAbs(X, F, Z, role('yard'));
         setAbs(X, F + y, Z, part === 'glass' ? ref(palette.glass) : role(part === 'light' && noLights ? 'base' : part));
-      });
+      }, {
+        tower(u, v, D) {
+          const [x, z] = put3(fx, fz)(u, v), wet = basinOf(D), m = (D - 1) / 2;
+          for (let i = -m; i <= m; i++) for (let k = -m; k <= m; k++) if (i * i + k * k <= (m + 0.5) ** 2) { setAbs(x + i, F, z + k, role('base')); if (wet(i, k)) setAbs(x + i, F + 1, z + k, ref(WATER)); }
+          if (big) return setGrid('Cooling tower', towerGrid(D), false, c => [x + c.i, z + c.k, F + 1 + c.j]);
+          for (const c of towerBlocks(D)) if (!c.shape || AC || halfFull(c.shape)) setAbs(x + c.i, F + 1 + c.j, z + c.k, c.name === 'light' ? role(noLights ? 'frame' : 'light') : ref(roleBlock(c.name), c.shape && AC ? { ...c.shape, cut: 'round' } : null));
+        },
+        link(a, b, v) {
+          const at3 = put3(fx, fz); if (big) return setGrid('Cooling pipe', linkGrid(b - a + 1), !along, c => [...at3(a + c.i, v + c.k), F + 1 + c.j]);
+          const pipe = AC ? ref(roleBlock('pillar'), { shape: SHAPE.cylinder, ...orient(SHAPE.cylinder, along ? 'pipe|x' : 'pipe|z', along ? (x, y, z) => Math.hypot(y, z) < 0.5 : (x, y) => Math.hypot(x, y) < 0.5), cut: 'round' }) : role('pillar'); for (let u = a; u <= b; u++) { const [x, z] = at3(u, v); setAbs(x, F + 2, z, pipe); if (u === a || u === b) setAbs(x, F + 1, z, role('base')); }
+        } });
     }
     if (!n && lays.noYard) warnings.push('The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there.');
     else if (!n) warnings.push('The yard pieces were left out: no yard has room for them.');
@@ -4588,9 +4626,18 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) if (ringAt(c, W, L, x, z)) { spots.add(at(x, z)); for (let y = F + 1; y <= F + SURROUND_TOP[c.kind]; y++) setAbs(x, y, z, 0); if (outdoor?.paved) outdoor.paved[at(x, z)] = 0; }
     if (outdoor?.poles) { outdoor.poleSpots = outdoor.poleSpots.filter(([x, z]) => !spots.has(at(x, z))); outdoor.poles = outdoor.poleSpots.length; }
     const q = laySurround({ W, L, F, c, axes: symAxes(cfg, W, L) || [], lamps: !noLights, fine, old: !['office', 'control'].includes(deskFor(cfg.preset, cfg.style)), seed: cfg.seed | 0,
-      put: (x, y, z, name, sh) => { if (inb(x, z)) setAbs(x, y, z, name === 'air' ? 0 : name === 'water' ? ref(WATER) : name === 'glow' ? noLights ? ref(palette.glass) : role('bar') : name === 'glass' || name === 'rail' ? ref(palette[name] || palette.glass) : name === 'light' ? ref(palette.light) : SURROUND_BLOCKS[name] ? ref(SURROUND_BLOCKS[name], sh && AC ? { ...sh, cut: 'round' } : null) : ref(roleBlock(name), sh && AC ? { ...sh, cut: 'round' } : null)); } });
+      put: putAround });
     notes.push({ kind: 'surround', x: 0, y: F, z: 0, c, q });
   }
+  // The siding along a factory's dock yard, with its train and platform (surrounds.js)
+  function siding() {
+    const c = lays.siding; if (!c) { warnings.push('The rail siding was left out: it needs a loading dock on a yard 26 blocks long or more (42 on a mirrored plan), and room on the plot.'); return; }
+    for (let t = c.lo; t <= c.hi; t++) for (let d = 0; d < SIDING; d++) { const [x, z] = c.s === 'N' ? [t, c.at + d] : [c.at + d, t]; for (let y = F + 1; y <= F + 13; y++) setAbs(x, y, z, 0); if (outdoor?.paved) outdoor.paved[at(x, z)] = 0; }
+    const q = laySiding({ W, L, F, c, lamps: !noLights, fine, old: !['office', 'control'].includes(deskFor(cfg.preset, cfg.style)), seed: cfg.seed | 0, put: putAround });
+    notes.push({ kind: 'surround', x: 0, y: F, z: 0, c, q });
+  }
+  // (one block of either: a part of the palette, or 'glow', 'water' or 'air', and the shape it is cut to)
+  function putAround(x, y, z, name, sh) { if (inb(x, z)) setAbs(x, y, z, name === 'air' ? 0 : name === 'water' ? ref(WATER) : name === 'glow' ? noLights ? ref(palette.glass) : role('bar') : name === 'glass' || name === 'rail' ? ref(palette[name] || palette.glass) : name === 'light' ? ref(palette.light) : SURROUND_BLOCKS[name] ? ref(SURROUND_BLOCKS[name], sh && AC ? { ...sh, cut: 'round' } : null) : ref(roleBlock(name), sh && AC ? { ...sh, cut: 'round' } : null)); }
   // The building's sign in large letters on the edge of its roof: over the front, or the side with a way in that has the best place for it
   function roofSign() {
     const top = new Int16Array(W * L).fill(-1), plain = new Uint8Array(W * L);
@@ -4654,7 +4701,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     for (let u = 0; u < FC.len; u++) for (let v = 0; v < FC.wide; v++) {
       const w = strips.find(([a, b]) => v >= a && v <= b), a = Math.min(v, FC.wide - 1 - v);
       const lit = slots.has(u) && (w ? 2 * v >= w[0] + w[1] - 1 && 2 * v <= w[0] + w[1] + 1 : a === 1) || (u === 1 || u === FC.len - 2) && slots.has(v) ;
-      put(u, v, lit && cfg.floorLights ? 'light' : w && u >= FC.frames[0] && u <= FC.frames[FC.frames.length - 1] ? FC.frames.includes(u) || v === w[0] || v === w[1] ? 'accent' : 'aisle' : 'floor');
+      put(u, v, lit && cfg.floorLights ? 'light' : w && u >= FC.frames[0] && u <= FC.frames[FC.frames.length - 1] ? !paint && (FC.frames.includes(u) || v === w[0] || v === w[1]) ? 'accent' : 'aisle' : 'floor');
     }
     // (the corners' lights leave the middle of a bay 7 or more across dark: one there too)
     const heart = (u, v) => n > 5 && 2 * u === n - 1 && 2 * v === n - 1 && cfg.floorLights;
@@ -4669,10 +4716,42 @@ export function build(layIn, cfg, palette, roomAccent) {
       pads.push({ x, z, w: n, l: n, y: CY, k: 0, space: s, pit: true });
     }
     for (const [u0, v0] of FC.pads.filter((_, i) => !FC.pits.includes(i))) {
-      for (let u = -1; u <= n; u++) for (let v = -1; v <= n; v++) { const eu = u < 0 || u === n, ev = v < 0 || v === n; put(u0 + u, v0 + v, eu && ev || heart(u, v) ? 'light' : eu || ev ? 'accent' : 'aisle'); }
+      for (let u = -1; u <= n; u++) for (let v = -1; v <= n; v++) { const eu = u < 0 || u === n, ev = v < 0 || v === n; put(u0 + u, v0 + v, eu && ev || heart(u, v) ? 'light' : eu || ev ? paint ? 'floor' : 'accent' : 'aisle'); }
       const [x, z] = cell(u0, v0);
       pads.push({ x, z, w: n, l: n, y: F, k: 0, space: s });
     }
+  }
+
+  // Modern Markings' paint on the hall's floor and across the yard (modblocks.js), last of all: wherever a whole block is bare
+  function floorPaint() {
+    const docks = lay.entrances.filter(e => e.dock).map(e => uvOf(...e.cells[0])[1]).filter(v => v >= 0 && v < FC.wide), [ox, oz] = cell(0, 0);
+    const facing = w => { const [x, z] = w[0] === 'u' ? cell(w[1] === '+' ? 1 : -1, 0) : cell(0, w[1] === '+' ? 1 : -1); return D4.find(q => q[1] === x - ox && q[2] === z - oz)[0]; };
+    hallMarks({ ...FC, paint }, docks, (u, v, mark, way, way2) => {
+      const [x, z] = cell(u, v); if (!inb(x, z) || model.vox[idx(x, F + 1, z)]) return;
+      const under = pal[model.vox[idx(x, F, z)]]; if (!under || under.glow || under.light || under.shape != null || under.detail || under.look || under.flags & 21) return;
+      const a = facing(way), i = modRef(markId(mark), markMeta(way2 ? cornerWay(a, facing(way2)) : a)); if (!i) return;
+      model.vox[idx(x, F + 1, z)] = i; model.counts[0]--; if (i >= model.counts.length) { const c = new Uint32Array(pal.length); c.set(model.counts); model.counts = c; } model.counts[i]++;
+    });
+  }
+
+  // The control rooms over a factory's hall, in Art Deco (deco-room.js)
+  function decoRooms() {
+    let made = 0, rooms = 0;
+    for (const st of storeys) for (const s of plans[st.k].spaces) {
+      if (!/^Control Room/.test(s.name) || !s.area || !s.box) continue;
+      rooms++; curAcc = accs[st.k]; const P = plans[st.k], { x0, z0, x1, z1 } = s.box, alongX = x1 - x0 >= z1 - z0, n = (alongX ? x1 - x0 : z1 - z0) + 1, m = (alongX ? z1 - z0 : x1 - x0) + 1, high = clearH(st, s), cell = (u, v) => alongX ? [x0 + u, z0 + v] : [x0 + v, z0 + u];
+      if (n < 9 || m < 5) continue;
+      // (its outer wall is the side with the less building beyond it)
+      const beyond = (v, d) => { let k = 0; for (let i = v; ; i += d) { const [x, z] = cell(n >> 1, i); if (!inb(x, z)) return k; if (P.T(x, z) !== OUT) k++; } }, dir = beyond(-1, -1) <= beyond(m, 1) ? 1 : -1;
+      const door = (u, v) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const [x, z] = cell(u + a, v + b); if (abs2(a, b) <= 2 && inb(x, z) && P.T(x, z) === DOOR) return true; } return false; }, abs2 = (a, b) => Math.abs(a) + Math.abs(b);
+      const free = (u, v, h) => { const [x, z] = cell(u, v); if (P.T(x, z) !== FLOOR || P.SID(x, z) !== s.id || door(u, v) || !vox[idx(x, st.y, z)]) return false; for (let y = 1; y <= h; y++) if (vox[idx(x, st.y + y, z)]) return false; return true; };
+      const backed = u => { const [x, z] = cell(u, dir > 0 ? -1 : m); for (let y = 1; y <= Math.min(4, high - 1); y++) { const p = pal[vox[idx(x, st.y + y, z)]]; if (!p || p.shape != null || p.flags & 1) return false; } return true; };
+      const tint = (u, v, name) => { const [x, z] = cell(u, v), i = idx(x, st.y, z), p = pal[vox[i]]; if (P.T(x, z) !== FLOOR || P.SID(x, z) !== s.id || !p || p.glow || p.light || p.shape != null) return; setAbs(x, st.y, z, role(name, s.id)); mark(x, st.y, z, 'floor', s.id); };
+      const got = layDeco({ ...kitAt(cell, st.y, s.id), old: !['office', 'control'].includes(deskFor(cfg.preset, cfg.style)) }, { n, m, high, alongX, dir, free, backed, tint }); if (got.desk || got.bays) made++;
+    }
+    curAcc = accs[0];
+    if (!made && rooms) warnings.push('The Art Deco control room was left out: the control room is too small for it. Make the plot wider.');
+    else if (!made) warnings.push('The Art Deco control room was left out: there is no control room. It is on the second floor of a factory, over the front of the hall.');
   }
 
   // The rooms in the front of a factory that look out over the hall: glass in the wall to the gallery

@@ -17,13 +17,13 @@ const clone = S => JSON.parse(JSON.stringify(S));
 let steps = 0, walks = 0;
 for (let n = +first; +step ? Date.now() - t0 < secs * 1000 : n === +first; n += +step || 1) {
   walks++; const rand = rng(n + 50000), pick = l => l[Math.floor(rand() * l.length)];
-  let S = { ...DEFAULT(), width: 48 + Math.floor(rand() * 40), length: 48 + Math.floor(rand() * 40), seed: n }; useTheme(S, pick(names), cat); S.style = pick(Object.keys(STYLES)); if (rand() < 0.7) S.fineDetail = 'tiles'; S.detailLimit = 0;
+  let S = { ...DEFAULT(), width: 48 + Math.floor(rand() * 40), length: 48 + Math.floor(rand() * 40), seed: n }; useTheme(S, pick(names), cat); S.style = pick(Object.keys(STYLES).filter(k => !STYLES[k].later)); if (rand() < 0.7) S.fineDetail = 'tiles'; S.detailLimit = 0;
   let r, had = new Set(), h = null; const log = [`start ${S.style} ${S.preset} ${S.width}x${S.length} ${S.fineDetail}`];
   const say = (kind, what, at) => found.push({ n, log: log.slice(), kind, what, at, S: clone(S) });
   try { r = compute(clone(S), cat); h = hash(r); had = new Set(look(S, r).map(f => `${f.kind}: ${f.what}`)); } catch (e) { say('It crashed', String(e.stack).slice(0, 400)); continue; }
   for (let k = 0; k < 9 && Date.now() - t0 < secs * 1000; k++) {
     const before = clone(S), z = rand(); let what;
-    if (z < 0.08) { S.style = pick(Object.keys(STYLES)); what = `style ${S.style}`; }
+    if (z < 0.08) { S.style = pick(Object.keys(STYLES).filter(k => !STYLES[k].later)); what = `style ${S.style}`; }
     else if (z < 0.14) { const t = pick(names); useTheme(S, t, cat); what = `theme ${t}`; }
     else if (z < 0.22) { S.width = 40 + Math.floor(rand() * 60); S.length = 40 + Math.floor(rand() * 60); what = `size ${S.width}x${S.length}`; }
     else if (z < 0.28) { S.floors = 1 + Math.floor(rand() * 4); what = `floors ${S.floors}`; }

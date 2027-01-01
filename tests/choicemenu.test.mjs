@@ -29,7 +29,7 @@ test('Details and Plan panels: a setting the plan can use is shown once, and no 
     const hidden = formState(S).hidden, shown = ['details', 'plan'].flatMap(t => partsOf(S, t).flatMap(p => p.keys)).filter(k => usable(S, k, hidden));
     assert.equal(new Set(shown).size, shown.length, `${S.style}: none twice`);
     for (const k of Object.keys(ITEMS)) if (!HEAD.includes(k)) {
-      if (usable(S, k, hidden)) assert.ok(shown.includes(mainOf(k)), `${S.style}: ${k} can be reached`);
+      if (usable(S, k, hidden)) assert.ok(shown.includes(mainOf(k, m => usable(S, m, hidden))), `${S.style}: ${k} can be reached`);
     }
   }
 });

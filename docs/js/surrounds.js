@@ -121,6 +121,33 @@ function railway({ W, L, F, c, put, lamps, fine, old, axes, seed }) {
   }
   return { train: images.length, wagons, art };
 }
+// ---- a siding behind a factory (yardworks.js sidingStrip): a straight track, a train at a loading tower, and a raised platform with lamps and goods along the rest
+export function laySiding({ W, L, F, c, put, lamps, fine, old, seed }) {
+  const { s, at, lo, hi, twin } = c, n = hi - lo + 1, art = [], half = twin ? floor(n / 2) : n, wagons = min(5, floor((half - ENGINE - 5) / WAGON)), long = ENGINE + WAGON * wagons;
+  // (t along from its start, d in from its outer edge)
+  const cell = (t, d) => placeOn(s, W, L, lo + t, at + d), set = (t, d, y, m, sh) => { const [x, z] = cell(t, d); put(x, F + y, z, m, sh); };
+  for (let t = 0; t < n; t++) {
+    const m = twin ? min(t, n - 1 - t) : t;
+    for (let d = 0; d < 5; d++) set(t, d, 0, d === 0 || d === 4 ? lamps && m % 8 === 4 ? 'light' : 'base' : d !== 2 && !fine ? 'dark' : !fine && m % 2 ? 'pillar' : 'gravel');
+  }
+  const k0 = shapesAlong(s === 'N', 1, 1);
+  for (const turned of twin ? [false, true] : [false]) {
+    const spotAt = u => turned ? { s, t0: far(s, W, L) - 1 - (lo + n - 1 - u), turned } : { s, t0: lo + u, turned };   // (art is placed from the near end or, turned, from the far one)
+    const place = (u, name, k) => { const q = { ...spotAt(u) }, go = (a, d) => cell(turned ? n - 1 - u - a : u + a, d); if (fine) return art.push({ name, s, t: q.t0, turned, old, k, d: at }); const p = (a, d, y, m, sh) => { const [x, z] = go(a, d); if (x >= 0 && z >= 0 && x < W && z < L) put(x, F + y, z, m, sh); }; (TRAIN[name])(p, cuttersOn({ s, turned }), lamps, k); };
+    const from = max(2, min(half - long - 3, floor((half - long) / 2)));
+    place(from, old ? 'steamer' : 'diesel', 0); for (let w = 0; w < wagons; w++) place(from + ENGINE + WAGON * w, 'wagon', (w + seed) & 3);
+    const tower = from + long - WAGON; place(tower, 'tower', (wagons - 1 + seed) & 3);
+    // (the track ends at a buffer stop: behind the last wagon, or in front of the engine on one that runs off the plot in the middle)
+    for (const u of twin ? [0] : [0, n - 1]) { const e = u ? -1 : 1, k = cuttersOn({ s, turned }); for (const d of [1, 2, 3]) { const go = (a, y, m, sh) => { const [x, z] = cell(turned ? n - 1 - u - a : u + a, d); put(x, F + y, z, m, sh); }; go(0, 1, 'dark'); go(0, 2, d === 2 ? 'accent' : 'dark'); if (d !== 2) go(e, 1, 'accent', k.wedge(-e, 0)); } }
+    // the platform: a raised edge with a bright line, lamps set in it, and a ramp down to the yard all along
+    for (let u = 0; u < (twin ? ceil(n / 2) : n); u++) {
+      if (u >= tower - 1 && u <= tower + 5) { for (let d = 5; d <= 7; d++) { const [x, z] = cell(turned ? n - 1 - u : u, d); put(x, F, z, 'base'); } continue; }
+      for (let d = 5; d <= 7; d++) { const [x, z] = cell(turned ? n - 1 - u : u, d); put(x, F, z, 'base'); put(x, F + 1, z, d === 5 ? 'accent' : d === 6 ? lamps && u % 6 === 3 ? 'light' : 'yard' : 'base', d === 7 ? k0.wedge(0, -1) : null); }
+      if (u % 12 === 9 && u < n - 2 && !(u + 1 >= tower - 1 && u <= tower + 5)) { if (fine) art.push({ name: 'goods', ...(q => ({ s, t: q.t0, turned }))(spotAt(u)), old, k: (u / 12 | 0) % 3, d: at + 6, y: 1 }); else { const [x, z] = cell(turned ? n - 1 - u : u, 6); put(x, F + 2, z, 'support'); } }
+    }
+  }
+  return { kind: 'siding', art, n, train: wagons };
+}
 // of whole blocks: a steam engine, with a round boiler, chimney, domes and a cab with a bunker behind it
 function steamer(p, k, lamps) {
   for (let u = 0; u < 9; u++) p(u, 2, 1, 'dark');
@@ -170,6 +197,8 @@ function tower(p, k, lamps, n) {
   for (let y = 1; y <= 11; y++) p(2, 5, y, y % 4 === 1 ? 'dark' : y % 4 === 3 ? 'glass' : 'support'); p(2, 5, 12, 'dark', k.wedge(0, -1)); p(3, 5, 11, 'steel', k.pipe('u')); p(1, 5, 11, 'steel', k.pipe('u'));
   for (const u of [0, 1, 3, 4]) for (const d of [5, 6]) p(u, d, 1, u % 3 ? ore : 'gravel', d === 5 && u % 4 ? null : k.wedge(u % 4 ? 0 : u ? -1 : 1, u % 4 ? -1 : 0)); p(2, 6, 1, 'gravel', k.wedge(0, -1));
 }
+
+const TRAIN = { steamer, diesel, wagon, tower };
 
 // ---- the canal: water over a bed of light, held 2 over the ground round the corners and let down to a block under it along the middle of each side.
 // Its walls, its bed and the weirs hold it in, so nothing spills
@@ -232,7 +261,7 @@ function pump(p, k, lamps) {
 }
 
 // lays it with put(x, y, z, name), where name is a part of the palette, 'glow', 'water' or 'air'; gives what fine detail draws on it
-const ART_NAMES = { signal: 'Signal', pylon: 'Coil tower', steamer: 'Engine', diesel: 'Engine', wagon: 'Ore wagon', tower: 'Loading tower', sluice: 'Sluice gate', pump: 'Pump house' };
+const ART_NAMES = { signal: 'Signal', pylon: 'Coil tower', steamer: 'Engine', diesel: 'Engine', wagon: 'Ore wagon', tower: 'Loading tower', sluice: 'Sluice gate', pump: 'Pump house', goods: 'Goods on the platform' };
 export const laySurround = q => ({ kind: q.c.kind, ...(q.c.kind === 'pylons' ? pylons : q.c.kind === 'railway' ? railway : canal)(q) });
 
 // ---- the thin parts, cell by cell: draw(what, x, y, z, key, f(e, b, g)) with e, b, g in sixteenths across, up and along the cell
@@ -269,15 +298,17 @@ export function planSurround({ q, c, W, L, F, draw }) {
       }
     }
   }
+  // (thin rails on sleepers: v across the track, its middle at 40, along in blocks)
+  const railTile = (v, along, b) => { const o = min(abs(v - 24), abs(v - 56)); if (b < 2) return abs(v - 40) < 26 && abs(along - floor(along) - 0.5) < 0.26 ? 'wood' : null; return b === 2 && o < 3 || b === 3 && o < 2 ? 'body' : null; };
+  if (q.kind === 'siding') for (let t = c.lo; t <= c.hi; t++) for (let d = 1; d <= 3; d++) { const [x, z] = placeOn(c.s, W, L, t, c.at + d), ns = c.s === 'N'; draw('Rail', x, F + 1, z, `siding|${ns}|${d}`, (e, b, g) => railTile(16 * d + (ns ? g : e) + 0.5, ((ns ? e : g) + 0.5) / 8, b)); }
   if (q.kind === 'railway') for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
     const s = ringAt(c, W, L, x, z), d0 = trackAt(W, L, x, z); if (!s || s.gate || d0 < 0 || d0 > 4.4) continue;
     const corner = min(x, W - 1 - x) < R && min(z, L - 1 - z) < R, ns = s.side === 'N' || s.side === 'S', e0 = round(d0);
     if (!corner && (e0 < 1 || e0 > 3)) continue;
     const r = 16 * R + 8;
     draw('Rail', x, F + 1, z, corner ? `rail|${x * 2 < W}|${z * 2 < L}|${min(x, W - 1 - x)}|${min(z, L - 1 - z)}` : `rail|${ns}|${ns ? min(z, L - 1 - z) : min(x, W - 1 - x)}|${ns ? z * 2 < L : x * 2 < W}`, (e, b, g) => {
-      const px = min(16 * x + e + 0.5, 16 * W - 16 * x - e - 0.5), pz = min(16 * z + g + 0.5, 16 * L - 16 * z - g - 0.5), v = corner ? 16 * R + 8 - hypot(max(0, r - px), max(0, r - pz)) : ns ? pz : px, o = min(abs(v - 24), abs(v - 56));
-      if (b < 2) { const along = corner ? Math.atan2(max(0, r - pz), max(0, r - px)) * 152 / 8 : ((ns ? e : g) + 0.5) / 8; return abs(v - 40) < 26 && abs(along - floor(along) - 0.5) < 0.26 ? 'wood' : null; }
-      return b === 2 && o < 3 || b === 3 && o < 2 ? 'body' : null;
+      const px = min(16 * x + e + 0.5, 16 * W - 16 * x - e - 0.5), pz = min(16 * z + g + 0.5, 16 * L - 16 * z - g - 0.5), v = corner ? 16 * R + 8 - hypot(max(0, r - px), max(0, r - pz)) : ns ? pz : px;
+      return railTile(v, corner ? Math.atan2(max(0, r - pz), max(0, r - px)) * 152 / 8 : ((ns ? e : g) + 0.5) / 8, b);
     });
   }
 }

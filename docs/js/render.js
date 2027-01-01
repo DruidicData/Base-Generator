@@ -1,6 +1,7 @@
 // Canvas renderers: top-down layer plan and isometric 3D view.
 import { solidAt, matrix, SHAPE, SLOPES } from './shapes.js';
 import { detailFaces, boxAt, isClear } from './detail.js';
+import { markUV } from './modblocks.js';
 
 // The height of the ground plane: the main floor, or, with a cut at or below it, under everything, so it never lies
 // over the rooms below ground that the cut opens up.
@@ -75,13 +76,13 @@ export function drawLayer(cv, model, y, opt = {}) {
     const v = y < H ? vox[x + W * (z + L * y)] : 0;
     if (v) {
       const p = pal[v];
-      if (p.detail) {
-        // a detailed block: its boxes cut at mid height, over the layer below
+      if (p.detail || p.look) {
+        // a detailed block: its boxes cut at mid height, over the layer below (a block of another mod is seen from above)
         const vb = y > 0 ? vox[x + W * (z + L * (y - 1))] : 0, under = vb ? bg.map((c, i) => c * 0.72 + rgb[vb][i] * 0.28) : bg;
         for (let py = 0; py < cell; py++) for (let px = 0; px < cell; px++) {
-          const tx = px * 16 / cell | 0, tz = py * 16 / cell | 0, d0 = boxAt(p, tx, 8, tz);
-          const o = ((z * cell + py) * W * cell + x * cell + px) * 4, t = d0 && cell >= 6 ? topOf(d0.block) : -1, tq = t >= 0 ? texel(t, tx, tz) : null;
-          const cc = d0 ? (tq && tq[3] ? tq : hexRGB(d0.block.color || '8a8f94')) : under;
+          const tx = px * 16 / cell | 0, tz = py * 16 / cell | 0, d0 = p.look ? p.look.reduce((a, b) => tx >= b.box[0] && tx < b.box[3] && tz >= b.box[2] && tz < b.box[5] && (!a || b.box[4] > a.box[4]) ? b : a, null) : boxAt(p, tx, 8, tz);
+          const o = ((z * cell + py) * W * cell + x * cell + px) * 4, t = d0 && cell >= 6 ? topOf(d0.block) : -1, tq = t >= 0 ? d0.block.flat ? texel(t, ...markUV((tx + 0.5) / 16, (tz + 0.5) / 16, d0.block.turn).map(q => Math.floor(q * 16))) : texel(t, tx, tz) : null;
+          const cc = d0?.block.flat && !(tq && tq[3]) ? under : d0 ? (tq && tq[3] ? tq : hexRGB(d0.block.color || '8a8f94')) : under;
           d[o] = cc[0]; d[o + 1] = cc[1]; d[o + 2] = cc[2]; d[o + 3] = 255;
         }
         continue;
@@ -398,18 +399,18 @@ export function drawIso(cv, model, opt = {}) {
   ctx.fillStyle = opt.bg || '#0f1d1f';
   ctx.fillRect(0, 0, cw, ch);
   const rgb = palRGB(pal);
-  const shapedV = pal.map(p => p && (p.shape != null || !!p.detail));
-  const transp = pal.map(p => p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail);
+  const shapedV = pal.map(p => p && (p.shape != null || !!p.detail || !!p.look));
+  const transp = pal.map(p => p && (p.flags & 1) && !p.dense && p.shape == null && !p.detail && !p.look);
   const bright = pal.map(p => p && (p.glow || p.light > 0 || (p.flags & 8)));
   const ox = Lr * a + 2, oy = cut * b + 2;
   const P = (x, z, y) => [ox + (x - z) * a, oy + (x + z) * a / 2 - y * b];
   const open = v => !v || transp[v] || shapedV[v];
   // the faces of shapes and detailed blocks (these with their own block's texture and colour, already in painting order)
-  const facesOf = kit.faces ||= pal.map(p => p && p.detail ? detailFaces(p, rot).map(f => ({ ...f, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 ? isClear(f.block) || f.block.id === 'Botania:manaGlass' ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
+  const facesOf = kit.faces ||= pal.map(p => p && (p.detail || p.look) ? detailFaces(p.detail ? p : { detail: p.look }, rot).filter(f => !f.block.flat || f.n[1] > 0).map(f => ({ ...f, turn: f.block.flat ? f.block.turn + rot : null, rgb: hexRGB(isClear(f.block) ? 'd7ebee' : f.block.color || '8a8f94'), br: isLit(f.block), a: f.block.flags & 1 && !f.block.flat ? isClear(f.block) || f.block.id === 'Botania:manaGlass' ? 0.22 : 0.6 : 0, t: a >= 3 ? texOf(f.block) : -1 })) : p && p.shape != null ? shapeFaces(p, rot) : null);
   const EYE = [1, 1.15, 1], carvedV = pal.map(p => !!p && WOUND(p.shape));
   // textured sprites, once a block face is big enough (a >= 3) to show its texture
   // (a detailed block's texture is any of its blocks': each face brings its own)
-  const tex = a >= 3 ? pal.map(p => p && p.detail ? texOf(p.detail.find(d => texOf(d.block) >= 0)?.block) : texOf(p)) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
+  const tex = a >= 3 ? pal.map(p => p && (p.detail || p.look) ? texOf((p.detail || p.look).find(d => texOf(d.block) >= 0)?.block) : texOf(p)) : pal.map(() => -1), texTop = a >= 3 ? pal.map(topOf) : tex;
   // block corners relative to the block's P(0,0,0); with an odd zoom half the blocks sit half a pixel down,
   // so each sprite comes in two versions (fy 0 or 0.5) and is always drawn at a whole pixel
   let fy = 0;
@@ -435,7 +436,7 @@ export function drawIso(cv, model, opt = {}) {
         const br = f.br ?? bright[v];
         if (dot3(f.n, EYE) <= 0.01) continue;
         const ax = Math.abs(f.n[0]) >= Math.abs(f.n[1]) && Math.abs(f.n[0]) >= Math.abs(f.n[2]) ? 0 : Math.abs(f.n[1]) >= Math.abs(f.n[2]) ? 1 : 2;
-        const uv = f.pts.map(q => ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
+        const uv = f.pts.map(q => f.turn != null ? markUV(q[0], q[2], f.turn).map(v => v * 16) : ax === 0 ? [q[2] * 16, (1 - q[1]) * 16] : ax === 1 ? [q[0] * 16, q[2] * 16] : [q[0] * 16, (1 - q[1]) * 16]);
         const kk = Math.max(0.45, Math.min(1.1, 0.5 + 0.28 * f.n[0] + 0.5 * f.n[1] + 0.12 * f.n[2] + (br ? 0.12 : 0)));
         polys.push({ pts: f.pts.map(q => R(q[0], q[2], q[1])), uv, k: kk, a: f.a, d: f.pts.map(q => q[0] + q[1] + q[2]), rgb: f.rgb || rgb[v], t: f.t ?? (ax === 1 && f.n[1] > 0 ? texTop[v] : tex[v]) });
       }

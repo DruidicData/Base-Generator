@@ -94,9 +94,13 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The outside piers were left out: no outside wall has a straight stretch with room for them. -->
 <!-- check: The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there. -->
 <!-- check: The yard pieces were left out: no yard has room for them. -->
+<!-- check: The rail siding was left out: it needs a loading dock on a yard 26 blocks long or more (42 on a mirrored plan), and room on the plot. -->
+<!-- check: The Art Deco control room was left out: the control room is too small for it. Make the plot wider. -->
+<!-- check: The Art Deco control room was left out: there is no control room. It is on the second floor of a factory, over the front of the hall. -->
 <!-- check: What runs round the plot was left out: it would make the plot larger than it can be. -->
 <!-- check: The roof sign was left out: no stretch of roof edge over a way in is long enough for the name. Try a shorter one. -->
 - Catwalks, raised roofs, chimneys, outside piers, yard pieces, what runs round the plot and the roof sign each say when they found no place and were left out, and why. The catwalks also give way, to one way across or none, when one of their doors would take the place of the stairs.
+- So do a factory's rail siding and its Art Deco control room.
 - Randomize drops a part that found no place and keeps the base, unless that setting is locked.
 
 ### Lighting
@@ -829,6 +833,20 @@ Run them with `npm test` (Node 20 or newer).
 - With every part off, a base is the same block for block as before they existed.
 - Catwalks outside leave through doorways on the floors above the ground, over open ground, never from a bridge or a stair tower, and change nothing else in the plans. Where one would cost a house its stairs, the stairs win.
 
+### Later additions to the factory (tests)
+<!-- test: works parts: random factories and campuses with them pass every in-app check their plain twins pass -->
+<!-- test: works parts: catwalks of the Catwalks mod take no tiles, have a railing at every drop, and name what each is made with -->
+<!-- test: works parts: painted floor lines lie on whole blocks with nothing in the way, and take the place of the accent lines -->
+<!-- test: works parts: the shapes of a cooling tower meet each other, alike on all four sides -->
+<!-- test: works parts: the rail siding runs along the dock yard with its platform, and says when it has no room -->
+<!-- test: works parts: the Art Deco control room keeps its doors clear, and says when there is none -->
+<!-- test: works parts: a factory campus has a great hall, a power house and a tank yard, and offices on a plot with room -->
+<!-- test: works parts: each setting shows only where it does something, and Randomize uses them only on a factory or with catwalks -->
+- Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
+- Every painted line lies on a whole block, as the mod's paint falls off anything else.
+- The slopes of a whole-block cooling tower meet: hardly any face stands open beside a slope, at every size, and its four sides are alike.
+- A campus has its hall, power house and offices at every size from 64 by 64, mirrored or not.
+
 ### Catwalks
 <!-- test: catwalks: in a factory's hall long level runs cross from gallery to gallery, joined by whole flights of stairs, with railings, headroom and legs, over no machine bay -->
 <!-- test: catwalks: on other layouts they cross atriums and the open ground between walls, from doorways on the floors above -->
@@ -1417,6 +1435,7 @@ The in-game mod (see MOD-PLAN.md) runs the planner's own scripts, without a brow
 - Names in a schematic are written as UTF-8 exactly as the browser writes them, odd characters included.
 - The mod's Rooms changes set and clear a room's size (`size`) and a district building's (`bsize`), through the same `room` call the page's Rooms list uses. A change to the width alone keeps the length, and the other way round.
 - The mod's rooms list carries what its size boxes need: the machine sizes to fit, the size for all rooms with its note, and none of it on layouts whose rooms can't be sized.
+- Without a browser to run, `node tools/parity/refresh.mjs` writes the recordings that changed on purpose anew from the shared code, and names each.
 - Outside `npm test`, `node tools/parity/web-schematics.mjs --check tools/parity/page-schematics.jsonl` opens the 40 plans in the page in a real browser and checks each download against the recording, and `--randomize-check tools/parity/page-randomize.jsonl` presses the page's Randomize button with a seeded random generator and checks the base it keeps against a recording of 12 presses. Both recordings were made from the page at 1.14.1, before the shared core. `--randomize` checks the page's Randomize against the shared code given the same numbers. The bundled core (`tools/core-bundle`, `node check.mjs`) is run in a bare JavaScript context, with no browser or Node features, and builds the same 40 plans byte for byte as the page, and the same random bases. The `Core bundle` workflow runs both.
 
 ### The in-game mod, on the page

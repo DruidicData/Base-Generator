@@ -18,7 +18,9 @@ import { yardTree, HALLS } from './yards.js';
 import { setOtherGroup, setProgress, canMake } from './colour.js';
 import { PLACED, dropUnplaced, problems, isSeamWarning } from './check.js';
 import { randomSettings, LOCK_WITH } from './randomize.js';
+import { campusOf } from './factoryparts.js';
 import { presets, presetTier, adaptToTier, RANDOM_LATER, RANDOM_TOMBS, RANDOM_WORKS } from './themes.js';
+import { MOD_BLOCKS } from './modblocks.js';
 
 // ---------------------------------------------------------------- catalogue
 export const blockKey = (id, meta) => `${id}|${meta | 0}`;
@@ -149,6 +151,7 @@ export function paletteInfo(S, cat) {
   pal.detail = Object.fromEntries(Object.entries(DETAIL_BLOCKS).map(([k, r]) => [k, r.dye == null && !r.bare && cat.byKey.has(blockKey(r.id, r.meta)) ? blockInfo(cat, r) : r]));   // the blocks fine detail uses beside the plan's
   if (inksOf(S.preset)) for (const k of Object.keys(pal.detail)) pal.detail[k] = pal.detail[inksFrom(inksOf(S.preset), k)] || pal.detail[k];
   for (const p of S.ownPieces || []) for (const q of p.inks) pal.detail['@' + q] ||= ownInk(cat, q);     // (and those of your own pieces)
+  pal.mods = {}; for (const id of MOD_BLOCKS) { const r = cat.byKey.get(blockKey(id, 0)); if (r) pal.mods[id] = r; }     // (blocks of small mods: modblocks.js)
   // the full block the stairs are made of, for the ones with lit edges: the one with the same texture
   const st = pal.stairs;
   if (st && st.tile >= 0 && /stairs/i.test(st.id)) {
@@ -162,7 +165,7 @@ export function paletteInfo(S, cat) {
 // build the base for settings S: { plan, model, pal, stats }. light = false leaves the lighting out (stats null),
 // for Randomize to check everything else first; lightUp adds it.
 export function compute(S, cat, light = true) {
-  S = keepAxis(withDetails(S));
+  S = campusOf(keepAxis(withDetails(S)));
   setProgress(progressIndex(S, cat));                     // which blocks the player can make, for the room accents
   const pal = paletteInfo(S, cat);
   // plans for every floor; if two floors can only be joined by a ladder (or not at all), try other variations of the

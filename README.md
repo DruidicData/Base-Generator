@@ -27,7 +27,7 @@ Design a base for **GregTech New Horizons 2.9** in your browser, then take it in
 
 | Section | What you can do |
 |---|---|
-| **Plan** | 17 layouts, each shown as a picture: single buildings (Cross, Ring, Spine, Grid, Wizard towers, Pavilions, Factory, Castle, Pyramid, Tomb) and districts (Warehouse, Industrial, City, Village, Town, Suburb, Necropolis). Round, square or mixed rooms; domes and wizard spires. |
+| **Plan** | 18 layouts, each shown as a picture: single buildings (Cross, Ring, Spine, Grid, Wizard towers, Pavilions, Factory, Castle, Pyramid, Tomb) and districts (Warehouse, Industrial, Factory campus, City, Village, Town, Suburb, Necropolis). Round, square or mixed rooms; domes and wizard spires. |
 | **Floors** | 1 to 8 floors, each with its own plan if you like, joined by stairs. Optional atrium, overhangs on pillars, service basement and crawl-space service floors. Ceiling and doorway heights. |
 | **Blocks** | Every part of the build has its own block; find blocks by name or by colour; a palette generator (one colour and a scheme give every part a block); gradients for walls, floors, ceilings, domes and spires; 25 themes; a colour per room; any block can glow. |
 | **Details** | 24 floor designs, windows, courtyards with gardens and pools, battlements and roofs, chimneys, walkways and yards with tanks and silos, and ArchitectureCraft slopes: chamfered ceilings, neon trim, angled corners, 45° outside edges. |

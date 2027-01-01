@@ -128,7 +128,8 @@ export function materials(m) {
       for (const [b, v] of cutFrom(p)) { const k = `${b.id}|${b.meta}|false|`, c = cut.get(k) || [{ ...b, ...(b.dye != null && { color: 'ffffff' }), glow: false, shape: null }, 0]; c[1] += v * m.counts[i]; cut.set(k, c); }
       return;
     }
-    const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}`;
+    if (p.as) p = p.as;                              // (a block of another mod, listed as the item it is put down with)
+    const k = `${p.id}|${p.meta}|${p.glow}|${p.shape ?? ''}${p.look || p.label?.startsWith('Catwalk') ? p.label : ''}`;
     if (rows.has(k)) rows.get(k)[1] += m.counts[i]; else rows.set(k, [p, m.counts[i]]);
   });
   for (const [k, [b, v]] of cut) { const n = Math.ceil(v - 1e-9); if (rows.has(k)) rows.get(k)[1] += n; else rows.set(k, [b, n]); }

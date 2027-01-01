@@ -6,7 +6,7 @@ import { OUT, FLOOR, WALL, DOOR, GROUND } from './layout.js';
 import { bayAt, roundIn } from './rounds.js';
 
 const { abs, max, min, floor, hypot } = Math;
-export const STREET_STYLES = ['city', 'town', 'suburb', 'village', 'warehouse', 'industrial'];
+export const STREET_STYLES = ['city', 'town', 'suburb', 'village', 'warehouse', 'industrial', 'campus'];
 export const streetsOn = cfg => cfg.fineDetail === 'tiles' && !!cfg.tunnelStreets && cfg.tunnelStreets !== 'off' && STREET_STYLES.includes(cfg.style || '');
 const DIRS = { E: [1, 0], W: [-1, 0], S: [0, 1], N: [0, -1] }, STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 

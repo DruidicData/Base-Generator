@@ -12,7 +12,7 @@ export const rng = seed => { let s = (seed * 2654435761) | 0; return () => { s =
 // (left to Randomize: sizes that belong together, and what only matters to the block list)
 const LEAVE = new Set(['width', 'length', 'rooms', 'seed', 'roomH', 'hubH', 'corrH', 'doorH', 'storeyH', 'floors', 'progress', 'detailLimit', 'fineDetail', 'basementH', 'serviceH', 'tombLevels', 'noLights', 'autoLight', 'style']);
 // (selects added since the numbered bases in the tests were found: drawn by themselves, so those numbers still give the same bases)
-const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook', 'hallWalks', 'hallPits', 'hallCrane', 'grandFeature', 'factoryPlan', 'conveyorBridge', 'walkways', 'raisedRoofs', 'roofChimneys', 'wallPiers', 'yardPieces', 'surround', 'roofSign']);
+const NEWER = new Set(['furnitureLook', 'frameSpacing', 'machineRows', 'galleries', 'loadingDock', 'hallRoof', 'hallTrusses', 'hallPiers', 'chimneys', 'chimneyLook', 'stairTowerLook', 'hallWalks', 'hallPits', 'hallCrane', 'grandFeature', 'factoryPlan', 'conveyorBridge', 'walkways', 'raisedRoofs', 'roofChimneys', 'wallPiers', 'yardPieces', 'surround', 'roofSign', 'catwalkLook', 'floorMarks', 'railSiding', 'controlRoom']);
 // (and choices added since to older selects, the same)
 const LATER = { windowFrames: ['sash', 'sasharch'], pillarCarve: ['rivets'], wallPanels: ['rust'], doorLook: ['riveted', 'striped'],
   centerpiece: ['mix-works', 'ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'], monument: ['ladle', 'hammer', 'furnace', 'turbine', 'press', 'still'] };
@@ -32,7 +32,7 @@ export function pressOf(n, cat, only = {}) {
 export function mixOf(n, cat, only = {}) {
   const rand = rng(n), pick = l => l[Math.floor(rand() * l.length)], names = Object.keys(presets(cat)), D = DEFAULT();
   const S = { ...D, ...randomSettings(rand, names, {}, {}) };
-  S.style = pick(Object.keys(STYLES).filter(k => !STYLES[k].factory)); S.preset = pick(names); S.palette = { ...presets(cat)[S.preset] };
+  S.style = pick(Object.keys(STYLES).filter(k => !STYLES[k].factory && !STYLES[k].later)); S.preset = pick(names); S.palette = { ...presets(cat)[S.preset] };
   // (small enough to try many: the faults don't need a large base)
   const most = STYLES[S.style].district || STYLES[S.style].castle || STYLES[S.style].necropolis ? 120 : 100;
   S.width = Math.min(S.width, 60 + Math.floor(rand() * (most - 59))); S.length = Math.min(S.length, 60 + Math.floor(rand() * (most - 59)));

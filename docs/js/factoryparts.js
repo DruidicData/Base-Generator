@@ -7,6 +7,8 @@ import { HALL_ROOFS, hallLook, hallRoofOf } from './halls.js';
 
 const { abs, max, min, floor, ceil, round } = Math;
 const others = S => { const s = STYLES[S.style] || {}; return !s.factory && !s.castle && !s.tomb && !s.pyramid && !s.necropolis; };
+// A factory campus comes with its tank yard, a raised roof over its halls and chimneys on its power house, unless they are set to something else
+export const campusOf = S => S.style !== 'campus' ? S : { ...S, ...(!S.yardPieces || S.yardPieces === 'off' ? { yardPieces: 'mix' } : {}), ...(!S.raisedRoofs || S.raisedRoofs === 'off' ? { raisedRoofs: 'theme', hallsOnly: true } : {}), ...(!(+S.roofChimneys > 0) ? { roofChimneys: '2', hotOnly: true } : {}) };
 export const partsFit = S => others(S) && S.style !== 'tower';
 export const roofsOn = S => partsFit(S) && ['theme', ...HALL_ROOFS.slice(1)].includes(S.raisedRoofs);
 export const stacksOn = S => partsFit(S) ? max(0, min(4, +S.roofChimneys || 0)) : 0;
@@ -40,7 +42,7 @@ const frameOf = (q, axes, W, L) => {
 export function raisedSites(S, lays) {
   if (!roofsOn(S)) return [];
   const { W, L } = lays[0], axes = symAxes(S, W, L) || [], district = !!STYLES[S.style]?.district, kind = S.raisedRoofs === 'theme' ? partsLook(S).roof : S.raisedRoofs, out = [], by = new Map();
-  for (const q of openRooms(lays)) if (q.sp.kind !== 'corridor' && min(q.w, q.l) >= 9) { if (!by.has(q.bld)) by.set(q.bld, []); by.get(q.bld).push(q); }
+  for (const q of openRooms(lays)) if (q.sp.kind !== 'corridor' && min(q.w, q.l) >= 9 && (!S.hallsOnly || /\bHall\b/.test(q.sp.name))) { if (!by.has(q.bld)) by.set(q.bld, []); by.get(q.bld).push(q); }
   for (const list of by.values()) {
     const most = max(...list.map(q => q.w * q.l));
     for (const q of list) {
@@ -66,7 +68,7 @@ const HOT = /boiler|power|generat|furnace|forge|smelt|foundry|workshop|engine|ki
 export function stackSites(S, lays, raised) {
   const want = stacksOn(S); if (!want) return [];
   const { W, L } = lays[0], axes = symAxes(S, W, L) || [], district = !!STYLES[S.style]?.district, taken = new Set(raised.map(q => q.sp)), out = [], done = new Set();
-  const list = openRooms(lays).filter(q => !taken.has(q.sp) && min(q.w, q.l) >= 5 && q.sp.kind !== 'hub' && q.sp.kind !== 'corridor')
+  const list = openRooms(lays).filter(q => !taken.has(q.sp) && (!S.hotOnly || HOT.test(q.sp.name)) && min(q.w, q.l) >= 5 && q.sp.kind !== 'hub' && q.sp.kind !== 'corridor')
     .map(q => ({ ...q, rank: (HOT.test(q.sp.name) ? 1e4 : 0) + min(q.w, q.l) * 20 + min(max(q.w, q.l), 40) })).sort((a, b) => b.rank - a.rank || a.sp.box.z0 - b.sp.box.z0 || a.sp.box.x0 - b.sp.box.x0);
   const rows = (q, n) => {
     const len = max(q.w, q.l), wide = min(q.w, q.l), D = wide >= 9 && n * 8 <= len ? 5 : 3, step = D + 3, m = min(n, floor((len - 2 + 1) / step)), c = (len - 1) / 2, b = q.sp.box;

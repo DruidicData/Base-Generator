@@ -1,6 +1,6 @@
 # Plan: a Factory layout, with two themes
 
-Status: phases 1 to 4 are built, not released (29 December 2026). A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
+Status: all phases are built but the release (1 January 2027), and so is most of what was saved for later: the campus, rail siding, cooling towers, Art Deco control room, and the Catwalks and Modern Markings blocks. A new layout and new themes are a MINOR release: old share links and project files build as before. Every new option starts **off**, or does nothing outside a factory.
 
 **In short**
 - One new layout, **Factory**: a single building round one tall machine hall, with galleries, side bays on every floor, an office front and a loading dock. Four plans to choose from.
@@ -287,15 +287,9 @@ Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` u
 ## 13. Saved for later
 
 Options not picked are kept here and leave the list when they are built.
-- **Factory campus:** a district with a hall, an office block, a power house and a tank yard inside one of the rings round the plot.
-- **Pipe trench** round the plot: an open trench of coloured pipes, valves and gauges, lit from below, with steel grating at each way in.
-- **Rail siding** into the loading dock, with a platform.
-- **Catwalks and Modern Markings blocks** in place of the planner's own galleries and floor marks.
 - **Launch rail:** a third giga structure, a track along the hall's ridge that sweeps up over the front through ring coils (drawn in the mockup).
 - **Smooth solid arms** for the Captive star, the same shape without the lattice.
 - **A narrower stance** for its lattice arms, with the feet nearer the star.
-- **Cooling towers.**
-- **Art Deco control room**, after Battersea.
 
 ## Sources
 
