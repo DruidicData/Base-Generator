@@ -3,6 +3,7 @@
 // (build.js) hands in what puts a block down. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { OUT, GROUND, MAX_PLOT, STYLES, offsetLay, symAxes } from './layout.js';
 import { featureOf } from './hallworks.js';
+import { movedCatwalks } from './catwalks.js';
 
 const { abs, max, min, floor, ceil, round, hypot } = Math;
 export const YARD_PIECES = ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'];
@@ -25,6 +26,7 @@ export function growPlot(lays, rise, { w = 0, e = 0, n = 0, s = 0 }) {
   const out = lays.map(l => { if (!moved.has(l)) moved.set(l, { ...offsetLay(l, W2, L2, w, n), floor: l.floor, ground: l.ground ? shift(l.ground) : null }); return moved.get(l); });
   Object.assign(out, Object.fromEntries(Object.entries(lays).filter(([k]) => !/^\d+$/.test(k))));
   if (lays.monuments) out.monuments = lays.monuments.map(m => ({ ...m, x: m.x + w, z: m.z + n, walk: m.walk.map(([x, z]) => [x + w, z + n]) }));
+  if (lays.catwalks) out.catwalks = lays.catwalks.map(q => movedCatwalks(q, w, n));
   return { lays: out, rise: rise && shift(rise) };
 }
 // the box of all that is built or paved, on any floor

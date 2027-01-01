@@ -12,10 +12,10 @@ export const FEATURES = ['star', 'rings'];
 const offPads = (FC, u, r) => FC.pads.every(([p]) => p + FC.pad - 1 < u - r || p > u + r);
 
 // ---------------------------------------------------------------- the crane
-// Where the bridges stand: [u, ...], between two machines, clear of the walkways across, of the ends and of `clear` ([u, r]: the collector under a star)
+// Where the bridges stand: [u, ...], between two machines, clear of the ends and of `clear` ([u, r]: the collector under a star)
 export function cranesAt(FC, n, clear = null) {
   const L1 = FC.len - 1, all = [];
-  for (let u = 2; u <= L1 - 2; u++) if (offPads(FC, u, 1) && FC.walks.every(w => abs(w - u) > 4) && !(clear && abs(clear[0] - u) < clear[1] + 3)) all.push(u);
+  for (let u = 2; u <= L1 - 2; u++) if (offPads(FC, u, 1) && !(clear && abs(clear[0] - u) < clear[1] + 3)) all.push(u);
   const near = (t, ok = () => true) => all.filter(ok).sort((a, b) => abs(a - t) - abs(b - t) || a - b)[0];
   if (FC.both) {
     if (n === 1 && all.includes(L1 / 2)) return [L1 / 2];

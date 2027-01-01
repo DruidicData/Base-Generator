@@ -88,7 +88,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 - With Roof comb on the core room, a note says when no building had a flat roof for one (round rooms and pyramid roofs get none).
 
 ### Factory parts on other layouts
-<!-- check: The walkways were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above. -->
+<!-- check: The catwalks were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above. -->
 <!-- check: The raised roofs were left out: they need a room 11 by 11 or more, with a flat roof and nothing built over it. -->
 <!-- check: The chimneys were left out: no room beside the core has a flat roof with space for one. -->
 <!-- check: The outside piers were left out: no outside wall has a straight stretch with room for them. -->
@@ -96,7 +96,7 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The yard pieces were left out: no yard has room for them. -->
 <!-- check: What runs round the plot was left out: it would make the plot larger than it can be. -->
 <!-- check: The roof sign was left out: no stretch of roof edge over a way in is long enough for the name. Try a shorter one. -->
-- Walkways, raised roofs, chimneys, outside piers, yard pieces, what runs round the plot and the roof sign each say when they found no place and were left out, and why. The walkways also give way when one of their doors would take the place of the stairs.
+- Catwalks, raised roofs, chimneys, outside piers, yard pieces, what runs round the plot and the roof sign each say when they found no place and were left out, and why. The catwalks also give way, to one way across or none, when one of their doors would take the place of the stairs.
 - Randomize drops a part that found no place and keeps the base, unless that setting is locked.
 
 ### Lighting
@@ -763,13 +763,12 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory: each hall roof covers the hall without a hole, open to it below, with glass and no open slope ends; by ArchitectureCraft or whole blocks -->
 <!-- test: factory: trusses, piers and chimneys come as asked, chimneys are hollow, and "To suit the theme" gives each factory theme its own -->
 <!-- test: factory: a stair tower stands on its front with a door on every floor, and glass stair towers have more glass on any layout -->
-<!-- test: factory: walkways across the hall join the galleries on every floor above, 3 clear between railings, and cross no machine pad -->
 <!-- test: factory: pits open the machine bays down to a lit basement, with a railing all round, and need the basement -->
 <!-- test: factory: the travelling crane hangs under the roof between the machines, with its hook and cab in tiles, and the notes say how high a machine fits -->
 <!-- test: factory: the giga structures stand clear of the pads and the doorways, light their own tops, and only the rings make the plot larger -->
 <!-- check: The travelling crane was left out: there is no room for it under the hall's roof. Raise the hall's height. -->
 <!-- check: The travelling crane was left out: there is no room between the machines for its bridge. -->
-<!-- check: The walkways across the hall were left out: there is no room for them without two galleries and two bays of machines or more. -->
+<!-- check: The catwalks through the hall were left out: there is no room between the machines for them, or no gallery to start from. -->
 <!-- check: The pits were left out: there is no room for a machine bay in the hall. -->
 <!-- check: The pits were left out: they open into the basement, which is off. -->
 <!-- check: The accelerator rings were left out: there is no room for them beside a building this large. -->
@@ -804,10 +803,10 @@ Run them with `npm test` (Node 20 or newer).
 - A stair tower stands on the factory's front, on every floor. Glass stair towers have more glass, on a factory and on a ring.
 - **Warnings** say when there is no room for a chimney, or for as many as were asked.
 - A fine-detail monument out in front stands clear of the feet of the accelerator rings.
-- Walkways across the hall are floor from side to side on every upper floor, with 3 blocks to walk between their railings, and pass no closer than the edge of a machine bay. The pits are open from the basement's floor up, with a railing on every side, in half the bays or all of them; a machine in one can be taller by the basement's height.
+- The pits are open from the basement's floor up, with a railing on every side, in half the bays or all of them; a machine in one can be taller by the basement's height.
 - One or two cranes hang in the hall as asked, with a finely drawn hook and cab in Tiles. The room over the machine bays is the same with and without them, and the note under the results gives it.
 - The captive star and the accelerator rings, in both factory themes, on four bases: nothing over a machine bay, no blocked door, no spot on them dark enough for mobs, and the same floor plan as without. Only the rings make the plot larger, by the same on every side.
-- **Warnings** say when walkways, pits, a crane or the rings have no room and were left out, and that pits need the basement.
+- **Warnings** say when catwalks, pits, a crane or the rings have no room and were left out, and that pits need the basement.
 - Brick foundry and Modern factory each have five pieces of furniture, a door, lanterns, signs and railings of their own, and a room's name picks what stands in it (casting moulds in a foundry, a control cabinet in a control room).
 - Each of the two has three centrepieces and three grand monuments of its own among those its theme picks. A monument fits its base, and a factory's centrepiece stands in the lobby, not in the hall.
 - A factory's Control Room has a control desk with a hazard foot in any theme; a foundry's other desks are workbenches.
@@ -817,7 +816,7 @@ Run them with `npm test` (Node 20 or newer).
 ### Factory parts on other layouts (tests)
 <!-- test: factory parts: random bases of every layout with them pass every in-app check their plain twins pass, mirrored and lit as before -->
 <!-- test: factory parts: with all of them off a base is built block for block as before -->
-<!-- test: factory parts: walkways join two walls on the floors above the ground, 3 wide with a doorway at each end, over open ground; two houses joined by a bridge get none -->
+<!-- test: factory parts: catwalks leave through doorways in walls on the floors above the ground, over open ground, and never through a bridge or a stair tower -->
 <!-- test: factory parts: a walkway never costs a house its stairs -->
 <!-- test: factory parts: raised roofs stand over the core and the largest rooms, chimneys on a roof beside them, piers on the walls -->
 <!-- test: factory parts: the yard pieces stand on a paved yard of their own beside the building, and in the yards of an industrial zone -->
@@ -828,7 +827,17 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: factory parts: a setting shows only where it does something, and Randomize gives them to the themes and layouts they suit -->
 - Random bases of 12 layouts with a mix of these parts have no problem that the same base without them doesn't have: no blocked door, no open slope, no dark spot on a roof, and mirrored plans stay mirrored.
 - With every part off, a base is the same block for block as before they existed.
-- Walkways are 3 wide, have a doorway at each end and open ground below, are never on the ground floor, and never join two buildings that a bridge joins already. Where one would cost a house its stairs, the stairs win.
+- Catwalks outside leave through doorways on the floors above the ground, over open ground, never from a bridge or a stair tower, and change nothing else in the plans. Where one would cost a house its stairs, the stairs win.
+
+### Catwalks
+<!-- test: catwalks: in a factory's hall long level runs cross from gallery to gallery, joined by whole flights of stairs, with railings, headroom and legs, over no machine bay -->
+<!-- test: catwalks: on other layouts they cross atriums and the open ground between walls, from doorways on the floors above -->
+<!-- test: catwalks: the route finder joins two sides of any open space, keeps clear of what it is told to, and finds nothing where there is no room -->
+<!-- test: catwalks: in fine detail a deck is an open grating and a flight open treads, with something in every block -->
+- Every block of a catwalk can be walked on, with 3 clear over it and a railing wherever there is a drop. Every set of them leads to at least two places one can step off: galleries, doorways or the floor. Mirrored plans have mirrored catwalks.
+- They are level for the most part: no more than one block in four is a step, and the level stretches lie at the height of a floor, but for landings and the one high run near the roof.
+- None passes over a machine bay, and no leg stands in one or in its border.
+- The route finder is tried by itself in a space with a pole in it, with 30 seeds.
 - Every raised roof stands above the flat one; more chimneys asked for give more; both kinds of pier fit a Cross and make the plot grow.
 - Each yard piece stands on a paved yard of its own beside a single building, or in the storage yards of an industrial zone without making it larger.
 - Arc pylons, the ore railway and the coolant canal go right round the plot, with and without fine detail, and every way in stays clear and has a floor. A perimeter wall leaves them out.
@@ -1342,7 +1351,7 @@ Run them with `npm test` (Node 20 or newer).
   - lights auto-lighting has to add;
   - overhanging cells far from a pillar (not a tomb's levels, which stand in earth);
   - pillars left as plain cut columns;
-  - dark spots on roofs and terraces: the top of a full block (not glass or a slope), open to the sky, over the building (for a tomb, its building on the surface), at light 7 or less (the highest roofs too, with the light above the model's top block);
+  - dark spots on roofs and terraces: the top of a full block (not glass, a slope or a stair block, which mobs cannot spawn on), open to the sky, over the building (for a tomb, its building on the surface), at light 7 or less (the highest roofs too, with the light above the model's top block);
   - theme blocks that Adapt to my tier finds no stand-in of the same kind for, over every theme at each stage from Stone Age to EV;
   - blocks between the sizes set on rooms and the sizes they get, over 40 single-building ground floors (a set of its own) with two rooms each given a size up to 4 blocks off;
   - blocks between the sizes set on rooms and the sizes they get, over 20 single-building and 10 district ground floors (a set of its own) with one room each given a size 20 to 60 blocks bigger, each way, than it was laid out at, so the plot has to grow;

@@ -126,24 +126,12 @@ function geomOf(cfg, W, L, plan) {
   else if (wide - 2 * best.gw < 5) sides = both || cfg.mirror ? 0 : 1;
   if (sides === 1 && wide - best.gw < 5) sides = 0;
   const round = ask === 'round' && sides === 2 && !both;
-  // the walkways across, on the floors above: each on the line between two groups of machines, 5 wide with its railings, joining the galleries. (a hall
-  // the same from both ends needs an even number of groups, to have a line in its middle)
-  const cross = ['one', 'few'].includes(cfg.hallWalks) && floors > 1, over = cross && sides === 2;
-  if (over && both && along.g > 1 && odd(along.g)) along.g--;
-  const first = hall[0] + a + ((along.m - along.g * along.k) * step) / 2, span = along.k * step - 1, lead = (span - best.pad) >> 1, G = best.pad ? along.g : 0, at = [], move = new Array(G).fill(0);
-  if (over && G > 1) {
-    const n = Math.max(2, Math.ceil(16 / (along.k * step))), b0 = G >> 1;
-    for (let j = b0; j > 0; j -= n) { at.unshift(j); if (cfg.hallWalks === 'one') break; }
-    if (cfg.hallWalks === 'few') for (let j = b0 + n; j < G; j += n) at.push(j);
-    // (the machines beside one stand a block further off it where there is only one between them and the line)
-    for (const j of at) { move[j - 1] -= Math.max(0, 2 - (span - best.pad - lead)); move[j] += Math.max(0, 2 - lead); }
-  }
-  const walks = at.map(j => first + j * along.k * step - 1), spots = [], pits = [];
+  const first = hall[0] + a + ((along.m - along.g * along.k) * step) / 2, span = along.k * step - 1, lead = (span - best.pad) >> 1, G = best.pad ? along.g : 0, spots = [], pits = [];
   // (pits: the machine bays that are open down to the basement, whole groups of them)
   const dig = ['half', 'all'].includes(cfg.hallPits) && !!cfg.basement;
   for (let i = 0; i < G; i++) for (let r = 0; r < best.r; r++) {
     if (dig && (cfg.hallPits === 'all' || G < 2 || (both ? Math.min(i, G - 1 - i) : i) % 2 === (G > 2 ? 1 : 0))) pits.push(spots.length);
-    spots.push([first + i * along.k * step + lead + move[i], bay[0] + best.gw + 1 + r * (best.pad + 2 + best.walk)]);
+    spots.push([first + i * along.k * step + lead, bay[0] + best.gw + 1 + r * (best.pad + 2 + best.walk)]);
   }
   // ---- the floors over a low hall: [first u, first v, last v] of each, up to the front. Over a saw-tooth roof they stand on its front aisle
   // only; the stepped ones stand back on both sides and at the back, a step for each floor
@@ -162,7 +150,7 @@ function geomOf(cfg, W, L, plan) {
   }
   if (twin && front - hall[0] < 24) return null;
   return { plan, over: above, court: best.court || 0, across, U, V, both, h, yard: dock ? yard : 0, back, front, hall, bay, side, other, lines, m: along.m, a, c: along.c, gw: best.gw, endW: Math.min(best.gw, a), pad: best.pad, rows: best.r, walk: best.walk, spots,
-    walks, pits, noWalk: cross && !walks.length && !low, noPit: ['half', 'all'].includes(cfg.hallPits) && !pits.length, dock, sides, round, fewer: ask !== 'one' && sides < 2 && !low, floors, d: best.d, odds };
+    pits, noPit: ['half', 'all'].includes(cfg.hallPits) && !pits.length, dock, sides, round, fewer: ask !== 'one' && sides < 2 && !low, floors, d: best.d, odds };
 }
 
 // the plot the layout is drawn on, for a plot W by L
@@ -240,7 +228,6 @@ export function layFactory(p, g, k, n, o, rand) {
       if (q.gal[0]) r.push(map(h0, h1, v0, v0 + g.gw - 1));
       if (q.gal[1]) r.push(map(h0, h1, v1 - g.gw + 1, v1));
       if (g.round || g.both || twin) r.push(map(h0, h0 + e - 1, v0, v1));
-      for (const u of g.walks) r.push(map(u - 2, u + 2, v0, v1));
       q.walk = p.add('corridor', 'Gallery', r, { like: 'hub', gallery: true });
       p.voids.push(map(h0, h1, v0, v1));
     }
@@ -304,7 +291,7 @@ export function layFactory(p, g, k, n, o, rand) {
     }
   }
   // what the builder needs, counted from the hall's corner, so it holds wherever the plan is moved to
-  const f = { d: g.d, ends: [(g.both ? 0 : g.back) - h0, g.U - 1 - h0], mirrored: !!o.sym, across: g.across, c: g.c, gw: g.gw, len: h1 - h0 + 1, wide: b1 - b0 + 1, frames: g.lines.map(u => u - h0), pad: g.pad, pads: g.spots.map(([u, v]) => [u - h0, v - b0]), pits: g.pits, walks: g.walks.map(u => u - h0), noWalk: g.noWalk, noPit: g.noPit, dock: g.dock, yard: g.yard, sides: g.sides, round: g.round, both: g.both, fewer: g.fewer, walk: g.walk, rows: g.rows, a: g.a, plan: g.plan };
+  const f = { d: g.d, ends: [(g.both ? 0 : g.back) - h0, g.U - 1 - h0], mirrored: !!o.sym, across: g.across, c: g.c, gw: g.gw, len: h1 - h0 + 1, wide: b1 - b0 + 1, frames: g.lines.map(u => u - h0), pad: g.pad, pads: g.spots.map(([u, v]) => [u - h0, v - b0]), pits: g.pits, noPit: g.noPit, dock: g.dock, yard: g.yard, sides: g.sides, round: g.round, both: g.both, fewer: g.fewer, walk: g.walk, rows: g.rows, a: g.a, plan: g.plan };
   if (g.fell) f.fell = true;
   // (a low hall: rows of pillars down its walks too, and what stands over it: where its raised roof ends, and the floors above)
   if (g.over) {
@@ -315,7 +302,7 @@ export function layFactory(p, g, k, n, o, rand) {
   if (twin) {
     const off = halls[1].b[0] - b0, one = { ...f };
     f.halls = [{ ...one, no: 0, off: [0, 0], ds: [g.d, -1] }, { ...one, no: 1, off: [0, off], ds: [-1, g.d] }];
-    f.whole = { ...one, off: [0, 0], wide: off + f.wide, pads: [], pits: [], walks: [], court: [f.wide + 1, off - 2, g.endW + 1, g.front - 1 - h0] };       // (its court: first and last across, then along)
+    f.whole = { ...one, off: [0, 0], wide: off + f.wide, pads: [], pits: [], court: [f.wide + 1, off - 2, g.endW + 1, g.front - 1 - h0] };       // (its court: first and last across, then along)
   }
   p.factory = f;
   }
@@ -328,7 +315,7 @@ export function framesOf(f, n) {
   if (!f.low || n < 2) return { halls, roofs: halls, top: f.whole ? { ...f.whole, shut: true } : f, atop: false };
   if (f.plan === 'sawtooth') { const len = f.frames[f.frames.length - 1] + 1, r = { ...f, len, ends: [f.ends[0], len - 4] }; return { halls, roofs: [r], top: r, atop: false }; }
   const [u, v0, v1] = f.over[n - 2], d = 5;
-  return { halls, roofs: [], atop: true, top: { ...f, shut: true, off: [u, v0 + d + 1], wide: v1 - v0 - 2 * d - 1, d, len: f.len - u, ends: [-1, f.ends[1] - u], frames: f.frames.filter(q => q > u + 2).map(q => q - u), pads: [], pits: [], walks: [], mids: [] } };
+  return { halls, roofs: [], atop: true, top: { ...f, shut: true, off: [u, v0 + d + 1], wide: v1 - v0 - 2 * d - 1, d, len: f.len - u, ends: [-1, f.ends[1] - u], frames: f.frames.filter(q => q > u + 2).map(q => q - u), pads: [], pits: [], mids: [] } };
 }
 // the box of a laid out factory's hall (the first of two), which everything in it is counted from
 export const hallBox = lay => lay.spaces.filter(s => s.highBay && s.area && s.box).reduce((a, s) => !a || s.box.x0 + s.box.z0 < a.x0 + a.z0 ? s.box : a, null);

@@ -256,7 +256,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   out.machineRows = has('machineRows') ? fixed.machineRows : 'auto';
   oneOf('galleries', factory && multi && !lowHall, ['both', 'both', 'both', 'round', 'one'], 'both');
   out.loadingDock = has('loadingDock') ? fixed.loadingDock : !factory || roll('loadingDock', 100) < 80;
-  oneOf('hallWalks', factory && multi && !lowHall && out.galleries !== 'one', ['off', 'one', 'few'], 'off');
+  oneOf('hallWalks', factory && multi && !lowHall, ['off', 'one', 'few'], 'off');
   oneOf('hallPits', factory && !!inAll.basement, ['off', 'half', 'all'], 'off');
   oneOf('hallRoof', factory && hall !== 'stepped', ['theme', 'theme', 'flat', 'monitor', 'sawtooth', 'gable', 'barrel'], 'theme');
   oneOf('hallTrusses', factory && hall !== 'stepped', ['theme', 'theme', 'plain', 'arched'], 'theme');

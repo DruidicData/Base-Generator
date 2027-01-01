@@ -66,6 +66,12 @@ no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's sh
 A round thing 3 blocks across is four `quarter`s round a cross of full blocks. Mark a shape that is meant to stand alone with `cut: 'round'`, or
 it counts as a slope that lines up with nothing.
 
+## Ways through open space
+
+- **Catwalks: `planCatwalks`, `catwalkLevels`, `dressCatwalks`** (`catwalks.js`). Finds level runs, stairs and junctions through any space it can ask about (a hall, a court, a cave):
+  give it what is free, where a way may end and the layers of the floors. `dressCatwalks` adds which edges need a railing, lamps and pairs of legs; `layCatwalks` in
+  `build.js` sets it down in blocks. `deckTile` and `stepTile` are a block of open grating and of open treads in tiles, and the `catwalk` section in `railings.js` is its railing.
+
 ## To look at it
 
 - `tools/detail-pictures/choices.html` (served by `serve.mjs`): `await view([{ label, s: settings, w: { yaw, pitch, at, up, size, k, cut } }], { width })`

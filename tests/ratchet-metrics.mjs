@@ -137,6 +137,7 @@ export function darkRoof(lays, model) {
     if (y < y0 || c + WL * (y + 1) >= light.length) continue;
     const p = pal[vox[c + WL * y]];
     if (!p || (p.flags & 1) || p.shape != null) continue;
+    if (/stairs/i.test(p.id) && !(p.meta & 4)) continue;     // (a stair block has no solid top unless it is upside down: nothing spawns on it)
     if (light[c + WL * (y + 1)] <= 7) n++;
   }
   return n;

@@ -11,6 +11,7 @@ import { YARD_TOP, surroundOn, layYard, ringAt, yardFits, yardOn, yardSites, YAR
 import { signSize } from './roofsign.js';
 import { SURROUND_TOP, laySurround } from './surrounds.js';
 import { deskFor } from './desks.js';
+import { catwalkLevels, dressCatwalks, planCatwalks } from './catwalks.js';
 import { partsLook, pierSpots, piersOn, raisedSites, roofsOn, stackSites, stacksOn, walkwaysOn } from './factoryparts.js';
 import { tunnelsOn, isTunnel, tunnelHigh, layBays } from './tunnels.js';
 import { layCrossings, crossingsPossible } from './crossings.js';
@@ -580,7 +581,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   const pillarSpots = [];
   const supports = cfg.overhang > 0 ? pillars() : 0;
   if (FC) { eachHall(hallFrames); raiseRoof(); conveyor(); }
-  if (walkwaysOn(cfg) && !lays.walkways) warnings.push('The walkways were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above.');
+  const catwalkAt = { cells: [], opens: [], legs: [], runs: [] }, catwalked = catwalks();
+  if (walkwaysOn(cfg) && !lays.walkways && !catwalked) warnings.push('The catwalks were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above.');
   if (roofsOn(cfg) || stacksOn(cfg)) partsRoof();
   if (yardOn(cfg)) yardWorks();
   const outdoor = lay.ground ? outdoors() : yardIs ? { paved: new Uint8Array(W * L), poles: 0, poleSpots: [], groundLights: 0 } : null;
@@ -599,13 +601,6 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (AC) for (const st of storeys) { curAcc = accs[st.k]; shapes(st); }
   // last of all, with stairs, railings and shapes in place: the floor design of every room
   for (const st of storeys) { curAcc = accs[st.k]; floorDesign(st); }
-  if (walkwaysOn(cfg) && !noLights) for (const st of storeys) for (const s of st.lay.spaces) if (s.walkway) {
-    // (lamps down the middle of a walkway's floor, from both ends alike)
-    const { x0, z0, x1, z1 } = s.box, n = s.ew ? x1 - x0 + 1 : z1 - z0 + 1, k = Math.max(1, Math.round(n / 6));
-    for (let i = 0; i < k; i++) for (const t of [Math.floor((i + 0.5) * n / k), n - 1 - Math.floor((i + 0.5) * n / k)]) setAbs(s.ew ? x0 + t : x0 + 1, st.y, s.ew ? z0 + 1 : z0 + t, ref(palette.light));
-    // (and one in the roof at each end, over the doorway, where the walkway's own roof keeps off the light)
-    for (const [x, z] of s.ew ? [[x0 - 2, z0 + 1], [x1 + 2, z0 + 1]] : [[x0 + 1, z0 - 2], [x0 + 1, z1 + 2]]) { let y = H - 1; while (y > st.y && !vox[idx(x, y, z)]) y--; if (y > st.y + 3) roofLamp(x, z, y); }
-  }
   curAcc = accs[0];
   if (FC) eachHall(hallFloor);
   if (pyrBody) pyramidInside();
@@ -673,6 +668,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (the bays of glazed tunnels: undefined takes a block away, null cuts the one that is there)
   if (craned) model.crane = craned;
   if (bridged) model.conveyor = bridged;
+  if (catwalkAt.cells.length) model.catwalks = catwalkAt;
   model.bays = new Set();
   const putIn = (x, y, z, r, sh) => { if (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H2) return; const i = x + W * (z + L * y); model.vox[i] = r === undefined ? 0 : ref(r, sh); thin.delete(i); };
   for (const s of monuments) layMonument({ model, s, cfg, palette, lights: !noLights, put: putIn });
@@ -4322,9 +4318,7 @@ export function build(layIn, cfg, palette, roomAccent) {
     const y1 = hallTopY(), hub = hubId(), col = role('pillar', hub), beam = role('frame', hub);
     for (const u of FC.frames) {
       for (let v = 0; v < FC.wide; v++) { const [x, z] = cell(u, v), a = Math.min(v, FC.wide - 1 - v), lamp = !noLights && (v - FC.gw) % 4 === 2 && a >= FC.gw || !noLights && (FC.wide - 1 - v - FC.gw) % 4 === 2 && a >= FC.gw; setAbs(x, y1, z, lamp ? role('light', hub) : beam); }
-      for (const v of [FC.gw - 1, FC.wide - FC.gw, ...(FC.mids || [])]) { const [x, z] = cell(u, v), way = FC.walks.includes(u) ? storeys[1].y : y1; for (let y = F + 1; y < y1; y++) if (y <= way) setAbs(x, y, z, col);
-        // (where a walkway sets out across the hall, one each side of it instead)
-        else for (const d of [-2, 2]) { const [a, b] = cell(u + d, v); setAbs(a, y, b, col); } }
+      for (const v of [FC.gw - 1, FC.wide - FC.gw, ...(FC.mids || [])]) { const [x, z] = cell(u, v); for (let y = F + 1; y < y1; y++) setAbs(x, y, z, col); }
     }
     if (!FC.dock) return;
     const docks = lay.entrances.filter(e => e.dock).map(e => uvOf(...e.cells[0])[1]).filter(v => v >= 0 && v < FC.wide).sort((a, b) => a - b), dh = Math.max(2, Math.min(Math.max(5, cfg.doorH), (N > 1 ? lowH : topH({ kind: 'hub' })) - 1)), y = F + dh + 2;
@@ -4405,7 +4399,6 @@ export function build(layIn, cfg, palette, roomAccent) {
     if (noCrane === 1) warnings.push('The travelling crane was left out: there is no room for it under the hall\'s roof. Raise the hall\'s height.');
     if (noCrane === 2) warnings.push('The travelling crane was left out: there is no room between the machines for its bridge.');
     if (FC.fell) warnings.push('The factory was laid out as a Long hall. Twin halls, Saw-tooth works and Stepped works need a larger plot, and can\'t be mirrored both ways; Stepped works needs two floors or more.');
-    if (FC.noWalk) warnings.push('The walkways across the hall were left out: there is no room for them without two galleries and two bays of machines or more.');
     if (FC.noPit && cfg.basement) warnings.push('The pits were left out: there is no room for a machine bay in the hall.');
     if (FC.noPit && !cfg.basement) warnings.push('The pits were left out: they open into the basement, which is off.');
     if (lays.noRings) warnings.push('The accelerator rings were left out: there is no room for them beside a building this large.');
@@ -4443,6 +4436,72 @@ export function build(layIn, cfg, palette, roomAccent) {
       bridged = { from: 1, to: 1 + up, u: at0 };
     });
   }
+  // Catwalks (catwalks.js) through a factory's hall and the wells of atriums: from gallery to gallery, up and down between the floors. Each well is a space of
+  // its own; on a mirrored plan those that are mirror images are drawn once. Returns how many blocks they take
+  function catwalks() {
+    const how = FC ? cfg.hallWalks : walkwaysOn(cfg) ? cfg.walkways : 'off'; if (!['one', 'few'].includes(how) || N < 2 || FC && !KH) return 0;
+    const K = FC ? KH : N - 1, pit = (x, z) => { for (let k = 1; k <= K; k++) if (plans[k].T(x, z) === VOID) return true; return false; }, seen = new Uint8Array(W * L), wells = [];
+    for (let i = 0; i < W * L; i++) if (!seen[i] && pit(i % W, i / W | 0)) {
+      const list = [i], box = { x0: W, z0: L, x1: 0, z1: 0 }; seen[i] = 1;
+      for (const j of list) { const x = j % W, z = j / W | 0; box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.z0 = Math.min(box.z0, z); box.z1 = Math.max(box.z1, z); for (const [, dx, dz] of D4) { const q = at(x + dx, z + dz); if (inb(x + dx, z + dz) && !seen[q] && pit(x + dx, z + dz)) { seen[q] = 1; list.push(q); } } }
+      wells.push({ box, in: new Set(list) });
+    }
+    // (never over a machine bay, nor over a monument or what stands before one)
+    const bay = new Uint8Array(W * L); if (FC) eachHall(() => { for (const [u, v] of FC.pads) for (let a = -1; a <= FC.pad; a++) for (let b = -1; b <= FC.pad; b++) { const [x, z] = cell(u + a, v + b); if (inb(x, z)) bay[at(x, z)] = Math.max(bay[at(x, z)], a < 0 || b < 0 || a === FC.pad || b === FC.pad ? 1 : 2); } });
+    for (const m of lays.monuments || []) for (let z = m.z - 1; z <= m.z + m.n; z++) for (let x = m.x - 1; x <= m.x + m.n; x++) if (inb(x, z)) bay[at(x, z)] = 2;
+    const posts = new Map(); if (FC) eachHall(() => { for (const u of FC.frames) for (const v of [FC.gw - 1, FC.wide - FC.gw]) posts.set(at(...cell(u, v)), d => cell(u + d, v)); });      // (the columns along the galleries: one in the way stands in two, just to each side)
+    const maps = folds.length > 1 ? [(x, z) => [W - 1 - x, z], (x, z) => [x, L - 1 - z], (x, z) => [W - 1 - x, L - 1 - z]] : folds.map(a => a === 'x' ? (x, z) => [W - 1 - x, z] : (x, z) => [x, L - 1 - z]);
+    const empty = (x, z, y) => inb(x, z) && y >= 0 && y < H && !vox[idx(x, y, z)], top = storeys[K].y + (K === N - 1 ? topH({ kind: 'hub' }) : lowH), railV = ref(palette.rail || palette.glass), done = new Set(); let made = 0;
+    wells.forEach((w, n) => {
+      if (done.has(w)) return; const [i0] = w.in, image = f => wells.find(q => q.in.has(at(...f(i0 % W, i0 / W | 0)))), own = maps.filter(f => image(f) === w), { box } = w, floorAt = y => { let k = 0; while (k < K && storeys[k + 1].y <= y) k++; return k; };
+      for (const f of maps) { const q = image(f); if (q) done.add(q); } done.add(w);
+      const free = (x, z, y) => empty(x, z, y) && w.in.has(at(x, z)) && bay[at(x, z)] < 2 && (k => k ? plans[k].T(x, z) === VOID : true)(floorAt(y));
+      const levels = catwalkLevels(storeys.slice(1, K + 1).map((s, i) => ({ y: s.y, floor: i + 1 })), F, top);
+      const walk = (k, x, z) => plans[k].T(x, z) === FLOOR && !empty(x, z, storeys[k].y) && (posts.has(at(x, z)) || empty(x, z, storeys[k].y + 2) && empty(x, z, storeys[k].y + 3)), hubs = new Set([...w.in].map(i => lay.sid[i]).filter(s => s >= 0));
+      const port = (x, z, y, d) => { const k = floorAt(y), [dx, , dz] = [[1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1]][d]; if (!k || storeys[k].y !== y || w.in.has(at(x, z)) || !inb(x, z) || !walk(k, x, z)) return false; const v = vox[idx(x, y + 1, z)]; return (!v || v === railV || posts.has(at(x, z))) && walk(k, x + dx, z + dz) && empty(x + dx, z + dz, y + 1); };
+      const onGround = (x, z) => w.in.has(at(x, z)) && lay.type[at(x, z)] === FLOOR && !bay[at(x, z)] && [1, 2, 3].every(e => empty(x, z, F + e));
+      // (a flight to the ground leaves all the rest of the floor within reach)
+      const accept = list => {
+        const shut = new Set(list.filter(c => c[2] <= F + 2).map(c => at(c[0], c[1]))), go = i => { const x = i % W, z = i / W | 0; return lay.type[i] === FLOOR && hubs.has(lay.sid[i]) && bay[i] < 2 && !shut.has(i) && empty(x, z, F + 1) && empty(x, z, F + 2); };
+        const all = []; for (let i = 0; i < W * L; i++) if (go(i)) all.push(i); if (!all.length) return false; const got = new Set([all[0]]); for (const i of got) for (const [, dx, dz] of D4) { const x = i % W + dx, z = (i / W | 0) + dz; if (inb(x, z) && !got.has(at(x, z)) && go(at(x, z))) got.add(at(x, z)); }
+        return all.every(i => got.has(i));
+      };
+      const half = own.length ? (x, z) => own.every(f => { const [a, b] = f(x, z); return a >= x && b >= z; }) : () => true;
+      const r = planCatwalks({ W, L, box, free, clear: empty, levels, port, ground: { y: F, port: onGround }, accept, images: own, half: own.length > 1 ? (x, z) => 2 * x <= W - 1 && 2 * z <= L - 1 : half, net: how === 'few', seed: (cfg.seed | 0) * 7 + n }); if (!r) return;
+      const places = [(x, z) => [x, z], ...maps.filter(f => image(f) && image(f) !== w).filter((f, i, l) => l.findIndex(g => image(g) === image(f)) === i)];
+      const way = new Set(places.flatMap(f => r.opens.map(([x, z, y]) => [...f(x, z), y].join())));
+      for (const f of places) for (const [x0, z0, y] of r.opens) { const [x, z] = f(x0, z0), two = posts.get(at(x, z)), k = floorAt(y), v = two && vox[idx(x, y + 1, z)]; if (!v || v === railV) continue; for (let e = y + 1; e < (k < N - 1 ? storeys[k + 1].y : hallTopY()); e++) { setAbs(x, e, z, 0); for (const d of [-1, 1]) { let n = 1; while (way.has([...two(d * n), y].join())) n++; const [a, b] = two(d * n); if (plans[k].T(a, b) === FLOOR) setAbs(a, e, b, v); } } }
+      const d = dressCatwalks(r, { empty: (x, z, y) => empty(x, z, y), footing: (x, z) => !bay[at(x, z)] && [-1, 0, 1].every(a => [-1, 0, 1].every(b => plans.every(p => p.T(x + a, z + b) !== WALL))), images: own, lamps: !noLights });
+      for (const f of places) { layCatwalks(d, r.opens, f); catwalkAt.runs.push(...r.runs); made += r.cells.length; }
+    });
+    // (and those over courts and between houses, which the plans have doorways for: factoryparts.js; their legs keep a block off the walls and their cornices)
+    for (const { r, images, places } of lays.catwalks || []) {
+      const up = { ...r, cells: r.cells.map(c => ({ ...c, y: c.y + F })), opens: r.opens.map(([x, z, y]) => [x, z, y + F]), feet: r.feet.map(([x, z, y]) => [x, z, y + F]) }, open = lay.ground;
+      const d = dressCatwalks(up, { empty, footing: (x, z) => (!open || ![GROUND.ROAD, GROUND.LINE, GROUND.MOAT].includes(open[at(x, z)])) && [-1, 0, 1].every(a => [-1, 0, 1].every(b => plans.every(p => [OUT, COURT].includes(p.T(x + a, z + b))))), images, lamps: !noLights });
+      for (const f of places) { layCatwalks(d, up.opens, f); catwalkAt.runs.push(...r.runs); made += r.cells.length; }
+    }
+    if (FC && !made) warnings.push('The catwalks through the hall were left out: there is no room between the machines for them, or no gallery to start from.');
+    return made;
+  }
+  // Sets them down, f(x, z) being where they go: half slabs, stairs and the theme's railing. Features redo it all in fine detail
+  function layCatwalks({ cells, legs }, opens, f) {
+    const slab = AC && { shape: SHAPE.slab, ...orient(SHAPE.slab, 'over', (x, y) => y > 0), cut: 'round' }, steel = roleBlock('frame'), rail = ref(palette.rail || palette.glass), stb = palette.stairs || steel, accent = roleBlock('accent');
+    const turn = s => { const [ax, az] = f(0, 0), [, dx, dz] = D4.find(q => q[0] === s), [bx, bz] = f(dx, dz); return D4.find(q => q[1] === bx - ax && q[2] === bz - az)[0]; }, NAME = ['E', 'S', 'W', 'N'], ASC = { E: 0, W: 1, S: 2, N: 3 };
+    for (const [x0, z0, y] of opens) { const [x, z] = f(x0, z0); catwalkAt.opens.push([x, z, y]); if (vox[idx(x, y + 1, z)] === rail) setAbs(x, y + 1, z, 0); }
+    for (const c of cells) {
+      const [x, z] = f(c.x, c.z), open = c.open.map(turn), d = c.d == null ? null : turn(NAME[c.d]);
+      if (d == null) setAbs(x, c.y, z, c.lamp ? slab && !noLights ? ref({ ...accent, glow: true }, slab) : role('light') : ref(steel, slab && !c.foot ? slab : undefined));
+      else { const v = ref({ ...stb, meta: /stairs/i.test(stb.id) ? ((stb.meta | 0) & ~7) | ASC[d] : stb.meta | 0 }); pal[v].fixed = true; setAbs(x, c.y, z, v); steps.push(idx(x, c.y, z)); }
+      catwalkAt.cells.push({ x, z, y: c.y, d: d == null ? null : NAME.indexOf(d) });
+      note('catwalk', x, c.y, z, { open, d: d == null ? null : NAME.indexOf(d), lamp: !!c.lamp, foot: !!c.foot });
+      if (!open.length) continue;
+      setAbs(x, c.y + 1, z, rail); note('catrail', x, c.y + 1, z, { runs: open.map(side => d == null ? { side, up: 'EW'.includes(side) ? 'S' : 'E', h0: 0, h1: 0 } : { side, up: d, h0: -8, h1: 8 }) });
+    }
+    const post = AC ? ref(roleBlock('pillar'), { shape: SHAPE.post, side: 0, turn: 0, cut: 'round' }) : rail;
+    for (const q of legs) { const [x, z] = f(q.x, q.z); catwalkAt.legs.push([x, z, q.y0, q.y1]); for (let y = q.y0; y <= q.y1; y++) setAbs(x, y, z, post); }
+  }
+  // numbers that depend on the seed only
+  function hashed(seed, n) { return k => { let v = Math.imul((seed | 0) + n * 101, 0x9e3779b1) ^ Math.imul(k + 7, 0x85ebca6b); v = Math.imul(v ^ v >>> 15, 0xc2b2ae35); return (v ^ v >>> 13) >>> 0; }; }
   // Raised roofs over the largest rooms of other layouts, with girders where their ceiling was, and chimneys on the roofs beside them
   // (factoryparts.js). A roof with anything standing on it already is left as it is
   // (a lamp level with a flat roof, where that is a whole block open to the sky; true if it is set)

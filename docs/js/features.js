@@ -2,11 +2,13 @@
 // statues and streets; a castle's battlements, portcullis and drawbridge; lit niches, the sarcophagus and glass roofs. The build notes where it
 // puts each (note, in build.js) and carving.js calls planFeatures first, so the rest keeps clear of them. Each stands in the blocks it stood in.
 // Plain JavaScript, no browser APIs: the in-game mod runs it too.
+import { deckTile, stepTile } from './catwalks.js';
 import { cabTile, hookTile } from './hallworks.js';
 import { roofSignAt } from './roofsign.js';
 import { planSurround } from './surrounds.js';
 import { GROUND } from './layout.js';
 import { SIDES, depth, along, whole, dull, isClear } from './detail.js';
+import { stretch } from './railings.js';
 import { planPools, paneRail } from './pools.js';
 import { SHINING, inks, inBlock, painted, paintedPlain } from './standing.js';
 import { ownPiece, standing } from './ownpieces.js';
@@ -319,6 +321,11 @@ export function planFeatures({ model, thin, cfg, palette, roleBlock, v, p, is, a
     const at = n.swap ? (e, f, g) => c.at(g, f, e) : c.at;
     add(x, y, z, 'grand', n.what, `art|${n.what}|${c.key}|${n.swap}|${lit}`, m => { at.half = n.half; return paintedPlain(m, lit, at, () => true, SHINING); }, { air: true, mat: palette.wall, ink: dark, tints: [accentOf(), accentOf()], line: lineOf(), outside: n.what !== 'Star collector' });
   }
+
+  // catwalks (catwalks.js): the decks' open grating and the treads of their flights
+  for (const n of of('catwalk')) if (still(n)) put('rails', 'Catwalk', n.x, n.y, n.z, `catwalk|${n.open}|${n.d}|${n.lamp}|${n.foot}`, n.d == null ? (x, y, z) => deckTile(n.open, n.lamp, n.foot, x, y, z) : (x, y, z) => stepTile(n.d, n.open, x, y, z), pick(palette.pillar, palette.frame) || D.gray, pick(palette.frame, palette.pillar) || D.black, null, { any: true });
+  // (their railings go up past the block on a flight, into the one over it)
+  for (const n of of('catrail')) if (still(n)) for (let b = 0; b < (n.runs.some(r => r.h1 > 0) ? 2 : 1); b++) if (!b || !v(n.x, n.y + b, n.z) && !has(n.x, n.y + b, n.z)) put('rails', 'Catwalk railing', n.x, n.y + b, n.z, `catrail|${b}|${JSON.stringify(n.runs)}`, (x, y, z) => { for (const r of n.runs) { const q = stretch('catwalk', r, x, y + 16 * b, z); if (q) return q; } return null; }, accentOf(), pick(palette.frame, palette.pillar) || D.black, null, { any: true });
 
   // a factory's travelling crane: its hook on two cables, and the driver's cab
   for (const n of of('cranehook')) if (still(n)) for (let b = 0; b < n.h; b++) put('inside', 'Crane hook', n.x, n.y + b, n.z, `hook|${b < 2 ? b : 2}|${n.across}`, (x, y, z) => { const [q, t] = n.across ? [z, x] : [x, z]; return hookTile(q - 7.5, 16 * b + y + 0.5, t - 7.5); }, accentOf(), D.black, null, { outside: false });

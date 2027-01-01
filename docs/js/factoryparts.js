@@ -1,7 +1,8 @@
 // The parts of a factory for every other layout: a raised roof over its largest rooms, chimneys on the roof beside them, piers along its
-// outside walls, and walkways across an atrium or from one part of a base to another over the open ground between. The roofs, chimneys
+// outside walls, and catwalks across an atrium or from one part of a base to another over the open ground between. The roofs, chimneys
 // and piers are the ones halls.js draws; here is where they go. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, COURT, VOID, GROUND, STYLES, symAxes } from './layout.js';
+import { DIRS, catwalkLevels, planCatwalks } from './catwalks.js';
 import { HALL_ROOFS, hallLook, hallRoofOf } from './halls.js';
 
 const { abs, max, min, floor, ceil, round } = Math;
@@ -105,92 +106,49 @@ export function pierSpots(S, lay) {
   return out;
 }
 
-// ---- walkways, laid in the plans of the floors above the ground (plans.js)
-export function addWalkways(S, lays) {
+// ---- catwalks over the open ground of a court or between two houses, from doorways on the floors above the ground (those through an atrium need no doorway:
+// build.js). Routed here, where the doorways can still be put in the plans (catwalks.js); the builder sets them down. rise: from floor to floor
+export function addWalkways(S, lays, rise) {
   if (!walkwaysOn(S)) return lays;
-  const { W, L } = lays[0], N = lays.length, axes = symAxes(S, W, L) || [], few = S.walkways === 'few', at = (x, z) => x + W * z;
-  let made = 0;
-  // across the well of an atrium on each floor over it, from gallery to gallery; both ways where there is room and a few are wanted
-  const hall = S.hallWell || (lays.monuments || []).some(m => m.kind === 'hall');
-  if (!hall) for (const lay of new Set(lays.slice(1))) {
-    const seen = new Uint8Array(W * L);
-    for (let i0 = 0; i0 < W * L; i0++) {
-      if (lay.type[i0] !== VOID || seen[i0]) continue;
-      const cells = [i0]; seen[i0] = 1; let x0 = W, x1 = 0, z0 = L, z1 = 0;
-      for (const i of cells) { const x = i % W, z = i / W | 0; x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); for (const j of [x > 0 && i - 1, x < W - 1 && i + 1, z > 0 && i - W, z < L - 1 && i + W]) if (j !== false && lay.type[j] === VOID && !seen[j]) { seen[j] = 1; cells.push(j); } }
-      const w = x1 - x0 + 1, l = z1 - z0 + 1, fit = n => n % 2 ? n >= 11 : n >= 12;
-      for (const ew of few && fit(w) && fit(l) ? [true, false] : [w <= l]) {
-        // (ew: it runs from west to east)
-        const n = ew ? l : w; if (!fit(n)) continue;
-        const wide = n % 2 ? 5 : 6, a = (ew ? z0 : x0) + (n - wide) / 2, own = [], ends = [];
-        for (let t = a; t < a + wide; t++) {
-          for (let u = ew ? x0 : z0; u <= (ew ? x1 : z1); u++) own.push(ew ? at(u, t) : at(t, u));
-          for (const u of ew ? [x0 - 1, x1 + 1] : [z0 - 1, z1 + 1]) ends.push(ew ? at(u, t) : at(t, u));
-        }
-        if (!ends.every(i => lay.type[i] === FLOOR)) continue;
-        const id = lay.sid[ends[0]]; if (ends.some(i => lay.sid[i] !== id)) continue;
-        for (const i of own) if (lay.type[i] === VOID) { lay.type[i] = FLOOR; lay.sid[i] = id; lay.spaces[id].area++; }
-        made++;
-      }
-    }
+  const { W, L } = lays[0], N = lays.length, at = (x, z) => x + W * z, inb = (x, z) => x >= 0 && z >= 0 && x < W && z < L;
+  // (some layouts of houses are not mirrored whatever the setting)
+  const axes = (symAxes(S, W, L) || []).filter(a => lays.every(l => l.type.every((t, i) => t === l.type[a === 'x' ? W - 1 - i % W + W * (i / W | 0) : i % W + W * (L - 1 - (i / W | 0))])));
+  const tall = (lays.monuments || []).filter(m => m.kind !== 'hall'), bare = (x, z) => inb(x, z) && lays.every(l => l.type[at(x, z)] === OUT || l.type[at(x, z)] === COURT);
+  // the ground they may cross: open on every floor, with a wall 7 to 48 blocks off on both sides one way or the other
+  const zone = new Uint8Array(W * L);
+  for (const ew of [true, false]) for (let t = 0; t < (ew ? L : W); t++) for (let u = 0, a = -1; u < (ew ? W : L); u++) {
+    const p = e => ew ? at(e, t) : at(t, e), open = bare(...(ew ? [u, t] : [t, u])); if (open) { if (a < 0) a = u; continue; }
+    if (a > 0 && u - a >= 7 && u - a <= 48) for (let e = a; e < u; e++) zone[p(e)] = 1; a = -1;
   }
-  // over the open ground of a court or between two houses, from a room or a passage of one side to one across: a glazed passage 3 wide
-  const copies = new Map(), ground = lays[0];
-  for (let k = 1; k < N; k++) if (lays[k] === ground) { if (!copies.has(ground)) copies.set(ground, { ...ground, type: ground.type.slice(), sid: ground.sid.slice(), spaces: ground.spaces.slice(), doors: ground.doors.slice(), floor: k }); }
-  const tall = (lays.monuments || []).filter(m => m.kind !== 'hall'), open = t => t === OUT || t === COURT;
-  const spots = [], levels = [...new Set(lays.slice(1))];
-  for (const lay of levels) {
-    const T = (x, z) => x < 0 || z < 0 || x >= W || z >= L ? -1 : lay.type[at(x, z)], k = lays.indexOf(lay, 1), below = lays.slice(0, k), list = [];
-    const inside = (x, z) => { const sp = lay.spaces[lay.sid[at(x, z)]]; return T(x, z) === FLOOR && sp && !sp.stairTower && !sp.bridge && !sp.round && !sp.tower ? sp : null; };
-    for (const ew of [true, false]) {
-      const far = ew ? W : L, wide = ew ? L : W, p = (u, t) => ew ? [u, t] : [t, u];
-      for (let t = 3; t < wide - 3; t++) for (let u = 3; u < far - 6; u++) {
-        if (T(...p(u, t)) !== WALL || !open(T(...p(u + 1, t)))) continue;
-        let g = 1; while (g <= 25 && open(T(...p(u + 1 + g, t)))) g++;
-        if (g < 4 || g > 24 || T(...p(u + 1 + g, t)) !== WALL) continue;
-        const e = u + 1 + g, A = inside(...p(u - 1, t)), B = inside(...p(e + 1, t)); if (!A || !B || A === B && A.kind !== 'corridor' && g < 6) continue;
-        let ok = true;
-        for (let d = -3; ok && d <= 3; d++) {
-          if (T(...p(u, t + d)) !== WALL || T(...p(e, t + d)) !== WALL) ok = false;
-          if (abs(d) < 2) for (let q = 1; ok && q <= 3; q++) if (inside(...p(u - q, t + d)) !== A || inside(...p(e + q, t + d)) !== B) ok = false;
-          for (let q = u + 1; ok && q < e; q++) { const [x, z] = p(q, t + d); if (!open(T(x, z)) || below.some(l => !open(l.type[at(x, z)])) || tall.some(m => x >= m.x - 2 && z >= m.z - 2 && x <= m.x + m.n + 1 && z <= m.z + m.n + 1)) ok = false; }
-        }
-        if (ok) list.push({ ew, u, e, t, a: A.id, b: B.id, g });
-      }
-    }
-    spots.push({ lay, list });
+  for (const m of tall) for (let z = m.z - 2; z <= m.z + m.n + 1; z++) for (let x = m.x - 2; x <= m.x + m.n + 1; x++) if (inb(x, z)) zone[at(x, z)] = 0;
+  // where a doorway could be: a straight wall with a room or a passage behind it
+  const way = (k, x, z, dx, dz) => {
+    const lay = lays[k], T = (a, b) => inb(a, b) ? lay.type[at(a, b)] : OUT; if (!inb(x, z) || !zone[at(x - dx, z - dz)] && inb(x - dx, z - dz)) return false;
+    const room = (a, b) => T(a, b) === FLOOR ? lay.spaces[lay.sid[at(a, b)]] : null, A = room(x + dx, z + dz); if (!A || A.stairTower || A.bridge || A.round || A.tower || A.stairRoom) return false;
+    for (let e = -2; e <= 2; e++) if (T(x + e * dz, z + e * dx) !== WALL || !bare(x - dx + e * dz, z - dz + e * dx)) return false;
+    for (let e = -1; e <= 1; e++) for (let q = 1; q <= 3; q++) if (room(x + q * dx + e * dz, z + q * dz + e * dx) !== A) return false;
+    return true;
+  };
+  const maps = axes.length > 1 ? [(x, z) => [W - 1 - x, z], (x, z) => [x, L - 1 - z], (x, z) => [W - 1 - x, L - 1 - z]] : axes.map(a => a === 'x' ? (x, z) => [W - 1 - x, z] : (x, z) => [x, L - 1 - z]);
+  const seen = new Uint8Array(W * L), yards = [], nets = [];
+  for (let i = 0; i < W * L; i++) if (zone[i] && !seen[i]) {
+    const list = [i], box = { x0: W, z0: L, x1: 0, z1: 0 }; seen[i] = 1;
+    for (const j of list) { const x = j % W, z = j / W | 0; box.x0 = min(box.x0, x); box.x1 = max(box.x1, x); box.z0 = min(box.z0, z); box.z1 = max(box.z1, z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = at(x + dx, z + dz); if (inb(x + dx, z + dz) && zone[q] && !seen[q]) { seen[q] = 1; list.push(q); } } }
+    if (list.length >= 60) yards.push({ box, in: new Set(list) });
   }
-  for (const { lay, list } of spots) {
-    const key = q => `${q.ew}|${q.u}|${q.e}|${q.t}`, by = new Map(list.map(q => [key(q), q])), images = q => {
-      const all = [q]; for (const a of axes) for (const o of all.slice()) { const along = (a === 'x') === o.ew, m = by.get(key(along ? { ...o, u: W1(o) - o.e, e: W1(o) - o.u } : { ...o, t: (a === 'x' ? W : L) - 1 - o.t })); if (!m) return null; if (!all.includes(m)) all.push(m); } return all;
-      function W1(o) { return (o.ew ? W : L) - 1; }
-    };
-    const mid = q => q.ew ? [(q.u + q.e) / 2, q.t] : [q.t, (q.u + q.e) / 2], apart = (p, q) => { const [a, b] = mid(p), [c, d] = mid(q); return abs(a - c) + abs(b - d); }, pairs = new Set(), chosen = [], corridor = i => lay.spaces[i].kind === 'corridor' ? 0 : 1;
-    // (from passage to passage first, the shorter, in the middle of its wall, near the middle of the plot)
-    const wallMid = q => { const s = lay.spaces[q.a].box, r = lay.spaces[q.b].box, c = b => q.ew ? (b.z0 + b.z1) / 2 : (b.x0 + b.x1) / 2; return min(abs(c(s) - q.t), 6) + min(abs(c(r) - q.t), 6); };
-    const score = q => { const [x, z] = mid(q); return (corridor(q.a) + corridor(q.b)) * 8 + q.g * 0.7 + wallMid(q) * 2 + (abs(x - (W - 1) / 2) + abs(z - (L - 1) / 2)) * 0.25; }, order = list.map(q => ({ q, s: score(q) })).sort((a, b) => a.s - b.s || a.q.t - b.q.t || a.q.u - b.q.u);
-    // (two houses that a bridge joins already need no walkway too)
-    for (const b of lay.spaces) if (b.bridge && !b.walkway) { const to = [...new Set(lay.doors.filter(d => d.a === b.id || d.b === b.id).map(d => d.a === b.id ? d.b : d.a))]; for (const p of to) for (const q of to) if (p < q) pairs.add(`${p}|${q}`); }
-    let sets = 0;
-    for (const { q } of order) {
-      if (sets >= (few ? 4 : 1)) break;
-      const all = images(q); if (!all || all.some((p, i) => all.some((o, j) => j > i && apart(p, o) < 9 + max(p.g, o.g))) || all.some(p => chosen.some(o => apart(p, o) < 14 || pairs.has(`${min(p.a, p.b)}|${max(p.a, p.b)}`)))) continue;
-      sets++; for (const p of all) { chosen.push(p); pairs.add(`${min(p.a, p.b)}|${max(p.a, p.b)}`); }
-    }
-    if (!chosen.length) continue;
-    // (a floor that shares its plan with the ground floor gets one of its own first)
-    let to = lay; if (lay === ground) { to = copies.get(ground); for (let k = 1; k < N; k++) if (lays[k] === ground) lays[k] = to; }
-    if (to === lay) { to.spaces = to.spaces.slice(); to.doors = to.doors.slice(); }
-    chosen.forEach(q => {
-      const p = (u, t) => q.ew ? [u, t] : [t, u], id = to.spaces.length, [x0, z0] = p(q.u + 1, q.t - 1), [x1, z1] = p(q.e - 1, q.t + 1), box = { x0, z0, x1, z1 }, cells = u => [-1, 0, 1].map(d => p(u, q.t + d));
-      for (let u = q.u + 1; u < q.e; u++) for (let d = -2; d <= 2; d++) { const i = at(...p(u, q.t + d)); to.type[i] = abs(d) === 2 ? WALL : FLOOR; to.sid[i] = abs(d) === 2 ? -1 : id; }
-      for (const u of [q.u, q.e]) for (const c of cells(u)) to.type[at(...c)] = DOOR;
-      to.spaces.push({ id, kind: 'corridor', name: 'Walkway', rects: [box], box, area: 3 * (q.e - q.u - 1), bridge: true, spoke: true, walkway: true, ew: q.ew });
-      to.doors.push({ a: q.a, b: id, cells: cells(q.u) }, { a: q.b, b: id, cells: cells(q.e) });
-      made++;
-    });
-    if (to.courts) to.courts = to.courts.map(cs => cs.filter(i => to.type[i] === COURT)).filter(cs => cs.length);
-  }
-  lays.walkways = made;
+  const levels = catwalkLevels(Array.from({ length: N - 1 }, (_, i) => ({ y: (i + 1) * rise, floor: i + 1 })));
+  const done = new Set(), doors = [];
+  yards.forEach((w, n) => {
+    if (done.has(w)) return; const i0 = w.in.values().next().value, image = f => yards.find(q => q.in.has(at(...f(i0 % W, i0 / W | 0)))), own = maps.filter(f => image(f) === w);
+    for (const f of maps) { const q = image(f); if (q) done.add(q); } done.add(w);
+    const free = (x, z) => inb(x, z) && w.in.has(at(x, z));
+    const r = planCatwalks({ W, L, box: w.box, free, levels, port: (x, z, y, d) => y % rise === 0 && way(y / rise, x, z, DIRS[d][0], DIRS[d][1]), images: own, half: (x, z) => own.every(f => { const [a, b] = f(x, z); return a === x && b === z || a >= x && b >= z; }), net: S.walkways === 'few', seed: (S.seed | 0) * 13 + n }); if (!r) return;
+    const places = [(x, z) => [x, z], ...maps.filter(f => image(f) && image(f) !== w).filter((f, i, l) => l.findIndex(g => image(g) === image(f)) === i)];
+    nets.push({ r, images: own, places }); for (const f of places) for (const [x, z, y] of r.opens) doors.push([y / rise, ...f(x, z)]);
+  });
+  // (a floor gets a plan of its own before doorways are cut in it: floors may share one)
+  for (const k of new Set(doors.map(d => d[0]))) { const q = lays[k]; if (lays.some((l, j) => l === q && j !== k)) lays[k] = { ...q, type: q.type.slice(), sid: q.sid.slice(), spaces: q.spaces.slice(), doors: q.doors.slice(), floor: k }; }
+  for (const [k, x, z] of doors) lays[k].type[at(x, z)] = DOOR;
+  lays.catwalks = nets; lays.walkways = doors.length / 3;
   return lays;
 }

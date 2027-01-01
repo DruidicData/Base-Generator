@@ -13,6 +13,7 @@ export const railStyle = (theme, style) => /modern factory/i.test(theme || '') ?
 function section(kind, t, o, q) {
   o = abs(o);
   if (q > 15 || o > 2) return null;
+  if (kind === 'catwalk') return q < 3 ? o < 1 && q >= 0 ? 'ink' : null : o > 1 ? null : q > 13 || q === 8 || q === 9 || abs(t - 7.5) < 1 ? 'accent' : null;      // two pipes on posts over a toe board
   if (q < 2) return kind === 'striped' && (abs(t - 7.5) + q + 63.5) % 8 < 4 ? 'ink' : 'body';     // (hazard stripes, meeting in the middle of each block)
   if (kind === 'turned') {                             // turned balusters under a rounded handrail
     if (q > 12) return q < 15 || o < 1 ? 'body' : null;
@@ -31,7 +32,8 @@ const ahead = (up, x, z) => 15 - depth(up, x, z);     // how far along towards t
 // A stretch of railing beside a step: { x, z, side (the step's), up (the way it climbs), h0, h1 (the steps' edge line at its two ends, in
 // sixteenths), foot: a post at its low end, down to the floor at that height }. Or a post at a corner: { x, z, near: [side, side], h }
 const reach = s => s.near ? [s.h - 6, s.h + 19] : [s.foot ?? s.h0 - 6, max(s.h1 + 16, s.foot != null ? s.h0 + 20 : 0)];
-function stretch(kind, s, x, Y, z) {
+// (a catwalk's too: catwalks.js)
+export function stretch(kind, s, x, Y, z) {
   if (s.near) return Y < s.h - 6 ? null : post(kind, depth(s.near[0], x, z) - 1.5, depth(s.near[1], x, z) - 1.5, Y, s.h + 19);
   const o = depth(s.side, x, z) - 1.5, t = ahead(s.up, x, z);
   if (o > 2) return null;
@@ -59,7 +61,7 @@ export function planRailings({ cfg, palette, plans, storeys, roleBlock, noLights
   const put = (x, y, z, what, key, at) => add(x, y, z, 'rails', what, `${kind}|${key}|${lit}`, m => { const k = inks(m, lit); return { at: (a, b, c) => k[at(a, b, c)] || null }; }, { air: true, mat, ink, tints: [accent, accent], line, any: true, outside: true });
 
   // the staircases: each cell's stretches together, and the rest of their old railing blocks taken away
-  const cells = new Map(), old = new Set(), id = (x, y, z) => `${x},${y},${z}`;
+  const cells = new Map(), old = new Set(), id = (x, y, z) => `${x},${y},${z}`, catwalk = new Set(notes.filter(n => n.kind === 'catrail').map(n => id(n.x, n.y, n.z)));      // (the catwalks', drawn already)
   for (const n of notes) if (n.kind === 'stairs') {
     for (const [x, y, z] of n.cells) if (is(p(x, y, z), rail)) old.add(id(x, y, z));
     for (const s of n.runs) { const [a, b] = reach(s); for (let y = floor(a / 16); y * 16 < b && y < n.top; y++) { const k = id(s.x, y, s.z); if (cells.has(k)) cells.get(k).push(s); else cells.set(k, [s]); } }
@@ -78,7 +80,7 @@ export function planRailings({ cfg, palette, plans, storeys, roleBlock, noLights
   storeys.forEach((st, i) => {
     const Y = st.y, y = Y + 1, T = plans[i].T, on = (x, z) => T(x, z) !== WALL && is(p(x, y, z), rail) && !v(x, y + 1, z) && v(x, Y, z) && !cells.has(id(x, y, z));
     for (let z = 0; z < L; z++) for (let x = 0; x < W; x++) {
-      if (!on(x, z) || has(x, y, z) || isHung(x, y, z)) continue;
+      if (!on(x, z) || catwalk.has(id(x, y, z)) || has(x, y, z) || isHung(x, y, z)) continue;
       const arms = SIDES.filter(([, dx, dz]) => on(x + dx, z + dz) || whole(p(x + dx, y, z + dz))).map(([s]) => s);
       put(x, y, z, 'Thin railing', `${arms}`, (a, b, c) => level(kind, arms, a, b, c));
     }

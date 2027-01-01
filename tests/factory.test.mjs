@@ -40,7 +40,7 @@ const some = (r, n) => factory({ width: int(r, 48, 110), length: int(r, 64, 110)
   hallRoof: pick(r, ['theme', ...HALL_ROOFS]), hallTrusses: pick(r, ['theme', 'off', 'plain', 'arched']), hallPiers: pick(r, ['theme', 'flat', 'buttress', 'fins', 'corners']), chimneys: pick(r, ['theme', '0', '1', '2', '3', '4']), chimneyLook: pick(r, ['theme', 'square', 'round', 'fluted']),
   hallWalks: pick(r, ['off', 'one', 'few']), hallPits: pick(r, ['off', 'half', 'all']), hallCrane: pick(r, ['0', '1', '2']), grandFeature: pick(r, ['off', 'off', ...FEATURES]) });
 // (what the planner says of a walkway, a pit or a crane that has no place)
-const faults = list => list.filter(w => !/^The (walkways|pits|travelling crane).* left out/.test(w));
+const faults = list => list.filter(w => !/^The (catwalks|pits|travelling crane).* left out/.test(w));
 
 test('factory: random factories pass every in-app check, by stairs, with nothing standing on a machine pad up to the hall\'s roof', () => {
   const r = seeded(5);
@@ -326,24 +326,6 @@ test('factory sash, rust panels and riveted steel caps: built when picked, on an
   const none = make({}), rust = make({ wallPanels: 'rust' }), caps = make({ pillarCarve: 'rivets' });
   assert.equal(labelled(none, /rust panel/), 0); assert.ok(labelled(rust, /rust panel/) > 20); assert.ok(painted(rust, /rust panel/, DETAIL_BLOCKS.copper.color) > 20);
   assert.ok(painted(caps, /carving/, DETAIL_BLOCKS.iron.color) > 10);
-});
-
-test('factory: walkways across the hall join the galleries on every floor above, 3 clear between railings, and cross no machine pad', () => {
-  const none = floorLays(factory()).lays[0].factory;
-  for (const o of [{ hallWalks: 'one' }, { hallWalks: 'few', length: 112 }, { hallWalks: 'one', floors: 4, frameSpacing: '7' }, { hallWalks: 'few', symmetric: true, length: 112 }, { hallWalks: 'few', width: 112, length: 72, oddRooms: true }]) {
-    const S = factory({ padSize: '7', ...o }), what = JSON.stringify(o), { plan, model: m, stats } = compute(S, cat), lay = plan.lays[0], f = lay.factory;
-    assert.deepEqual(problems(plan.lays, m, stats, [0, 64, 0], S), [], what);
-    assert.ok(o.hallWalks === 'one' ? f.walks.length === 1 : f.walks.length > 1, `${what}: ${f.walks.length} walkways`);
-    for (const u of f.walks) {
-      for (const [p] of f.pads) assert.ok(p + f.pad - 1 < u - 2 || p > u + 2, `${what}: the walkway at ${u} is clear of the pad at ${p}`);
-      for (let k = 1; k < S.floors; k++) for (let v = 0; v < f.wide; v++) for (const d of [-1, 0, 1]) {
-        const [x, z] = cellOf(lay, u + d, v), y = m.storeys[k].y, at = h => m.vox[x + m.W * (z + m.L * (y + h))];
-        assert.ok(plan.lays[k].type[x + m.W * z] === FLOOR && at(0) && !at(1) && !at(2), `${what}: floor ${k + 1} can be walked at ${u + d}, ${v}`);
-      }
-    }
-  }
-  assert.deepEqual([none.walks, none.pits], [[], []]);
-  assert.ok(compute(factory({ hallWalks: 'one', galleries: 'one' }), cat).model.warnings.some(w => /^The walkways .* left out/.test(w)));
 });
 
 test('factory: pits open the machine bays down to a lit basement, with a railing all round, and need the basement', () => {

@@ -109,11 +109,11 @@ function layFloors(S, bump) {
 
 // The margin round the plans, with a yard of storage tanks on one side (inside a perimeter wall, where there is one)
 const withStrip = (S, r) => S.perimeterWall ? detailMargin(S, yardStrip(S, r)) : yardStrip(S, detailMargin(S, r));
-// a monument, walkways between the upper floors, and the ground of what runs round it all
+// a monument, catwalks between the upper floors, and the ground of what runs round it all
 function finish(S, r, works = false) {
   const m = withMonument(S, r.lays, r.rise);
   closeSlots(m.lays);
-  return surroundRing(S, { lays: works ? m.lays : addWalkways(S, m.lays), rise: m.rise });
+  return surroundRing(S, { lays: works ? m.lays : addWalkways(S, m.lays, floorToFloor(S)), rise: m.rise });
 }
 
 // A tomb (tomb phase 3): its levels below ground, deepest first (floor 1), and the building on the surface as

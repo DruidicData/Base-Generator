@@ -253,7 +253,8 @@ An unlisted theme does not fail today: it quietly gets the laboratory's furnitur
 | **6** (done 30 Dec 2026) | Crane, walkways, pits, giga structure (Captive star and Accelerator rings; redrawn with the sculpting kit the same day) | Pictures 1 and 2 |
 | **7** (done 30 Dec 2026) | Twin halls, Saw-tooth works, Stepped works, conveyor bridge; Randomize | All four plans |
 | **8** (done 30 Dec 2026) | Yard pieces, what runs round the plot (arc pylons, ore railway, coolant canal), roof sign; trusses, roofs, chimneys, piers and walkways for other layouts and for the halls of Industrial zone | The rest of pictures 4 and 6 |
-| **9** | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
+| **9** (done 31 Dec 2026, but for the release) | Guide, pictures, mod bundle, in-game test, release | Release, on your word |
+| **10** (done 31 Dec 2026) | Catwalks: a network of long level runs with stairs, in the hall and on other layouts, in place of the straight walkways | Your six pictures of catwalks |
 
 Work stays on `claude/fine-detail` or a branch from it. Nothing goes to `main` until you say so.
 

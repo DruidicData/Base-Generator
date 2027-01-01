@@ -186,8 +186,8 @@ export function compute(S, cat, light = true) {
     return best;
   };
   let best = tries(S);
-  // (a walkway's door can take the only place for the stairs of a small house: then the stairs come first)
-  if (best.score && best.plan.lays.walkways) { const plain = tries({ ...S, walkways: 'off' }); if (plain.score < best.score) { best = plain; best.model.warnings.push('The walkways were left out: one of their doors would stand where the stairs need to go.'); } }
+  // (a walkway's door can take the only place for the stairs of a small house: then the stairs come first: fewer catwalks, or none)
+  if (best.score && best.plan.lays.walkways) { const plain = tries({ ...S, walkways: 'off' }), one = S.walkways === 'few' && plain.score < best.score ? tries({ ...S, walkways: 'one' }) : null; if (one && one.score <= plain.score) best = one; else if (plain.score < best.score) { best = plain; best.model.warnings.push('The catwalks were left out: one of their doors would stand where the stairs need to go.'); } }
   const model = best.model, lay = best.plan.lays[0];
   if (S.oddRooms && !STYLES[S.style]?.tomb) {
     const even = [...new Set(best.plan.lays)].reduce((n, l) => n + evenRooms(l).length, 0);

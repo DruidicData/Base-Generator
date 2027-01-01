@@ -9,7 +9,7 @@ import { problems, isMirrored } from '../docs/js/check.js';
 import { floorLays } from '../docs/js/plans.js';
 import { randomSettings } from '../docs/js/randomize.js';
 import { formState } from '../docs/js/settings.js';
-import { DOOR, FLOOR, GROUND, OUT } from '../docs/js/layout.js';
+import { DOOR, FLOOR, GROUND, OUT, WALL } from '../docs/js/layout.js';
 import { YARD_PIECES, ringAt } from '../docs/js/yardworks.js';
 import { arcAt, pylonsOn } from '../docs/js/surrounds.js';
 import { signSize, signText } from '../docs/js/roofsign.js';
@@ -47,28 +47,23 @@ test('factory parts: with all of them off a base is built block for block as bef
   }
 });
 
-test('factory parts: walkways join two walls on the floors above the ground, 3 wide with a doorway at each end, over open ground; two houses joined by a bridge get none', () => {
+test('factory parts: catwalks leave through doorways in walls on the floors above the ground, over open ground, and never through a bridge or a stair tower', () => {
   let made = 0;
   for (const [i, style] of ['ring', 'grid', 'pavilion', 'town', 'city', 'industrial'].entries()) for (const seed of [11, 12, 13]) {
-    const S = base({ style, seed, width: 80, length: 88, floors: 2 + i % 2, walkways: 'few' }), { lays } = floorLays(S);
-    assert.ok(!lays[0].spaces.some(s => s.walkway), 'none on the ground');
-    lays.forEach((l, k) => { if (k && l === lays[k - 1]) return; for (const s of l.spaces.filter(s => s.walkway)) {
-      made++; const { x0, z0, x1, z1 } = s.box, ew = s.ew, joins = l.doors.filter(d => d.b === s.id);
-      assert.equal(ew ? z1 - z0 : x1 - x0, 2); assert.equal(joins.length, 2);
-      for (const d of joins) for (const [x, z] of d.cells) assert.equal(l.type[x + l.W * z], DOOR);
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { assert.equal(l.type[x + l.W * z], FLOOR); assert.notEqual(lays[0].type[x + l.W * z], FLOOR); }
-      const pair = joins.map(d => d.a).sort().join(); assert.ok(!l.spaces.some(b => b.bridge && !b.walkway && l.doors.filter(d => d.a === b.id || d.b === b.id).map(d => d.a === b.id ? d.b : d.a).sort().join() === pair));
-    } });
+    const S = base({ style, seed, width: 80, length: 88, floors: 2 + i % 2, walkways: 'few' }), { lays } = floorLays(S), plain = floorLays({ ...S, walkways: 'off' }).lays, { W } = lays[0];
+    assert.ok(lays[0].type.every((t, j) => t === plain[0].type[j]), 'none on the ground');
+    lays.forEach((l, k) => l.type.forEach((t, j) => { if (t === plain[k].type[j]) return; made++; assert.ok(t === DOOR, 'only doorways are added'); const beside = [j - 1, j + 1, j - W, j + W].map(n => l.spaces[l.sid[n]]).filter(Boolean); assert.ok(beside.length && !beside.some(s => s.bridge || s.stairTower)); }));
     const one = floorLays({ ...S, walkways: 'one' }).lays; assert.ok((one.walkways || 0) <= (lays.walkways || 0));
+    for (const { r } of lays.catwalks || []) for (const q of r.cells) for (const l of lays) assert.ok(![FLOOR, WALL, DOOR].includes(l.type[q.x + W * q.z]), 'over open ground');
   }
-  assert.ok(made > 12, `${made} walkways`);
-  const S = base({ style: 'ring', width: 96, length: 96, floors: 3, atrium: 3, walkways: 'one' }), a = floorLays({ ...S, walkways: 'off' }).lays, b = floorLays(S).lays;
-  assert.ok(b.walkways > 0 && !a.walkways, 'an atrium is crossed or a court');
+  assert.ok(made > 100, `${made} doorway blocks`);
+  const S = base({ style: 'ring', width: 96, length: 96, floors: 3, atrium: 3, walkways: 'one' });
+  assert.ok(compute(S, cat).model.catwalks && !compute({ ...S, walkways: 'off' }, cat).model.catwalks, 'an atrium is crossed or a court');
 });
 
 test('factory parts: a walkway never costs a house its stairs', () => {
   const S = base({ style: 'town', width: 71, length: 61, rooms: 6, seed: 25606, basement: true, floors: 2, mirror: true, walkways: 'one', massing: 'random', stairTowers: '2', perimeterWall: true, preset: 'Tomb world' }), { model } = compute(S, cat);
-  assert.ok(!model.ladders.some(k => k >= 0)); assert.ok(model.warnings.some(w => /walkways were left out: one of their doors/.test(w)));
+  assert.ok(!model.ladders.some(k => k >= 0)); assert.ok(model.warnings.some(w => /catwalks were left out: one of their doors/.test(w)));
 });
 
 test('factory parts: raised roofs stand over the core and the largest rooms, chimneys on a roof beside them, piers on the walls', () => {
@@ -125,7 +120,7 @@ test('factory parts: the roof sign spells the base\'s name on the edge of a roof
 
 test('factory parts: Randomize drops a part that finds no place and keeps the base, but not one that is locked', () => {
   let on = 0;
-  for (let i = 0; i < 16; i++) { const { S, result } = randomBase(base({ fineDetail: 'tiles', detailSet: 'theme' }), cat, seeded(300 + i)); assert.ok(S && !result.model.warnings.some(w => /^The (walkways|raised roofs|chimneys|outside piers|yard pieces|roof sign) (was|were) left out|^What runs round/.test(w)), `${i}`); for (const k of Object.keys(PARTS)) on += S[k] !== OFF[k]; }
+  for (let i = 0; i < 16; i++) { const { S, result } = randomBase(base({ fineDetail: 'tiles', detailSet: 'theme' }), cat, seeded(300 + i)); assert.ok(S && !result.model.warnings.some(w => /^The (catwalks|raised roofs|chimneys|outside piers|yard pieces|roof sign) (was|were) left out|^What runs round/.test(w)), `${i}`); for (const k of Object.keys(PARTS)) on += S[k] !== OFF[k]; }
   assert.ok(on > 2, `${on} parts`);
   const long = 'THE LONGEST NAME ANYONE EVER GAVE A BASE', { S, tried } = randomBase(base({ fineDetail: 'tiles', roofSign: 'lit', signText: long, style: 'cross', width: 56, length: 56, locks: ['roofSign', 'style', 'width', 'length'] }), cat, seeded(4));
   assert.equal(S.roofSign, 'lit'); assert.ok(tried < 10);
