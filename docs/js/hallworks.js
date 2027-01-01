@@ -3,7 +3,7 @@
 // it, v across it, y up from the layer of its flat roof (0). None of it stands over a machine pad.
 import { hallLook, hallRoofOf } from './halls.js';
 import { bigBlocks, bigGrid, bigMix } from './art-grid.js';
-import { PIPES, beamPipe, jointOf, collectorParts, dressNear, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
+import { PIPES, beamPipe, jointOf, collectorParts, dressNear, gapOf, smallNear, starDress, pipeBands, ringBands, ringNear, ringParts, starBands, starParts } from './feature-art.js';
 
 const { abs, ceil, floor, hypot, max, min, round, sqrt, PI, cos, sin, atan2 } = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
@@ -56,6 +56,8 @@ export function layCrane(b, FC, us, { beam, rail, bracket }, ground, floorY) {
 // Its measures: k: its size; cy: the height of the core over the flat roof; foot: how far from the middle of the hall the claws stand, along and
 // across; u: where its beam comes down; r: how wide the collector under the roof can be without standing over a pad (0: none)
 // under: how high the roof stands; pitched: its slopes are as wide as the hall; beside: how much higher floors at an end of the hall stand (0: none). Past 36 blocks from the middle to a claw it grows more slowly, and only as far as leaves the whole of it within 150 blocks
+// SMALL: up to this size its claws are curved and all in fine detail (slopes would be too thick for them)
+const SMALL = 1.1;
 export function starOf(FC, rise, chimneys, under = 0, { pitched = false, beside = 0 } = {}) {
   const mid = (FC.wide - 1) / 2, half = FC.wide / 2 + 1 + FC.d, L1 = FC.len - 1, uc = FC.both ? L1 / 2 : round(L1 / 2);
   const free = u => { if (FC.shut) return 0; let r = 0; for (let q = 1; q <= 4; q++) { if (q > mid - FC.gw - 2 || FC.pads.some(([p, w]) => { for (let a = p; a < p + FC.pad; a++) for (let c = w; c < w + FC.pad; c++) if (hypot(a - u, c - mid) <= q + 0.4) return true; return false; })) break; r = q; } return r; };
@@ -77,16 +79,31 @@ export function starOf(FC, rise, chimneys, under = 0, { pitched = false, beside 
     while (s0 < s1 - 1 && top - (s1 - tip) - y0 - (s1 - s0) < 3 * k) s0++;
     // (nor in the slopes of a roof over the whole hall)
     if (pitched && rise && !up && s0 - 1.7 * k < FC.wide / 2) return plan(k, force, rise);
-    const tall = top - (s1 - tip) - y0 - (s1 - s0), most = floor(room - g - s1), least = -floor(tip - g); if (!force && (most < least || tall < 2)) return null;
+    const tall = top - (s1 - tip) - y0 - (s1 - s0), most = floor(room - g - s1);
+    // (and never so near along the hall that they stand in the ring that spins round it)
+    const clear = 17.6 * k + joint.r + 1, least = max(-floor(tip - g), ceil(sqrt(max(0, clear * clear - s1 * s1)) - s1)); if (!force && (most < least || tall < 2)) return null;
     const hits = e => !chimneys ? 0 : chimneys.at.filter(([x]) => { const d = abs(x - u), w = chimneys.D / 2 + 1 + 2.6 * k; return d > s0 + e - w && d < s1 + e + w; }).length;
-    let e = max(least, min(0, most)), best = hits(e); for (let d = 1; d <= 6 * k; d++) for (const q of [d, -d]) if (q >= least && q <= most && hits(q) < best) { best = hits(q); e = q; }
+    let e = least > most ? most : max(least, min(0, most)), best = hits(e); for (let d = 1; d <= 6 * k; d++) for (const q of [d, -d]) if (q >= least && q <= most && hits(q) < best) { best = hits(q); e = q; }
     // (floors beside the hall that stand over its roof: the claws go over them too)
     if (beside && up <= beside && s1 + e + g > min(u - e0 > u + 2 ? u : u - e0, e1 > L1 + 2 ? L1 - u : e1 - u)) return plan(k, force, beside);
     return { u, r, k, cy, arm: { at: [s0 + e, y0, s0], runs: [['out', s1 - s0], ['up', max(2, tall)], ['in', s1 - tip]] }, foot: [s0 + e - ou / 16, s0 - ov / 16], up, half, top: cy + ceil(15.5 * k) + 3 };
   };
-  // (a hall too short for them has a smaller star)
-  for (let f = 1; f > 0.6; f -= 0.04) { const st = plan(full * f); if (st) return st; }
-  return plan(full * 0.6, true);
+  // A small one's claws, curved, in fine detail (bentClaws, feature-art.js); legs and arc: where they stand in whole blocks, in line with the blocks, and the ellipse they bend on
+  const bent = k => {
+    const reach = round(30 * k), w0 = 2.4 * k, far = room - 3, inner = FC.court ? mid - FC.court[0] + 1 + w0 * 2 : 0, v = round(max(min(reach, FC.wide / 2 - w0 * 1.95 - 1), inner)), inside = across > reach * 1.2 && v + w0 * 1.95 < FC.wide / 2, F = inside ? v : across, bow = min(1.5 * F, max(F, (half - w0 - 1.5 - 0.25 * F - 2.4 * k) / 0.5)), hits = q => !chimneys ? 0 : chimneys.at.filter(([x]) => min(abs(x - u - q), abs(x - u + q)) < chimneys.D / 2 + 2 + 2.6 * k).length;
+    // (near: how many of them the whole of a curve, which bends out past its foot, would run into)
+    const near = q => !chimneys ? 0 : chimneys.at.filter(([x, z]) => Array.from({ length: 13 }, (_, i) => i / 16).some(t => { const p = (1 - t) ** 2, m = 2 * t * (1 - t), w = chimneys.D / 2 + 1.5 + 2.4 * k - 1.35 * k * t; return m * 24.6 * k + t * t * 42 * k < chimneys.high + 2 + w && abs(abs(z - mid) - p * F - m * bow - t * t * 8.5 * k) < w && abs(abs(x - u) - q * (p + m * bow / F) - t * t * 8.5 * k) < w; })).length;
+    const base = round(min(F, far, reach)); let along = base; for (let d = 0, best = 99; d < base * 0.5; d++) for (const q of [base + d, base - d]) if (q <= far && q > 6 && near(q) < best) { best = near(q); along = q; }
+    let legs = round(9 * k); for (let d = 0, best = 99; d < 6 * k; d++) { const q = round(9 * k) + d; if (q <= far && hits(q) < best) { best = hits(q); legs = q; } }
+    const over = beside && along + w0 * 1.95 > min(u - e0 > u + 2 ? u : u - e0, e1 > L1 + 2 ? L1 - u : e1 - u), up = over ? max(rise, beside) + 1 : inside ? rise + 1 : 0, cy = round(max(30 * k, max(rise, up) + 7 + 13 * k));
+    const top = cy + 12.5 * k, tip = 7 * k, A = max(F + 0.3, min(F * 1.2, inside ? 1e9 : half - w0)), sF = sqrt(1 - (F / A) ** 2), sT = sqrt(1 - (tip / A) ** 2), B = (top - up) / (sF + sT);
+    return { u, r, k, cy, legs, arc: { A, B, y: up + B * sF, t0: -Math.asin(sF), t1: Math.asin(sT), top, tip }, bent: { bow }, foot: [along, F], up, half, top: cy + ceil(15.5 * k) + 3 };
+  };
+  const first = (make, from, to) => { for (let f = from; f > to; f -= 0.04) { const st = make(full * f); if (st && gapOf(st) >= 0.5) return st; } return null; };
+  // (where a hall is too short for the claws the star is smaller)
+  const st = (full <= SMALL ? null : first(plan, 1, full <= 1.72 ? 0.9 : 0.6)) || first(bent, full <= 1.72 ? 1 : 0.62, 0.3) || plan(full * 0.6, true);
+  // (the ring that spins round it leans as far as leaves it clear of the claws)
+  return { ...st, tilt: [0.436, 0.35, 0.27, 0.18, 0.09].find(a => gapOf(st, a) >= 0.5) || 0 };
 }
 // a sculpture as fine detail or as blocks, whichever the plan has
 const art = (b, key, make, opt) => b.fine ? bigGrid(key, () => make(false), opt) : bigBlocks(key, () => make(true), opt);
@@ -95,11 +112,11 @@ const middle = m => [floor(m + 0.5), m % 1 ? 0 : 8];
 // (base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
 // What it looks like is in feature-art.js; b.sculpt (build.js) sets that down, in blocks or in fine detail
 export function layStar(b, FC, st, { rise, floorY, single, hung, base }) {
-  const { u: U, r, k, cy, half, up } = st, small = b.fine && k <= 1.72, foot = st.foot, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
+  const { u: U, r, k, cy, half, up } = st, small = b.fine && k <= 1.72, foot = st.bent && !b.fine ? [st.legs, st.foot[1]] : st.foot, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
   const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + 1, round_ = FC.both || FC.mirrored;
-  const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${JSON.stringify(st.arm)}|${up}|${half}|${from}|${!!round_}`;
+  const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${JSON.stringify(st.arm || st.bent)}|${st.tilt}|${up}|${half}|${from}|${!!round_}`;
   // (a very large one has fine detail only on its claws, beam and collar; a small one all over, but for the rails of its claws)
-  const sculpt = (id, parts, free) => { const opt = { o: [ou, 0, ov], twin: 'z', more: () => starBands(st, from, [ou, 0, ov], b.fine ? 'mixed' : '').filter(c => id.includes('air') ? c.j > cy - 18 * k : true), cut: k > 1.1 ? 4 : 2 }; b.sculpt('Captive star', small ? bigMix(id, plain => plain ? [] : parts(false), smallNear(st, opt.o), { ...opt, loose: true, more: () => starBands(st, from, opt.o, 'rails') }) : b.fine ? bigMix(id, plain => plain ? parts(true) : starDress(st, from, opt.o), dressNear(st, from, opt.o), { ...opt, loose: true }) : art(b, id, parts, opt), [iu, 0, iv], free); };
+  const sculpt = (id, parts, free) => { const opt = { o: [ou, 0, ov], twin: 'z', more: () => starBands(st, from, [ou, 0, ov], b.fine ? 'mixed' : '').filter(c => id.includes('air') ? c.j > cy - 18 * k : true), cut: k > 1.1 ? 4 : 2 }; b.sculpt('Captive star', st.bent ? art(b, id, parts, opt) : small ? bigMix(id, plain => plain ? [] : parts(false), smallNear(st, opt.o), { ...opt, loose: true, more: () => starBands(st, from, opt.o, 'rails') }) : b.fine ? bigMix(id, plain => plain ? parts(true) : starDress(st, from, opt.o), dressNear(st, from, opt.o), { ...opt, loose: true }) : art(b, id, parts, opt), [iu, 0, iv], free); };
   // (under the claws' feet: something solid down to whatever is there, with lamps round it so it doesn't stand in the dark)
   const w0 = 2.4 * k * (up ? 1.95 : 1), solid = [];
   for (const su of [-1, 1]) for (const sv of [-1, 1]) for (let u = ceil(U + su * foot[0] - w0); u <= U + su * foot[0] + w0; u++) for (let v = ceil(mid + sv * foot[1] - w0); v <= mid + sv * foot[1] + w0; v++) if (hypot(u - U - su * foot[0], v - mid - sv * foot[1]) <= w0 - 0.4) { const du = abs(u - U - su * foot[0]), dv = abs(v - mid - sv * foot[1]); solid.push([u, v, hypot(du, dv) > w0 - 1.5 && round(abs(du - dv)) % 3 === 0]); }
@@ -151,10 +168,11 @@ export function ringsAt(FC, g) {
 export function layRings(b, FC, g, us, ground) {
   const mid = (FC.wide - 1) / 2, cut = g.A > 42 ? 4 : 2 /* (the largest in quarters of a block, for as many tiles) */, [iv, ov] = middle(mid), foot = -(g.y0 * 16 + 8) + 16, reach = (g.w + 2) * 16, free = (u, v, y) => y > ground && !b.at(u, v, y);
   // (the shell between the magnets is slopes, smoother than tiles and none of them; small rings, seen from nearer by, have straps round it in fine detail)
-  const many = us.length * g.A > 150, draw = (id, make, near, opt) => b.fine ? bigMix(id, make, near, opt) : art(b, id, make, opt);
+  // (the smallest, which are seen from close by, are in fine detail all over, and cut finer: no `coarse`)
+  const many = us.length * g.A > 150, whole = b.fine && g.A <= 38, draw = (id, make, near, opt) => b.fine && !whole ? bigMix(id, make, near, opt) : art(b, id, make, opt);
   us.forEach((U, i) => {
     const [iu, ou] = middle(U), to = reach + ou;
-    b.sculpt('Accelerator ring', draw(`ring|${g.A}|${g.B}|${g.th}|${g.w}|${foot}|${to}`, plain => ringParts(g, { foot, to, plain, joined: b.fine && !plain ? [ou, 8, ov] : null, straps: !many }), ringNear(g, foot, !many), { more: () => ringBands(g, foot, [ou, 8, ov], to, !b.fine), o: [ou, 8, ov], twin: 'xz', cut }), [iu, ground + g.y0, iv], free);
+    b.sculpt('Accelerator ring', draw(`ring|${g.A}|${g.B}|${g.th}|${g.w}|${foot}|${to}`, plain => ringParts(g, { foot, to, plain, joined: b.fine && !plain && !whole ? [ou, 8, ov] : null, straps: !many }), ringNear(g, foot, !many), { more: () => ringBands(g, foot, [ou, 8, ov], to, !b.fine), o: [ou, 8, ov], twin: 'xz', cut }), [iu, ground + g.y0, iv], free);
     // the rest of the beam pipes, from one ring to the next
     if (i < us.length - 1) {
       const D = (us[i + 1] - U) * 16, a = to, e = D - to;

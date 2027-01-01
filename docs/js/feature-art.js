@@ -2,7 +2,7 @@
 // z = 0. hallworks.js says where they stand and how large they are; bigGrid (art-grid.js) paints them. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { inBand, roundBand } from './art-grid.js';
 import { barCells, barEnd, cellParts, trussBars } from './bars.js';
-import { add, ball, bar, bend, block, bolt, chance, circle, cross, dot, drum, hoop, lathe, limb, noise, pieces, ram, stripes, taper, torus, tube, unit, wrap } from './grand-kit.js';
+import { add, ball, bar, bend, block, bolt, chance, circle, cross, dot, drum, girder, hoop, lathe, limb, noise, pieces, ram, stripes, taper, torus, tube, unit, wrap } from './grand-kit.js';
 
 const { abs, atan2, ceil, cos, floor, hypot, max, min, round, sin, sqrt, PI } = Math;
 const hazard = stripes(22);
@@ -10,7 +10,8 @@ const hazard = stripes(22);
 const coarse = list => list.map(q => ({ ...q, coarse: true }));
 
 // ---------------------------------------------------------------- the captive star
-// Its four claws reach in from the corners, cornerwise, out of slopes (bars.js): st.arm: { at: where one starts, runs: [[way, how long] …]: out, up and in }.
+// A small star's four claws are curved arms of open lattice, all in fine detail (bentClaws): slopes are never thinner than a block, which is too thick for them.
+// A larger one's reach in from the corners, cornerwise, out of slopes (bars.js): st.arm: { at: where one starts, runs: [[way, how long] …]: out, up and in }.
 // How far the rails stand from the middle of an arm, upright and slanting (trussBars), and how thick a joint is
 const trussOf = (k, way) => { const t = max(1, round(k / 1.6)), up = way === 'up', w = up ? max(1 + t, round(2.6 * k)) : 2 * max(ceil((1 + t) / 2), round(k)) /* (even: a slanting rail has to start at a corner of a block) */; let q = up ? round(3.2 * k) / 2 : max(1 + t, round(1.95 * k)); if (up && (2 * q + w) % 2) q += 0.5; return { t, w, q }; };
 // (never so small that the rails, at least a block thick, hide it)
@@ -19,8 +20,30 @@ const lengths = st => { let p = st.arm.at; return st.arm.runs.map(([way, n]) => 
 // (made once for each star: the same blocks are asked for again and again)
 const made = new WeakMap(), once = (st, id, make) => { if (!made.has(st)) made.set(st, {}); return made.get(st)[id] ||= make(); };
 const railCells = (st, o, braces = false) => once(st, `${o}|${braces}`, () => { const runs = lengths(st), { r, w } = jointOf(st.k), R = max(2, round(r)); return barCells([...(braces ? [{ at: add(runs[2].a, [0, R - 1, 0]), way: 'up', len: 1, t: 1, w: 1, ink: 'glow' }] /* (a lamp on top, so nothing spawns there) */ : []), ...(braces ? runs.slice(1).map(q => ({ at: q.a, way: 'drum', r: R, w: max(3, round(w * 1.4)), ink: f => f > 0.9 ? 'dark' : f > 0.6 ? 'accent' : f < 0.34 ? 'glow' : 'dark' })) : []), ...runs.flatMap(q => trussBars(q.a, q.way, q.n, q.truss, 'body', braces))], { o, low: st.up }); });
+// The claws of a small star: st.bent: { bow: how far out they bend, across }. In whole blocks they stand in line with the blocks instead, two and two, bent on
+// the ellipse st.arc (armBands)
+function bentClaws(st) {
+  const u = 16 * st.k, cy = st.cy * 16 + 8, fy = st.up * 16, C = [0, cy, 0], [fu, fv] = st.foot.map(q => q * 16), w0 = 2.4 * st.k, bow = st.bent.bow * 16, bu = fu * bow / fv, tip = 8.5 * u;
+  return [1, -1].map(s => {
+    const at = t => { const q = 1 - t; return [s * (q * q * fu + 2 * q * t * bu + t * t * tip), 2 * q * t * (fy + (cy - fy) * 0.82) + t * t * (cy + 12 * u) + (1.6 * u + fy) * q * q, q * q * fv + 2 * q * t * bow + t * t * tip]; };
+    const side = unit([-s * fv, 0, fu]), size = t => (w0 - 1.35 * st.k * t) * 16, tan = t => unit(add(at(min(1, t + 0.01)), at(max(0, t - 0.01)), -1)), inn = t => { const n = cross(tan(t), side), q = add(C, at(t), -1); return dot(n, q) < 0 ? n.map(c => -c) : n; };
+    return { s, at, side, size, tan, inn, joints: [0.3, 0.62], flipd: dot(cross(tan(0.5), unit(add(side, tan(0.5), -dot(side, tan(0.5))))), inn(0.5)) < 0 ? -1 : 1 /* (which side of it is the star's) */ };
+  });
+}
+// How many blocks of air there are between a star's claws and the ring that spins round it, leaning by `tilt`, and its plates (but for the tips, which are meant to come near)
+export function gapOf(st, tilt = 0) {
+  const k = st.k, o = [8, 0, 8], pts = []; let gap = 99;
+  for (const c of clawsOf(st, o)) {
+    const J = jointOf(k), r = t => { if (st.bent) return c.size(t) / 16; const q = c.runs[c.joints.filter(j => j < t).length]; return q.truss.q * (q.way === 'up' ? 1.414 : 0.816) + q.truss.t * 0.707; };
+    for (let i = 0; i <= 60; i++) pts.push([c.at(i / 60), r(i / 60), i > 54]); for (const t of c.joints) pts.push([c.at(t), st.bent ? c.size(t) / 13 : J.r, false]);
+  }
+  for (const [p, r, end] of pts) { const x = p[0] / 16, y = p[1] / 16 - st.cy - 0.5, z = p[2] / 16; if (!end) gap = min(gap, hypot(x, y, z) - 12.5 * k - r);
+    const h = y * cos(tilt) - x * sin(tilt), a = x * cos(tilt) + y * sin(tilt); gap = min(gap, hypot(max(0, abs(hypot(a, z) - 16.1 * k) - 1.5 * k), max(0, abs(h) - 1.05 * k)) - r); }
+  return gap;
+}
 // the middle line of each claw on the near side, from its foot (t = 0) to its tip, how thick it is there and which way it faces
 function clawsOf(st, o) {
+  if (st.bent) return bentClaws(st);
   const runs = lengths(st), pts = [runs[0].a, ...runs.map(q => q.b)], far = [0]; pts.slice(1).forEach((p, i) => far.push(far[i] + hypot(...add(p, pts[i], -1)))); const all = far.at(-1), m = max(2, 2.4 * st.k) * 16 * 0.82, C = [0, st.cy * 16 + 8, 0];
   const seg = t => { let i = 1; while (i < far.length - 1 && far[i] < t * all - 1e-9) i++; return i; };
   return [1, -1].map(s => {
@@ -47,15 +70,29 @@ function braceParts(st, o) {
   }
   return out;
 }
+// the lattice of a small star's claws and the round joints in it
+function latticeParts(st, o) {
+  const n = 18, T = Array.from({ length: n + 1 }, (_, i) => i / n), W = 0.85;
+  return clawsOf(st, o).flatMap(({ at, side, size, flipd, joints }) => {
+    const arm = (l, p, v, w, h) => {
+      v *= flipd; const b = 2.6 * w, q = wrap(l / b), r = l / b - floor(l / b), rib = min(q, 1 - q) * b < 0.17 * w;
+      if (v < -h + 0.34 * h) return abs(p) < 0.2 * w ? wrap(l / 72) < 0.3 ? 'whitelight' : 'dark' : 'body';
+      if (v > h - 0.3 * h) return abs(p) < 0.3 * w ? v > h - 0.12 * h ? null : 'glow' : rib ? 'gold' : 'dark';
+      const e = w - abs(p), y = v / h; if (abs(y) > 0.62 || rib) return rib && abs(y) < 0.5 && abs(y) > 0.3 && e < 2 ? 'gold' : 'body';
+      return abs(y - (floor(l / b) & 1 ? 1 - 2 * r : 2 * r - 1) * 0.6) < 0.17 ? 'body' : e < 0.3 * w ? null : 'dark';
+    };
+    return [...joints.map(t => drum(at(t), side, size(t) * 1.25, size(t) * 1.12, (r, g) => r > 0.8 ? wrap(g * 14) < 0.35 ? 'gold' : 'dark' : r > 0.6 ? 'accent' : r > 0.3 ? 'dark' : 'glow')), ...girder(T.map(at), T.map(t => [size(t) * W, size(t)]), side, arm, 0.3)];
+  });
+}
 // the tip of each claw: three prongs round a ball of light, copper coils and a bolt to the star; and the rams that work it
 function tipParts(st, o) {
   const u = 16 * st.k, C = [0, st.cy * 16 + 8, 0], R = 8.4 * u, out = [];
   for (const { s, at, side, size, tan, inn, joints: [j0, j1] } of clawsOf(st, o)) {
-    const end = at(1), aim = unit(add(C, end, -1)), o1 = unit(cross(aim, side)), o2 = cross(aim, o1), z1 = size(1) * 0.75;
+    const end = at(1), aim = unit(add(C, end, -1)), o1 = unit(cross(aim, side)), o2 = cross(aim, o1), z1 = size(1) * (st.bent ? 1 : 0.75), off = st.bent ? 1 : 2;
     out.push(...circle(3, a => { const d = add(o1.map(q => q * cos(a)), o2, sin(a)); return [limb([[...add(end, d, z1 * 0.8), z1 * 0.5], [...add(add(end, d, z1 * 1.7), aim, 1.4 * u), z1 * 0.4], [...add(add(end, d, z1 * 0.8), aim, 3 * u), z1 * 0.16]], (x, y, z, t) => t > 0.8 ? 'glow' : t < 0.3 ? 'accent' : 'dark')]; }),
-      ball(...add(end, aim, 1.3 * u), z1 * 0.75, z1 * 0.75, z1 * 0.75, 'whitelight'), ...(st.k > 1.72 ? [0.9, 0.95] : [0.88, 0.92, 0.96]).map(t => hoop(at(t), tan(t), size(t) * 1.4, size(t) * 0.25, 0.3 * u, 'copper')),
+      ball(...add(end, aim, 1.3 * u), z1 * 0.75, z1 * 0.75, z1 * 0.75, 'whitelight'), ...(st.bent ? [0.86, 0.9, 0.94] : st.k > 1.72 ? [0.9, 0.95] : [0.88, 0.92, 0.96]).map(t => hoop(at(t), tan(t), size(t) * (st.bent ? 1.25 : 1.4), size(t) * 0.25, 0.3 * u, 'copper')),
       ...bolt(add(end, aim, 1.4 * u), add(C, unit(add(end, C, -1)), R - 0.2 * u), s > 0 ? 3 : 8, 2.2 * u, max(3.4, 0.24 * u), 'whitelight', 1));
-    for (const [a, b] of [[0.05, j0 - 0.05], [j0 + 0.06, j1 - 0.06], [j1 + 0.07, 0.84]]) { if (b - a < 0.06) continue; const f = (t, w) => add(at(t), inn(t), size(t) * w); out.push(...ram(f(a, 2), f(b, 2), size((a + b) / 2) * 0.3), bar(at(a), f(a, 2.1), size(a) * 0.35, 'accent'), bar(at(b), f(b, 2.1), size(b) * 0.35, 'accent')); }
+    for (const [a, b] of [[0.05, j0 - 0.05], [j0 + 0.06, j1 - 0.06], [j1 + 0.07, 0.84]]) { if (b - a < 0.06) continue; const f = (t, w) => add(at(t), inn(t), size(t) * w); out.push(...ram(f(a, off), f(b, off), size((a + b) / 2) * 0.3), bar(at(a), f(a, off * 1.05), size(a) * 0.35, 'accent'), bar(at(b), f(b, off * 1.05), size(b) * 0.35, 'accent')); }
   }
   return out;
 }
@@ -84,11 +121,11 @@ export function starParts(st, { base, round = false, plain = false, o = [8, 0, 8
   function plainStar() {
     const list = [];
     list.push(...both(out1).map(d => drum(P([d[0], d[0] * out1[0] < 0 ? -out1[1] : out1[1], 0], 14 * u), [d[0], d[0] * out1[0] < 0 ? -out1[1] : out1[1], 0], 1.6 * u, 1.2 * u, 'dark')));
-    for (const { at } of clawsOf(st, o)) { const e = at(1); list.push(ball(...add(e, unit(add(C, e, -1)), 1.2 * u), 1.7 * u, 1.7 * u, 1.7 * u, 'glow')); }
+    for (const e of st.bent ? [1, -1].map(a => [a * st.legs * 16, st.arc.top * 16, st.arc.tip * 16]) : clawsOf(st, o).map(c => c.at(1))) { list.push(ball(...add(e, unit(add(C, e, -1)), 1.2 * u), 1.7 * u, 1.7 * u, 1.7 * u, 'glow')); }
     return list;
   }
   // ---- the ring that holds the plates, upright along the hall, with a ram to each side; and the toothed ring that spins round it on two pivots
-  const tilt = round || plain ? 0 : 0.436, ax = [-sin(tilt), cos(tilt), 0], out1 = [cos(tilt), sin(tilt), 0], Rm = 11.7 * u, Ro = 16.1 * u;
+  const tilt = round || plain ? 0 : st.tilt, ax = [-sin(tilt), cos(tilt), 0], out1 = [cos(tilt), sin(tilt), 0], Rm = 11.7 * u, Ro = 16.1 * u;
   const upright = hoop(C, [0, 0, 1], Rm, 0.95 * u, 0.85 * u, (t, o, d) => abs(o) < 0.3 * u && d > 0 ? d > 0.6 * u ? null : 'glow' : d < -0.55 * u ? 'copper' : wrap(t * 24) < 0.14 ? 'gold' : wrap(t * 12 + 0.5) < 0.24 ? 'accent' : 'dark');
   const spun = spunRing(C, ax, u);
   const arcOf = (part, n, r, w) => { const V = cross(part[0], [0, 0, 1]), W = [0, 0, 1], list = []; for (let i = 0; i < n; i++) { const pts = [0, 0.5, 1].map(t => { const a = PI * (i + t) / n; return add(P(V, cos(a) * r), W, sin(a) * r); }); list.push([[0, 1, 2].map(c => min(...pts.map(p => p[c])) - w), [0, 1, 2].map(c => max(...pts.map(p => p[c])) + w)]); } return list; };
@@ -107,7 +144,7 @@ export function starParts(st, { base, round = false, plain = false, o = [8, 0, 8
       ...circle(12, g => [lathe(F[0] + cos(g) * wide * 0.88, F[2] + sin(g) * wide * 0.88, [[fy + 6, 3.4], [fy + 11, 3.4]], 'gold', 6)]), lathe(F[0], F[2], [[fy, wide], [fy + 7, wide]], (x, y, z) => hypot(x - F[0], z - F[2]) > wide * 0.93 ? hazard(x, y, z) : 'dark', 8));
   }
 
-  out.push(...clawParts(st, o, smallNear(st, o)), ...beamParts(st, base));
+  out.push(...(st.bent ? [...tipParts(st, o), ...latticeParts(st, o)] : clawParts(st, o, smallNear(st, o))), ...beamParts(st, base));
   return out;
 }
 
@@ -172,19 +209,26 @@ export function pipeBands(x0, x1, cy, cz, r, o) {
   const all = { axis: 0, mid: [(x0 + x1) / 2, cy, cz], half: (x1 - x0) / 2, o }, m = l => abs(wrap((l * 16 - o[0] + 8) / 96) * 96 - 48);
   return [...roundBand({ ...all, a: [(r + 8) / 16, (r + 8) / 16], ink: (p, q, l) => m(l) < 16 ? m(l) < 9 ? 'accent' : 'dark' : null }), ...roundBand({ ...all, a: [(r - 2) / 16, (r - 2) / 16], ink: (p, q) => hypot(p, q) < 0.8 ? 'glow' : 'glass' })];
 }
+// The claws of a small star in whole blocks, as roundBand has them: three lengths, each thinner than the last, with a round joint between
+function armBands(st, o) {
+  const { A, B, y, t0, t1 } = st.arc, w0 = 2.4 * st.k, fy = st.up * 16, bent = (p, q) => (atan2(q / B, abs(p) / A) - t0) / (t1 - t0), cuts = [-0.1, 0.3, 0.64, 1];
+  return [1, -1].map(a => a * st.legs * 16).flatMap(x => [
+    ...[0.3, 0.64].flatMap((e, i) => { const s = t0 + (t1 - t0) * e, r = max(1.5, w0 * [1.35, 1.1][i]); return [1, -1].flatMap(b => roundBand({ axis: 0, mid: [x, (y + B * sin(s)) * 16, b * A * cos(s) * 16], half: w0 * [15, 12.5][i] + 8, a: [r, r], o, ink: (p, q) => hypot(p, q) > r * 0.6 ? 'accent' : 'dark' })); }),
+    ...[1, 0.78, 0.56].flatMap((f, i) => { const w = max(0.75, w0 * f * 0.8), a = [A + w, B + w]; return roundBand({ axis: 0, mid: [x, y * 16, 0], half: max(8, w0 * f * 12), a, inner: [A - w, B - w], o, ink: (p, q, l) => { const e = bent(p, q); if (e < cuts[i] || e >= cuts[i + 1] || q * 16 + y * 16 < fy) return null; return abs(l * 16 - o[0] + 8 - x) < 9 && hypot(p / a[0], q / a[1]) > 1 - 0.8 / A ? wrap(e * 14) < 0.25 ? 'whitelight' : 'dark' : 'body'; } }); })]);
+}
 // the round parts of a captive star: its two rings, its beam and collar, and the plates its claws stand on
 // (only 'rails': just those of its claws, for a small star in fine detail; 'mixed': all of a very large one but what is in tiles)
 export function starBands(st, base, o, only = '') {
   if (only === 'rails') return railCells(st, o);
-  const k = st.k, C = [0, st.cy * 16 + 8, 0], one = (axis, r, w, d, ink) => roundBand({ axis, mid: C, half: d, a: [r + w, r + w], inner: [r - w, r - w], o, ink }), turn = (p, q, n) => wrap(atan2(q, p) / (2 * PI) * n), fy = st.up * 16, w0 = 2.4 * k;
+  const k = st.k, C = [0, st.cy * 16 + 8, 0], one = (axis, r, w, d, ink) => roundBand({ axis, mid: C, half: d, a: [r + w, r + w], inner: [r - w, r - w], o, ink }), turn = (p, q, n) => wrap(atan2(q, p) / (2 * PI) * n), fy = st.up * 16, w0 = 2.4 * k, fu = st.bent ? st.legs : st.foot[0];
   const disc = (x, z, y0, y1, r, ink) => roundBand({ axis: 1, mid: [x, (y0 + y1) / 2, z], half: (y1 - y0) / 2, a: [r, r], o, ink }), R2 = max(3, floor(4.5 * k + 0.5)) + 0.5, y0 = base * 16, top = C[1] - 7.8 * 16 * k;
   const layers = [], R = 8.4 * k;
   for (let d = -floor(R); d <= R; d++) { const r = sqrt(max(0, R * R - d * d)); if (r > 0.9) layers.push(...roundBand({ axis: 1, mid: [0, C[1] + d * 16, 0], half: 4, a: [r, r], o, ink: () => 'glow' })); }
   // (above and below it a crown of round steps, each smaller than the one before)
   const crown = [0, 1, 2, 3].flatMap(i => [1, -1].flatMap(s => { const y0 = 9 * k + i * k, y1 = y0 + k, r = [8.8, 7.6, 5.8, 3.6][i] * k; return roundBand({ axis: 1, mid: [0, C[1] + s * (y0 + y1) * 8, 0], half: k * 8 + 1, a: [r, r], o, ink: (p, q) => i === 0 ? 'accent' : i === 2 && hypot(p, q) > r - 1.3 && turn(p, q, 12) < 0.3 ? 'glow' : i === 3 ? 'dark' : 'body' }); }));
   return [...one(1, 16.1 * k, max(0.9, 1.05 * k), max(12, 1.1 * 16 * k), (p, q) => turn(p, q, 12) < 0.3 ? 'glow' : turn(p, q, 12) < 0.4 ? 'accent' : 'dark'), ...one(2, 11.7 * k, max(0.9, 1.1 * k), max(9, 0.9 * 16 * k), (p, q) => turn(p, q, 8) < 0.12 ? 'accent' : 'dark'),
-    ...railCells(st, o, only !== 'mixed'),
-    ...[1, -1].flatMap(a => [1, -1].flatMap(b => [disc(a * st.foot[0] * 16, b * st.foot[1] * 16, fy, fy + 16, w0 * 1.7, () => 'dark'), disc(a * st.foot[0] * 16, b * st.foot[1] * 16, fy + 16, fy + 32, w0 * 1.4, () => 'accent')].flat())),
+    ...(st.bent ? armBands(st, o) : railCells(st, o, only !== 'mixed')),
+    ...[1, -1].flatMap(a => [1, -1].flatMap(b => [disc(a * fu * 16, b * st.foot[1] * 16, fy, fy + 16, w0 * 1.7, () => 'dark'), disc(a * fu * 16, b * st.foot[1] * 16, fy + 16, fy + 32, w0 * 1.4, () => 'accent')].flat())),
     ...disc(0, 0, y0, y0 + 16, R2, (p, q) => hypot(p, q) > R2 - 1.2 && turn(p, q, 8) < 0.2 ? 'whitelight' : 'dark'), ...disc(0, 0, y0 + 16, y0 + 32, R2 - 1, () => 'accent'),
     ...disc(0, 0, y0 + 32, top, 2.5, (p, q, l) => (l - base) % 7 === 5 ? 'accent' : hypot(p, q) < 1.6 ? 'glow' : null), ...crown, ...layers];
 }
@@ -239,7 +283,7 @@ export function ringParts(g, { foot, to, plain = false, joined = null, straps = 
   for (const [sx, sz] of [[1, 1], [1, -1]]) { const t = max(low, 0) * 0 + Math.asin(max(-0.98, min(0.98, (foot + 74) / (B + th / 2)))), pz = cos(t) * (A + (sz > 0 ? th : 0)); out.push(...ram([sx * (X - 6), foot + 10, zc + sz * (h - 8)], [sx * (w + 2), foot + 74, pz], 5, 0.5)); }
   out.push(taper(foot + 8, y1, [-X + 3, X - 3, zc - h + 4, zc + h - 4], [-w - 6, w + 6, zc - h * 0.72, zc + h * 0.72], (x, y, z, e, end) => { if (y > y1 - 5) return 'accent'; const q = end ? z - zc : x; return wrap(q / 18) < 0.3 ? 'ink' : e < 5 ? null : 'dark'; }),
     block(-X, X, foot, foot + 8, zc - h, zc + h, (x, y, z) => max(abs(x) - X, abs(z - zc) - h) > -5 ? hazard(x, y, z) : 'dark'));
-  out.push(...pieces(at(true), boxes), ...(plain || joined ? [] : coarse(pieces(at(false), boxes))));
+  out.push(...pieces(at(true), boxes), ...(plain || joined ? [] : pieces(at(false), boxes)));
   return out;
 }
 // a beam pipe along x from x0 to x1: what it looks like at x is the same however it is divided up

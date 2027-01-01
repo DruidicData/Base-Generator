@@ -111,7 +111,7 @@ Whole blocks and ArchitectureCraft unless marked **(T)**, which needs LittleTile
 | Part | Choices |
 |---|---|
 | **Chimneys** | None, 1, 2, 3 or 4 in a row. Square brick with bands, round, or pale and fluted. Over the Boiler House where there is one, with a hollow flue |
-| **Giga structure** | Off, *Captive star* or *Accelerator rings*. **Captive star**: a glowing core in a split shell, held over the hall by four open lattice arms that reach in from the corners, out of smooth slopes with tiles for the braces and joints, with a beam down through the roof into a collector above the walkway. **Accelerator rings**: three giant rings standing in the ground, with the hall running through them and pipes of light joining them. They need clear ground on both sides of the building. Both take the theme's colours. Pictures: `mockups/factory-plan/index.html` |
+| **Giga structure** | Off, *Captive star* or *Accelerator rings*. **Captive star**: a glowing core in a split shell, held over the hall by four open lattice arms (on a small base curved and all in tiles; on a larger one straight, out of smooth slopes with tiles for the braces and joints), with a beam down through the roof into a collector above the walkway. **Accelerator rings**: three giant rings standing in the ground, with the hall running through them and pipes of light joining them. They need clear ground on both sides of the building. Both take the theme's colours. Pictures: `mockups/factory-plan/index.html` |
 | **Piers** | Flat, buttresses (brick), paired fins or thick corner piers (modern) |
 | **Stair tower** | Glass tower on the front, to one side: a new look for the stair towers there are now |
 | **Loading dock** | Canopy, raised dock with steps, marked lanes, garage doors **(T)** |

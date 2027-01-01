@@ -854,6 +854,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: sculpting: the giga structures are sculpted in fine detail and in whole blocks, whichever was asked for first, within half of the tiles a base may have -->
 <!-- check: The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all. -->
 <!-- test: sculpting: slanted bars, trusses and joints are smooth, the same on all four sides, and as thick as asked -->
+<!-- test: sculpting: the claws of a star of any size stand clear of its rings and plates, and a small one has curved claws in fine detail -->
 <!-- test: sculpting: the arms of the star stand clear of a saw-tooth roof, or its slopes end against something solid -->
 <!-- test: sculpting: a girder, a ram and a bolt run from the one end to the other -->
 <!-- test: sculpting: on the largest bases the star keeps its shape, the rings run the length of the hall, and both keep their fine detail -->
@@ -861,6 +862,7 @@ Run them with `npm test` (Node 20 or newer).
 - A sculpture that is the same on both sides is worked out for one and mirrored, and comes out block for block as if it were worked out whole.
 - In whole blocks every slope and corner piece meets the one beside it along the same line, so a surface has no gaps and no stray slopes; a large ring of shallow slopes keeps within a block and a half of the true curve.
 - A slanted bar, truss or joint has no gaps or steps where its blocks meet, runs its whole length, and comes out the same in all four corners.
+- On halls of every size the arms of the captive star stay at least half a block clear of the ball, its plates and the ring that spins round it. On a small base they are curved, and the star and the accelerator rings are fine detail all over, with no slopes.
 - Where an arm of the captive star stands on a saw-tooth roof, no slope of that roof shows an open end.
 - The line of light along an accelerator ring lies on whole blocks and shares none with the edges beside it, so there is no gap next to it.
 - The captive star and the accelerator rings take under 250,000 of the 500,000 tiles a base may have, and turning fine detail on and off again gives the same blocks.

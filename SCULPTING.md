@@ -52,7 +52,9 @@ no grooves or bolts; `plain` in `feature-art.js`), out of ArchitectureCraft's sh
 - **A ball: discs of `roundBand`, one for each layer**, in one colour (spots show as squares), as the star in `starBands`. A gem of flat faces does not read as round.
 - **A large thing with fine detail: `bigMix`**: the smooth body in shapes, which cost no tiles, and LittleTiles only on joints, coils and collars (`starDress`, `ringNear`). Where the two meet, let the
   fine part fill the rest of its blocks with the body it stands in (`inBand` says where that is), or gaps show. With `loose` it keeps fine parts wherever no slope stands,
-  so rams and rods can hang off a smooth arm (`smallNear`). At a small size too the slopes look smoother than tiles and cost none: put `strapped` bands round the body, which follow its slopes, so it isn't bare.
+  so rams and rods can hang off a smooth arm (`smallNear`). At a middling size put `strapped` bands round the body, which follow its slopes, so it isn't bare.
+- **Too small for slopes:** a rail or arm of slopes is at least a block thick, so below some size it is too fat and runs into what stands beside it. Draw it all in fine detail there (`bigGrid`; `bentClaws`, `latticeParts`),
+  and measure the room between the parts at every size a base can have (`gapOf` in `feature-art.js`), not only at the one in the picture.
 
 **Never pick a shape for each block on its own by what fits it best: the slopes end up pointing every way.** For something small, place the shapes by hand:
 

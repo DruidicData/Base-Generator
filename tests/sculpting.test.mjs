@@ -8,9 +8,9 @@ import { bigBlocks, bigGrid, roundBand } from '../docs/js/art-grid.js';
 import { barCells, barEnd, inBar, trussBars } from '../docs/js/bars.js';
 import { ball, bolt, girder, ram } from '../docs/js/grand-kit.js';
 import { slopeSeams, solidAt } from '../docs/js/shapes.js';
-import { ringBands } from '../docs/js/feature-art.js';
+import { gapOf, ringBands } from '../docs/js/feature-art.js';
 import { roundPlan } from '../docs/js/rounds.js';
-import { FEATURES, ringsAt } from '../docs/js/hallworks.js';
+import { FEATURES, ringsAt, starOf } from '../docs/js/hallworks.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const factory = (o = {}) => { const S = { ...DEFAULT(), style: 'factory', width: 72, length: 96, rooms: 10, floors: 2, preset: 'Modern factory', ...o }; S.palette = { ...themes[S.preset] }; return S; };
@@ -55,6 +55,16 @@ test('sculpting: the arms of the star stand clear of a saw-tooth roof, or its sl
     const m = compute(factory({ width, length, floors, preset, factoryPlan: 'sawtooth', chimneys: '1', rooms: Math.max(6, Math.round(width * length / 600)), grandFeature: 'star', fineDetail: 'off' }), cat).model;
     assert.deepEqual(slopeSeams(m), [], `${width} x ${length}`);
   }
+});
+
+test('sculpting: the claws of a star of any size stand clear of its rings and plates, and a small one has curved claws in fine detail', () => {
+  for (let wide = 13; wide < 112; wide += 3) for (const d of [5, 9, 15]) for (const long of [0.6, 0.9, 1.4]) for (const both of [false, true]) {
+    const len = Math.max(24, Math.round((wide + 2 * d) * long)), st = starOf({ wide, d, len, both, mirrored: both, frames: [], pads: [], pad: 5, gw: 2, a: 4, c: 6, ends: [0, len - 1] }, 0, null, 12), what = `${wide} + 2 x ${d} by ${len}`;
+    assert.ok(gapOf(st, st.tilt) >= 0.5, `${what}: ${gapOf(st, st.tilt)}`); if (wide < 31 && d < 9) assert.ok(st.bent, what);
+  }
+  // (nothing of a small one is slopes: rails a block thick would be too much for it, and its rings are as fine)
+  for (const grandFeature of FEATURES) { const m = compute(factory({ grandFeature, width: 48, length: 64, fineDetail: 'tiles' }), cat).model, off = compute(factory({ width: 48, length: 64, fineDetail: 'tiles' }), cat).model, round = q => q.pal.reduce((n, p, v) => n + (p?.cut === 'round' ? q.counts[v] : 0), 0);
+    assert.equal(round(m), round(off), grandFeature); }
 });
 
 test('sculpting: a large ring in shallow slopes stays within a block and a half of the true curve', () => {
