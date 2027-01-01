@@ -79,6 +79,9 @@ it counts as a slope that lines up with nothing.
 |---|---|---|
 | The Catwalks mod's gratings and columns, Modern Markings' lines and arrows, and how they turn and draw | `catwalkId`, `catwalkMeta`, `markId`, `hallMarks`, `modBlock` | `modblocks.js` |
 | A cooling tower of any width, and the pipe between two | `towerGrid`, `towerBlocks`, `linkGrid` | `yard-art.js` |
+| Storage tanks, gas holders, silos, water towers, a headframe, a pipe bridge of any length | `yardGrid`, `yardBlocks` | `tank-art.js` |
+| A stair winding up something round, with its rail | `windingStair` | `tank-art.js` |
+| Anything round and closed up to about 9 blocks wide in blocks and slopes: from its heights and widths (lean one in for one up) | `turned` | `tank-art.js` |
 | Track, trains, a loading tower, crates and barrels on a platform | `railTile`, `laySiding`, `goods` | `surrounds.js`, `surround-art.js` |
 | An Art Deco wall of dials, a horseshoe desk, a ceiling of light | `layDeco` | `deco-room.js` |
 | Setting a large fine-detail grid down in a base | `setGrid` | `build.js` |

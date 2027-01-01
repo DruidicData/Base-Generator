@@ -12,7 +12,8 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { GROUND } from '../docs/js/layout.js';
 import { fitShapes } from '../docs/js/fitshapes.js';
 import { tapers, towerOf } from '../docs/js/yard-art.js';
-import { SIDING, YARD_PIECES } from '../docs/js/yardworks.js';
+import { turned, yardBlocks, yardGrid } from '../docs/js/tank-art.js';
+import { SIDING, YARD_PIECES, YARD_TOP } from '../docs/js/yardworks.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -56,6 +57,32 @@ test('works parts: the shapes of a cooling tower meet each other, alike on all f
   // (a plane the shapes have comes out with no step at all)
   assert.equal(fitShapes((x, y) => x + y < 6, [6, 6, 4], {}).cells > 0, true);
   const a = compute(base({ yardPieces: 'cooling' }), cat), b = compute(base({ yardPieces: 'off' }), cat); assert.ok(a.model.W * a.model.L > b.model.W * b.model.L && a.model.H > 20);
+});
+
+test('works parts: tanks, gas holders, silos and water towers are alike on both sides, keep to their places in the row and meet with no steps', () => {
+  const own = { tank: [[3], [2]], sphere: [[3], [2]], silo: [[]], water: [[]], headframe: [[]], bridge: [[50, [1, 17, 32, 48]], [31, [1, 15, 29]]], pipe: [[3], [4]], walk: [[1], [4]] }, half = { tank: R => R + 1, sphere: R => R + 1, silo: () => 3, water: () => 4, headframe: () => 7 };
+  for (const [what, sizes] of Object.entries(own)) for (const size of sizes) {
+    const { cells } = yardGrid[what](...size), all = new Map(cells.map(c => [`${c.i},${c.j},${c.k}`, c])), name = `${what} ${size}`, n = half[what] ? 1 : size[0], far = half[what]?.(...size);
+    for (const c of cells) {
+      assert.ok(far ? Math.abs(c.i) <= far && Math.abs(c.k) <= Math.min(far, 4) : c.i >= -(n >> 1) && c.i < n - (n >> 1), `${name}: ${c.i} ${c.k}`); assert.ok(c.j < YARD_TOP, name);
+      for (const o of [all.get(`${n % 2 ? -c.i : -1 - c.i},${c.j},${c.k}`), all.get(`${c.i},${c.j},${-c.k}`)]) assert.ok(o && !!o.hid === !!c.hid && o.n === c.n, `${name}: no twin at ${c.i} ${c.j} ${c.k}`);
+    }
+  }
+  for (const [what, size] of [['tank', [3]], ['tank', [2]], ['sphere', [3]], ['sphere', [2]], ['silo', []], ['water', []]]) {
+    const list = yardBlocks[what](...size), all = new Map(list.map(c => [`${c.i},${c.j},${c.k}`, c]));
+    for (const c of list) { const last = all.get(`${c.i},${c.j},${c.k}`); for (const k of [`${-c.i},${c.j},${c.k}`, `${c.i},${c.j},${-c.k}`]) assert.equal(all.get(k)?.name, last.name, `${what} ${size}: ${k}`); }
+  }
+  for (const key of ['tank|3', 'tank|2', 'ball|3', 'ball|2', 'silo', 'water']) assert.ok(turned(key).steps < 0.03, `${key}: ${turned(key).steps}`);
+});
+
+test('works parts: with Tiles on every piece of a yard is sculpted and stands on paving', () => {
+  const LABELS = { tanks: ['Storage tank', 'Gas holder', 'Tank pipe'], silos: ['Silo', 'Silo gangway'], water: ['Water tower'], headframe: ['Headframe'], pipes: ['Pipe bridge'] };
+  for (const [yardPieces, want] of Object.entries(LABELS)) for (const o of [{ width: 64, length: 64 }, { width: 72, length: 84, mirror: true }]) {
+    const { model: m, plan } = compute(base({ yardPieces, fineDetail: 'tiles', ...o }), cat), A = m.W * m.L, seen = new Set(), F = m.floorY, notes = {};
+    m.vox.forEach((v, i) => { const p = m.pal[v]; if (!v || !want.includes(p?.label)) return; seen.add(p.label); notes[p.label] = (notes[p.label] || 0) + 1; if (i >= A * (F + 1) && i < A * (F + 2)) assert.ok(m.vox[i - A], `${p.label}: no ground under it`); });
+    for (const w of want) assert.ok(seen.has(w), `${yardPieces}: ${w}`);
+    assert.ok(!m.warnings.some(w => /^The yard pieces were left out/.test(w))); assert.ok(plan.lays[0].ground.includes(GROUND.WORKS));
+  }
 });
 
 test('works parts: the rail siding runs along the dock yard with its platform, and says when it has no room', () => {

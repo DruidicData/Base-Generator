@@ -104,31 +104,7 @@ export function yardSites({ W, L, ground, district, axes, clear, deep = STRIP, m
   return out;
 }
 
-// ---- the pieces, each about its middle: put(u, y, v, part), u along the row and y from 1, the first block over the ground
-const disc = (put, R, y, part) => { for (let u = -R; u <= R; u++) for (let v = -R; v <= R; v++) if (u * u + v * v <= (R + 0.35) ** 2) { const p = typeof part === 'function' ? part(u, v) : part; if (p) put(u, y, v, p); } };
-const shell = (R, side, lamp) => (u, v) => u * u + v * v > (R - 0.65) ** 2 ? side : !u && !v && lamp ? 'light' : null;
-function tank(put, R) {
-  const h = 2 * R + 1;
-  for (let y = 1; y <= h; y++) disc(put, R, y, shell(R, y === 1 ? 'base' : y === h - 1 ? 'accent' : 'wall', y === 1));
-  disc(put, R, h + 1, 'base'); disc(put, R - 1, h + 2, 'frame'); put(0, h + 3, 0, 'light');
-  for (const v of [-R - 1, R + 1]) for (let y = 1; y <= 2; y++) put(0, y, v, y > 1 ? 'pillar' : 'base');
-}
-function silo(put) {
-  const h = 14;
-  for (let y = 1; y <= 3; y++) for (const [a, b] of [[1, 2], [2, 1]]) for (const s of [-1, 1]) for (const t of [-1, 1]) put(s * a, y, t * b, y === 1 ? 'base' : 'pillar');
-  put(0, 1, 0, 'pillar'); put(0, 2, 0, 'pillar'); disc(put, 1, 3, 'frame');
-  for (let y = 4; y <= h; y++) disc(put, 2, y, y === 4 ? (u, v) => !u && !v ? 'light' : 'base' : shell(2, y % 5 === 3 ? 'accent' : 'wall'));
-  disc(put, 2, h + 1, 'base'); disc(put, 1, h + 2, 'frame'); put(0, h + 3, 0, 'light');
-}
-function water(put) {
-  const h = 11;
-  for (let y = 1; y <= h; y++) for (const s of [-3, 3]) for (const t of [-3, 3]) put(s, y, t, y === 1 ? 'base' : 'pillar');
-  for (const y of [4, 8]) for (let i = -2; i <= 2; i++) for (const s of [-3, 3]) { put(i, y, s, i ? 'frame' : 'light'); put(s, y, i, i ? 'frame' : 'light'); }
-  for (let y = 1; y <= h; y++) put(0, y, 0, 'pillar');
-  for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (max(abs(u), abs(v)) === 3 || u * u + v * v <= 11.2) put(u, h + 1, v, 'base');
-  for (let y = h + 2; y <= h + 6; y++) disc(put, 3, y, shell(3, y === h + 4 ? 'accent' : 'wall', y === h + 2));
-  disc(put, 3, h + 7, 'base'); disc(put, 2, h + 8, 'frame'); disc(put, 1, h + 9, 'base'); put(0, h + 10, 0, 'light');
-}
+// ---- the pieces. The round ones are in tank-art.js; the headframe in whole blocks, about its middle: put(u, y, v, part), u along the row and y from 1, the first block over the ground
 // the winding tower of a mine: a cabin between four legs, raking struts to both sides, and two wheels
 function headframe(put) {
   const h = 18;
@@ -144,12 +120,14 @@ const SIZE = { tanks: [7, 4], silos: [5, 5], water: [7, 2], headframe: [15, 1], 
 
 // One yard of `n` along and `w` across: put(u, y, v, part) from its corner. sym: it stands across a mirror line, so both ends must be
 // alike. Gives how many pieces stand there. tower(u, v, D) and link(u0, u1, v): set down a cooling tower about a place, and the pipe between two
-export function layYard(kind, n, w, seed, sym, put, { tower, link } = {}) {
+// (or two tanks). sculpt(what, [its measures], u, v): a sculpture of tank-art.js about a place; false where it has none in whole blocks
+export function layYard(kind, n, w, seed, sym, put, { tower, link, sculpt }) {
   const mid = floor((w - 1) / 2), across = sym.v && w % 2 === 0;
   if (across) return 0;
   if (kind === 'pipes') {
     if (n < 13) return 0;
     const legs = max(2, round((n - 3) / 7) + 1), at = Array.from({ length: legs }, (_, i) => { const t = 1 + i * (n - 3) / (legs - 1); return i < legs / 2 ? floor(t) : n - 1 - floor(1 + (legs - 1 - i) * (n - 3) / (legs - 1)); });
+    if (sculpt('bridge', [n, at], n >> 1, mid)) return 1;
     for (const u of at) { for (const v of [-2, 2]) for (let y = 1; y <= 5; y++) put(u, y, mid + v, y === 1 ? 'base' : 'pillar'); for (let v = -2; v <= 2; v++) put(u, 6, mid + v, 'frame'); }
     for (const [v, part] of [[-2, 'wall'], [0, 'accent'], [2, 'wall']]) for (let u = 1; u < n - 1; u++) { put(u, 7, mid + v, part); if (u === 1 || u === n - 2) for (let y = 1; y < 7; y++) if (y !== 6) put(u, y, mid + v, y === 1 ? 'base' : part); }
     for (const u of at) for (const v of [-1, 1]) put(u, 7, mid + v, 'light');
@@ -162,14 +140,16 @@ export function layYard(kind, n, w, seed, sym, put, { tower, link } = {}) {
   const step = min(pitch + 4, k > 1 ? floor((n - 2 - size) / (k - 1)) : pitch), c = (n - 1) / 2, at = Array.from({ length: k }, (_, i) => floor(c - (k - 1) / 2 * step) + i * step);
   for (let i = 0; i < k; i++) if (i >= k / 2) at[i] = sym.u || k % 2 === 0 ? n - 1 - at[k - 1 - i] : at[i];
   if (use === 'cooling') { const r = (size - 1) / 2; for (const u of at) tower(u, mid, size); for (let i = 1; i < k; i++) link(at[i - 1] + r + 1, at[i] - r - 1, mid); return k; }
-  const list = kind === 'mix' ? [['tanks', 'silos', 'water'], ['silos', 'water', 'tanks'], ['water', 'tanks', 'silos']][(seed >>> 0) % 3] : [use];
+  // (a row of tanks has gas holders among them, alike from both ends)
+  const list = kind === 'mix' ? [['tanks', 'silos', 'water'], ['silos', 'water', 'tanks'], ['water', 'tanks', 'silos']][(seed >>> 0) % 3] : [use], R = tight ? 2 : 3, odd = (seed >>> 0) % 2;
   at.forEach((u0, i) => {
-    let what = list[min(i, k - 1 - i) % list.length]; if (tight && what === 'water') what = 'tanks';
-    const here = (u, y, v, part) => put(u0 + u, y, mid + v, part);
-    if (what === 'tanks') tank(here, tight ? 2 : 3); else if (what === 'silos') silo(here); else if (what === 'water') water(here); else headframe(here);
+    const e = min(i, k - 1 - i); let what = list[e % list.length]; if (tight && what === 'water') what = 'tanks';
+    if (what === 'headframe') { if (!sculpt('headframe', [], u0, mid)) headframe((u, y, v, part) => put(u0 + u, y, mid + v, part)); return; }
+    sculpt(what === 'tanks' ? (k > 2 || kind === 'mix') && (e + odd) % 2 ? 'sphere' : 'tank' : what === 'silos' ? 'silo' : 'water', what === 'tanks' ? [R] : [], u0, mid);
   });
   // a pipe from each tank to the next, a gangway from silo to silo
-  if (use === 'tanks' || use === 'silos') { const R = use === 'silos' ? 2 : (size - 1) / 2, y = use === 'silos' ? 14 : 2; for (let i = 1; i < k; i++) for (let u = at[i - 1] + R + 1; u < at[i] - R; u++) put(u, y, mid, use === 'silos' ? 'frame' : 'pillar'); }
+  if (use === 'tanks') for (let i = 1; i < k; i++) { const a = at[i - 1] + R + 1, b = at[i] - R - 1; if (!sculpt('pipe', [b - a + 1], a + (b - a + 1 >> 1), mid)) link(a, b, mid); }
+  if (use === 'silos') for (let i = 1; i < k; i++) { const a = at[i - 1] + 3, b = at[i] - 3; if (!sculpt('walk', [b - a - 1] /* (a landing of each silo's reaches a block out) */, a + 1 + (b - a - 1 >> 1), mid)) for (let u = a; u <= b; u++) { put(u, 14, mid, 'frame'); for (const v of [-1, 1]) put(u, 15, mid + v, 'rail'), put(u, 14, mid + v, 'frame'); } }
   return k;
 }
 export const YARD_TOP = 27;                             // (the highest any of them stands over the ground)
