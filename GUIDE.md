@@ -4,7 +4,7 @@ Everything the planner can do, section by section. For a quick overview, see the
 
 **Contents**
 - [The page](#the-page)
-- [Step by step](#step-by-step): small detail, monuments, doors, tunnels, your own patterns and models, and getting it into the game
+- [Step by step](#step-by-step): small detail, monuments, doors, a factory, tunnels, your own patterns and models, and getting it into the game
 - [Randomize, Mirror and Locks](#randomize-mirror-and-locks)
 - [Layout](#layout)
 - [Floors](#floors)
@@ -85,6 +85,19 @@ The plot grows if it needs the room. If a monument can't stand where you asked, 
 Doors need the [in-game mod](https://github.com/DruidicData/GTNH-Base-Planner) (on a server, there too): it tells LittleTiles where the hinges are when you come near. Chairs, beds and ladders work without it.
 
 <img src="docs/img/howto/vault-door.jpg" width="520" alt="A round vault door">
+
+### Build a factory
+
+1. In **Blocks**, pick the **Modern factory** or **Brick foundry** theme. Any other theme works too.
+2. In **Plan**, pick the **Factory** layout, then a **Factory plan**. Set the **width** and **length**: a Long hall has everything from about 48 × 64, Twin halls need about 64 × 64.
+3. Set **Machine pad size** to the largest multiblock you want to fit, or leave it on **Auto** to follow My progress. The hall's floor is marked out in bays of that size, and a note under the results says how high a machine fits on them. For taller ones, turn on **Basement** and **Machine pits**.
+4. In **Details**, open **Factory: hall and outside** for the roof, chimneys, trusses and a **travelling crane**.
+5. For something to see from far away, pick a **Giga structure** there: the **Captive star** over the hall, or **Accelerator rings** round the building. They are the largest thing in the planner, so give it a few seconds to draw.
+6. Add **Yard pieces** or something **Round the plot** under Grounds, and a **Roof sign** under **Tiles**.
+
+<img src="docs/img/howto/factory-foundry.jpg" width="500" alt="A Brick foundry factory with a saw-tooth roof, chimneys and an ore railway round the plot"> <img src="docs/img/howto/factory-hall.jpg" width="500" alt="Inside the machine hall: marked bays, galleries on both sides and a crane under the roof">
+
+<img src="docs/img/howto/giga-star.jpg" width="500" alt="The Captive star held over a factory by four lattice arms"> <img src="docs/img/howto/giga-rings.jpg" width="500" alt="Three Accelerator rings round a factory">
 
 ### Connect buildings with tunnels
 

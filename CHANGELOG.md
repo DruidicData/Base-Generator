@@ -26,6 +26,7 @@ The version shows at the foot of the planner page.
 - **Six new centrepieces, for any theme:** a pouring ladle, a steam hammer, a blast furnace, a turbine, a forging press and a distillation column, in a new **Industry** group. Each also comes as a monument, drawn anew: the furnace is cut open to show its fire, and the turbine is taken apart stage by stage. The two factory themes use them.
 - **Factory details for any theme:** window frames as **Factory sash**, square or arched; **Rust panels** on the walls; **Riveted steel caps** on the pillars; doors in **Riveted iron, arched** and **Glass with a hazard foot**; furniture styles **Foundry** and **Modern factory**.
 - **One accent colour to begin with:** **Each room gets its own accent colour** is now off in a new plan, so the outside keeps the theme's own bands. Randomize turns it on for about three bases in ten (it was eight). Saved plans and share links keep the colours they have.
+- **Guide: Build a factory**, step by step with pictures. The example pictures in the galleries show what a new plan looks like now: one accent colour, and the larger courtyard designs.
 
 ## 1.38.0 — 2026-12-28
 
