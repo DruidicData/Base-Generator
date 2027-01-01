@@ -101,7 +101,8 @@ const clawNear = (st, o) => { const [c] = clawsOf(st, o), k = 16 * st.k, { r, w 
 // (cut coarser than the rest: on a very large star, which is seen from afar, in eighths)
 const clawParts = (st, o, near) => [...[...jointParts(st, o), ...tipParts(st, o)].map(q => ({ ...q, coarse: st.k > 1.72 ? 8 : true })), ...cellParts(railCells(st, o).filter(c => c.k * 16 - o[2] >= -8 && near(c.i * 16 - o[0] + 8, c.j * 16 - o[1] + 8, c.k * 16 - o[2] + 8)), o), ...coarse(braceParts(st, o))];
 // st: its measures (starOf). base: the layer its collar stands on; round: the ring lies level (a plan that is the same both ways)
-export function starParts(st, { base, round = false, plain = false, o = [8, 0, 8] }) {
+// beam: false where there is nothing under it for its beam to come down to
+export function starParts(st, { base, round = false, plain = false, beam = true, o = [8, 0, 8] }) {
   const k = st.k, u = 16 * k, cy = st.cy * 16 + 8, R = 8.4 * u, s0 = 10.6 * u, s1 = 12.5 * u, g = max(24, 4 * u), out = [], C = [0, cy, 0];
   const P = (q, f) => C.map((c, i) => c + q[i] * f), both = v => [1, -1].map(s => [v[0] * s, v[1], v[2]]);
   const w0 = 2.4 * k, fy = st.up * 16;
@@ -144,7 +145,7 @@ export function starParts(st, { base, round = false, plain = false, o = [8, 0, 8
       ...circle(12, g => [lathe(F[0] + cos(g) * wide * 0.88, F[2] + sin(g) * wide * 0.88, [[fy + 6, 3.4], [fy + 11, 3.4]], 'gold', 6)]), lathe(F[0], F[2], [[fy, wide], [fy + 7, wide]], (x, y, z) => hypot(x - F[0], z - F[2]) > wide * 0.93 ? hazard(x, y, z) : 'dark', 8));
   }
 
-  out.push(...(st.bent ? [...tipParts(st, o), ...latticeParts(st, o)] : clawParts(st, o, smallNear(st, o))), ...beamParts(st, base));
+  out.push(...(st.bent ? [...tipParts(st, o), ...latticeParts(st, o)] : clawParts(st, o, smallNear(st, o))), ...(beam ? beamParts(st, base) : []));
   return out;
 }
 
@@ -225,10 +226,10 @@ export function starBands(st, base, o, only = '') {
   const layers = [], R = 8.4 * k;
   for (let d = -floor(R); d <= R; d++) { const r = sqrt(max(0, R * R - d * d)); if (r > 0.9) layers.push(...roundBand({ axis: 1, mid: [0, C[1] + d * 16, 0], half: 4, a: [r, r], o, ink: () => 'glow' })); }
   // (above and below it a crown of round steps, each smaller than the one before)
-  const crown = [0, 1, 2, 3].flatMap(i => [1, -1].flatMap(s => { const y0 = 9 * k + i * k, y1 = y0 + k, r = [8.8, 7.6, 5.8, 3.6][i] * k; return roundBand({ axis: 1, mid: [0, C[1] + s * (y0 + y1) * 8, 0], half: k * 8 + 1, a: [r, r], o, ink: (p, q) => i === 0 ? 'accent' : i === 2 && hypot(p, q) > r - 1.3 && turn(p, q, 12) < 0.3 ? 'glow' : i === 3 ? 'dark' : 'body' }); }));
+  const crown = [0, 1, 2, 3].flatMap(i => [1, -1].flatMap(s => { const y0 = 9 * k + i * k, y1 = y0 + k, r = [8.8, 7.6, 5.8, 3.6][i] * k; return roundBand({ axis: 1, mid: [0, C[1] + s * (y0 + y1) * 8, 0], half: k * 8 + 1, a: [r, r], o, ink: (p, q) => i === 0 ? hypot(p, q) > r - 1.5 && turn(p, q, 8) < 0.12 ? 'whitelight' : 'accent' : i === 2 && hypot(p, q) > r - 1.3 && turn(p, q, 12) < 0.3 ? 'glow' : i === 3 ? hypot(p, q) < 1.1 ? 'whitelight' : 'dark' : 'body' }); }));
   return [...one(1, 16.1 * k, max(0.9, 1.05 * k), max(12, 1.1 * 16 * k), (p, q) => turn(p, q, 12) < 0.3 ? 'glow' : turn(p, q, 12) < 0.4 ? 'accent' : 'dark'), ...one(2, 11.7 * k, max(0.9, 1.1 * k), max(9, 0.9 * 16 * k), (p, q) => turn(p, q, 8) < 0.12 ? 'accent' : 'dark'),
     ...(st.bent ? armBands(st, o) : railCells(st, o, only !== 'mixed')),
-    ...[1, -1].flatMap(a => [1, -1].flatMap(b => [disc(a * fu * 16, b * st.foot[1] * 16, fy, fy + 16, w0 * 1.7, () => 'dark'), disc(a * fu * 16, b * st.foot[1] * 16, fy + 16, fy + 32, w0 * 1.4, () => 'accent')].flat())),
+    ...[1, -1].flatMap(a => [1, -1].flatMap(b => [disc(a * fu * 16, b * st.foot[1] * 16, fy, fy + 16, w0 * 1.7, (p, q) => hypot(p, q) > w0 * 1.7 - 1.2 && turn(p, q, 4) < 0.14 ? 'whitelight' : 'dark'), disc(a * fu * 16, b * st.foot[1] * 16, fy + 16, fy + 32, w0 * 1.4, () => 'accent')].flat())),
     ...disc(0, 0, y0, y0 + 16, R2, (p, q) => hypot(p, q) > R2 - 1.2 && turn(p, q, 8) < 0.2 ? 'whitelight' : 'dark'), ...disc(0, 0, y0 + 16, y0 + 32, R2 - 1, () => 'accent'),
     ...disc(0, 0, y0 + 32, top, 2.5, (p, q, l) => (l - base) % 7 === 5 ? 'accent' : hypot(p, q) < 1.6 ? 'glow' : null), ...crown, ...layers];
 }

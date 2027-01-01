@@ -208,7 +208,7 @@ test('Randomize picks factories about as often as each other style, of every pla
   const r = seeded(3), plans = {}, d = DEFAULT(); let n = 0;
   for (let i = 0; i < 4000; i++) {
     const S = randomSettings(r, ['White lab']);
-    if (S.style !== 'factory') { for (const k of ['factoryPlan', 'hallRoof', 'hallCrane', 'grandFeature', 'conveyorBridge', 'loadingDock', 'chimneys']) assert.equal(S[k], d[k], `${S.style}: ${k}`); continue; }
+    if (S.style !== 'factory') { for (const k of ['factoryPlan', 'hallRoof', 'hallCrane', 'conveyorBridge', 'loadingDock', 'chimneys']) assert.equal(S[k], d[k], `${S.style}: ${k}`); assert.notEqual(S.grandFeature, 'rings'); continue; }
     n++; plans[S.factoryPlan] = (plans[S.factoryPlan] || 0) + 1;
     assert.ok(planFits(S, S.factoryPlan) && !S.overhang && S.massing === 'none' && S.atrium === 1 && S.floorPlans.length === S.floors - 1, JSON.stringify([S.seed, S.factoryPlan]));
   }

@@ -105,6 +105,13 @@ export function starOf(FC, rise, chimneys, under = 0, { pitched = false, beside 
   // (the ring that spins round it leans as far as leaves it clear of the claws)
   return { ...st, tilt: [0.436, 0.35, 0.27, 0.18, 0.09].find(a => gapOf(st, a) >= 0.5) || 0 };
 }
+// How far all of it reaches from its middle, along the hall and across it (in fine detail or in blocks), and where its claws may stand: [along, across]
+export function spreadOf(st) {
+  const k = st.k, w0 = 2.4 * k, ring = 17.7 * k; let u = max(ring, st.foot[0] + w0 * 1.7), v = max(ring, st.foot[1] + w0 * 1.7);
+  if (!st.bent) { const j = jointOf(k), g = (j.r + j.w) * 0.71 + 0.5, out = st.arm.runs[0][1]; return { u: max(u, st.arm.at[0] + out + g), v: max(v, st.arm.at[2] + out + g), feet: [st.foot] }; }
+  const [fu, fv] = st.foot, bow = st.bent.bow; for (let t = 0; t <= 1; t += 0.05) { const p = (1 - t) ** 2, m = 2 * t * (1 - t), e = t * t * 8.5 * k, w = w0 * 1.3; u = max(u, p * fu + m * bow * fu / fv + e + w); v = max(v, p * fv + m * bow + e + w); }
+  return { u: max(u, st.legs + w0 * 1.7), v: max(v, st.arc.A + w0), feet: [st.foot, [st.legs, fv]] };
+}
 // a sculpture as fine detail or as blocks, whichever the plan has
 const art = (b, key, make, opt) => b.fine ? bigGrid(key, () => make(false), opt) : bigBlocks(key, () => make(true), opt);
 // where a middle is among the blocks: [the block, how many sixteenths into it]
@@ -116,7 +123,7 @@ export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base }) {
   const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + 1, round_ = FC.both || FC.mirrored;
   const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${JSON.stringify(st.arm || st.bent)}|${st.tilt}|${up}|${half}|${from}|${!!round_}`;
   // (a very large one has fine detail only on its claws, beam and collar; a small one all over, but for the rails of its claws)
-  const sculpt = (id, parts, free) => { const opt = { o: [ou, 0, ov], twin: 'z', more: () => starBands(st, from, [ou, 0, ov], b.fine ? 'mixed' : '').filter(c => id.includes('air') ? c.j > cy - 18 * k : true), cut: k > 1.1 ? 4 : 2 }; b.sculpt('Captive star', st.bent ? art(b, id, parts, opt) : small ? bigMix(id, plain => plain ? [] : parts(false), smallNear(st, opt.o), { ...opt, loose: true, more: () => starBands(st, from, opt.o, 'rails') }) : b.fine ? bigMix(id, plain => plain ? parts(true) : starDress(st, from, opt.o), dressNear(st, from, opt.o), { ...opt, loose: true }) : art(b, id, parts, opt), [iu, 0, iv], free); };
+  const sculpt = (id, parts, free) => { const opt = { o: [ou, 0, ov], twin: 'z', more: () => starBands(st, from, [ou, 0, ov], b.fine ? 'mixed' : '').filter(c => id.includes('air') ? c.j > cy - 13 * k - 1 || hypot(c.i + 0.5 - ou / 16, c.k + 0.5 - ov / 16) > R2 + 2 : true), cut: k > 1.1 ? 4 : 2 }; b.sculpt('Captive star', st.bent ? art(b, id, parts, opt) : small ? bigMix(id, plain => plain ? [] : parts(false), smallNear(st, opt.o), { ...opt, loose: true, more: () => starBands(st, from, opt.o, 'rails') }) : b.fine ? bigMix(id, plain => plain ? parts(true) : starDress(st, from, opt.o), dressNear(st, from, opt.o), { ...opt, loose: true }) : art(b, id, parts, opt), [iu, 0, iv], free); };
   // (under the claws' feet: something solid down to whatever is there, with lamps round it so it doesn't stand in the dark)
   const w0 = 2.4 * k * (up ? 1.95 : 1), solid = [];
   for (const su of [-1, 1]) for (const sv of [-1, 1]) for (let u = ceil(U + su * foot[0] - w0); u <= U + su * foot[0] + w0; u++) for (let v = ceil(mid + sv * foot[1] - w0); v <= mid + sv * foot[1] + w0; v++) if (hypot(u - U - su * foot[0], v - mid - sv * foot[1]) <= w0 - 0.4) { const du = abs(u - U - su * foot[0]), dv = abs(v - mid - sv * foot[1]); solid.push([u, v, hypot(du, dv) > w0 - 1.5 && round(abs(du - dv)) % 3 === 0]); }
@@ -148,7 +155,7 @@ export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base }) {
       b.sculpt('Star collector', art(b, `collector|${r}|${H}|${-1 - low}`, plain => collectorParts(0, 16 * (H + 1), 16 * (-1 - low), 16 * r + 4, plain), { o: [ou, 0, ov], twin: 'z' }), [iu, low, iv], (u, v, y) => hypot(u - U, v - mid) <= r + 0.4 && (!rise || y < -1 || !b.at(u, v, y)));
     }
   }
-  if (FC.court && base == null) sculpt('star|air|' + key, plain => starParts(st, { base: from, round: round_, plain, o: [ou, 0, ov] }).filter(q => q.hi[1] > 16 * (cy - 18 * k)), (u, v, y) => !b.at(u, v, y));
+  if (FC.court && base == null) sculpt('star|air|' + key, plain => starParts(st, { base: from, round: round_, plain, beam: false, o: [ou, 0, ov] }), (u, v, y) => !b.at(u, v, y));
   else sculpt('star|' + key, plain => starParts(st, { base: from, round: round_, plain, o: [ou, 0, ov] }), (u, v, y) => hypot(u - U, v - mid) <= R2 + 1 && y >= from || !b.at(u, v, y));
   // (where a claw or its pier stands at the end of a roof's slopes, something solid for them to end against)
   const wr = ceil(w0) + 3;

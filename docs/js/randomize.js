@@ -10,6 +10,7 @@ import { STYLES } from './layout.js';
 import { crossingsPossible } from './crossings.js';
 import { FACTORY_PLANS, planFits } from './factory.js';
 import { surroundFits, yardFits } from './yardworks.js';
+import { starFits } from './gigasite.js';
 
 // settings that are locked together with another: floor plans go with the floor count, room names
 // and colours with the per-room colour switch, the block choices with the preset
@@ -276,6 +277,7 @@ export function randomSettings(rand, presets, fixed = {}, opts = {}) {
   now('roofChimneys', plain, works ? 30 : 3, ['1', '2', '2', '3', '4'], '0');
   now('wallPiers', plain, works ? 25 : 8, ['buttress', 'fins'], 'off');
   now('yardPieces', factory ? out.grandFeature !== 'rings' : plain && works && yardFits(out), factory ? 40 : 25, ['tanks', 'silos', 'water', 'headframe', 'pipes', 'mix'], 'off');
+  if (!factory) now('grandFeature', starFits(out) && !castle && Math.min(out.width, out.length) >= 80, works ? 10 : 5, ['star'], 'off');
   if (!has('yardPieces') && out.yardPieces !== 'off' && roll('cooling', 5) === 0) out.yardPieces = 'cooling';
   now('catwalkLook', out.hallWalks !== 'off' || out.walkways !== 'off', 60, ['mod', 'mod', 'tape'], 'own');
   now('floorMarks', factory, 40, ['yellow', 'yellow', 'white'], 'off');

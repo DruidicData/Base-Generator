@@ -7,6 +7,7 @@ import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE }
 import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
+import { starFits, starOn, starRoom, starSite } from './gigasite.js';
 import { YARD_TOP, surroundOn, layYard, ringAt, sidingOn, SIDING, yardFits, yardOn, yardSites, sitesOf, YARD_PIECES } from './yardworks.js';
 import { signSize } from './roofsign.js';
 import { layDeco } from './deco-room.js';
@@ -295,7 +296,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   const FEAT = HL && !lays.noRings ? featureOf(cfg) : 'off', starM = FEAT === 'star' ? starOf(FO.top, Math.max(HR.rise, HO), HC2, storeys[N - 1].y + maxTop, { pitched: !['flat', 'monitor'].includes(HR.kind), beside: HO }) : null, ringM = FEAT === 'rings' ? ringsOf({ ...cfg, floors: N }, lay.factory.whole || lay.factory, rise) : null;
   // (a factory's roofs and chimneys on another layout, what stands in its yard, and a sign on the roof)
   const RS = raisedSites(cfg, lays), CS = stackSites(cfg, lays, RS), roofSigned = cfg.fineDetail === 'tiles' && ['white', 'lit'].includes(cfg.roofSign) && !STYLES[cfg.style]?.tomb, stackTop = Math.max(14, ...RS.map(q => q.roof.rise + 8));
-  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.siding ? F + 14 : 0, lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
+  const H = Math.max(F + (yardOn(cfg) ? YARD_TOP + 1 : 0), lays.siding ? F + 14 : 0, lays.surround ? F + SURROUND_TOP[lays.surround.kind] + 1 : 0, storeys[N - 1].y + maxTop + 4 + (roofSigned ? 6 : 0) + Math.max(maxRise, ...RS.map(q => q.roof.rise), CS.length ? stackTop + 4 : 0, HR ? HR.rise : 0, HC2 ? HC2.high : 0, starM ? starM.top : 0, starOn(cfg) ? starRoom(W, L) : 0, ringM ? ringM.top + F - storeys[N - 1].y - maxTop : 0),   // walls, roof, parapet and a merlon above it
     shell ? storeys[0].y + lowH + 3 + faceUp(Math.ceil((Math.min(PB.x1 - PB.x0, PB.z1 - PB.z0) + 1) / 2)) + (pyrBody.plan === 'tombworld' ? 6 : 0) : 0);   // a true pyramid's faces
   const vox = new Uint16Array(W * L * H);
   const pal = [null], palKey = new Map();
@@ -593,6 +594,8 @@ export function build(layIn, cfg, palette, roomAccent) {
   if (FC) { eachHall(hallFrames); raiseRoof(); conveyor(); }
   const catwalkAt = { cells: [], opens: [], legs: [], runs: [] }, catwalked = catwalks();
   if (walkwaysOn(cfg) && !lays.walkways && !catwalked) warnings.push('The catwalks were left out: no atrium is wide enough, and no two walls face each other over open ground on the floors above.');
+  const gigaAt = starOn(cfg) ? roofStar() : null;
+  if (starFits(cfg) && cfg.grandFeature === 'rings') warnings.push('The accelerator rings were left out: they go round the hall of the Factory layout only.');
   if (roofsOn(cfg) || stacksOn(cfg)) partsRoof();
   if (yardOn(cfg)) yardWorks();
   const outdoor = lay.ground ? outdoors() : yardIs ? { paved: new Uint8Array(W * L), poles: 0, poleSpots: [], groundLights: 0 } : null;
@@ -680,6 +683,7 @@ export function build(layIn, cfg, palette, roomAccent) {
   // (the bays of glazed tunnels: undefined takes a block away, null cuts the one that is there)
   if (craned) model.crane = craned;
   if (bridged) model.conveyor = bridged;
+  if (gigaAt) model.giga = gigaAt;
   if (catwalkAt.cells.length) model.catwalks = catwalkAt;
   model.bays = new Set();
   const putIn = (x, y, z, r, sh) => { if (x < 0 || z < 0 || x >= W || z >= L || y < 0 || y >= H2) return; const i = x + W * (z + L * y); model.vox[i] = r === undefined ? 0 : ref(r, sh); thin.delete(i); };
@@ -726,7 +730,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       for (const [i, q] of thin) { const n = pal[model.vox[i]]?.detail?.length || 0; if (n && !q.skip) { all += n; tiles.set(groupOf(q), (tiles.get(groupOf(q)) || 0) + n); } }
       if (all <= limit) break;
       out.push(...overLimit(thin, tiles, limit));
-      if ([...thin.values()].some(q => isGrand(q) && q.skip)) { const m = inBlocks(), name = FEAT === 'star' ? 'captive star is' : 'accelerator rings are'; m.warnings.push(`The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all.`); return m; }
+      if ([...thin.values()].some(q => isGrand(q) && q.skip)) { const m = inBlocks(), name = FEAT === 'star' || gigaAt ? 'captive star is' : 'accelerator rings are'; m.warnings.push(`The ${name} in whole blocks: in fine detail the base would have more than ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles. Raise "Most tiles" (Tiles) to have it all.`); return m; }
       model.vox.set(was); pal.length = blocks;
     }
     if (out.length) warnings.push(`Fine detail went past ${String(limit).replace(/\B(?=(\d{3})+$)/g, ',')} tiles, so these were left out: ${out.join(', ')}. Raise "Most tiles" or lower "Amount" (Tiles).`);
@@ -4403,6 +4407,19 @@ export function build(layIn, cfg, palette, roomAccent) {
     }
     if (cells.length) notes.push({ kind: 'sculpture', what, swap, cells, half: grid.cut >= 2 });
   }
+  // A captive star over the roofs of any other layout (gigasite.js). Gives its size and where each stands, or null
+  function roofStar() {
+    const tops = new Int16Array(W * L).fill(-1), here = new Uint8Array(W * L); for (const l of lays) for (let i = 0; i < W * L; i++) if (isB(l.type[i])) here[i] = 1;
+    for (let i = 0; i < W * L; i++) for (let y = H - 1; y > F; y--) if (vox[i + W * L * y]) { tops[i] = y; break; }
+    for (const m of lays.monuments || []) for (let z = m.z; z < m.z + m.n; z++) for (let x = m.x; x < m.x + m.n; x++) if (inb(x, z)) tops[at(x, z)] = H;
+    const flat = (x, z, any) => { const i = at(x, z), p = here[i] && tops[i] > 0 && tops[i] < H && pal[vox[i + W * L * tops[i]]]; return !!p && p.shape == null && (any || !(p.flags & 1)); };
+    // (over the core if it can be, or a campus's great hall)
+    const spots = [{ x: (W - 1) / 2, z: (L - 1) / 2, rank: 1 }]; for (const l of new Set(lays)) for (const s of l.spaces) if (s.box && s.area > 0) spots.push({ x: (s.box.x0 + s.box.x1) / 2, z: (s.box.z0 + s.box.z1) / 2, rank: s.kind === 'hub' || /Factory Hall/.test(s.name) ? 1.35 : s.kind === 'corridor' ? 0.9 : 1 });
+    const q = starSite({ W, L, tops, flat, spots, axes: symAxes(cfg, W, L) || [] });
+    if (!q) { warnings.push('The captive star was left out: no roofs are flat and wide enough for its four claws. Try a larger plot, or flat roofs.'); return null; }
+    for (const cell of q.cells) layStar(kitAt(cell, q.y, 0), q.air ? { ...q.fc, court: [0, 0] } : q.fc, q.st, { base: q.ground ? F + 1 - q.y : null, rise: 0, roof: null, floorY: 0, single: false, hung: 0 });
+    return { kind: 'star', k: q.st.k, y: q.y, air: q.air, at: q.cells.map(c => c((q.fc.len - 1) / 2, (q.fc.wide - 1) / 2)) };
+  }
   // The raised roof over the hall and its trusses, and the chimneys on the roof beside it
   function raiseRoof() {
     const y0 = hallTopY() + 1, yT = FO.atop ? storeys[N - 1].y + Math.max(topH({ kind: 'room' }), topH({ kind: 'corridor' })) + 1 : y0, floorY = storeys[KH].y - y0, single = KH < 1; let hung = 0;
@@ -4556,7 +4573,7 @@ export function build(layIn, cfg, palette, roomAccent) {
       if (!noLights) for (let i = 0, n = Math.max(1, Math.round(wide / 7)); i < n; i++) { const v = i < n / 2 ? Math.floor((i + 0.5) * wide / n) : wide - 1 - Math.floor((n - 1 - i + 0.5) * wide / n); for (const [a, c] of [[0, -1], [len - 1, len]]) roofLamp(...q.cell(a, v), y0) || roofLamp(...q.cell(c, v), y0); }
       laid++;
     }
-    if (roofsOn(cfg) && !laid) warnings.push('The raised roofs were left out: they need a room 11 by 11 or more, with a flat roof and nothing built over it.');
+    if (roofsOn(cfg) && !laid && !gigaAt) warnings.push('The raised roofs were left out: they need a room 11 by 11 or more, with a flat roof and nothing built over it.');
     for (const q of CS) {
       const y0 = ceil(q), b = kitAt(q.cell, y0, q.sp.id), r = (q.D >> 1) + 1;
       const free = u => { for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) if (!bare(...q.cell(u + a, q.v + c), y0, stackTop + 4)) return false; return true; };

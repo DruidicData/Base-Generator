@@ -1,13 +1,13 @@
-{"i":0,"style":"industrial","seed":10903,"theme":"Utopia","facing":0,"progress":null,"nbtBytes":1619853,"sha256":"e6309dfa5908a8ba45a963736357fb02f1ea3f25aa08cc50cc2a8b2dc464c1a6","errors":[]}
+{"i":0,"style":"industrial","seed":10903,"theme":"Utopia","facing":0,"progress":null,"nbtBytes":7539615,"sha256":"918394442a0b9b906570f5ae223ade6fd76cfa8bc881616ca1d662f4a27331d9","errors":[]}
 {"i":1,"style":"spine","seed":51108,"theme":"Timber hall","facing":1,"progress":"HV","nbtBytes":542659,"sha256":"1e2307d79a2f871198461e97bda907381e6bc21c9226f6bb4d9e7893f490820a","errors":[]}
 {"i":2,"style":"ring","seed":46812,"theme":"Castle","facing":2,"progress":"MV","nbtBytes":638466,"sha256":"6fbf54239f518953e23b1b403a2774b13922369ff603ba26c43ad431615c92f3","errors":[]}
 {"i":3,"style":"necropolis","seed":65527,"theme":"Space station","facing":3,"progress":null,"nbtBytes":2012672,"sha256":"0e6fe8a94f31a11a6c7bd462872e0f6bf10324e2926da39cce865409574e58ee","errors":[]}
 {"i":4,"style":"castle","seed":14189,"theme":"Alchemist's tower","facing":0,"progress":"UHV+","nbtBytes":2149621,"sha256":"0ff33f6ae51924f733e174a7392b4cd66ad76b74ab9292bad63f95dfe0cde45b","errors":[]}
 {"i":5,"style":"tomb","seed":53142,"theme":"Brass observatory","facing":1,"progress":"UHV+","nbtBytes":2509231,"sha256":"062a5b31976b7c2d148839cbabe960693e8840f08e43c7f74fe0197350eef1b4","errors":[]}
-{"i":6,"style":"campus","seed":50237,"theme":"End city","facing":2,"progress":null,"nbtBytes":1745281,"sha256":"6919078219e513c441503451b91beac5febc65abc2a3f1b6c8bd4b1ce2cf111a","errors":[]}
+{"i":6,"style":"campus","seed":50237,"theme":"End city","facing":2,"progress":null,"nbtBytes":3636786,"sha256":"4e547282a156047c3ac545dac8f4bbc68952bb976c6f57e6d6bf178056ee3d4f","errors":[]}
 {"i":7,"style":"warehouse","seed":80221,"theme":"Space station","facing":3,"progress":"LuV","nbtBytes":370607,"sha256":"f3896532d19eea109efed51daaa6b87234d62dd57346ce1d694012b90b910478","errors":[]}
 {"i":8,"style":"city","seed":86715,"theme":"Castle","facing":0,"progress":"MV","nbtBytes":804378,"sha256":"b23a966c15cccd735d424996512482d13923c875fca86b4dbf2171454b9d2c79","errors":[]}
-{"i":9,"style":"cross","seed":7839,"theme":"Tidecaller","facing":1,"progress":null,"nbtBytes":2346930,"sha256":"724d267f88640ed9d4fb333a5dc1995c90807dd6efe7fe08159ba19e3e33eb0f","errors":[]}
+{"i":9,"style":"cross","seed":7839,"theme":"Tidecaller","facing":1,"progress":null,"nbtBytes":7369146,"sha256":"352c26e261b47a81ce936998717a5ed0b0edd1cbd367a492adfd82dbd672e2b2","errors":[]}
 {"i":10,"style":"village","seed":460,"theme":"End city","facing":2,"progress":"LuV","nbtBytes":783401,"sha256":"9dc1f935f8e1ae371440a5c2fbf2ec6bbaf4e3401686d05b5c2bed034e2e421e","errors":[]}
 {"i":11,"style":"suburb","seed":24184,"theme":"Steam era","facing":3,"progress":"IV","nbtBytes":670159,"sha256":"cb33d93b92cde5fd81b232c802da26d264a74e13f7eb4d8f2814cfa01699c8fd","errors":[]}
 {"i":12,"style":"necropolis","seed":18432,"theme":"Arcane sanctum","facing":0,"progress":null,"nbtBytes":1985485,"sha256":"9ef4fa9e582444d56e4192d614d03be99c001fa181584f6f0cdbeed6c23f7c40","errors":[]}

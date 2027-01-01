@@ -94,6 +94,8 @@ Randomize tries up to 15 random setups and keeps the first that passes every che
 <!-- check: The outside piers were left out: no outside wall has a straight stretch with room for them. -->
 <!-- check: The yard pieces were left out: there is no room for a yard beside a base this large, or accelerator rings stand there. -->
 <!-- check: The yard pieces were left out: no yard has room for them. -->
+<!-- check: The captive star was left out: no roofs are flat and wide enough for its four claws. Try a larger plot, or flat roofs. -->
+<!-- check: The accelerator rings were left out: they go round the hall of the Factory layout only. -->
 <!-- check: The rail siding was left out: it needs a loading dock on a yard 26 blocks long or more (42 on a mirrored plan), and room on the plot. -->
 <!-- check: The Art Deco control room was left out: the control room is too small for it. Make the plot wider. -->
 <!-- check: The Art Deco control room was left out: there is no control room. It is on the second floor of a factory, over the front of the hall. -->
@@ -834,6 +836,10 @@ Run them with `npm test` (Node 20 or newer).
 - Catwalks outside leave through doorways on the floors above the ground, over open ground, never from a bridge or a stair tower, and change nothing else in the plans. Where one would cost a house its stairs, the stairs win.
 
 ### Later additions to the factory (tests)
+<!-- test: gigasite: on every layout that offers it the captive star stands whole, on roofs, and passes every in-app check -->
+<!-- test: gigasite: the same on larger bases, mirrored, and beside raised roofs and chimneys -->
+<!-- test: gigasite: it finds a place on nearly every base of 96 blocks and up, and a note says when there is none -->
+<!-- test: gigasite: the menu offers it only where it can stand, and the rings only on a factory -->
 <!-- test: works parts: random factories and campuses with them pass every in-app check their plain twins pass -->
 <!-- test: works parts: catwalks of the Catwalks mod take no tiles, have a railing at every drop, and name what each is made with -->
 <!-- test: works parts: painted floor lines lie on whole blocks with nothing in the way, and take the place of the accent lines -->
@@ -843,6 +849,8 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: works parts: a factory campus has a great hall, a power house and a tank yard, and offices on a plot with room -->
 <!-- test: works parts: no tank, silo or tower stands in a catwalk that passes over its yard -->
 <!-- test: works parts: each setting shows only where it does something, and Randomize uses them only on a factory or with catwalks -->
+- On each of the eleven other layouts that offer the captive star, in fine detail and in blocks, mirrored or beside raised roofs and chimneys: no problem the same base without it doesn't have, no dark spot on a roof, nothing floating, no part of it cut off at the plot's edge, and it mirrors with the plan.
+- It finds a place on every base tried of 96 blocks and up (a castle needs a large keep). Where there is none, and where the accelerator rings are asked for off a factory, a note says so. The menu only offers each where it works.
 - Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
 - Catwalks between buildings go round the places where tanks, silos and towers stand.
 - Every painted line lies on a whole block, as the mod's paint falls off anything else.

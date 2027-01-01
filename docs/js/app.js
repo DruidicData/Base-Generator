@@ -320,7 +320,7 @@ function syncControls() {
   for (const [id, text] of Object.entries(fs.labels)) setLabel($(id), text);
   $('atrium').max = $('atriumR').max = fs.max.atrium;
   renderFloorPlans();
-  [...$('center').options].forEach(o => o.hidden = fs.hideOptions.center.includes(o.value));
+  for (const [k, no] of Object.entries(fs.hideOptions)) [...$(k).options].forEach(o => o.hidden = no.includes(o.value));
   renderRoles();
   summarize();
   syncLocks();

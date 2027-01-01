@@ -138,7 +138,8 @@ export function initDetailMenu({ plan, pick, mode, lock, padlock, openWin, own }
 
   // ---- the gallery
   const shots = (k, box, keep = () => true) => {
-    set(box, choicesOf(k, plan()).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}</span></button>`).join(''));
+    const no = formState(plan()).hideOptions[k] || [];
+    set(box, choicesOf(k, plan()).filter(c => !no.includes(c[0])).filter(keep).map(([v, l]) => `<button type="button" class="shot" data-pick="${k}" data-v="${esc(v)}" data-f="${k}-${esc(v)}">${img(k, v) || '<span class="no">Draw it yourself</span>'}<span>${esc(name(l))}</span></button>`).join(''));
     for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === value(k)));
   };
   const ownBox = Object.assign(document.createElement('div'), { className: 'sub2' });
