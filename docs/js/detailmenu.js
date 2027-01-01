@@ -21,7 +21,7 @@ export const PLACES = [
   ['lights', 'Lights, colours', 'barStyle barTint lineTint lanterns patternTint techLit'],
   ['signs', 'Signs, screens', 'roomSigns wayFinding directory buildingSign roofSign nameplates screens'],
   ['inside', 'Furnishings', 'centerpiece furniture desks chairs beds banners chains potPlants insideTiles'],
-  ['outside', 'Outside', 'monument outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets outsideTiles poolTiles castleTiles turretCorbels'],
+  ['outside', 'Outside', 'monument grandFeature outsidePattern carvedBand fasciaLines roofVents tunnels tunnelStreets outsideTiles poolTiles castleTiles turretCorbels'],
   ['plants', 'Plants, garden', 'groundPlants wallPlants windowBoxes giantFlowers moss benches'],
 ].map(([id, name, keys]) => ({ id, name, keys: keys.split(' ') }));
 // the settings that go with a detail, shown under its choices
@@ -35,7 +35,7 @@ export const SIDE = new Set(['barTint', 'lineTint', 'patternTint', 'techLit']);
 export const FAMILIES = ['Technology', 'Space', 'Statues', 'Nature and water', 'Gems and art', 'Industry', 'Your own'];
 export const FAMILY = new RegExp(`^(${FAMILIES.join('|')}): (?!a mix)`);
 // (the settings no theme's set decides: they follow the plan itself)
-export const OWN = ['doors', 'doorLook', 'beds', 'furnitureLook', 'monument', 'monumentAt', 'monumentSize', 'signText', 'roofSign', 'detailAmount', 'detailLimit'];
+export const OWN = ['doors', 'doorLook', 'beds', 'furnitureLook', 'monument', 'monumentAt', 'monumentSize', 'grandFeature', 'signText', 'roofSign', 'detailAmount', 'detailLimit'];
 const NATIVE = ['range', 'text'];             // (shown as their own controls, not as pictures)
 
 // (S: the plan, whose own pieces are choices too)

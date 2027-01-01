@@ -206,7 +206,7 @@ New designs are in **bold**; the rest exist. About five per theme, as you asked 
 
 **Plan → Factory** (shown only for this layout): *Factory plan* (Picked from the seed, Long hall, Twin halls, Saw-tooth works, Stepped works) · *Frame spacing* (Auto, 7, 9, 11) · *Machine rows* (Auto, 1, 2) · *Galleries* · *Walkways across* · *Pits* · *Loading dock*.
 
-**Details → Factory:** *Hall roof* · *Chimneys* and *Chimney look* · *Giga structure* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Round the plot* goes in Grounds, *Roof sign* in Tiles.
+**Plan → Factory: hall and outside:** *Hall roof* · *Chimneys* and *Chimney look* · *Piers* · *Roof trusses* · *Travelling crane* · *Yard pieces* · *Conveyor bridge*. *Round the plot* goes in Grounds, *Roof sign* and *Giga structure* in Tiles.
 
 These existing settings work as they are: Width, Length, Rooms (counts side bays), Floors, heights, Machine pads, Basement, Odd room sizes, Mirror one axis, Entrances, Per-room colours, Gradients. These are hidden for a factory: Massing (Stepped works has its own), Overhang, Atrium (the hall is one), Pyramid roof.
 

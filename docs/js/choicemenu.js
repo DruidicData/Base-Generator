@@ -18,10 +18,10 @@ export const DETAILS = [
   part('walls', 'Inside walls', 'bands roomWindows bevel', { tiles: ['walls', 'Wall panels, patterns, wear'] }),
   part('ceilings', 'Ceilings', 'chamfer trim corbelCeilings', { tiles: ['ceilings', 'Ribs, vaults, ceiling lights'] }),
   part('windows', 'Windows', 'windows courtWindows', { tiles: ['openings', 'Frames, stained glass, arches'] }),
-  part('roof', 'Roof', 'pyramidRoof roofCombs raisedRoofs roofChimneys roofSlope parapet crenels machicolations bartizans', { tiles: ['outside', 'Roof vents, monuments'] }),
+  part('roof', 'Roof', 'pyramidRoof roofCombs raisedRoofs roofChimneys roofSlope parapet crenels machicolations bartizans', { tiles: ['outside', 'Roof vents, monuments, giga structures'] }),
   part('outer', 'Outer walls, doors', 'grandEntrance talus taludTablero wallPiers', { tiles: ['outside', 'Patterns, carved bands'] }),
   part('yards', 'Courtyards', 'courtyard yards walkways', { tiles: ['plants', 'Flowers, moss, benches'] }),
-  part('grounds', 'Grounds', 'obelisks yardPieces surround perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, glazed tunnels'] }),
+  part('grounds', 'Grounds', 'obelisks yardPieces surround perimeterWall districtCauseway water', { tiles: ['outside', 'Monuments, giga structures, tunnels'] }),
 ];
 // Plan: the parts of its list. on: the styles that show it (a setting may be in two parts that never show together)
 export const PLAN = [
@@ -32,7 +32,7 @@ export const PLAN = [
   part('tomb', 'Tomb', 'tombEntrance tombDescent tombAxis tombWell cryptHalls tombDetails sarcophagus serdab tombLevels', { on: ['tomb'] }),
   part('necro', 'Necropolis', 'enclosure avenue causeway sacredLake mastabas necroPlace necroDecor necroSats', { on: ['necropolis'] }),
   part('factory', 'Factory', 'factoryPlan frameSpacing machineRows galleries hallWalks hallPits loadingDock', { on: ['factory'] }),
-  part('hall', 'Factory: hall and outside', 'hallRoof hallTrusses hallPiers chimneys hallCrane grandFeature conveyorBridge', { on: ['factory'] }),
+  part('hall', 'Factory: hall and outside', 'hallRoof hallTrusses hallPiers chimneys hallCrane conveyorBridge', { on: ['factory'] }),
   part('pav', 'Pavilions', 'skybridge floatBridges hall'),
   part('paths', 'Paths and doors', 'corridor door entrances'),
 ];
