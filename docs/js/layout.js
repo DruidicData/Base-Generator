@@ -601,7 +601,7 @@ function canBuild(p, r, m = 1) {
     const i = x + z * p.W;
     if (p.occ[i]) return false;
     const wall = x >= r.x0 - 1 && x <= r.x1 + 1 && z >= r.z0 - 1 && z <= r.z1 + 1;
-    if (wall && p.ground[i] && p.ground[i] !== G.GREEN && p.ground[i] !== G.YARD) return false;
+    if (wall && p.ground[i] && p.ground[i] !== G.GREEN && p.ground[i] !== G.YARD && p.ground[i] !== G.WORKS) return false;
   }
   return true;
 }
@@ -794,7 +794,7 @@ function genCampus(W, L, n, o, rand) {
       put(...at(u0, r - yd - 1 - d, u1, r - yd - 2), toRoad, names, { parts: 1, doorWidth: door });
     };
     const tanks = (u0, u1) => {                       // the tank yard, its pump house by the road
-      paint(p, rect(...at(u0 - 1, 0, u1 + 1, r - 1)), G.YARD); const w = Math.min(u1 - u0 + 1, 13), d = clamp(Math.round(r * 0.3), 7, 11); if (r - d - 4 >= 8) put(...at(u0, r - 3 - d, u0 + w - 1, r - 4), toRoad, [one ? 'Power House' : 'Pump House'], { parts: 1 });
+      paint(p, rect(...at(u0 - 1, 0, u1 + 1, r - 1)), G.WORKS); const w = Math.min(u1 - u0 + 1, 13), d = clamp(Math.round(r * 0.3), 7, 11); if (r - d - 4 >= 8) put(...at(u0, r - 3 - d, u0 + w - 1, r - 4), toRoad, [one ? 'Power House' : 'Pump House'], { parts: 1 });
     };
     const offices = (u0, u1, t0, t1, front, names) => { paint(p, rect(...at(u0 - 1, t0, u1 + 1, t1)), G.GREEN); const lawn = Math.min(4, Math.max(2, t1 - t0 - 10)); put(...(front === back ? at(u0, t0 + lawn + 1, u1, t1 - 1) : at(u0, t0 + 1, u1, t1 - lawn - 1)), front, names, { parts: 3 }); };
     const power = (u0, u1, t0, t1, front) => { paint(p, rect(...at(u0 - 1, t0, u1 + 1, t1)), G.YARD); put(...(front === back ? at(u0, t0 + 4, u1, t1 - 1) : at(u0, t0 + 1, u1, t1 - 4)), front, ['Power House', 'Boiler House'], { parts: 2, doorWidth: door }); };

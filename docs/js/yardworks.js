@@ -75,9 +75,12 @@ export function yardStrip(S, { lays, rise }) {
   return got;
 }
 
+// how many places for pieces a district's yards have, and how deep the pieces go (for yardSites)
+export const sitesOf = S => ({ district: !!STYLES[S.style]?.district, deep: S.yardPieces === 'cooling' ? 19 : undefined, most: S.style === 'campus' ? 8 : undefined });
 // Where the pieces stand: rectangles of yard { x0, z0, w, l }, each with its mirror images on a mirrored plan. clear(x, z): free ground
 export function yardSites({ W, L, ground, district, axes, clear, deep = STRIP, most = district ? 3 : 2 }) {
-  const code = district ? GROUND.YARD : GROUND.WORKS, used = new Uint8Array(W * L), out = [];
+  // (a campus has a tank yard of its own; the other districts' pieces stand in their storage yards)
+  const code = district && !ground.includes(GROUND.WORKS) ? GROUND.YARD : GROUND.WORKS, used = new Uint8Array(W * L), out = [];
   const ok = (x, z) => ground[x + W * z] === code && !used[x + W * z] && clear(x, z);
   const images = r => { const all = [r]; for (const a of axes) for (const q of all.slice()) all.push(a === 'x' ? { ...q, x0: W - q.x0 - q.w } : { ...q, z0: L - q.z0 - q.l }); return all; };
   const same = (p, q) => p.x0 === q.x0 && p.z0 === q.z0, apart = (p, q) => p.x0 > q.x0 + q.w || q.x0 > p.x0 + p.w || p.z0 > q.z0 + q.l || q.z0 > p.z0 + p.l;

@@ -3,6 +3,7 @@
 // and piers are the ones halls.js draws; here is where they go. Plain JavaScript, no browser APIs: the in-game mod runs it too.
 import { FLOOR, WALL, DOOR, OUT, COURT, VOID, GROUND, STYLES, symAxes } from './layout.js';
 import { DIRS, catwalkLevels, planCatwalks } from './catwalks.js';
+import { sitesOf, yardOn, yardSites } from './yardworks.js';
 import { HALL_ROOFS, hallLook, hallRoofOf } from './halls.js';
 
 const { abs, max, min, floor, ceil, round } = Math;
@@ -123,6 +124,12 @@ export function addWalkways(S, lays, rise) {
     if (a > 0 && u - a >= 7 && u - a <= 48) for (let e = a; e < u; e++) zone[p(e)] = 1; a = -1;
   }
   for (const m of tall) for (let z = m.z - 2; z <= m.z + m.n + 1; z++) for (let x = m.x - 2; x <= m.x + m.n + 1; x++) if (inb(x, z)) zone[at(x, z)] = 0;
+  const maps = axes.length > 1 ? [(x, z) => [W - 1 - x, z], (x, z) => [x, L - 1 - z], (x, z) => [W - 1 - x, L - 1 - z]] : axes.map(a => a === 'x' ? (x, z) => [W - 1 - x, z] : (x, z) => [x, L - 1 - z]);
+  // (not over the places the pieces of a yard will stand in: they are taller than the floors the catwalks are on)
+  if (yardOn(S) && STYLES[S.style]?.district && lays[0].ground) {
+    const doors = new Set(lays[0].entrances.concat(lays[0].sideDoors || []).flatMap(e => e.cells.map(([x, z]) => at(x, z)))), near = (x, z) => { for (let d = -3; d <= 3; d++) for (let e = -3; e <= 3; e++) if (inb(x + d, z + e) && doors.has(at(x + d, z + e))) return true; return false; };
+    for (const q of yardSites({ W, L, ground: lays[0].ground, axes: symAxes(S, W, L) || [], clear: (x, z) => bare(x, z) && !near(x, z), ...sitesOf(S) })) for (const f of [(x, z) => [x, z], ...maps]) for (let z = q.z0 - 1; z <= q.z0 + q.l; z++) for (let x = q.x0 - 1; x <= q.x0 + q.w; x++) { const [a, b] = f(x, z); if (inb(a, b)) zone[at(a, b)] = 0; }
+  }
   // where a doorway could be: a straight wall with a room or a passage behind it
   const way = (k, x, z, dx, dz) => {
     const lay = lays[k], T = (a, b) => inb(a, b) ? lay.type[at(a, b)] : OUT; if (!inb(x, z) || !zone[at(x - dx, z - dz)] && inb(x - dx, z - dz)) return false;
@@ -131,7 +138,6 @@ export function addWalkways(S, lays, rise) {
     for (let e = -1; e <= 1; e++) for (let q = 1; q <= 3; q++) if (room(x + q * dx + e * dz, z + q * dz + e * dx) !== A) return false;
     return true;
   };
-  const maps = axes.length > 1 ? [(x, z) => [W - 1 - x, z], (x, z) => [x, L - 1 - z], (x, z) => [W - 1 - x, L - 1 - z]] : axes.map(a => a === 'x' ? (x, z) => [W - 1 - x, z] : (x, z) => [x, L - 1 - z]);
   const seen = new Uint8Array(W * L), yards = [], nets = [];
   for (let i = 0; i < W * L; i++) if (zone[i] && !seen[i]) {
     const list = [i], box = { x0: W, z0: L, x1: 0, z1: 0 }; seen[i] = 1;

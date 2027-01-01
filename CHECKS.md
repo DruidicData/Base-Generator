@@ -841,8 +841,10 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: works parts: the rail siding runs along the dock yard with its platform, and says when it has no room -->
 <!-- test: works parts: the Art Deco control room keeps its doors clear, and says when there is none -->
 <!-- test: works parts: a factory campus has a great hall, a power house and a tank yard, and offices on a plot with room -->
+<!-- test: works parts: no tank, silo or tower stands in a catwalk that passes over its yard -->
 <!-- test: works parts: each setting shows only where it does something, and Randomize uses them only on a factory or with catwalks -->
 - Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
+- Catwalks between buildings go round the places where tanks, silos and towers stand.
 - Every painted line lies on a whole block, as the mod's paint falls off anything else.
 - The slopes of a whole-block cooling tower meet: hardly any face stands open beside a slope, at every size, and its four sides are alike.
 - A campus has its hall, power house and offices at every size from 64 by 64, mirrored or not.

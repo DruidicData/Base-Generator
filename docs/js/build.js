@@ -7,7 +7,7 @@ import { designFor, designAt, roundDesignAt, axes, isSlot, lines, padFor, EDGE }
 import { addLines, whole, gardenLight, lineBlock } from './detail.js';
 import { planLights, groupOf, overLimit } from './finelights.js';
 import { hasVents } from './carving.js';
-import { YARD_TOP, surroundOn, layYard, ringAt, sidingOn, SIDING, yardFits, yardOn, yardSites, YARD_PIECES } from './yardworks.js';
+import { YARD_TOP, surroundOn, layYard, ringAt, sidingOn, SIDING, yardFits, yardOn, yardSites, sitesOf, YARD_PIECES } from './yardworks.js';
 import { signSize } from './roofsign.js';
 import { layDeco } from './deco-room.js';
 import { SURROUND_TOP, laySiding, laySurround } from './surrounds.js';
@@ -4591,13 +4591,15 @@ export function build(layIn, cfg, palette, roomAccent) {
   function yardWorks() {
     const axes = symAxes(cfg, W, L) || [], g = lay.ground, courts = (lays.monuments || []).filter(m => m.kind !== 'hall');
     const door = new Set(lay.entrances.concat(lay.sideDoors || []).flatMap(e => e.cells.map(([x, z]) => at(x, z))));
+    // (nor where a catwalk passes overhead, or a block beside one: the pieces stand taller than that)
+    const under = new Set(catwalkAt.cells.flatMap(c => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => at(c.x + a, c.z + b)))));
     const clear = (x, z) => {
-      if (vox[idx(x, F, z)] || vox[idx(x, F + 1, z)] || lays.some(l => l.type[at(x, z)] !== OUT) || courts.some(m => x >= m.x - m.court - 1 && z >= m.z - m.court - 1 && x <= m.x + m.n + m.court && z <= m.z + m.n + m.court)) return false;
+      if (under.has(at(x, z)) || vox[idx(x, F, z)] || vox[idx(x, F + 1, z)] || lays.some(l => l.type[at(x, z)] !== OUT) || courts.some(m => x >= m.x - m.court - 1 && z >= m.z - m.court - 1 && x <= m.x + m.n + m.court && z <= m.z + m.n + m.court)) return false;
       for (let d = -3; d <= 3; d++) for (let e = -3; e <= 3; e++) if (inb(x + d, z + e) && door.has(at(x + d, z + e))) return false;
       return true;
     };
     const kind = YARD_PIECES.includes(cfg.yardPieces) ? cfg.yardPieces : 'tanks'; let n = 0;
-    for (const r of g ? yardSites({ W, L, ground: g, district: !!STYLES[cfg.style]?.district, axes, clear, deep: kind === 'cooling' ? 19 : undefined, most: cfg.style === 'campus' ? 8 : undefined }) : []) {
+    for (const r of g ? yardSites({ W, L, ground: g, axes, clear, ...sitesOf(cfg) }) : []) {
       const along = r.w >= r.l, own = { x: axes.includes('x') && 2 * r.x0 + r.w === W, z: axes.includes('z') && 2 * r.z0 + r.l === L }, folds = [[false, false], ...(axes.includes('x') && !own.x ? [[true, false]] : []), ...(axes.includes('z') && !own.z ? [[false, true]] : []), ...(axes.length > 1 && !own.x && !own.z ? [[true, true]] : [])];
       const put3 = (fx, fz) => (u, v) => { const x = r.x0 + (along ? u : v), z = r.z0 + (along ? v : u); return [fx ? W - 1 - x : x, fz ? L - 1 - z : z]; }, big = fine && !cfg.plainFeature;
       for (const [fx, fz] of folds) n += layYard(kind, Math.max(r.w, r.l), Math.min(r.w, r.l), cfg.seed | 0, { u: along ? own.x : own.z, v: along ? own.z : own.x }, (u, y, v, part) => {

@@ -12,7 +12,7 @@ import { randomSettings } from '../docs/js/randomize.js';
 import { GROUND } from '../docs/js/layout.js';
 import { fitShapes } from '../docs/js/fitshapes.js';
 import { tapers, towerOf } from '../docs/js/yard-art.js';
-import { SIDING } from '../docs/js/yardworks.js';
+import { SIDING, YARD_PIECES } from '../docs/js/yardworks.js';
 
 const cat = catalogFrom(JSON.parse(readFileSync(new URL('../docs/blocks.json', import.meta.url), 'utf8'))), themes = presets(cat);
 const seeded = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -81,6 +81,7 @@ test('works parts: a factory campus has a great hall, a power house and a tank y
     const S = base({ style: 'campus', width, length, ...o }), { plan, model: m } = compute(S, cat), l = plan.lays[0], names = l.spaces.filter(s => s.area > 0).map(s => s.name), what = JSON.stringify([width, length, o]);
     for (const n of [/Factory Hall/, /Power House/, /Office Block/]) assert.ok(names.some(q => n.test(q)), `${what}: ${n}`);
     assert.ok(!m.warnings.some(w => /^The (yard pieces|raised roofs|chimneys) were left out/.test(w)), what);
+    if (width >= 96 && !o.symmetric && !o.mirror) { assert.ok(names.some(q => /Pump House/.test(q)), `${what}: a pump house`); assert.ok(l.ground.includes(GROUND.WORKS), `${what}: a tank yard`); }
     if (o.mirror) assert.ok(isMirrored(l, 'x') || isMirrored(l, 'z'), what);
   }
 });
@@ -92,4 +93,18 @@ test('works parts: each setting shows only where it does something, and Randomiz
   const r = seeded(4), d = DEFAULT(), seen = new Set(); let campus = 0;
   for (let n = 0; n < 1500; n++) { const S = randomSettings(r, Object.keys(themes), {}); if (S.style === 'campus') campus++; for (const k of ['floorMarks', 'railSiding', 'controlRoom', 'catwalkLook']) if (S[k] !== d[k]) { seen.add(k); assert.ok(k === 'catwalkLook' ? S.hallWalks !== 'off' || S.walkways !== 'off' : S.style === 'factory', `${k} on a ${S.style}`); } }
   assert.equal(seen.size, 4); assert.ok(campus > 20, `${campus} campuses`);
+});
+
+test('works parts: no tank, silo or tower stands in a catwalk that passes over its yard', () => {
+  const r = seeded(7); let ways = 0, yards = 0;
+  for (let n = 0; n < 18; n++) {
+    const S = base({ style: ['campus', 'campus', 'industrial', 'warehouse'][n % 4], width: int(r, 84, 140), length: int(r, 84, 140), rooms: int(r, 6, 12), floors: int(r, 2, 4), seed: int(r, 1, 1e5), mirror: n % 5 === 0, walkways: n % 2 ? 'one' : 'few', yardPieces: YARD_PIECES[n % YARD_PIECES.length], preset: 'Industrial', catwalkLook: n % 3 ? 'own' : 'mod' });
+    const { plan, model: m } = compute(S, cat), A = m.W * m.L, what = JSON.stringify([S.style, S.yardPieces, S.seed, S.width, S.length]);
+    if (!m.warnings.some(w => /^The yard pieces were left out/.test(w))) yards++;
+    for (const { r: q, places } of plan.lays.catwalks || []) for (const f of places) for (const c of q.cells) {
+      const [x, z] = f(c.x, c.z); ways++;
+      for (let d = 1; d <= 3; d++) { const p = m.pal[m.vox[x + m.W * z + A * (c.y + m.floorY + d)]]; assert.ok(!p || d === 1 && (/^catwalks:/.test(p.id) || p.id === S.palette.rail?.id) || p.id === (S.palette.stairs || {}).id, `${what}: ${p?.label} in the way at ${x} ${z}`); }
+    }
+  }
+  assert.ok(ways > 800 && yards > 10, `${ways} blocks of catwalk, ${yards} yards`);
 });
