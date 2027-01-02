@@ -839,6 +839,7 @@ Run them with `npm test` (Node 20 or newer).
 <!-- test: gigasite: on every layout that offers it the captive star stands whole, on roofs, and passes every in-app check -->
 <!-- test: gigasite: the same on larger bases, mirrored, and beside raised roofs and chimneys -->
 <!-- test: gigasite: it finds a place on nearly every base of 96 blocks and up, and a note says when there is none -->
+<!-- test: gigasite: its claws stand in the middle of rooms, straight on roofs as high as each other, where the plan has four such rooms -->
 <!-- test: gigasite: the menu offers it only where it can stand, and the rings only on a factory -->
 <!-- test: giga: every layout has three or more giga structures that can stand on it, two of them no creature -->
 <!-- test: giga: every theme has three or four that suit it, at least one of them no creature -->
@@ -871,7 +872,7 @@ Run them with `npm test` (Node 20 or newer).
 - On random bases of every layout, mirrored too: the largest level roof is all flat roof of one height, open ground inside the base has nothing built on it and no road through it, the top of a tower or pyramid is its highest point, and a place with a mirror image stands clear of it.
 - Ground for a giga structure round, beside or before a base: the plot grows only as far as needed (round: the same on every side), nothing built moves or is lost, the ground kept is empty, a mirrored plan keeps its mirror line, a piece beside is never on the front, and past the largest plot nothing changes.
 - A hanging cable or chain ends where it was told, sags by what was asked, and its whole-block version is one unbroken row of blocks.
-- On each of the eleven other layouts that offer the captive star, in fine detail and in blocks, mirrored or beside raised roofs and chimneys: no problem the same base without it doesn't have, no dark spot on a roof, nothing floating, no part of it cut off at the plot's edge, and it mirrors with the plan.
+- On each of the eleven other layouts that offer the captive star, in fine detail and in blocks, mirrored or beside raised roofs and chimneys: no problem the same base without it doesn't have, no dark spot on a roof, nothing floating, no part of it cut off at the plot's edge, and it mirrors with the plan. On a cross plan its claws stand in the middle of the four corner labs, straight on their roofs, even where the core's roof is higher.
 - It finds a place on every base tried of 96 blocks and up (a castle needs a large keep). Where there is none, and where the accelerator rings are asked for off a factory, a note says so. The menu only offers each where it works.
 - Random factories and campuses with the Catwalks mod's gratings, painted lines, cooling towers, the rail siding and the Art Deco control room have no problem that the same base without them doesn't have.
 - Catwalks between buildings go round the places where tanks, silos and towers stand.

@@ -4415,8 +4415,13 @@ export function build(layIn, cfg, palette, roomAccent) {
   function roofStar() {
     const q = starSite({ ...siteOf({ W, L, H, F, vox, pal, lays }), axes: symAxes(cfg, W, L) || [] });
     if (!q) { warnings.push('The captive star was left out: no roofs are flat and wide enough for its four claws. Try a larger plot, or flat roofs.'); return null; }
-    for (const cell of q.cells) layStar(kitAt(cell, q.y, 0), q.air ? { ...q.fc, court: [0, 0] } : q.fc, q.st, { base: q.ground ? F + 1 - q.y : null, rise: 0, roof: null, floorY: 0, single: false, hung: 0 });
-    return { kind: 'star', k: q.st.k, y: q.y, air: q.air, at: q.cells.map(c => c((q.fc.len - 1) / 2, (q.fc.wide - 1) / 2)) };
+    for (const cell of q.cells) layStar(kitAt(cell, q.y, 0), q.air ? { ...q.fc, court: [0, 0] } : q.fc, q.st, { base: q.ground ? F + 1 - q.y : null, lift: q.lift, plinth: true, rise: 0, roof: null, floorY: 0, single: false, hung: 0 });
+    // (lamps in the roof round each foot, in place of those it covers)
+    const mu = (q.fc.len - 1) / 2, mv = (q.fc.wide - 1) / 2, w = Math.round(2.4 * q.st.k) + 2; if (!noLights) for (const cell of q.cells) for (const su of [-1, 1]) for (const sv of [-1, 1]) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const u = mu + su * (q.st.foot[0] + a * w), v = mv + sv * (q.st.foot[1] + b * w), [X, Z] = cell(u, v).map(Math.round), i = idx(X, q.y, Z), p = inb(X, Z) && pal[vox[i]];
+      if (p && vox[i] && p.shape == null && !vox[idx(X, q.y + 1, Z)]) setAbs(X, q.y, Z, role('light'));
+    }
+    return { kind: 'star', k: q.st.k, y: q.y, air: q.air, lift: q.lift, at: q.cells.map(c => c((q.fc.len - 1) / 2, (q.fc.wide - 1) / 2)), foot: q.st.foot };
   }
   // The raised roof over the hall and its trusses, and the chimneys on the roof beside it
   function raiseRoof() {

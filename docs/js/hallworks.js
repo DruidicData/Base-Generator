@@ -84,7 +84,7 @@ export function starOf(FC, rise, chimneys, under = 0, { pitched = false, beside 
     // (and never so near along the hall that they stand in the ring that spins round it)
     const clear = 17.6 * k + joint.r + 1, least = max(-floor(tip - g), ceil(sqrt(max(0, clear * clear - s1 * s1)) - s1)); if (!force && (most < least || tall < 2)) return null;
     const hits = e => !chimneys ? 0 : chimneys.at.filter(([x]) => { const d = abs(x - u), w = chimneys.D / 2 + 1 + 2.6 * k; return d > s0 + e - w && d < s1 + e + w; }).length;
-    let e = least > most ? most : max(least, min(0, most)), best = hits(e); for (let d = 1; d <= 6 * k; d++) for (const q of [d, -d]) if (q >= least && q <= most && hits(q) < best) { best = hits(q); e = q; }
+    let e = least > most ? most : max(least, min(FC.lean || 0, most)), best = hits(e); for (let d = 1; d <= 6 * k; d++) for (const q of [d, -d]) if (q >= least && q <= most && hits(q) < best) { best = hits(q); e = q; }
     // (floors beside the hall that stand over its roof: the claws go over them too)
     if (beside && up <= beside && s1 + e + g > min(u - e0 > u + 2 ? u : u - e0, e1 > L1 + 2 ? L1 - u : e1 - u)) return plan(k, force, beside);
     return { u, r, k, cy, arm: { at: [s0 + e, y0, s0], runs: [['out', s1 - s0], ['up', max(2, tall)], ['in', s1 - tip]] }, foot: [s0 + e - ou / 16, s0 - ov / 16], up, half, top: cy + ceil(15.5 * k) + 3 };
@@ -94,7 +94,7 @@ export function starOf(FC, rise, chimneys, under = 0, { pitched = false, beside 
     const reach = round(30 * k), w0 = 2.4 * k, far = room - 3, inner = FC.court ? mid - FC.court[0] + 1 + w0 * 2 : 0, v = round(max(min(reach, FC.wide / 2 - w0 * 1.95 - 1), inner)), inside = across > reach * 1.2 && v + w0 * 1.95 < FC.wide / 2, F = inside ? v : across, bow = min(1.5 * F, max(F, (half - w0 - 1.5 - 0.25 * F - 2.4 * k) / 0.5)), hits = q => !chimneys ? 0 : chimneys.at.filter(([x]) => min(abs(x - u - q), abs(x - u + q)) < chimneys.D / 2 + 2 + 2.6 * k).length;
     // (near: how many of them the whole of a curve, which bends out past its foot, would run into)
     const near = q => !chimneys ? 0 : chimneys.at.filter(([x, z]) => Array.from({ length: 13 }, (_, i) => i / 16).some(t => { const p = (1 - t) ** 2, m = 2 * t * (1 - t), w = chimneys.D / 2 + 1.5 + 2.4 * k - 1.35 * k * t; return m * 24.6 * k + t * t * 42 * k < chimneys.high + 2 + w && abs(abs(z - mid) - p * F - m * bow - t * t * 8.5 * k) < w && abs(abs(x - u) - q * (p + m * bow / F) - t * t * 8.5 * k) < w; })).length;
-    const base = round(min(F, far, reach)); let along = base; for (let d = 0, best = 99; d < base * 0.5; d++) for (const q of [base + d, base - d]) if (q <= far && q > 6 && near(q) < best) { best = near(q); along = q; }
+    const base = round(min(F, far, reach)) + (FC.lean || 0); let along = base; for (let d = 0, best = 99; d < base * 0.5; d++) for (const q of [base + d, base - d]) if (q <= far && q > 6 && near(q) < best) { best = near(q); along = q; }
     let legs = round(9 * k); for (let d = 0, best = 99; d < 6 * k; d++) { const q = round(9 * k) + d; if (q <= far && hits(q) < best) { best = hits(q); legs = q; } }
     const over = beside && along + w0 * 1.95 > min(u - e0 > u + 2 ? u : u - e0, e1 > L1 + 2 ? L1 - u : e1 - u), up = over ? max(rise, beside) + 1 : inside ? rise + 1 : 0, cy = round(max(30 * k, max(rise, up) + 7 + 13 * k));
     const top = cy + 12.5 * k, tip = 7 * k, A = max(F + 0.3, min(F * 1.2, inside ? 1e9 : half - w0)), sF = sqrt(1 - (F / A) ** 2), sT = sqrt(1 - (tip / A) ** 2), B = (top - up) / (sF + sT);
@@ -117,21 +117,21 @@ export function spreadOf(st) {
 const art = (b, key, make, opt) => b.fine ? bigGrid(key, () => make(false), opt) : bigBlocks(key, () => make(true), opt);
 // where a middle is among the blocks: [the block, how many sixteenths into it]
 const middle = m => [floor(m + 0.5), m % 1 ? 0 : 8];
-// (base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
+// (lift: how much higher than the claws' roof the one is that its beam comes down on. plinth: what stands under a claw on a curved roof is made to be seen. base: over a court there is no roof for its beam to go through: the layer it comes down to, or null where something stands in the way)
 // What it looks like is in feature-art.js; b.sculpt (build.js) sets that down, in blocks or in fine detail
-export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base }) {
+export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base, lift = 0, plinth = false }) {
   const { u: U, r, k, cy, half, up } = st, small = b.fine && k <= 1.72, foot = st.bent && !b.fine ? [st.legs, st.foot[1]] : st.foot, mid = (FC.wide - 1) / 2, vs = R => { const a = []; for (let v = ceil(mid - R); v <= mid + R; v++) a.push(v); return a; };
-  const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + 1, round_ = FC.both || FC.mirrored;
+  const beam = (u, v) => hypot(u, v - mid) < 1.2, R2 = max(3, round(4.5 * k)), floorC = floorY + (single ? 5 : 4), low = r ? max(floorC, -9) : 0, from = FC.court ? base ?? 0 : rise + lift + 1, round_ = FC.both || FC.mirrored;
   const [iu, ou] = middle(U), [iv, ov] = middle(mid), key = `${k.toFixed(3)}|${cy}|${foot}|${JSON.stringify(st.arm || st.bent)}|${st.tilt}|${up}|${half}|${from}|${!!round_}`;
   // (a very large one has fine detail only on its claws, beam and collar; a small one all over, but for the rails of its claws)
   const sculpt = (id, parts, free) => { const opt = { o: [ou, 0, ov], twin: 'z', more: () => starBands(st, from, [ou, 0, ov], b.fine ? 'mixed' : '').filter(c => id.includes('air') ? c.j > cy - 13 * k - 1 || hypot(c.i + 0.5 - ou / 16, c.k + 0.5 - ov / 16) > R2 + 2 : true), cut: k > 1.1 ? 4 : 2 }; b.sculpt('Captive star', st.bent ? art(b, id, parts, opt) : small ? bigMix(id, plain => plain ? [] : parts(false), smallNear(st, opt.o), { ...opt, loose: true, more: () => starBands(st, from, opt.o, 'rails') }) : b.fine ? bigMix(id, plain => plain ? parts(true) : starDress(st, from, opt.o), dressNear(st, from, opt.o), { ...opt, loose: true }) : art(b, id, parts, opt), [iu, 0, iv], free); };
   // (under the claws' feet: something solid down to whatever is there, with lamps round it so it doesn't stand in the dark)
   const w0 = 2.4 * k * (up ? 1.95 : 1), solid = [];
   for (const su of [-1, 1]) for (const sv of [-1, 1]) for (let u = ceil(U + su * foot[0] - w0); u <= U + su * foot[0] + w0; u++) for (let v = ceil(mid + sv * foot[1] - w0); v <= mid + sv * foot[1] + w0; v++) if (hypot(u - U - su * foot[0], v - mid - sv * foot[1]) <= w0 - 0.4) { const du = abs(u - U - su * foot[0]), dv = abs(v - mid - sv * foot[1]); solid.push([u, v, hypot(du, dv) > w0 - 1.5 && round(abs(du - dv)) % 3 === 0]); }
-  for (const [u, v, lamp] of solid) if (!b.at(u, v, up)) for (let q = up - 1; q > -12 && !b.at(u, v, q); q--) b.put(u, v, q, up > 2 && q === up - 1 ? 'accent' : b.lamps && lamp && up > 2 && (q === up - 2 || q === up - 7) ? 'light' : 'base');
+  for (const [u, v, lamp] of solid) if (!b.at(u, v, up)) for (let q = up - 1; q > -12 && !b.at(u, v, q); q--) b.put(u, v, q, plinth ? q === up - 1 ? 'frame' : 'pillar' : up > 2 && q === up - 1 ? 'accent' : b.lamps && lamp && up > 2 && (q === up - 2 || q === up - 7) ? 'light' : 'base');
   if (!FC.court) {
     // the plug where the beam goes through the roof
-    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) if (!rise) b.put(U + u, v, 0, 'roof');
+    for (let u = -R2; u <= R2; u++) for (const v of vs(R2)) if (hypot(u, v - mid) <= R2 + 0.3) if (!rise) b.put(U + u, v, lift, 'roof');
     // (over a raised roof the collar stands on a housing that comes down to the slopes, whatever they are; where the two share a block it draws both)
     if (rise) {
       const R = R2 + 0.5, cells = new Map(), rim = []; for (let u = floor(U - R); u <= ceil(U + R); u++) for (let v = floor(mid - R); v <= ceil(mid + R); v++) {
@@ -148,9 +148,9 @@ export function layStar(b, FC, st, { rise, roof, floorY, single, hung, base }) {
     // (in fine detail the beam runs on through the roof as it is under and over it, with a plate round it in each layer where the roof is)
     if (b.fine) {
       const X = ou ? 24 : 32, Z = ov ? 24 : 32, spot = (u, v) => abs(u - U) * 16 < X && abs(v - mid) * 16 < Z, cells = []; for (let u = floor(U) - 2; u <= U + 2; u++) for (let v = floor(mid) - 2; v <= mid + 2; v++) if (spot(u, v)) cells.push([u, v]);
-      const shut = []; for (let y = max(0, bot); y <= rise; y++) if (!rise || cells.some(([u, v]) => b.at(u, v, y))) shut.push(y);
-      b.sculpt('Star collector', art(b, `shaft|${bot}|${rise}|${low}|${shut}|${X}|${Z}`, () => shaftParts(16 * (rise + 1 - bot), 16 * (bot - low), shut.map(y => [16 * (y - bot), 16 * (y - bot + 1)]), X, Z), { o: [ou, 0, ov], twin: 'z' }), [iu, bot, iv], (u, v, y) => spot(u, v) && (shut.includes(y) || !b.at(u, v, y)));
-    } else for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y, 'glow');
+      const shut = []; for (let y = max(0, bot); y <= rise; y++) if (!rise || cells.some(([u, v]) => b.at(u, v, y + lift))) shut.push(y);
+      b.sculpt('Star collector', art(b, `shaft|${bot}|${rise}|${low}|${shut}|${X}|${Z}`, () => shaftParts(16 * (rise + 1 - bot), 16 * (bot - low), shut.map(y => [16 * (y - bot), 16 * (y - bot + 1)]), X, Z), { o: [ou, 0, ov], twin: 'z' }), [iu, bot + lift, iv], (u, v, y) => spot(u, v) && (shut.includes(y - lift) || !b.at(u, v, y)));
+    } else for (let y = bot; y <= rise; y++) for (let u = ceil(-1.2); u <= 1; u++) for (const v of vs(1)) if (beam(u, v)) b.put(U + u, v, y + lift, 'glow');
     if (r && low < -1) {
       const rim = min(-2 - hung, low + 5), H = max(1, rim - low);
       b.sculpt('Star collector', art(b, `collector|${r}|${H}|${-1 - low}`, plain => collectorParts(0, 16 * (H + 1), 16 * (-1 - low), 16 * r + 4, plain), { o: [ou, 0, ov], twin: 'z' }), [iu, low, iv], (u, v, y) => hypot(u - U, v - mid) <= r + 0.4 && (!rise || y < -1 || !b.at(u, v, y)));
